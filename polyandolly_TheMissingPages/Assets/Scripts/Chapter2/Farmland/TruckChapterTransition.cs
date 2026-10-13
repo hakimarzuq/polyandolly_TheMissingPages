@@ -13,7 +13,7 @@ namespace Chapter2.Farmland
     {
         [Header("Scene Transition Settings")]
         [SerializeField] private string nextSceneName = "SC_Chapter3";
-        [SerializeField] private bool requireBothPlayers = true;
+        [SerializeField] private bool requireBothPlayers = false;
 
         [Header("Truck Movement Animation")]
         [SerializeField] private Transform truckRoot;

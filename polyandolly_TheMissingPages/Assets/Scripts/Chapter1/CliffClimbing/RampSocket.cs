@@ -1,12 +1,18 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
+using PolyAndOlly.Player;
 
 namespace Chapter1.CliffClimbing
 {
     /// <summary>
     /// Slot cetakan untuk menyusun balok tanjakan segitiga di depan tebing.
+    /// Mendukung deteksi proximity akurat (tidak bergantung pada physics trigger)
+    /// dan konfirmasi tombol [RB] sebelum snapping.
+    /// Balok yang sudah terpasang dapat diambil kembali jika pemain ingin mengubah susunan.
     /// </summary>
-    [RequireComponent(typeof(Collider))]
     public class RampSocket : MonoBehaviour
     {
         [Header("Socket Configuration")]
@@ -19,12 +25,37 @@ namespace Chapter1.CliffClimbing
         [Header("Feedback")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip snapSound;
+        [SerializeField] private GameObject outlineHighlight;
+
+        [Header("Floating Prompt UI")]
+        [Tooltip("Offset ketinggian UI prompt di atas socket.")]
+        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 1.4f, 0f);
+
+        [Header("Detection Range")]
+        [Tooltip("Jarak deteksi horizontal maksimum saat membawa balok (meter).")]
+        [SerializeField] private float horizontalDetectionRadius = 1.3f;
+
+        [Tooltip("Jarak deteksi vertikal maksimum saat membawa balok (meter).")]
+        [SerializeField] private float verticalDetectionRange = 2.0f;
 
         [Header("Events")]
         public UnityEvent<RampSocket> OnSocketFilled;
+        public UnityEvent<RampSocket> OnSocketUnfilled;
 
         public BuildableBlockType ExpectedBlockType => expectedBlockType;
+        public Transform SnapPoint => snapPoint != null ? snapPoint : transform;
         public bool IsFilled { get; private set; }
+        public bool IsReadyToSnap { get; private set; }
+        public BuildableBlock CurrentBlock { get; private set; }
+        public bool IsCorrectlyFilled => IsFilled && CurrentBlock != null && CurrentBlock.BlockType == expectedBlockType;
+
+        private BuildableBlock _candidateBlock;
+        private GameObject _worldPromptObj;
+        private bool _hasExitedSinceDetach = true;
+
+        // Custom GUI styles cached
+        private GUIStyle _promptBoxStyle;
+        private GUIStyle _promptTextStyle;
 
         private void Awake()
         {
@@ -37,29 +68,156 @@ namespace Chapter1.CliffClimbing
             {
                 audioSource = GetComponent<AudioSource>();
             }
+
+            CreateWorldPromptBadge();
         }
 
-        private void OnTriggerEnter(Collider other)
+        private void CreateWorldPromptBadge()
         {
-            if (IsFilled) return;
-
-            BuildableBlock block = other.GetComponent<BuildableBlock>();
-            if (block == null)
+            Transform existing = transform.Find("Prompt_Snap_RB");
+            if (existing != null)
             {
-                block = other.GetComponentInParent<BuildableBlock>();
+                _worldPromptObj = existing.gameObject;
+                _worldPromptObj.SetActive(false);
+                return;
             }
 
-            if (block != null && !block.IsSnapped && block.BlockType == expectedBlockType)
+            _worldPromptObj = new GameObject("Prompt_Snap_RB");
+            _worldPromptObj.transform.SetParent(transform, false);
+            _worldPromptObj.transform.localPosition = promptOffset;
+
+            var tm = _worldPromptObj.AddComponent<TextMesh>();
+            tm.text = "[RB] SNAP";
+            tm.fontSize = 32;
+            tm.characterSize = 0.08f;
+            tm.alignment = TextAlignment.Center;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.color = new Color(0.2f, 1f, 0.7f);
+
+            _worldPromptObj.SetActive(false);
+        }
+
+        private void Update()
+        {
+            if (IsFilled)
             {
-                FillSocket(block);
+                SetReadyState(false, null);
+                return;
+            }
+
+            // Proximity check dengan objek yang sedang dipegang Olly
+            var telekinesis = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
+            BuildableBlock candidateBlock = null;
+
+            if (telekinesis != null && telekinesis.IsHoldingObject && telekinesis.HeldRigidbody != null)
+            {
+                var block = telekinesis.HeldRigidbody.GetComponent<BuildableBlock>() ?? telekinesis.HeldRigidbody.GetComponentInParent<BuildableBlock>();
+                if (block != null && !block.IsSnapped)
+                {
+                    Vector3 targetSnapPos = SnapPoint.position;
+                    Vector3 blockPos = block.transform.position;
+
+                    float horizDist = Vector2.Distance(new Vector2(targetSnapPos.x, targetSnapPos.z), new Vector2(blockPos.x, blockPos.z));
+                    float vertDist = Mathf.Abs(targetSnapPos.y - blockPos.y);
+
+                    bool isInsideSnapBox = (horizDist <= horizontalDetectionRadius && vertDist <= verticalDetectionRange);
+
+                    if (!isInsideSnapBox)
+                    {
+                        // Pemain telah menggerakkan balok menjauh / keluar dari kotak snap
+                        _hasExitedSinceDetach = true;
+                    }
+
+                    // Opsi snap hanya muncul jika balok sudah pernah dikeluarkan dari kotak snap setelah dilepas
+                    if (_hasExitedSinceDetach && isInsideSnapBox)
+                    {
+                        candidateBlock = block;
+                    }
+                }
+            }
+            else
+            {
+                // Jika sedang tidak memegang balok, socket siap jika balok lain didekatkan
+                _hasExitedSinceDetach = true;
+            }
+
+            if (candidateBlock != null)
+            {
+                SetReadyState(true, candidateBlock);
+
+                if (CheckSnapInputPressed())
+                {
+                    ConfirmSnap();
+                }
+            }
+            else
+            {
+                SetReadyState(false, null);
+            }
+
+            // Billboard world prompt ke kamera
+            if (IsReadyToSnap && _worldPromptObj != null && _worldPromptObj.activeSelf)
+            {
+                Camera cam = GetActiveCameraForPrompt();
+                if (cam != null)
+                {
+                    _worldPromptObj.transform.rotation = cam.transform.rotation;
+                }
             }
         }
 
-        private void FillSocket(BuildableBlock block)
+        private void SetReadyState(bool ready, BuildableBlock candidate)
         {
+            IsReadyToSnap = ready;
+            _candidateBlock = candidate;
+
+            if (_worldPromptObj != null)
+            {
+                if (_worldPromptObj.activeSelf != ready)
+                {
+                    _worldPromptObj.SetActive(ready);
+                }
+            }
+        }
+
+        private bool CheckSnapInputPressed()
+        {
+            Gamepad pad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
+            if (pad != null && pad.rightShoulder.wasPressedThisFrame)
+            {
+                return true;
+            }
+
+            if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        public void ConfirmSnap()
+        {
+            if (IsFilled || _candidateBlock == null) return;
+
+            BuildableBlock blockToSnap = _candidateBlock;
+            SetReadyState(false, null);
             IsFilled = true;
+            _hasExitedSinceDetach = true;
+            CurrentBlock = blockToSnap;
 
-            block.SnapToSocket(snapPoint, () =>
+            if (outlineHighlight != null)
+            {
+                outlineHighlight.SetActive(false);
+            }
+
+            var telekinesis = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
+            if (telekinesis != null)
+            {
+                telekinesis.NotifyObjectSnapped(blockToSnap.GetComponent<Rigidbody>());
+            }
+
+            blockToSnap.SnapToSocket(SnapPoint, () =>
             {
                 if (audioSource != null && snapSound != null)
                 {
@@ -69,11 +227,97 @@ namespace Chapter1.CliffClimbing
             });
         }
 
+        public void Unfill()
+        {
+            if (!IsFilled) return;
+
+            IsFilled = false;
+            CurrentBlock = null;
+            _hasExitedSinceDetach = false; // Kunci agar opsi snap tidak langsung muncul sebelum balok digerakkan menjauh
+            SetReadyState(false, null);
+
+            if (outlineHighlight != null)
+            {
+                outlineHighlight.SetActive(true);
+            }
+
+            OnSocketUnfilled?.Invoke(this);
+        }
+
         private void OnDrawGizmos()
         {
-            Gizmos.color = IsFilled ? Color.green : Color.yellow;
-            Vector3 pos = snapPoint != null ? snapPoint.position : transform.position;
+            Gizmos.color = IsFilled ? Color.green : (IsReadyToSnap ? Color.magenta : Color.yellow);
+            Vector3 pos = SnapPoint != null ? SnapPoint.position : transform.position;
             Gizmos.DrawWireCube(pos, Vector3.one * 0.8f);
         }
+
+        #region Multi-Camera Aware OnGUI Badge
+
+        private void OnGUI()
+        {
+            if (!IsReadyToSnap) return;
+
+            Vector3 worldPos = SnapPoint.position + promptOffset;
+
+            foreach (Camera cam in Camera.allCameras)
+            {
+                if (cam == null || !cam.isActiveAndEnabled) continue;
+
+                Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
+                if (screenPos.z <= 0.1f) continue;
+
+                Vector3 vp = cam.WorldToViewportPoint(worldPos);
+                if (vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f) continue;
+
+                InitStylesIfNeeded();
+
+                float guiX = screenPos.x;
+                float guiY = Screen.height - screenPos.y;
+
+                float badgeWidth = 130f;
+                float badgeHeight = 36f;
+                Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
+
+                GUI.Box(badgeRect, GUIContent.none, _promptBoxStyle);
+                GUI.Label(badgeRect, "🎮 <b>[RB]</b> SNAP", _promptTextStyle);
+            }
+        }
+
+        private Camera GetActiveCameraForPrompt()
+        {
+            GameObject ollyCam = GameObject.Find("Olly Camera");
+            if (ollyCam != null)
+            {
+                var c = ollyCam.GetComponent<Camera>();
+                if (c != null && c.isActiveAndEnabled) return c;
+            }
+
+            return Camera.main;
+        }
+
+        private void InitStylesIfNeeded()
+        {
+            if (_promptBoxStyle == null)
+            {
+                _promptBoxStyle = new GUIStyle(GUI.skin.box);
+                Texture2D bgTex = new Texture2D(1, 1);
+                bgTex.SetPixel(0, 0, new Color(0.06f, 0.10f, 0.20f, 0.92f));
+                bgTex.Apply();
+                _promptBoxStyle.normal.background = bgTex;
+            }
+
+            if (_promptTextStyle == null)
+            {
+                _promptTextStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 15,
+                    fontStyle = FontStyle.Bold
+                };
+                _promptTextStyle.normal.textColor = new Color(0.2f, 1f, 0.7f);
+            }
+        }
+
+        #endregion
     }
 }

@@ -32,7 +32,7 @@ namespace Chapter1.RiverCrossing
             }
         }
 
-        private void HandleButtonPressedState(bool isPressed)
+        public void HandleButtonPressedState(bool isPressed)
         {
             foreach (var stone in risingStones)
             {

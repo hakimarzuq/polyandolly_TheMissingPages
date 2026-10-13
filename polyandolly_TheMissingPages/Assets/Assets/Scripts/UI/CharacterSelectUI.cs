@@ -24,7 +24,7 @@ namespace PolyAndOlly.UI
 
         [Header("Scene Transition")]
         [Tooltip("The name of the gameplay scene to load upon confirmation.")]
-        [SerializeField] private string gameplaySceneName = "SampleScene";
+        [SerializeField] private string gameplaySceneName = "SC_Chapter1";
         [Tooltip("Delay in seconds after pressing Confirm before loading scene (allows visual/audio feedback).")]
         [SerializeField] private float confirmDelay = 0.4f;
 

@@ -92,7 +92,15 @@ namespace Chapter2.ScarecrowBoss
 
             if (Time.time >= _nextAttackTime && !_isFiring)
             {
-                StartCoroutine(FireMissileSalvoRoutine());
+                if (ArePlayersInBossArena())
+                {
+                    StartCoroutine(FireMissileSalvoRoutine());
+                }
+                else
+                {
+                    // Tunda tembakan sampai pemain tiba di area boss ground
+                    _nextAttackTime = Time.time + 1.5f;
+                }
             }
         }
 
@@ -154,7 +162,11 @@ namespace Chapter2.ScarecrowBoss
             Vector2 randomSpread = Random.insideUnitCircle * 2.5f;
             targetPos.x += randomSpread.x;
             targetPos.z += randomSpread.y;
-            targetPos.y = 0f; // Target di atas permukaan tanah
+
+            // Kunci target strictly hanya di dalam area boss ground (Arena_Ground)
+            targetPos.x = Mathf.Clamp(targetPos.x, -16f, 16f);
+            targetPos.z = Mathf.Clamp(targetPos.z, 140f, 185f);
+            targetPos.y = 0f; // Target di atas permukaan tanah boss ground
 
             GameObject missileObj;
             if (missilePrefab != null)
@@ -180,20 +192,45 @@ namespace Chapter2.ScarecrowBoss
             missileComp.Launch(startPos, targetPos, flightDuration);
         }
 
+        /// <summary>
+        /// Mengecek apakah ada pemain yang sudah mencapai area boss ground (Z >= 135).
+        /// </summary>
+        public bool ArePlayersInBossArena()
+        {
+            var players = GameObject.FindGameObjectsWithTag("Player");
+            foreach (var p in players)
+            {
+                if (p != null && p.activeInHierarchy && p.transform.position.z >= 135f)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private Vector3 GetTargetPosition()
         {
-            // Cari player atau catapult terdekat
+            // Cari player yang berada di dalam arena boss ground (Z >= 135)
             var players = GameObject.FindGameObjectsWithTag("Player");
-            if (players.Length > 0)
+            List<GameObject> arenaPlayers = new List<GameObject>();
+            foreach (var p in players)
             {
-                var chosenPlayer = players[Random.Range(0, players.Length)];
-                if (chosenPlayer != null && chosenPlayer.activeInHierarchy)
+                if (p != null && p.activeInHierarchy && p.transform.position.z >= 135f)
+                {
+                    arenaPlayers.Add(p);
+                }
+            }
+
+            if (arenaPlayers.Count > 0)
+            {
+                var chosenPlayer = arenaPlayers[Random.Range(0, arenaPlayers.Count)];
+                if (chosenPlayer != null)
                 {
                     return chosenPlayer.transform.position;
                 }
             }
 
-            // Cek jika ada Catapult di scene
+            // Cek jika ada Catapult di scene (posisi Z = 145)
             var catapult = GameObject.Find("Catapult_Vehicle");
             if (catapult != null)
             {

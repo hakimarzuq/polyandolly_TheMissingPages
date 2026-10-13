@@ -1,0 +1,314 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1590181691558296522
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3656453103233608173}
+  m_Layer: 0
+  m_Name: GroundCheckPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3656453103233608173
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1590181691558296522}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.05, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2212914643993320308}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1819282010930560159
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -6.8
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.6504
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.7508919
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_Name
+      value: Poly_Player
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      propertyPath: m_TagString
+      value: Player
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3656453103233608173}
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 701581499563158325}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3794927170037210669}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8322529586581579465}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2180340937534271444}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5840077500069184141}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6568876769220662368}
+  m_SourcePrefab: {fileID: 100100000, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+--- !u!1 &1584715700055507406 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+  m_PrefabInstance: {fileID: 1819282010930560159}
+  m_PrefabAsset: {fileID: 0}
+--- !u!54 &701581499563158325
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1584715700055507406}
+  serializedVersion: 5
+  m_Mass: 50
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 1
+  m_Constraints: 112
+  m_CollisionDetection: 2
+--- !u!136 &3794927170037210669
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1584715700055507406}
+  m_Material: {fileID: 13400000, guid: 88ae1670926edd0459591c91184831ca, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.2
+  m_Height: 1.4
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.7, z: 0}
+--- !u!114 &8322529586581579465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1584715700055507406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f3e4d44ffcac8e4e968419560d0760e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Player.PolyController
+  playerType: 0
+  walkSpeed: 3
+  sprintSpeed: 5
+  rotationSpeed: 720
+  acceleration: 45
+  deceleration: 40
+  groundCheck: {fileID: 3656453103233608173}
+  groundDistance: 0.25
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  isGrounded: 0
+  jumpForce: 5
+  maxJumps: 2
+  jumpCount: 0
+  jumpBufferTime: 0.2
+  playerInput: {fileID: 0}
+  moveActionReference: {fileID: 0}
+  sprintActionReference: {fileID: 0}
+  jumpActionReference: {fileID: 0}
+  enableStandaloneFallback: 1
+  filterKeyboardCrosstalk: 1
+  usePlayerInputEvents: 1
+  preventPlayerPushing: 1
+  ignorePlayerCollision: 0
+  customAssignedCamera: {fileID: 0}
+  animator: {fileID: 0}
+  isWalkingBoolParam: IsWalking
+  isSprintingBoolParam: IsSprinting
+  jumpTriggerParam: Jump
+  doubleJumpTriggerParam: DoubleJump
+  isGroundedBoolParam: IsGrounded
+  speedFloatParam: Speed
+  showDebugInput: 1
+  isMovementLocked: 0
+  doubleJumpForce: 5
+--- !u!95 &2180340937534271444
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1584715700055507406}
+  m_Enabled: 1
+  m_Avatar: {fileID: 9000000, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+  m_Controller: {fileID: 9100000, guid: 8675c97215867fc4d874ee55c651fc5e, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &5840077500069184141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1584715700055507406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
+  m_Actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  m_NotificationBehavior: 0
+  m_UIInputModule: {fileID: 0}
+  m_DeviceLostEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_DeviceRegainedEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_ControlsChangedEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_ActionEvents: []
+  m_NeverAutoSwitchControlSchemes: 0
+  m_DefaultControlScheme: 
+  m_DefaultActionMap: Player
+  m_SplitScreenIndex: -1
+  m_Camera: {fileID: 0}
+--- !u!114 &6568876769220662368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1584715700055507406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e38a4347a688c9e4b83053f791f7bc5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Player.PlayerSlam
+  playerController: {fileID: 0}
+  rb: {fileID: 0}
+  groundCheckPoint: {fileID: 0}
+  animator: {fileID: 0}
+  audioSource: {fileID: 0}
+  hangDuration: 0.15
+  slamDescentSpeed: 25
+  slamRecoveryTime: 0.4
+  landStunDuration: 0.3
+  impactRadius: 1.2
+  buttonLayer:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  buttonTag: SlamButton
+  enableStandaloneFallback: 1
+  filterKeyboardCrosstalk: 1
+  descentParticles: {fileID: 0}
+  impactParticles: {fileID: 0}
+  hangSound: {fileID: 0}
+  impactSound: {fileID: 0}
+  slamTriggerParam: Slam
+  endSlamTriggerParam: EndSlam
+  slamImpactTriggerParam: SlamImpact
+  isSlammingBoolParam: IsSlamming
+  isGroundedBoolParam: IsGrounded
+  showDebugLogs: 1
+  drawGizmos: 1
+--- !u!4 &2212914643993320308 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
+  m_PrefabInstance: {fileID: 1819282010930560159}
+  m_PrefabAsset: {fileID: 0}

@@ -40,6 +40,7 @@ namespace Chapter1.RiverCrossing
 
         private void OnTriggerEnter(Collider other)
         {
+            if (PolyAndOlly.Core.DeveloperModeManager.IsGodMode) return;
             if (!IsValidPlayer(other, out GameObject playerObj)) return;
 
             HandlePlayerDeath(playerObj);

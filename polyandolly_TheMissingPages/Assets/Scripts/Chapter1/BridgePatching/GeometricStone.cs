@@ -27,8 +27,10 @@ namespace Chapter1.BridgePatching
         public GeometryShapeType ShapeType => shapeType;
         public bool IsSnapped { get; private set; }
         public bool IsHeldByTelekinesis { get; private set; }
+        public BridgeSocket CurrentSocket { get; private set; }
 
         public event Action<GeometricStone> OnSnapped;
+        public event Action<GeometricStone> OnUnsnapped;
 
         private void Awake()
         {
@@ -48,11 +50,14 @@ namespace Chapter1.BridgePatching
         /// </summary>
         public void OnTelekinesisGrab()
         {
-            if (IsSnapped) return;
+            if (IsSnapped)
+            {
+                Unsnap();
+            }
 
             IsHeldByTelekinesis = true;
 
-            // Lepaskan dari parent (misal batu sungai yang naik turun) agar bergerak bebas
+            // Lepaskan dari parent (misal batu sungai atau socket jembatan) agar bergerak bebas
             transform.SetParent(null, true);
 
             if (rb != null)
@@ -66,14 +71,38 @@ namespace Chapter1.BridgePatching
         /// </summary>
         public void OnTelekinesisRelease()
         {
-            if (IsSnapped) return;
-
             IsHeldByTelekinesis = false;
+
+            if (rb != null && !IsSnapped)
+            {
+                rb.useGravity = true;
+                rb.isKinematic = false;
+            }
+        }
+
+        /// <summary>
+        /// Melepaskan batu dari lubang jembatan jika pemain ingin mengambilnya kembali.
+        /// </summary>
+        public void Unsnap()
+        {
+            if (!IsSnapped) return;
+
+            IsSnapped = false;
+            transform.SetParent(null, true);
+
+            if (CurrentSocket != null)
+            {
+                CurrentSocket.Unfill();
+                CurrentSocket = null;
+            }
 
             if (rb != null)
             {
+                rb.isKinematic = false;
                 rb.useGravity = true;
             }
+
+            OnUnsnapped?.Invoke(this);
         }
 
         /// <summary>
@@ -85,6 +114,7 @@ namespace Chapter1.BridgePatching
 
             IsSnapped = true;
             IsHeldByTelekinesis = false;
+            CurrentSocket = targetSocket.GetComponent<BridgeSocket>() ?? targetSocket.GetComponentInParent<BridgeSocket>();
 
             // Nonaktifkan physics dinamis
             if (rb != null)
@@ -126,5 +156,72 @@ namespace Chapter1.BridgePatching
             OnSnapped?.Invoke(this);
             onComplete?.Invoke();
         }
+
+        #region Floating Prompt UI
+
+        private static GUIStyle _sharedPromptBoxStyle;
+        private static GUIStyle _sharedPromptTextStyle;
+
+        private void OnGUI()
+        {
+            if (IsHeldByTelekinesis) return;
+
+            var tele = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+            if (tele == null || tele.IsHoldingObject) return;
+
+            float dist = Vector3.Distance(tele.transform.position, transform.position);
+            if (dist > 5.0f) return;
+
+            Vector3 worldPos = transform.position + Vector3.up * 0.7f;
+
+            foreach (Camera cam in Camera.allCameras)
+            {
+                if (cam == null || !cam.isActiveAndEnabled) continue;
+
+                Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
+                if (screenPos.z <= 0.1f) continue;
+
+                Vector3 vp = cam.WorldToViewportPoint(worldPos);
+                if (vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f) continue;
+
+                InitStylesIfNeeded();
+
+                float guiX = screenPos.x;
+                float guiY = Screen.height - screenPos.y;
+
+                float badgeWidth = 115f;
+                float badgeHeight = 32f;
+                Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
+
+                GUI.Box(badgeRect, GUIContent.none, _sharedPromptBoxStyle);
+                string text = IsSnapped ? "🎮 <b>[RB]</b> AMBIL" : "🎮 <b>[RB]</b> ANGKAT";
+                GUI.Label(badgeRect, text, _sharedPromptTextStyle);
+            }
+        }
+
+        private void InitStylesIfNeeded()
+        {
+            if (_sharedPromptBoxStyle == null)
+            {
+                _sharedPromptBoxStyle = new GUIStyle(GUI.skin.box);
+                Texture2D bgTex = new Texture2D(1, 1);
+                bgTex.SetPixel(0, 0, new Color(0.06f, 0.10f, 0.20f, 0.90f));
+                bgTex.Apply();
+                _sharedPromptBoxStyle.normal.background = bgTex;
+            }
+
+            if (_sharedPromptTextStyle == null)
+            {
+                _sharedPromptTextStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 14,
+                    fontStyle = FontStyle.Bold
+                };
+                _sharedPromptTextStyle.normal.textColor = new Color(0.3f, 0.95f, 1f); // Sky Cyan
+            }
+        }
+
+        #endregion
     }
 }

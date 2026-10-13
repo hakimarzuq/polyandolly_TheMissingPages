@@ -30,6 +30,22 @@ namespace Chapter1.Common
         {
             if (playerObj == null) return;
 
+            // Developer Mode: Anti Mati (God Mode)
+            if (PolyAndOlly.Core.DeveloperModeManager.IsGodMode)
+            {
+                Debug.Log($"<color=yellow>[DeveloperMode]</color> Anti Mati aktif! Mencegah kematian '{playerObj.name}'.");
+                var playerRb = playerObj.GetComponent<Rigidbody>();
+                if (playerRb != null)
+                {
+#if UNITY_6000_0_OR_NEWER
+                    playerRb.linearVelocity = new Vector3(playerRb.linearVelocity.x, 7f, playerRb.linearVelocity.z);
+#else
+                    playerRb.velocity = new Vector3(playerRb.velocity.x, 7f, playerRb.velocity.z);
+#endif
+                }
+                return;
+            }
+
             Vector3 spawnPos = Vector3.zero;
             Quaternion spawnRot = Quaternion.identity;
 

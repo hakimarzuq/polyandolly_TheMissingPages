@@ -7,6 +7,7 @@ namespace Chapter1.CliffClimbing
     /// <summary>
     /// Balok penyusun tanjakan tebing (Kotak / Segitiga).
     /// Dapat diangkat via telekinesis dan disnap ke RampSocket di depan tebing.
+    /// Mendukung pelepasan kembali (Unsnap) jika pemain ingin mengambil kembali balok.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class BuildableBlock : MonoBehaviour
@@ -24,8 +25,10 @@ namespace Chapter1.CliffClimbing
         public BuildableBlockType BlockType => blockType;
         public bool IsSnapped { get; private set; }
         public bool IsHeldByTelekinesis { get; private set; }
+        public RampSocket CurrentSocket { get; private set; }
 
         public event Action<BuildableBlock> OnSnapped;
+        public event Action<BuildableBlock> OnUnsnapped;
 
         private void Awake()
         {
@@ -37,7 +40,10 @@ namespace Chapter1.CliffClimbing
 
         public void OnTelekinesisGrab()
         {
-            if (IsSnapped) return;
+            if (IsSnapped)
+            {
+                Unsnap();
+            }
 
             IsHeldByTelekinesis = true;
             transform.SetParent(null, true);
@@ -50,14 +56,38 @@ namespace Chapter1.CliffClimbing
 
         public void OnTelekinesisRelease()
         {
-            if (IsSnapped) return;
-
             IsHeldByTelekinesis = false;
+
+            if (rb != null && !IsSnapped)
+            {
+                rb.useGravity = true;
+                rb.isKinematic = false;
+            }
+        }
+
+        /// <summary>
+        /// Melepaskan balok dari slot tanjakan jika pemain ingin mengambilnya kembali.
+        /// </summary>
+        public void Unsnap()
+        {
+            if (!IsSnapped) return;
+
+            IsSnapped = false;
+            transform.SetParent(null, true);
+
+            if (CurrentSocket != null)
+            {
+                CurrentSocket.Unfill();
+                CurrentSocket = null;
+            }
 
             if (rb != null)
             {
+                rb.isKinematic = false;
                 rb.useGravity = true;
             }
+
+            OnUnsnapped?.Invoke(this);
         }
 
         public void SnapToSocket(Transform targetSocket, Action onComplete = null)
@@ -66,6 +96,7 @@ namespace Chapter1.CliffClimbing
 
             IsSnapped = true;
             IsHeldByTelekinesis = false;
+            CurrentSocket = targetSocket.GetComponent<RampSocket>() ?? targetSocket.GetComponentInParent<RampSocket>();
 
             if (rb != null)
             {
@@ -104,5 +135,72 @@ namespace Chapter1.CliffClimbing
             OnSnapped?.Invoke(this);
             onComplete?.Invoke();
         }
+
+        #region Floating Prompt UI
+
+        private static GUIStyle _sharedPromptBoxStyle;
+        private static GUIStyle _sharedPromptTextStyle;
+
+        private void OnGUI()
+        {
+            if (IsHeldByTelekinesis) return;
+
+            var tele = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+            if (tele == null || tele.IsHoldingObject) return;
+
+            float dist = Vector3.Distance(tele.transform.position, transform.position);
+            if (dist > 5.5f) return;
+
+            Vector3 worldPos = transform.position + Vector3.up * 1.0f;
+
+            foreach (Camera cam in Camera.allCameras)
+            {
+                if (cam == null || !cam.isActiveAndEnabled) continue;
+
+                Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
+                if (screenPos.z <= 0.1f) continue;
+
+                Vector3 vp = cam.WorldToViewportPoint(worldPos);
+                if (vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f) continue;
+
+                InitStylesIfNeeded();
+
+                float guiX = screenPos.x;
+                float guiY = Screen.height - screenPos.y;
+
+                float badgeWidth = 115f;
+                float badgeHeight = 32f;
+                Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
+
+                GUI.Box(badgeRect, GUIContent.none, _sharedPromptBoxStyle);
+                string text = IsSnapped ? "🎮 <b>[RB]</b> AMBIL" : "🎮 <b>[RB]</b> ANGKAT";
+                GUI.Label(badgeRect, text, _sharedPromptTextStyle);
+            }
+        }
+
+        private void InitStylesIfNeeded()
+        {
+            if (_sharedPromptBoxStyle == null)
+            {
+                _sharedPromptBoxStyle = new GUIStyle(GUI.skin.box);
+                Texture2D bgTex = new Texture2D(1, 1);
+                bgTex.SetPixel(0, 0, new Color(0.06f, 0.10f, 0.20f, 0.90f));
+                bgTex.Apply();
+                _sharedPromptBoxStyle.normal.background = bgTex;
+            }
+
+            if (_sharedPromptTextStyle == null)
+            {
+                _sharedPromptTextStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 14,
+                    fontStyle = FontStyle.Bold
+                };
+                _sharedPromptTextStyle.normal.textColor = new Color(0.3f, 0.95f, 1f);
+            }
+        }
+
+        #endregion
     }
 }

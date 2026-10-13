@@ -75,6 +75,7 @@ namespace PolyAndOlly.Player
 
         public bool IsHoldingObject => isHolding && targetedRb != null;
         public Rigidbody HeldRigidbody => targetedRb;
+        public Rigidbody TargetedRigidbody => targetedRb;
         public Vector3 CurrentLocalOffset => currentLocalOffset;
         public Vector3 MaxTelekinesisExtents
         {
@@ -87,8 +88,12 @@ namespace PolyAndOlly.Player
             set => moveOffsetSpeed = value;
         }
 
+        public static OllyTelekinesis Instance { get; private set; }
+
         private void Awake()
         {
+            Instance = this;
+
             if (animator == null)
             {
                 animator = GetComponentInChildren<Animator>();
@@ -492,16 +497,125 @@ namespace PolyAndOlly.Player
         /// <summary>
         /// Toggles between grabbing a nearby telekinesable object and releasing the currently held object.
         /// </summary>
+        private float lastToggleTime = -1f;
+        private float grabCooldownUntil = -1f;
+        private const float TOGGLE_COOLDOWN = 0.35f;
+
+        /// <summary>
+        /// Dipanggil oleh BridgeSocket atau RampSocket saat objek berhasil di-snap,
+        /// melepaskan objek dan memberikan cooldown agar tidak langsung terambil kembali oleh input yang sama.
+        /// </summary>
+        public void NotifyObjectSnapped(Rigidbody snappedRb)
+        {
+            if (targetedRb != null)
+            {
+                SetIgnorePlayerCollisions(targetedRb, false);
+                targetedRb = null;
+            }
+            isHolding = false;
+
+            // Beri cooldown agar tidak terjadi re-grab instan oleh input yang sama
+            grabCooldownUntil = Time.time + 0.5f;
+            lastToggleTime = Time.time;
+
+            currentLocalOffset = Vector3.zero;
+            currentInputXY = Vector2.zero;
+            currentInputZ = 0f;
+
+            if (hasTelekinesisParam && animator != null)
+            {
+                animator.SetBool("IsTelekinesisActive", false);
+            }
+
+            if (beamLineRenderer != null)
+            {
+                beamLineRenderer.enabled = false;
+            }
+
+            PlaySound(releaseSound);
+        }
+
+        /// <summary>
+        /// Toggles between grabbing a nearby telekinesable object and releasing the currently held object.
+        /// </summary>
         public void ToggleTelekinesis()
         {
+            if (Time.time - lastToggleTime < TOGGLE_COOLDOWN)
+            {
+                return;
+            }
+            lastToggleTime = Time.time;
+
             if (isHolding)
             {
+                // Jika sedang berada di dekat slot jembatan/tebing yang siap di-snap, konfirmasi snap dahulu
+                if (TryConfirmNearbySocketSnap())
+                {
+                    return;
+                }
+
                 ReleaseObject();
             }
             else
             {
+                if (Time.time < grabCooldownUntil)
+                {
+                    return;
+                }
+
                 TryGrabObject();
             }
+        }
+
+        private bool TryConfirmNearbySocketSnap()
+        {
+            if (targetedRb == null) return false;
+
+            // 1. Cek BridgeSocket
+            var bridgeSockets = Object.FindObjectsByType<Chapter1.BridgePatching.BridgeSocket>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            foreach (var bs in bridgeSockets)
+            {
+                if (bs != null && bs.IsReadyToSnap)
+                {
+                    bs.ConfirmSnap();
+                    return true;
+                }
+            }
+
+            // 2. Cek RampSocket
+            var rampSockets = Object.FindObjectsByType<Chapter1.CliffClimbing.RampSocket>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            foreach (var rs in rampSockets)
+            {
+                if (rs != null && rs.IsReadyToSnap)
+                {
+                    rs.ConfirmSnap();
+                    return true;
+                }
+            }
+
+            // 3. Cek CatapultBucketSocket (Chapter 2)
+            var catapultSockets = Object.FindObjectsByType<Chapter2.Catapult.CatapultBucketSocket>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            foreach (var cs in catapultSockets)
+            {
+                if (cs != null && cs.IsReadyToSnap)
+                {
+                    cs.ConfirmSnap();
+                    return true;
+                }
+            }
+
+            // 4. Cek FarmPlotSocketManager (Chapter 2)
+            var farmPlots = Object.FindObjectsByType<Chapter2.Farmland.FarmPlotSocketManager>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            foreach (var fp in farmPlots)
+            {
+                if (fp != null && fp.IsReadyToSnap)
+                {
+                    fp.ConfirmSnap();
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -510,6 +624,11 @@ namespace PolyAndOlly.Player
         /// </summary>
         public void TryGrabObject()
         {
+            if (Time.time < grabCooldownUntil)
+            {
+                return;
+            }
+
             Collider[] colliders = Physics.OverlapSphere(transform.position, detectionRadius, detectionLayer);
             Rigidbody closestRb = null;
             float closestDistance = float.MaxValue;
@@ -532,6 +651,19 @@ namespace PolyAndOlly.Player
                 {
                     // Strictly ignore Player Rigidbody
                     if (IsPlayerTarget(rb)) continue;
+
+                    // If object is currently snapped, check if grabCooldown is active
+                    var gs = rb.GetComponent<Chapter1.BridgePatching.GeometricStone>() ?? rb.GetComponentInParent<Chapter1.BridgePatching.GeometricStone>();
+                    if (gs != null && gs.IsSnapped)
+                    {
+                        if (Time.time < grabCooldownUntil) continue;
+                    }
+
+                    var bb = rb.GetComponent<Chapter1.CliffClimbing.BuildableBlock>() ?? rb.GetComponentInParent<Chapter1.CliffClimbing.BuildableBlock>();
+                    if (bb != null && bb.IsSnapped)
+                    {
+                        if (Time.time < grabCooldownUntil) continue;
+                    }
 
                     float dist = Vector3.Distance(transform.position, rb.position);
                     if (dist < closestDistance)
@@ -572,6 +704,10 @@ namespace PolyAndOlly.Player
             // Strictly ignore collision between held object and player characters (Poly and Olly)
             // so the held object CANNOT push, nudge, or crush players through the floor!
             SetIgnorePlayerCollisions(targetedRb, true);
+
+            // Detach from parent (e.g. rising river stone platform)
+            targetedRb.transform.SetParent(null, true);
+            targetedRb.SendMessage("OnTelekinesisGrab", SendMessageOptions.DontRequireReceiver);
 
             // Disable physics gravity and enable kinematic mode for stable airborne control
             targetedRb.isKinematic = true;
@@ -622,6 +758,8 @@ namespace PolyAndOlly.Player
                 targetedRb.velocity = Vector3.zero;
                 targetedRb.angularVelocity = Vector3.zero;
 #endif
+
+                targetedRb.SendMessage("OnTelekinesisRelease", SendMessageOptions.DontRequireReceiver);
 
                 if (showDebugLogs)
                 {

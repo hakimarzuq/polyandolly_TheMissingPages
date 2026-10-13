@@ -65,6 +65,24 @@ namespace Chapter2.Catapult
         {
             HandlePlayer2Driving();
             HandlePlayer1Firing();
+            CheckBucketProximity();
+        }
+
+        private void CheckBucketProximity()
+        {
+            if (!IsLoaded && !_isFiring && bucketSocket != null)
+            {
+                Collider[] hits = Physics.OverlapSphere(bucketSocket.position, 2.0f);
+                foreach (var hit in hits)
+                {
+                    var boulder = hit.GetComponent<CatapultBoulder>() ?? hit.GetComponentInParent<CatapultBoulder>();
+                    if (boulder != null && boulder.State == BoulderState.Loose)
+                    {
+                        LoadBoulder(boulder);
+                        break;
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -112,7 +130,13 @@ namespace Chapter2.Catapult
         {
             if (IsLoaded && !_isFiring)
             {
-                if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space))
+                bool firePressed = false;
+                if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) || Input.GetButtonDown("Fire1")) firePressed = true;
+
+                var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
+                if (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame)) firePressed = true;
+
+                if (firePressed)
                 {
                     Fire();
                 }
@@ -125,6 +149,14 @@ namespace Chapter2.Catapult
         public void LoadBoulder(CatapultBoulder boulder)
         {
             if (boulder == null || IsLoaded || _isFiring) return;
+
+            // Jika sedang dipegang telekinesis Olly, lepaskan secara rapi
+            var tk = Object.FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+            var boulderRb = boulder.GetComponent<Rigidbody>();
+            if (tk != null && boulderRb != null && tk.TargetedRigidbody == boulderRb)
+            {
+                tk.NotifyObjectSnapped(boulderRb);
+            }
 
             _currentLoadedBoulder = boulder;
             _currentLoadedBoulder.LoadIntoCatapult(bucketSocket != null ? bucketSocket : transform);

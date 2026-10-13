@@ -5,9 +5,10 @@ using UnityEngine.Events;
 namespace Chapter1.RiverCrossing
 {
     /// <summary>
-    /// Logika tombol injak pegas (Pressure Button).
-    /// Mendeteksi kehadiran pemain (co-op), bergerak turun sedikit saat ditekan,
-    /// membunyikan suara klik, dan memancarkan event state.
+    /// Tombol puzzle penyeberangan sungai Chapter 1.
+    /// Didesain khusus untuk diaktifkan dengan kemampuan Ground Slam:
+    /// Pemain harus LOMPAT (tombol A) lalu DASH/SLAM KE BAWAH (tombol B) membentur tombol ini.
+    /// Bekerja selaras 100% dengan script PlayerSlam buatan rekan tim tanpa mengubah kontrol karakter.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class PressureButton : MonoBehaviour
@@ -17,29 +18,28 @@ namespace Chapter1.RiverCrossing
         [SerializeField] private Transform buttonCap;
 
         [Tooltip("Seberapa dalam tombol tertekan ke bawah.")]
-        [SerializeField] private float pressDepth = 0.12f;
+        [SerializeField] private float pressDepth = 0.25f;
 
-        [Tooltip("Kecepatan transisi naik/turun tombol.")]
-        [SerializeField] private float moveSpeed = 8f;
+        [Tooltip("Kecepatan transisi turun tombol.")]
+        [SerializeField] private float moveSpeed = 10f;
 
-        [Header("Detection Settings")]
-        [Tooltip("Tag objek yang dapat memicu tombol (misal 'Player').")]
-        [SerializeField] private string targetTag = "Player";
+        [Header("Prompt Visual")]
+        [Tooltip("Label teks petunjuk di atas tombol.")]
+        [SerializeField] private TextMesh promptTextMesh;
 
-        [Header("Audio")]
+        [Header("Audio & Effects")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip pressSound;
-        [SerializeField] private AudioClip releaseSound;
+        [SerializeField] private ParticleSystem slamImpactVFX;
 
         [Header("Events")]
-        [Tooltip("Dipanggil saat status tombol berubah (true = tertekan, false = terlepas).")]
+        [Tooltip("Dipanggil saat tombol berhasil di-slam (true = aktif).")]
         public UnityEvent<bool> OnPressedStateChanged;
 
         public bool IsPressed { get; private set; }
 
         private Vector3 _unpressedLocalPos;
         private Vector3 _pressedLocalPos;
-        private readonly HashSet<Collider> _occupants = new HashSet<Collider>();
 
         private void Awake()
         {
@@ -55,59 +55,115 @@ namespace Chapter1.RiverCrossing
             {
                 audioSource = GetComponent<AudioSource>();
             }
+
+            var slamBtn = GetComponent<PolyAndOlly.Puzzle.SlamButton>();
+            if (slamBtn != null)
+            {
+                slamBtn.OnButtonPressed.AddListener(OnSlammed);
+            }
+
+            CreatePromptTextIfMissing();
+            UpdatePromptUI();
+        }
+
+        private void CreatePromptTextIfMissing()
+        {
+            if (promptTextMesh != null) return;
+
+            Transform existing = transform.Find("Prompt_Billboard_Text");
+            if (existing != null)
+            {
+                promptTextMesh = existing.GetComponent<TextMesh>();
+                return;
+            }
+
+            GameObject promptGO = new GameObject("Prompt_Billboard_Text");
+            promptGO.transform.SetParent(transform, false);
+            promptGO.transform.localPosition = new Vector3(0f, 1.8f, 0f);
+
+            promptTextMesh = promptGO.AddComponent<TextMesh>();
+            promptTextMesh.alignment = TextAlignment.Center;
+            promptTextMesh.anchor = TextAnchor.MiddleCenter;
+            promptTextMesh.characterSize = 0.14f;
+            promptTextMesh.fontSize = 32;
+            promptTextMesh.fontStyle = FontStyle.Bold;
+            promptTextMesh.color = Color.yellow;
+            promptTextMesh.text = "LOMPAT [A] & SLAM [B]\nUntuk Menekan Tombol!";
         }
 
         private void Update()
         {
+            // Animasi posisi fisik tombol
             Vector3 targetPos = IsPressed ? _pressedLocalPos : _unpressedLocalPos;
             buttonCap.localPosition = Vector3.MoveTowards(buttonCap.localPosition, targetPos, moveSpeed * Time.deltaTime);
+
+            // Hadapkan teks ke kamera utama
+            if (promptTextMesh != null && Camera.main != null)
+            {
+                promptTextMesh.transform.rotation = Quaternion.LookRotation(promptTextMesh.transform.position - Camera.main.transform.position);
+            }
         }
 
+        /// <summary>
+        /// Dipanggil oleh PlayerSlam (baik lewat interface SlamButton atau langsung) saat pemain membentur tombol dari udara!
+        /// </summary>
+        public void OnSlammed()
+        {
+            if (IsPressed) return;
+
+            IsPressed = true;
+            Debug.Log("<color=green>[PressureButton]</color> Tombol berhasil terkena Ground Slam (Lompat A -> Slam B)! Mengaktifkan batu sungai.");
+
+            if (slamImpactVFX != null)
+            {
+                slamImpactVFX.Play();
+            }
+
+            if (audioSource != null && pressSound != null)
+            {
+                audioSource.PlayOneShot(pressSound);
+            }
+
+            UpdatePromptUI();
+            OnPressedStateChanged?.Invoke(true);
+        }
+
+        private void UpdatePromptUI()
+        {
+            if (promptTextMesh == null) return;
+
+            if (IsPressed)
+            {
+                promptTextMesh.color = Color.green;
+                promptTextMesh.text = "SUKSES DI-SLAM!\nBatu Sungai Terbuka";
+            }
+            else
+            {
+                promptTextMesh.color = Color.yellow;
+                promptTextMesh.text = "LOMPAT [A] & DASH KE BAWAH [B]\nUntuk Menekan Tombol!";
+            }
+        }
+
+        // Hanya deteksi jika pemain melakukan Slam (Lompat [A] -> Slam/Dash ke bawah [B])
         private void OnTriggerEnter(Collider other)
         {
-            if (!IsValidTarget(other)) return;
-
-            _occupants.Add(other);
-            UpdateState();
+            CheckSlamInteraction(other.gameObject);
         }
 
-        private void OnTriggerExit(Collider other)
+        private void OnCollisionEnter(Collision collision)
         {
-            if (!IsValidTarget(other)) return;
-
-            _occupants.Remove(other);
-            UpdateState();
+            CheckSlamInteraction(collision.gameObject);
         }
 
-        private bool IsValidTarget(Collider col)
+        private void CheckSlamInteraction(GameObject obj)
         {
-            return string.IsNullOrEmpty(targetTag) || col.CompareTag(targetTag);
-        }
+            if (IsPressed) return;
 
-        private void UpdateState()
-        {
-            bool shouldBePressed = _occupants.Count > 0;
-
-            if (shouldBePressed != IsPressed)
+            var slam = obj.GetComponent<PolyAndOlly.Player.PlayerSlam>() ?? obj.GetComponentInParent<PolyAndOlly.Player.PlayerSlam>();
+            if (slam != null && (slam.IsDescending || slam.IsStunned))
             {
-                IsPressed = shouldBePressed;
-                PlaySound(IsPressed ? pressSound : releaseSound);
-                OnPressedStateChanged?.Invoke(IsPressed);
+                OnSlammed();
             }
-        }
-
-        private void PlaySound(AudioClip clip)
-        {
-            if (audioSource != null && clip != null)
-            {
-                audioSource.PlayOneShot(clip);
-            }
-        }
-
-        private void OnValidate()
-        {
-            if (pressDepth < 0f) pressDepth = 0f;
-            if (moveSpeed < 0.1f) moveSpeed = 0.1f;
         }
     }
 }

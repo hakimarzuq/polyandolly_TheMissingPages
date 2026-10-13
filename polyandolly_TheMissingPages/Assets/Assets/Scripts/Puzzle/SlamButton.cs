@@ -34,6 +34,8 @@ namespace PolyAndOlly.Puzzle
         [SerializeField] private float resetDelay = 3.0f;
         [Tooltip("Speed multiplier for smooth upward return interpolation.")]
         [SerializeField] private float resetSpeed = 6.0f;
+        [Tooltip("If true, walking, jumping or landing onto the button triggers it (just like PressureButton in Chapter 1).")]
+        [SerializeField] private bool allowStepActivation = true;
 
         [Header("Events")]
         [Tooltip("Invoked when the button is successfully slammed. Connect doors, bridges, or mechanics here!")]
@@ -235,6 +237,28 @@ namespace PolyAndOlly.Puzzle
             if (clip != null && audioSource != null)
             {
                 audioSource.PlayOneShot(clip);
+            }
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (allowStepActivation && !isPressed)
+            {
+                if (other.CompareTag("Player") || other.GetComponentInParent<PolyAndOlly.Player.BasePlayerController>() != null)
+                {
+                    OnSlammed();
+                }
+            }
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (allowStepActivation && !isPressed)
+            {
+                if (collision.gameObject.CompareTag("Player") || collision.gameObject.GetComponentInParent<PolyAndOlly.Player.BasePlayerController>() != null)
+                {
+                    OnSlammed();
+                }
             }
         }
 

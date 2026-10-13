@@ -48,16 +48,26 @@ namespace Chapter1.Common
         {
             if (_isTransitioning) return;
 
-            if (string.IsNullOrEmpty(playerTag) || other.CompareTag(playerTag) || other.transform.root.CompareTag(playerTag))
+            if (IsPlayer(other))
             {
                 StartCoroutine(TransitionRoutine());
             }
         }
 
+        private bool IsPlayer(Collider other)
+        {
+            if (other == null) return false;
+            if (string.IsNullOrEmpty(playerTag)) return true;
+            if (other.CompareTag(playerTag) || other.transform.root.CompareTag(playerTag)) return true;
+            if (other.name.Contains("Poly") || other.name.Contains("Olly")) return true;
+            if (other.GetComponentInParent<PolyAndOlly.Player.BasePlayerController>() != null) return true;
+            return false;
+        }
+
         private IEnumerator TransitionRoutine()
         {
             _isTransitioning = true;
-            Debug.Log($"[SceneTransitionTrigger] Pemain mencapai portal! Memulai transisi ke '{targetSceneName}'...");
+            Debug.Log($"[SceneTransitionTrigger] Salah satu pemain mencapai portal! Memulai transisi ke '{targetSceneName}'...");
 
             if (activePortalEffect != null)
             {
@@ -74,14 +84,7 @@ namespace Chapter1.Common
                 yield return new WaitForSeconds(delayBeforeLoad);
             }
 
-            if (Application.CanStreamedLevelBeLoaded(targetSceneName))
-            {
-                SceneManager.LoadScene(targetSceneName);
-            }
-            else
-            {
-                Debug.LogWarning($"[SceneTransitionTrigger] Scene '{targetSceneName}' belum terdaftar di Build Settings Unity!");
-            }
+            SceneManager.LoadScene(targetSceneName);
         }
     }
 }

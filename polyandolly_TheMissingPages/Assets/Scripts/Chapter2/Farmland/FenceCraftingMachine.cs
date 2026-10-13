@@ -48,10 +48,61 @@ namespace Chapter2.Farmland
         public int TotalCraftsUsed => _totalCraftsUsed;
         public int FailuresCount => _failuresCount;
 
+        [Header("Interaction Settings")]
+        [SerializeField] private float interactionRadius = 5.0f;
+        [SerializeField] private GameObject interactionPromptVisual;
+
         private void Awake()
         {
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
             UpdateDisplay();
+        }
+
+        private void Update()
+        {
+            CheckPlayerInput();
+        }
+
+        private void CheckPlayerInput()
+        {
+            if (_isCrafting) return;
+
+            bool isPlayerNear = IsAnyPlayerNear();
+            if (interactionPromptVisual != null)
+            {
+                interactionPromptVisual.SetActive(isPlayerNear);
+            }
+
+            if (isPlayerNear)
+            {
+                var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
+
+                if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.LeftArrow) || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame)))
+                {
+                    ButtonSubtractLength();
+                }
+                else if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.RightArrow) || (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame)))
+                {
+                    ButtonAddLength();
+                }
+                else if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetButtonDown("Fire1") || (pad != null && (pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame)))
+                {
+                    ButtonCraftFence();
+                }
+            }
+        }
+
+        private bool IsAnyPlayerNear()
+        {
+            var players = GameObject.FindGameObjectsWithTag("Player");
+            foreach (var p in players)
+            {
+                if (p != null && p.activeInHierarchy && Vector3.Distance(transform.position, p.transform.position) <= interactionRadius)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>
@@ -121,13 +172,19 @@ namespace Chapter2.Farmland
                 if (rend != null) rend.material.color = new Color(0.7f, 0.5f, 0.3f);
             }
 
+            fenceObj.tag = "Telekinesable";
+
             var fenceComp = fenceObj.GetComponent<CraftedFence>();
             if (fenceComp == null) fenceComp = fenceObj.AddComponent<CraftedFence>();
             fenceComp.Initialize(currentLength);
 
-            // Matikan physics sementara saat di conveyor
             var rb = fenceObj.GetComponent<Rigidbody>();
-            if (rb != null) rb.isKinematic = true;
+            if (rb == null) rb = fenceObj.AddComponent<Rigidbody>();
+            rb.mass = 5f;
+            rb.isKinematic = true;
+
+            var col = fenceObj.GetComponent<Collider>();
+            if (col == null) fenceObj.AddComponent<BoxCollider>();
 
             // Animasi conveyor keluar
             float duration = 1.0f;

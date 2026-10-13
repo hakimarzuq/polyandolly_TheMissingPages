@@ -31,6 +31,7 @@ namespace Chapter1.CliffClimbing
 
         public int TotalSockets => sockets.Count;
         public int FilledSocketsCount { get; private set; }
+        public int CorrectlyFilledSocketsCount { get; private set; }
         public bool IsRampCompleted { get; private set; }
 
         private void Awake()
@@ -58,6 +59,7 @@ namespace Chapter1.CliffClimbing
                 if (socket != null)
                 {
                     socket.OnSocketFilled.AddListener(HandleSocketFilled);
+                    socket.OnSocketUnfilled.AddListener(HandleSocketUnfilled);
                 }
             }
         }
@@ -69,6 +71,7 @@ namespace Chapter1.CliffClimbing
                 if (socket != null)
                 {
                     socket.OnSocketFilled.RemoveListener(HandleSocketFilled);
+                    socket.OnSocketUnfilled.RemoveListener(HandleSocketUnfilled);
                 }
             }
         }
@@ -76,19 +79,56 @@ namespace Chapter1.CliffClimbing
         private void HandleSocketFilled(RampSocket socket)
         {
             FilledSocketsCount = 0;
+            CorrectlyFilledSocketsCount = 0;
             foreach (var s in sockets)
             {
                 if (s != null && s.IsFilled)
                 {
                     FilledSocketsCount++;
+                    if (s.IsCorrectlyFilled)
+                    {
+                        CorrectlyFilledSocketsCount++;
+                    }
                 }
             }
 
-            OnSocketProgressChanged?.Invoke(FilledSocketsCount, TotalSockets);
+            OnSocketProgressChanged?.Invoke(CorrectlyFilledSocketsCount, TotalSockets);
 
-            if (FilledSocketsCount >= TotalSockets && !IsRampCompleted)
+            if (CorrectlyFilledSocketsCount >= TotalSockets && !IsRampCompleted)
             {
                 CompleteRamp();
+            }
+        }
+
+        private void HandleSocketUnfilled(RampSocket socket)
+        {
+            FilledSocketsCount = 0;
+            CorrectlyFilledSocketsCount = 0;
+            foreach (var s in sockets)
+            {
+                if (s != null && s.IsFilled)
+                {
+                    FilledSocketsCount++;
+                    if (s.IsCorrectlyFilled)
+                    {
+                        CorrectlyFilledSocketsCount++;
+                    }
+                }
+            }
+
+            OnSocketProgressChanged?.Invoke(CorrectlyFilledSocketsCount, TotalSockets);
+
+            if (CorrectlyFilledSocketsCount < TotalSockets && IsRampCompleted)
+            {
+                IsRampCompleted = false;
+                if (fullRampWalkableCollider != null)
+                {
+                    fullRampWalkableCollider.enabled = false;
+                }
+                if (completionEffect != null)
+                {
+                    completionEffect.SetActive(false);
+                }
             }
         }
 

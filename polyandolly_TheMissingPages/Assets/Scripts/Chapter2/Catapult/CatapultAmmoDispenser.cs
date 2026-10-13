@@ -92,6 +92,9 @@ namespace Chapter2.Catapult
                 comp = boulderObj.AddComponent<CatapultBoulder>();
             }
 
+            // Tandai tag agar dapat diangkat telekinesis Player 1 (Olly)
+            boulderObj.tag = "Telekinesable";
+
             _spawnedBoulders.Add(comp);
         }
     }

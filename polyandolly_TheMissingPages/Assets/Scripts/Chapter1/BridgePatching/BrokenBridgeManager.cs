@@ -33,12 +33,33 @@ namespace Chapter1.BridgePatching
         [Tooltip("Dipanggil saat seluruh 7 lubang selesai ditambal dan jembatan siap dilewati.")]
         public UnityEvent OnBridgeCompleted;
 
+        public static BrokenBridgeManager Instance { get; private set; }
+        public static event System.Action<bool> OnWrongPlacementStateChanged;
+
         public int TotalSockets => sockets.Count;
         public int FilledSocketsCount { get; private set; }
+        public int CorrectlyFilledSocketsCount { get; private set; }
         public bool IsBridgeCompleted { get; private set; }
+
+        public bool HasWrongPlacement
+        {
+            get
+            {
+                foreach (var s in sockets)
+                {
+                    if (s != null && s.IsFilled && !s.IsCorrectlyFilled)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
 
         private void Awake()
         {
+            Instance = this;
+
             if (audioSource == null)
             {
                 audioSource = GetComponent<AudioSource>();
@@ -63,6 +84,7 @@ namespace Chapter1.BridgePatching
                 if (socket != null)
                 {
                     socket.OnSocketFilled.AddListener(HandleSocketFilled);
+                    socket.OnSocketUnfilled.AddListener(HandleSocketUnfilled);
                 }
             }
         }
@@ -74,6 +96,7 @@ namespace Chapter1.BridgePatching
                 if (socket != null)
                 {
                     socket.OnSocketFilled.RemoveListener(HandleSocketFilled);
+                    socket.OnSocketUnfilled.RemoveListener(HandleSocketUnfilled);
                 }
             }
         }
@@ -81,19 +104,70 @@ namespace Chapter1.BridgePatching
         private void HandleSocketFilled(BridgeSocket socket)
         {
             FilledSocketsCount = 0;
+            CorrectlyFilledSocketsCount = 0;
+            bool hasWrong = false;
+
             foreach (var s in sockets)
             {
                 if (s != null && s.IsFilled)
                 {
                     FilledSocketsCount++;
+                    if (s.IsCorrectlyFilled)
+                    {
+                        CorrectlyFilledSocketsCount++;
+                    }
+                    else
+                    {
+                        hasWrong = true;
+                    }
                 }
             }
 
-            OnSocketProgressChanged?.Invoke(FilledSocketsCount, TotalSockets);
+            OnWrongPlacementStateChanged?.Invoke(hasWrong);
+            OnSocketProgressChanged?.Invoke(CorrectlyFilledSocketsCount, TotalSockets);
 
-            if (FilledSocketsCount >= TotalSockets && !IsBridgeCompleted)
+            if (CorrectlyFilledSocketsCount >= TotalSockets && !IsBridgeCompleted)
             {
                 CompleteBridge();
+            }
+        }
+
+        private void HandleSocketUnfilled(BridgeSocket socket)
+        {
+            FilledSocketsCount = 0;
+            CorrectlyFilledSocketsCount = 0;
+            bool hasWrong = false;
+
+            foreach (var s in sockets)
+            {
+                if (s != null && s.IsFilled)
+                {
+                    FilledSocketsCount++;
+                    if (s.IsCorrectlyFilled)
+                    {
+                        CorrectlyFilledSocketsCount++;
+                    }
+                    else
+                    {
+                        hasWrong = true;
+                    }
+                }
+            }
+
+            OnWrongPlacementStateChanged?.Invoke(hasWrong);
+            OnSocketProgressChanged?.Invoke(CorrectlyFilledSocketsCount, TotalSockets);
+
+            if (CorrectlyFilledSocketsCount < TotalSockets && IsBridgeCompleted)
+            {
+                IsBridgeCompleted = false;
+                if (fullWalkableCollider != null)
+                {
+                    fullWalkableCollider.enabled = false;
+                }
+                if (bridgeCompleteEffect != null)
+                {
+                    bridgeCompleteEffect.SetActive(false);
+                }
             }
         }
 
