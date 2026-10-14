@@ -8,14 +8,15 @@ using Chapter1.Common;
 namespace PolyAndOlly.Core
 {
     /// <summary>
-    /// Developer Tool untuk pengujian gameplay dengan 1 controller.
-    /// Diaktifkan dengan kode kombinasi Xbox controller: [X, X, Y, Y, B, B, A, A] atau Keyboard [F1].
+    /// Developer Tool untuk pengujian gameplay dengan 1 controller ala Chapter 1.
+    /// Diaktifkan dengan tombol Keyboard [F1] atau kombinasi Xbox controller: [X, X, Y, Y, B, B, A, A].
     /// 
     /// Fitur:
     /// 1. Pindah Karakter (Swap Player) tanpa mereset posisi pemain.
     /// 2. Anti Mati (God Mode / Invincible).
-    /// 3. Teleportasi ke Checkpoint berikutnya / sebelumnya.
-    /// 4. Bawa partner ke samping pemain aktif (Teleport Partner to Me).
+    /// 3. Toggle Challenge Pig Solo (1 Player) vs Co-op (2 Player) menggunakan [F2].
+    /// 4. Teleportasi ke Checkpoint berikutnya / sebelumnya.
+    /// 5. Bawa partner ke samping pemain aktif (Teleport Partner to Me).
     /// </summary>
     [DisallowMultipleComponent]
     public class DeveloperModeManager : MonoBehaviour
@@ -24,6 +25,7 @@ namespace PolyAndOlly.Core
 
         public static bool IsDeveloperModeActive { get; private set; } = false;
         public static bool IsGodMode { get; set; } = false;
+        public static bool IsPigSoloChallenge { get; set; } = true;
 
         // Sequence: X, X, Y, Y, B, B, A, A
         private enum CheatButton
@@ -54,10 +56,15 @@ namespace PolyAndOlly.Core
         private static string toastMessage = "";
         private static float toastTimer = 0f;
 
-        // AutoInitialize intentionally disabled so normal character controls are preserved untouched
-        // and developer mode only applies to the Pig Ride when specified.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoInitialize()
         {
+            if (Instance == null)
+            {
+                GameObject devGO = new GameObject("[DEVELOPER_MODE_MANAGER]");
+                DontDestroyOnLoad(devGO);
+                devGO.AddComponent<DeveloperModeManager>();
+            }
         }
 
         private void Awake()
@@ -87,7 +94,7 @@ namespace PolyAndOlly.Core
             }
         }
 
-        #region Cheat Code Detection (X, X, Y, Y, B, B, A, A)
+        #region Cheat Code Detection (X, X, Y, Y, B, B, A, A / F1)
 
         private void PollCheatCode()
         {
@@ -98,6 +105,12 @@ namespace PolyAndOlly.Core
                 {
                     ToggleDeveloperMode();
                     return;
+                }
+
+                // Jika tombol F2 ditekan saat Developer Mode masih mati, ingatkan pemain
+                if (!IsDeveloperModeActive && Keyboard.current.f2Key.wasPressedThisFrame)
+                {
+                    ShowToast("ℹ️ Aktifkan Developer Mode dahulu dengan [F1], lalu tekan [F2] untuk Challenge Pig.", 3.5f);
                 }
             }
 
@@ -140,7 +153,7 @@ namespace PolyAndOlly.Core
             if (IsDeveloperModeActive)
             {
                 RefreshCheckpoints();
-                ShowToast("🛠️ DEVELOPER MODE: DIAKTIFKAN!\n(Kombinasi X, X, Y, Y, B, B, A, A Berhasil)", 4.0f);
+                ShowToast("🛠️ DEVELOPER MODE: DIAKTIFKAN!\n(Tekan [F2] untuk Ganti Mode Challenge Pig)", 4.0f);
                 Debug.Log("<color=green>[DeveloperMode]</color> DEVELOPER MODE DIAKTIFKAN!");
             }
             else
@@ -175,9 +188,19 @@ namespace PolyAndOlly.Core
                 SwapPlayer();
             }
 
-            // 2. TOGGLE ANTI MATI (GOD MODE): [D-Pad Up] atau [F4] / [G]
+            // 2. TOGGLE CHALLENGE PIG (SOLO / CO-OP): [F2]
+            bool pigChallengePressed = false;
+            if (kb != null && kb.f2Key.wasPressedThisFrame) pigChallengePressed = true;
+            if (pad != null && pad.dpad.up.wasPressedThisFrame && pad.buttonNorth.wasPressedThisFrame) pigChallengePressed = true;
+
+            if (pigChallengePressed)
+            {
+                TogglePigChallenge();
+            }
+
+            // 3. TOGGLE ANTI MATI (GOD MODE): [D-Pad Up] atau [F4] / [G]
             bool godPressed = false;
-            if (pad != null && pad.dpad.up.wasPressedThisFrame) godPressed = true;
+            if (pad != null && pad.dpad.up.wasPressedThisFrame && !pad.buttonNorth.isPressed) godPressed = true;
             if (kb != null && (kb.f4Key.wasPressedThisFrame || kb.gKey.wasPressedThisFrame)) godPressed = true;
 
             if (godPressed)
@@ -185,27 +208,27 @@ namespace PolyAndOlly.Core
                 ToggleGodMode();
             }
 
-            // 3. TELEPORT KE CHECKPOINT BERIKUTNYA: [D-Pad Right] atau [F2] / [PageDown]
+            // 4. TELEPORT KE CHECKPOINT BERIKUTNYA: [D-Pad Right] atau [F6] / [PageDown]
             bool nextCpPressed = false;
             if (pad != null && pad.dpad.right.wasPressedThisFrame) nextCpPressed = true;
-            if (kb != null && (kb.f2Key.wasPressedThisFrame || kb.pageDownKey.wasPressedThisFrame)) nextCpPressed = true;
+            if (kb != null && (kb.f6Key.wasPressedThisFrame || kb.pageDownKey.wasPressedThisFrame)) nextCpPressed = true;
 
             if (nextCpPressed)
             {
                 TeleportToCheckpoint(1);
             }
 
-            // 4. TELEPORT KE CHECKPOINT SEBELUMNYA: [D-Pad Left] atau [F3] / [PageUp]
+            // 5. TELEPORT KE CHECKPOINT SEBELUMNYA: [D-Pad Left] atau [F5] / [PageUp]
             bool prevCpPressed = false;
             if (pad != null && pad.dpad.left.wasPressedThisFrame) prevCpPressed = true;
-            if (kb != null && (kb.f3Key.wasPressedThisFrame || kb.pageUpKey.wasPressedThisFrame)) prevCpPressed = true;
+            if (kb != null && (kb.f5Key.wasPressedThisFrame || kb.pageUpKey.wasPressedThisFrame)) prevCpPressed = true;
 
             if (prevCpPressed)
             {
                 TeleportToCheckpoint(-1);
             }
 
-            // 5. BAWA PARTNER KE SINI: [D-Pad Down] atau [T]
+            // 6. BAWA PARTNER KE SINI: [D-Pad Down] atau [T]
             bool bringPartnerPressed = false;
             if (pad != null && pad.dpad.down.wasPressedThisFrame) bringPartnerPressed = true;
             if (kb != null && kb.tKey.wasPressedThisFrame) bringPartnerPressed = true;
@@ -213,6 +236,21 @@ namespace PolyAndOlly.Core
             if (bringPartnerPressed)
             {
                 BringPartnerToActivePlayer();
+            }
+        }
+
+        public static void TogglePigChallenge()
+        {
+            IsPigSoloChallenge = !IsPigSoloChallenge;
+            if (IsPigSoloChallenge)
+            {
+                ShowToast("🐷 CHALLENGE PIG: [SOLO (1 Player)]\n1 Controller mengendalikan Setir & Lompat", 3.0f);
+                Debug.Log("<color=cyan>[DeveloperMode]</color> Challenge Pig: SOLO (1 Player)");
+            }
+            else
+            {
+                ShowToast("👥 CHALLENGE PIG: [CO-OP (2 Player)]\nP1 Setir | P2 Lompat (Versi Rilis)", 3.0f);
+                Debug.Log("<color=yellow>[DeveloperMode]</color> Challenge Pig: CO-OP (2 Player)");
             }
         }
 
@@ -265,10 +303,8 @@ namespace PolyAndOlly.Core
 #endif
             cachedCheckpoints.AddRange(found);
 
-            // Urutkan berdasarkan koordinat X (arah progresi level Chapter 1)
             cachedCheckpoints.Sort((a, b) => a.transform.position.x.CompareTo(b.transform.position.x));
 
-            // Cocokkan index dengan checkpoint aktif jika ada
             if (PlayerRespawnSystem.ActiveCheckpoint != null)
             {
                 int idx = cachedCheckpoints.IndexOf(PlayerRespawnSystem.ActiveCheckpoint);
@@ -291,7 +327,6 @@ namespace PolyAndOlly.Core
             currentCpIndex = Mathf.Clamp(currentCpIndex + step, 0, cachedCheckpoints.Count - 1);
             SimpleCheckpoint targetCp = cachedCheckpoints[currentCpIndex];
 
-            // Cari Poly dan Olly
             var poly = GameObject.Find("Poly");
             var olly = GameObject.Find("Olly");
 
@@ -333,7 +368,7 @@ namespace PolyAndOlly.Core
         }
 
         /// <summary>
-        /// Membawa partner (karakter yang sedang tidak dikendalikan) ke samping pemain yang sedang aktif.
+        /// Membawa partner ke samping pemain yang sedang aktif.
         /// </summary>
         public void BringPartnerToActivePlayer()
         {
@@ -391,11 +426,18 @@ namespace PolyAndOlly.Core
                 GUI.Box(toastRect, toastMessage, toastStyle);
             }
 
-            if (!IsDeveloperModeActive) return;
+            if (!IsDeveloperModeActive)
+            {
+                GUIStyle hintStyle = new GUIStyle(GUI.skin.label);
+                hintStyle.fontSize = 11;
+                hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.4f);
+                GUI.Label(new Rect(15, Screen.height - 25, 300, 20), "Tekan [F1] untuk Developer Mode", hintStyle);
+                return;
+            }
 
-            // 2. Developer HUD Box (Pojok Kiri Atas)
-            GUI.backgroundColor = new Color(0.08f, 0.1f, 0.15f, 0.92f);
-            Rect hudRect = new Rect(20, 20, 360, 270);
+            // 2. Developer HUD Box (Pojok Kiri Atas - Tampilan ala Chapter 1 + Opsi Challenge Pig)
+            GUI.backgroundColor = new Color(0.08f, 0.1f, 0.15f, 0.94f);
+            Rect hudRect = new Rect(20, 20, 410, 320);
             GUILayout.BeginArea(hudRect, GUI.skin.box);
 
             GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
@@ -414,24 +456,39 @@ namespace PolyAndOlly.Core
             infoStyle.fontStyle = FontStyle.Bold;
             infoStyle.normal.textColor = Color.white;
 
+            // Karakter Aktif
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Karakter Aktif: ", infoStyle, GUILayout.Width(120));
+            GUILayout.Label("Karakter Aktif: ", infoStyle, GUILayout.Width(130));
             GUI.contentColor = activeColor;
             GUILayout.Label($"[{activeChar}]", infoStyle);
             GUI.contentColor = Color.white;
             GUILayout.EndHorizontal();
 
+            // Anti Mati (God)
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Anti Mati (God): ", infoStyle, GUILayout.Width(120));
+            GUILayout.Label("Anti Mati (God): ", infoStyle, GUILayout.Width(130));
             GUI.contentColor = IsGodMode ? Color.green : Color.red;
             GUILayout.Label(IsGodMode ? "[AKTIF (IMMORTAL)]" : "[NONAKTIF]", infoStyle);
             GUI.contentColor = Color.white;
             GUILayout.EndHorizontal();
 
+            // OPSI BARU: Challenge Pig (Solo / Co-op)
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Challenge Pig: ", infoStyle, GUILayout.Width(130));
+            GUI.contentColor = IsPigSoloChallenge ? new Color(0.2f, 1f, 0.4f) : new Color(1f, 0.85f, 0.2f);
+            string pigModeBtnText = IsPigSoloChallenge ? "[SOLO (1 Player)]" : "[CO-OP (2 Player)]";
+            if (GUILayout.Button($"{pigModeBtnText} (Tombol [F2])", GUI.skin.button, GUILayout.Height(24)))
+            {
+                TogglePigChallenge();
+            }
+            GUI.contentColor = Color.white;
+            GUILayout.EndHorizontal();
+
+            // Checkpoint Aktif
             string cpName = PlayerRespawnSystem.ActiveCheckpoint != null ? PlayerRespawnSystem.ActiveCheckpoint.gameObject.name : "Start";
             GUILayout.Label($"Checkpoint Aktif: {cpName}", infoStyle);
 
-            GUILayout.Space(8);
+            GUILayout.Space(6);
             GUILayout.Box("", GUILayout.Height(2), GUILayout.ExpandWidth(true)); // Divider
             GUILayout.Space(4);
 
@@ -439,11 +496,12 @@ namespace PolyAndOlly.Core
             guideStyle.fontSize = 11;
             guideStyle.normal.textColor = new Color(0.85f, 0.85f, 0.85f);
 
-            GUILayout.Label("<b>KONTROL CEPAT (Controller / Keyboard):</b>", guideStyle);
+            GUILayout.Label("<b>KONTROL CEPAT (Keyboard / Controller):</b>", guideStyle);
+            GUILayout.Label("• <b>[F2]</b>                     : <b>Aktifkan / Ganti Challenge Pig (Solo / Co-op)</b>", guideStyle);
             GUILayout.Label("• <b>[L3 Stick Click] / [Tab]</b> : Ganti Player (In-Place)", guideStyle);
-            GUILayout.Label("• <b>[D-Pad Kanan] / [F2]</b>   : Teleport Next Checkpoint", guideStyle);
-            GUILayout.Label("• <b>[D-Pad Kiri]  / [F3]</b>   : Teleport Prev Checkpoint", guideStyle);
             GUILayout.Label("• <b>[D-Pad Atas]  / [F4]</b>   : Toggle Anti Mati (God Mode)", guideStyle);
+            GUILayout.Label("• <b>[D-Pad Kanan] / [PgDn]</b> : Teleport Next Checkpoint", guideStyle);
+            GUILayout.Label("• <b>[D-Pad Kiri]  / [PgUp]</b> : Teleport Prev Checkpoint", guideStyle);
             GUILayout.Label("• <b>[D-Pad Bawah] / [T]</b>    : Bawa Partner ke Sini", guideStyle);
 
             GUILayout.EndArea();

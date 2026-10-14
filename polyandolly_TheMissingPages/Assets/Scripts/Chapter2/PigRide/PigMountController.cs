@@ -79,6 +79,7 @@ namespace Chapter2.PigRide
         {
             get
             {
+                if (PolyAndOlly.Core.DeveloperModeManager.IsDeveloperModeActive && PolyAndOlly.Core.DeveloperModeManager.IsPigSoloChallenge) return true;
                 if (developerMode && pigSoloChallenge) return true;
                 return false;
             }
@@ -133,7 +134,7 @@ namespace Chapter2.PigRide
 
         private void Update()
         {
-            // 1. Cek Shortcut Toggle Developer Mode & Solo Mode
+            // 1. Cek Shortcut F2 untuk Toggle Tantangan Babi saat Developer Mode aktif
             CheckDeveloperModeShortcuts();
 
             if (!IsMounted) return;
@@ -157,83 +158,26 @@ namespace Chapter2.PigRide
         }
 
         /// <summary>
-        /// Toggle Developer Mode (F1 / Gamepad Select) dan Toggle Solo Mode (F2 / Gamepad DPad Up).
-        /// Developer mode dinyalakan dulu, baru kemudian ada on/off tantangan babi.
+        /// Sinkronisasi status Developer Mode dan Tantangan Babi dengan DeveloperModeManager ala Chapter 1.
         /// </summary>
         private void CheckDeveloperModeShortcuts()
         {
-            var kb = Keyboard.current;
-            var pad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-
-            // F1: Toggle Developer Mode ON/OFF
-            bool toggleDev = false;
-            if (kb != null && (kb.f1Key.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame)) toggleDev = true;
-            if (pad != null && pad.selectButton.wasPressedThisFrame) toggleDev = true;
-
-            if (toggleDev)
-            {
-                developerMode = !developerMode;
-                Debug.Log($"<color={(developerMode ? "green" : "yellow")}>[PigMountController]</color> Developer Mode: {(developerMode ? "AKTIF" : "NONAKTIF")}");
-            }
-
-            // F2: Toggle Tantangan Babi Solo ON/OFF (HANYA jika Developer Mode sudah ON)
-            if (developerMode)
-            {
-                bool toggleSolo = false;
-                if (kb != null && kb.f2Key.wasPressedThisFrame) toggleSolo = true;
-                if (pad != null && pad.dpad.up.wasPressedThisFrame) toggleSolo = true;
-
-                if (toggleSolo)
-                {
-                    pigSoloChallenge = !pigSoloChallenge;
-                    Debug.Log($"<color={(pigSoloChallenge ? "cyan" : "magenta")}>[PigMountController]</color> Tantangan Babi Solo: {(pigSoloChallenge ? "SOLO (1 Player)" : "CO-OP (2 Player)")}");
-                }
-            }
+            developerMode = PolyAndOlly.Core.DeveloperModeManager.IsDeveloperModeActive;
+            pigSoloChallenge = PolyAndOlly.Core.DeveloperModeManager.IsPigSoloChallenge;
         }
 
         private GUIStyle _hudBoxStyle;
-        private GUIStyle _btnActiveStyle;
-        private GUIStyle _btnInactiveStyle;
         private GUIStyle _textStyle;
 
         private void OnGUI()
         {
-            InitHUDStyles();
-
-            // Panel Developer Mode di pojok kiri atas
-            float panelWidth = 420f;
-            float panelHeight = developerMode ? 90f : 55f;
-            float px = 15f;
-            float py = 15f;
-
-            GUI.Box(new Rect(px, py, panelWidth, panelHeight), GUIContent.none, _hudBoxStyle);
-
-            // Baris 1: Tombol Toggle Developer Mode
-            string devLabel = developerMode ? "🛠️ DEVELOPER MODE: [AKTIF]" : "⚙️ DEVELOPER MODE: [NONAKTIF]";
-            GUIStyle devBtnStyle = developerMode ? _btnActiveStyle : _btnInactiveStyle;
-
-            if (GUI.Button(new Rect(px + 10, py + 8, panelWidth - 20, 32), $"{devLabel} (Klik / F1)", devBtnStyle))
-            {
-                developerMode = !developerMode;
-            }
-
-            // Baris 2: Tombol Toggle Tantangan Babi Solo (Hanya muncul jika Developer Mode ON)
-            if (developerMode)
-            {
-                string soloLabel = pigSoloChallenge ? "🎮 TANTANGAN BABI: [SOLO (1 Player)]" : "👥 TANTANGAN BABI: [CO-OP (2 Player)]";
-                GUIStyle soloBtnStyle = pigSoloChallenge ? _btnActiveStyle : _btnInactiveStyle;
-
-                if (GUI.Button(new Rect(px + 10, py + 46, panelWidth - 20, 32), $"{soloLabel} (Klik / F2)", soloBtnStyle))
-                {
-                    pigSoloChallenge = !pigSoloChallenge;
-                }
-            }
-
             // Banner Petunjuk saat sedang menaiki babi
             if (IsMounted)
             {
-                float bWidth = 580f;
-                float bHeight = 42f;
+                InitHUDStyles();
+
+                float bWidth = 640f;
+                float bHeight = 44f;
                 float bx = (Screen.width - bWidth) * 0.5f;
                 float by = 20f;
 
@@ -241,11 +185,12 @@ namespace Chapter2.PigRide
 
                 if (IsSoloMode)
                 {
-                    GUI.Label(new Rect(bx, by + 5, bWidth, 32), "🎮 SOLO DEV: [Stick/D-Pad/AD] Setir Jalur | [A / Space / W] Lompat", _textStyle);
+                    GUI.Label(new Rect(bx, by + 6, bWidth, 32), "🎮 SOLO DEV [F2]: [Stick/AD] Setir Jalur | [A / Space / W] Lompat", _textStyle);
                 }
                 else
                 {
-                    GUI.Label(new Rect(bx, by + 5, bWidth, 32), "👥 CO-OP RILIS: P1 (Poly) [Stick/AD] Setir | P2 (Olly) [A/Space] Lompat", _textStyle);
+                    string hint = PolyAndOlly.Core.DeveloperModeManager.IsDeveloperModeActive ? "Tekan [F2] untuk Solo" : "Tekan [F1] Dev Mode";
+                    GUI.Label(new Rect(bx, by + 6, bWidth, 32), $"👥 CO-OP RILIS: P1 [Stick/AD] Setir | P2 [A/Space] Lompat ({hint})", _textStyle);
                 }
             }
         }
@@ -260,16 +205,6 @@ namespace Chapter2.PigRide
 
                 _hudBoxStyle = new GUIStyle(GUI.skin.box);
                 _hudBoxStyle.normal.background = darkTex;
-
-                _btnActiveStyle = new GUIStyle(GUI.skin.button);
-                _btnActiveStyle.fontSize = 13;
-                _btnActiveStyle.fontStyle = FontStyle.Bold;
-                _btnActiveStyle.normal.textColor = new Color(0.2f, 1f, 0.4f); // Lime green
-
-                _btnInactiveStyle = new GUIStyle(GUI.skin.button);
-                _btnInactiveStyle.fontSize = 13;
-                _btnInactiveStyle.fontStyle = FontStyle.Bold;
-                _btnInactiveStyle.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
 
                 _textStyle = new GUIStyle();
                 _textStyle.alignment = TextAnchor.MiddleCenter;
