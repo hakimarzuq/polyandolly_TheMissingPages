@@ -57,6 +57,8 @@ namespace Chapter2.PigRide
         public bool IsMounted { get; private set; }
         public bool IsJumping => _isJumping;
         public bool IsGrounded => !_isJumping && transform.position.y <= _startPosition.y + 0.12f;
+        public bool IsAirborne => _isJumping || transform.position.y > _startPosition.y + 0.15f;
+        public bool IsShiftingLane => _isShiftingLane;
 
         public bool DeveloperModeActive
         {
@@ -89,6 +91,7 @@ namespace Chapter2.PigRide
         private int _currentLane = 1; // 0 = Kiri, 1 = Tengah, 2 = Kanan
         private float _verticalVelocity = 0f;
         private bool _isJumping = false;
+        private bool _isShiftingLane = false;
         private Vector3 _startPosition;
         private Quaternion _startRotation;
         private readonly List<GameObject> _hiddenPlayers = new List<GameObject>();
@@ -218,9 +221,13 @@ namespace Chapter2.PigRide
         /// Input Mengemudi Jalur Kiri / Kanan.
         /// - Solo Mode: Gamepad 1 atau keyboard (A/D/Panah).
         /// - Co-op Mode: Khusus Player 1 (Gamepad 1 atau A/D).
+        /// ATURAN 1 TASK: Jika babi sedang melompat / di udara atau sedang bergeser jalur, input kemudi DITOLAK!
         /// </summary>
         private void HandleSteeringInput()
         {
+            // Babi cuma bisa satu task: Tidak bisa geser jalur saat melompat atau saat sedang bergeser jalur
+            if (IsAirborne || _isShiftingLane) return;
+
             bool left = false;
             bool right = false;
 
@@ -280,6 +287,7 @@ namespace Chapter2.PigRide
 
         /// <summary>
         /// Input Melompat (Jump) dengan penanganan fisika yang tidak akan terpotong di tengah lompatan.
+        /// ATURAN 1 TASK: Jika babi sedang dalam proses geser jalur, input lompat DITOLAK!
         /// </summary>
         private void HandleJumpInput()
         {
@@ -289,6 +297,9 @@ namespace Chapter2.PigRide
                 _verticalVelocity -= gravity * Time.deltaTime;
                 return;
             }
+
+            // Babi cuma bisa satu task: Jika sedang bergeser jalur, pemain DILARANG melompat!
+            if (_isShiftingLane) return;
 
             // Cek apakah babi berada di tanah dan siap melompat
             bool canJump = transform.position.y <= _startPosition.y + 0.15f;
@@ -380,10 +391,14 @@ namespace Chapter2.PigRide
 
         private void ChangeLane(int direction)
         {
+            // Babi cuma bisa satu task: Jangan ganti jalur jika sedang di udara atau sedang bergeser jalur
+            if (IsAirborne || _isShiftingLane) return;
+
             int targetLane = _currentLane + direction;
             if (targetLane >= 0 && targetLane <= 2)
             {
                 _currentLane = targetLane;
+                _isShiftingLane = true;
             }
         }
 
@@ -397,6 +412,16 @@ namespace Chapter2.PigRide
             Vector3 currentPos = transform.position;
             float newX = Mathf.MoveTowards(currentPos.x, targetX, laneChangeSpeed * Time.deltaTime);
 
+            if (Mathf.Abs(newX - targetX) <= 0.03f)
+            {
+                newX = targetX;
+                _isShiftingLane = false; // Task geser jalur selesai
+            }
+            else
+            {
+                _isShiftingLane = true; // Task geser jalur sedang aktif
+            }
+
             // 2. Posisi vertikal (Y)
             float newY = currentPos.y + _verticalVelocity * Time.deltaTime;
 
@@ -407,7 +432,7 @@ namespace Chapter2.PigRide
                 if (_verticalVelocity <= 0f)
                 {
                     _verticalVelocity = 0f;
-                    _isJumping = false; // Reset status lompat saat menyentuh tanah
+                    _isJumping = false; // Task melompat selesai saat menyentuh tanah
                 }
             }
 
@@ -421,8 +446,8 @@ namespace Chapter2.PigRide
                 Vector3 moveDelta = targetPos - currentPos;
                 _controller.Move(moveDelta);
 
-                // Fail-safe: Pastikan Z maju dan Y naik saat melompat tanpa terhambat
-                if (transform.position.z < newZ - 0.01f || Mathf.Abs(transform.position.y - newY) > 0.15f)
+                // Fail-safe: Pastikan Z maju, Y naik saat melompat, dan X tepat sasaran tanpa macet
+                if (transform.position.z < newZ - 0.01f || Mathf.Abs(transform.position.y - newY) > 0.15f || Mathf.Abs(transform.position.x - newX) > 0.05f)
                 {
                     transform.position = targetPos;
                 }
@@ -539,6 +564,7 @@ namespace Chapter2.PigRide
             _currentLane = 1;
             _verticalVelocity = 0f;
             _isJumping = false;
+            _isShiftingLane = false;
             _hiddenPlayers.Clear();
 
             if (players != null)
@@ -602,10 +628,11 @@ namespace Chapter2.PigRide
             transform.rotation = _startRotation;
             if (_controller != null) _controller.enabled = true;
 
-            // Reset jalur ke tengah dan reset lompatan
+            // Reset jalur ke tengah dan reset lompatan & pergeseran jalur
             _currentLane = 1;
             _verticalVelocity = 0f;
             _isJumping = false;
+            _isShiftingLane = false;
 
             // Sinkronisasi posisi player tersembunyi ke titik awal
             for (int i = 0; i < _hiddenPlayers.Count; i++)
@@ -628,6 +655,8 @@ namespace Chapter2.PigRide
             if (!IsMounted) return;
 
             IsMounted = false;
+            _isJumping = false;
+            _isShiftingLane = false;
             OnFinishReached?.Invoke();
             Debug.Log("<color=green>[PigMountController]</color> Finish tercapai! Pemain turun dari babi.");
 
