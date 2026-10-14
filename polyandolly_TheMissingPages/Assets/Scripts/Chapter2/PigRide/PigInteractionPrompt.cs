@@ -359,7 +359,7 @@ namespace Chapter2.PigRide
                     }
                 }
 
-                var bpcList = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                var bpcList = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
                 foreach (var bpc in bpcList)
                 {
                     if (bpc != null && bpc.gameObject.activeInHierarchy && !allPlayers.Contains(bpc.gameObject))

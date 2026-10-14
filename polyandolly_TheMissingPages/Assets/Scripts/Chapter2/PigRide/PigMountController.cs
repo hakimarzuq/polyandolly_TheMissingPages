@@ -574,7 +574,11 @@ namespace Chapter2.PigRide
                     {
                         // Matikan input dan pergerakan pemain
                         var bpc = p.GetComponent<BasePlayerController>();
-                        if (bpc != null) bpc.SetInputActive(false);
+                        if (bpc != null)
+                        {
+                            bpc.SetInputActive(false);
+                            bpc.enabled = false;
+                        }
 
                         var cc = p.GetComponent<CharacterController>();
                         if (cc != null) cc.enabled = false;
@@ -679,6 +683,13 @@ namespace Chapter2.PigRide
 
                     var cc = p.GetComponent<CharacterController>();
                     if (cc != null) cc.enabled = true;
+
+                    var bpc = p.GetComponent<BasePlayerController>();
+                    if (bpc != null)
+                    {
+                        bpc.enabled = true;
+                        bpc.SetInputActive(true);
+                    }
 
                     var rb = p.GetComponent<Rigidbody>();
                     if (rb != null)

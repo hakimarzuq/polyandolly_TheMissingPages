@@ -1290,7 +1290,7 @@ namespace PolyAndOlly.Player
         public void SetLinearVelocity(Vector3 velocity)
         {
             if (rb == null) rb = GetComponent<Rigidbody>();
-            if (rb == null) return;
+            if (rb == null || rb.isKinematic) return;
 #if UNITY_6000_0_OR_NEWER
             rb.linearVelocity = velocity;
 #else

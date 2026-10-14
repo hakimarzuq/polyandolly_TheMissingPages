@@ -297,7 +297,7 @@ namespace PolyAndOlly.Core
         {
             cachedCheckpoints.Clear();
 #if UNITY_6000_0_OR_NEWER
-            var found = FindObjectsByType<SimpleCheckpoint>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var found = FindObjectsByType<SimpleCheckpoint>(FindObjectsInactive.Exclude);
 #else
             var found = FindObjectsOfType<SimpleCheckpoint>();
 #endif
