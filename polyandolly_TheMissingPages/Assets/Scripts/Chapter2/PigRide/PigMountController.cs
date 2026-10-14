@@ -5,6 +5,7 @@ using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using Chapter1.Common;
 using PolyAndOlly.Player;
+using PolyAndOlly.Core;
 
 namespace Chapter2.PigRide
 {
@@ -362,7 +363,7 @@ namespace Chapter2.PigRide
                     else if (Gamepad.all.Count == 1)
                     {
                         // Jika hanya 1 gamepad terhubung dan karakter aktif adalah Player 2 (Olly)
-                        if (GameData.SelectedPlayerType == PlayerType.Olly)
+                        if (PolyAndOlly.Core.GameData.SelectedPlayerType == PlayerType.Olly)
                         {
                             if (Gamepad.all[0].buttonSouth.wasPressedThisFrame)
                             {
