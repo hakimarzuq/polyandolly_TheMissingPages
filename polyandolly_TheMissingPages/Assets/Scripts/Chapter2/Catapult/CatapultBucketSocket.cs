@@ -39,7 +39,7 @@ namespace Chapter2.Catapult
         {
             if (catapult == null)
             {
-                catapult = GetComponentInParent<CatapultController>();
+                catapult = GetComponentInParent<CatapultController>() ?? FindAnyObjectByType<CatapultController>();
             }
 
             if (snapPoint == null)
@@ -49,7 +49,7 @@ namespace Chapter2.Catapult
 
             if (audioSource == null)
             {
-                audioSource = GetComponent<AudioSource>();
+                audioSource = GetComponent<AudioSource>() ?? gameObject.AddComponent<AudioSource>();
             }
 
             var col = GetComponent<Collider>();
@@ -85,6 +85,11 @@ namespace Chapter2.Catapult
 
         private void Update()
         {
+            if (catapult == null)
+            {
+                catapult = GetComponentInParent<CatapultController>() ?? FindAnyObjectByType<CatapultController>();
+            }
+
             if (catapult != null && (catapult.IsLoaded || catapult.IsFiring))
             {
                 SetReadyState(false, null);
@@ -100,7 +105,8 @@ namespace Chapter2.Catapult
                 var boulder = tk.HeldRigidbody.GetComponent<CatapultBoulder>() ?? tk.HeldRigidbody.GetComponentInParent<CatapultBoulder>();
                 if (boulder != null && boulder.State == BoulderState.Loose)
                 {
-                    float dist = Vector3.Distance(transform.position, boulder.transform.position);
+                    Vector3 targetPos = snapPoint != null ? snapPoint.position : transform.position;
+                    float dist = Vector3.Distance(targetPos, boulder.transform.position);
                     if (dist <= detectionRadius)
                     {
                         candidate = boulder;
@@ -123,10 +129,10 @@ namespace Chapter2.Catapult
                 SetReadyState(false, null);
             }
 
-            // Billboard prompt ke kamera utama
+            // Billboard prompt ke kamera Olly (split-screen aware)
             if (IsReadyToSnap && _worldPromptObj != null && _worldPromptObj.activeSelf)
             {
-                Camera cam = Camera.main;
+                Camera cam = GetActiveCameraForPrompt();
                 if (cam != null)
                 {
                     _worldPromptObj.transform.rotation = cam.transform.rotation;
@@ -160,12 +166,17 @@ namespace Chapter2.Catapult
         /// </summary>
         public void ConfirmSnap()
         {
+            if (catapult == null)
+            {
+                catapult = GetComponentInParent<CatapultController>() ?? FindAnyObjectByType<CatapultController>();
+            }
+
             if (_candidateBoulder == null || catapult == null || catapult.IsLoaded || catapult.IsFiring) return;
 
             CatapultBoulder boulderToLoad = _candidateBoulder;
             SetReadyState(false, null);
 
-            // Lepaskan dari telekinesis Olly secara bersih
+            // Lepaskan dari telekinesis Olly secara bersih (dengan cooldown snap)
             var tk = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
             var rb = boulderToLoad.GetComponent<Rigidbody>();
             if (tk != null && rb != null)
@@ -173,7 +184,7 @@ namespace Chapter2.Catapult
                 tk.NotifyObjectSnapped(rb);
             }
 
-            // Masukkan ke ketapel
+            // Masukkan ke ketapel dengan animasi snap halus
             catapult.LoadBoulder(boulderToLoad);
 
             if (audioSource != null && snapSound != null)
@@ -184,6 +195,11 @@ namespace Chapter2.Catapult
 
         private void OnTriggerEnter(Collider other)
         {
+            if (catapult == null)
+            {
+                catapult = GetComponentInParent<CatapultController>() ?? FindAnyObjectByType<CatapultController>();
+            }
+
             if (catapult != null && !catapult.IsLoaded && !catapult.IsFiring)
             {
                 var boulder = other.GetComponent<CatapultBoulder>() ?? other.GetComponentInParent<CatapultBoulder>();
@@ -200,5 +216,78 @@ namespace Chapter2.Catapult
                 }
             }
         }
+
+        #region Split-Screen Multi-Camera Aware Prompt Badge (Chapter 1 Style)
+
+        private static GUIStyle _promptBoxStyle;
+        private static GUIStyle _promptTextStyle;
+
+        private void OnGUI()
+        {
+            if (!IsReadyToSnap) return;
+
+            Vector3 worldPos = (snapPoint != null ? snapPoint.position : transform.position) + promptOffset;
+
+            foreach (Camera cam in Camera.allCameras)
+            {
+                if (cam == null || !cam.isActiveAndEnabled) continue;
+
+                Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
+                if (screenPos.z <= 0.1f) continue;
+
+                Vector3 vp = cam.WorldToViewportPoint(worldPos);
+                if (vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f) continue;
+
+                InitStylesIfNeeded();
+
+                float guiX = screenPos.x;
+                float guiY = Screen.height - screenPos.y;
+
+                float badgeWidth = 170f;
+                float badgeHeight = 36f;
+                Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
+
+                GUI.Box(badgeRect, GUIContent.none, _promptBoxStyle);
+                GUI.Label(badgeRect, "🎮 <b>[RB]</b> SNAP PELURU", _promptTextStyle);
+            }
+        }
+
+        private Camera GetActiveCameraForPrompt()
+        {
+            GameObject ollyCam = GameObject.Find("Olly Camera");
+            if (ollyCam != null)
+            {
+                var c = ollyCam.GetComponent<Camera>();
+                if (c != null && c.isActiveAndEnabled) return c;
+            }
+
+            return Camera.main;
+        }
+
+        private void InitStylesIfNeeded()
+        {
+            if (_promptBoxStyle == null)
+            {
+                _promptBoxStyle = new GUIStyle(GUI.skin.box);
+                Texture2D bgTex = new Texture2D(1, 1);
+                bgTex.SetPixel(0, 0, new Color(0.06f, 0.10f, 0.20f, 0.92f));
+                bgTex.Apply();
+                _promptBoxStyle.normal.background = bgTex;
+            }
+
+            if (_promptTextStyle == null)
+            {
+                _promptTextStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 14,
+                    fontStyle = FontStyle.Bold,
+                    richText = true
+                };
+                _promptTextStyle.normal.textColor = new Color(0.2f, 1f, 0.7f);
+            }
+        }
+
+        #endregion
     }
 }

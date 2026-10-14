@@ -142,7 +142,7 @@ namespace Chapter2.Farmland
 
             if (IsReadyToSnap && _worldPromptObj != null && _worldPromptObj.activeSelf)
             {
-                Camera cam = Camera.main;
+                Camera cam = GetActiveCameraForPrompt();
                 if (cam != null)
                 {
                     _worldPromptObj.transform.rotation = cam.transform.rotation;
@@ -348,5 +348,80 @@ namespace Chapter2.Farmland
                 }
             }
         }
+
+        #region Split-Screen Multi-Camera Aware Prompt Badge (Chapter 1 Style)
+
+        private static GUIStyle _promptBoxStyle;
+        private static GUIStyle _promptTextStyle;
+
+        private void OnGUI()
+        {
+            if (!IsReadyToSnap) return;
+
+            Vector3 worldPos = transform.position + new Vector3(0f, 1.5f, 0f);
+
+            foreach (Camera cam in Camera.allCameras)
+            {
+                if (cam == null || !cam.isActiveAndEnabled) continue;
+
+                Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
+                if (screenPos.z <= 0.1f) continue;
+
+                Vector3 vp = cam.WorldToViewportPoint(worldPos);
+                if (vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f) continue;
+
+                InitStylesIfNeeded();
+
+                float guiX = screenPos.x;
+                float guiY = Screen.height - screenPos.y;
+
+                float badgeWidth = 160f;
+                float badgeHeight = 36f;
+                Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
+
+                string promptText = _candidateFence != null ? "🎮 <b>[RB]</b> SNAP PAGAR" : "🎮 <b>[RB]</b> SNAP RUMPUT";
+
+                GUI.Box(badgeRect, GUIContent.none, _promptBoxStyle);
+                GUI.Label(badgeRect, promptText, _promptTextStyle);
+            }
+        }
+
+        private Camera GetActiveCameraForPrompt()
+        {
+            GameObject ollyCam = GameObject.Find("Olly Camera");
+            if (ollyCam != null)
+            {
+                var c = ollyCam.GetComponent<Camera>();
+                if (c != null && c.isActiveAndEnabled) return c;
+            }
+
+            return Camera.main;
+        }
+
+        private void InitStylesIfNeeded()
+        {
+            if (_promptBoxStyle == null)
+            {
+                _promptBoxStyle = new GUIStyle(GUI.skin.box);
+                Texture2D bgTex = new Texture2D(1, 1);
+                bgTex.SetPixel(0, 0, new Color(0.06f, 0.10f, 0.20f, 0.92f));
+                bgTex.Apply();
+                _promptBoxStyle.normal.background = bgTex;
+            }
+
+            if (_promptTextStyle == null)
+            {
+                _promptTextStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 14,
+                    fontStyle = FontStyle.Bold,
+                    richText = true
+                };
+                _promptTextStyle.normal.textColor = new Color(0.2f, 1f, 0.7f);
+            }
+        }
+
+        #endregion
     }
 }

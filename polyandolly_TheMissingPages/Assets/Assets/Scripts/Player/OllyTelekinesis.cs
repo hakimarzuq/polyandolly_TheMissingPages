@@ -138,6 +138,16 @@ namespace PolyAndOlly.Player
 
         private void Update()
         {
+            if (targetCamera == null || !targetCamera.isActiveAndEnabled)
+            {
+                ResolveCameraReference();
+            }
+            if (playerInput == null)
+            {
+                playerInput = GetComponent<PlayerInput>() ?? GetComponentInParent<PlayerInput>();
+                BindInputActions();
+            }
+
             PollInput();
 
             if (isHolding && targetedRb != null)
@@ -663,6 +673,30 @@ namespace PolyAndOlly.Player
                     if (bb != null && bb.IsSnapped)
                     {
                         if (Time.time < grabCooldownUntil) continue;
+                    }
+
+                    // Chapter 2: Crafted Fence & Grass snapped to farm plots
+                    var fence = rb.GetComponent<Chapter2.Farmland.CraftedFence>() ?? rb.GetComponentInParent<Chapter2.Farmland.CraftedFence>();
+                    if (fence != null && fence.IsSnapped)
+                    {
+                        continue;
+                    }
+
+                    var grass = rb.GetComponent<Chapter2.Farmland.CraftedGrass>() ?? rb.GetComponentInParent<Chapter2.Farmland.CraftedGrass>();
+                    if (grass != null && grass.IsSnapped)
+                    {
+                        continue;
+                    }
+
+                    // Chapter 2: Catapult Boulder (only loose boulders can be grabbed by Olly)
+                    var boulder = rb.GetComponent<Chapter2.Catapult.CatapultBoulder>() ?? rb.GetComponentInParent<Chapter2.Catapult.CatapultBoulder>();
+                    if (boulder != null && boulder.State != Chapter2.Catapult.BoulderState.Loose)
+                    {
+                        continue;
+                    }
+                    if (boulder != null && Time.time < grabCooldownUntil)
+                    {
+                        continue;
                     }
 
                     float dist = Vector3.Distance(transform.position, rb.position);

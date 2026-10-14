@@ -31,19 +31,57 @@ namespace Chapter2.Farmland
             transform.localScale = new Vector3(length, 0.8f, 0.25f);
         }
 
+        [Header("Snapping")]
+        [SerializeField] private float snapDuration = 0.25f;
+
         /// <summary>
-        /// Snap ke soket sisi pagar lahan.
+        /// Snap ke soket sisi pagar lahan dengan interpolasi halus SmoothStep (Chapter 1 style).
         /// </summary>
-        public void SnapToSocket(Transform socketTransform)
+        public void SnapToSocket(Transform socketTransform, System.Action onComplete = null)
         {
             isSnapped = true;
-            _rb.isKinematic = true;
-            _rb.linearVelocity = Vector3.zero;
-            _rb.angularVelocity = Vector3.zero;
+            if (_rb != null)
+            {
+                _rb.isKinematic = true;
+                _rb.useGravity = false;
+#if UNITY_6000_0_OR_NEWER
+                _rb.linearVelocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+#else
+                _rb.velocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+#endif
+            }
 
-            transform.SetParent(socketTransform);
-            transform.localPosition = Vector3.zero;
-            transform.localRotation = Quaternion.identity;
+            StartCoroutine(SnapRoutine(socketTransform, onComplete));
+        }
+
+        private System.Collections.IEnumerator SnapRoutine(Transform socketTransform, System.Action onComplete)
+        {
+            Vector3 startPos = transform.position;
+            Quaternion startRot = transform.rotation;
+
+            float elapsed = 0f;
+            while (elapsed < snapDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / snapDuration);
+                t = t * t * (3f - 2f * t);
+
+                Vector3 targetPos = socketTransform != null ? socketTransform.position : startPos;
+                Quaternion targetRot = socketTransform != null ? socketTransform.rotation : startRot;
+
+                transform.position = Vector3.Lerp(startPos, targetPos, t);
+                transform.rotation = Quaternion.Slerp(startRot, targetRot, t);
+                yield return null;
+            }
+
+            if (socketTransform != null)
+            {
+                transform.SetParent(socketTransform, true);
+                transform.localPosition = Vector3.zero;
+                transform.localRotation = Quaternion.identity;
+            }
 
             // Visual feedback warna pagar terpasang rapi
             var rend = GetComponent<Renderer>();
@@ -51,6 +89,8 @@ namespace Chapter2.Farmland
             {
                 rend.material.color = new Color(0.6f, 0.42f, 0.24f); // Kayu terawat
             }
+
+            onComplete?.Invoke();
         }
     }
 }

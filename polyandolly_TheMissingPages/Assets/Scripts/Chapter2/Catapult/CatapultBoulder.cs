@@ -49,19 +49,60 @@ namespace Chapter2.Catapult
             }
         }
 
+        [Header("Snapping")]
+        [SerializeField] private float snapDuration = 0.25f;
+
         /// <summary>
-        /// Masukkan batu ke mangkuk ketapel.
+        /// Masukkan batu ke mangkuk ketapel dengan animasi snap halus (mengikuti Chapter 1).
         /// </summary>
-        public void LoadIntoCatapult(Transform socketTransform)
+        public void LoadIntoCatapult(Transform socketTransform, System.Action onComplete = null)
         {
             state = BoulderState.Loaded;
-            _rb.isKinematic = true;
-            _rb.linearVelocity = Vector3.zero;
-            _rb.angularVelocity = Vector3.zero;
+            if (_rb != null)
+            {
+                _rb.isKinematic = true;
+                _rb.useGravity = false;
+#if UNITY_6000_0_OR_NEWER
+                _rb.linearVelocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+#else
+                _rb.velocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+#endif
+            }
 
-            transform.SetParent(socketTransform);
-            transform.localPosition = Vector3.zero;
-            transform.localRotation = Quaternion.identity;
+            StartCoroutine(SnapRoutine(socketTransform, onComplete));
+        }
+
+        private System.Collections.IEnumerator SnapRoutine(Transform socketTransform, System.Action onComplete)
+        {
+            Vector3 startPos = transform.position;
+            Quaternion startRot = transform.rotation;
+
+            float elapsed = 0f;
+            while (elapsed < snapDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / snapDuration);
+                // SmoothStep interpolation curve
+                t = t * t * (3f - 2f * t);
+
+                Vector3 targetPos = socketTransform != null ? socketTransform.position : startPos;
+                Quaternion targetRot = socketTransform != null ? socketTransform.rotation : startRot;
+
+                transform.position = Vector3.Lerp(startPos, targetPos, t);
+                transform.rotation = Quaternion.Slerp(startRot, targetRot, t);
+                yield return null;
+            }
+
+            if (socketTransform != null)
+            {
+                transform.SetParent(socketTransform, true);
+                transform.localPosition = Vector3.zero;
+                transform.localRotation = Quaternion.identity;
+            }
+
+            onComplete?.Invoke();
         }
 
         /// <summary>
