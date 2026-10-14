@@ -23,6 +23,10 @@ namespace Chapter2.ScarecrowBoss
         [SerializeField] private AudioClip launchSound;
         [SerializeField] private AudioClip explosionSound;
 
+        [Header("Ground Telegraph Settings")]
+        [SerializeField] private float indicatorPulseSpeed = 3f;
+        [SerializeField] private float indicatorPulseAmount = 0.15f;
+
         // Titik kontrol Bézier kubik untuk trajektori roket balistik realistis
         private Vector3 _p0;
         private Vector3 _p1;
@@ -32,11 +36,13 @@ namespace Chapter2.ScarecrowBoss
         private GameObject _activeIndicator;
         private bool _isLaunched;
         private float _elapsedTime;
+        private float _indicatorPhase;
 
         public void Launch(Vector3 startPos, Vector3 targetGroundPos, float duration = 2.2f)
         {
             flightDuration = Mathf.Max(duration, 0.5f);
             _elapsedTime = 0f;
+            _indicatorPhase = 0f;
             _isLaunched = true;
             transform.position = startPos;
 
@@ -257,9 +263,9 @@ namespace Chapter2.ScarecrowBoss
             // Denyut skala besar-kecil indikator merah petanda bahaya di tanah hingga rudal jatuh
             if (_activeIndicator != null)
             {
-                // Kecepatan denyut meningkat seiring rudal mendekati tanah untuk sensasi urgensi
-                float pulseFreq = Mathf.Lerp(5.5f, 11f, s);
-                float pulse = 1f + 0.22f * Mathf.Sin(Time.time * pulseFreq);
+                // Denyut ritmis yang tenang dan mulus (tidak bergetar / glitch)
+                _indicatorPhase += Time.deltaTime * indicatorPulseSpeed;
+                float pulse = 1f + indicatorPulseAmount * Mathf.Sin(_indicatorPhase);
                 _activeIndicator.transform.localScale = new Vector3(pulse, 1f, pulse);
             }
 
