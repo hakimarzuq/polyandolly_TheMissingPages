@@ -312,7 +312,7 @@ namespace Chapter2.PigRide
 
                 if (IsSoloMode)
                 {
-                    // Solo Mode: Tombol lompat diterima dari controller atau keyboard manapun
+                    // Solo Mode: Tombol lompat diterima dari keyboard atau tombol [A] Gamepad
                     if (kb != null)
                     {
                         if (kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
@@ -321,31 +321,18 @@ namespace Chapter2.PigRide
                         }
                     }
 
-                    if (Gamepad.current != null)
+                    // HANYA tombol [A] (buttonSouth) pada Gamepad
+                    if (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame)
                     {
-                        if (Gamepad.current.buttonSouth.wasPressedThisFrame || // [A] Xbox / [X] PS
-                            Gamepad.current.buttonNorth.wasPressedThisFrame || // [Y] Xbox / [Triangle] PS
-                            Gamepad.current.buttonEast.wasPressedThisFrame ||  // [B] Xbox / [Circle] PS
-                            Gamepad.current.buttonWest.wasPressedThisFrame ||  // [X] Xbox / [Square] PS
-                            Gamepad.current.rightShoulder.wasPressedThisFrame) // [RB]
-                        {
-                            jumpTriggered = true;
-                        }
+                        jumpTriggered = true;
                     }
 
                     for (int i = 0; i < Gamepad.all.Count; i++)
                     {
                         var pad = Gamepad.all[i];
-                        if (pad != null)
+                        if (pad != null && pad.buttonSouth.wasPressedThisFrame)
                         {
-                            if (pad.buttonSouth.wasPressedThisFrame ||
-                                pad.buttonNorth.wasPressedThisFrame ||
-                                pad.buttonEast.wasPressedThisFrame ||
-                                pad.buttonWest.wasPressedThisFrame ||
-                                pad.rightShoulder.wasPressedThisFrame)
-                            {
-                                jumpTriggered = true;
-                            }
+                            jumpTriggered = true;
                         }
                     }
                 }
@@ -360,16 +347,27 @@ namespace Chapter2.PigRide
                         }
                     }
 
-                    if (Gamepad.all.Count > 1 && Gamepad.all[1] != null)
+                    // Gamepad Player 2: HANYA tombol [A] (buttonSouth)
+                    if (Gamepad.all.Count > 1)
                     {
-                        var p2Pad = Gamepad.all[1];
-                        if (p2Pad.buttonSouth.wasPressedThisFrame ||
-                            p2Pad.buttonNorth.wasPressedThisFrame ||
-                            p2Pad.buttonEast.wasPressedThisFrame ||
-                            p2Pad.buttonWest.wasPressedThisFrame ||
-                            p2Pad.rightShoulder.wasPressedThisFrame)
+                        for (int i = 1; i < Gamepad.all.Count; i++)
                         {
-                            jumpTriggered = true;
+                            var p2Pad = Gamepad.all[i];
+                            if (p2Pad != null && p2Pad.buttonSouth.wasPressedThisFrame)
+                            {
+                                jumpTriggered = true;
+                            }
+                        }
+                    }
+                    else if (Gamepad.all.Count == 1)
+                    {
+                        // Jika hanya 1 gamepad terhubung dan karakter aktif adalah Player 2 (Olly)
+                        if (GameData.SelectedPlayerType == PlayerType.Olly)
+                        {
+                            if (Gamepad.all[0].buttonSouth.wasPressedThisFrame)
+                            {
+                                jumpTriggered = true;
+                            }
                         }
                     }
                 }
