@@ -9,11 +9,12 @@ using PolyAndOlly.Player;
 namespace Chapter2.PigRide
 {
     /// <summary>
-    /// Kontroler mengendarai babi ala Subway Surfers.
-    /// - Saat dinaiki, babi LANGSUNG jalan melaju ke depan.
+    /// Kontroler balapan babi ala Subway Surfers.
+    /// - Saat dinaiki (lewat tombol X di gamepad / E di keyboard), babi LANGSUNG jalan melaju ke depan.
     /// - Saat tabrakan/mati: babi otomatis ulang dari awal dan LANGSUNG jalan lagi tanpa mengeluarkan pemain.
-    /// - Mode Solo / Developer (Default): 1 gamepad / keyboard mengontrol setir kiri-kanan & lompat sekaligus.
-    /// - Mode Release (Co-op 2 Player): Player 1 setir kiri-kanan, Player 2 lompat.
+    /// - Developer Mode: Harus dinyalakan terlebih dahulu (F1 / Klik Layar / Tombol Select),
+    ///   baru kemudian tantangan babi memiliki toggle ON/OFF untuk Solo (1 Player) vs Co-op (2 Player).
+    /// - Versi Rilis / Dev Mode OFF: Normal 2 Player (P1 setir kiri-kanan, P2 lompat).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class PigMountController : MonoBehaviour
@@ -26,18 +27,21 @@ namespace Chapter2.PigRide
         [SerializeField] private float laneDistance = 3f;
 
         [Tooltip("Kecepatan geser horizontal saat berpindah jalur.")]
-        [SerializeField] private float laneChangeSpeed = 12f;
+        [SerializeField] private float laneChangeSpeed = 14f;
 
         [Header("Jump & Gravity")]
-        [Tooltip("Tinggi lompatan babi.")]
-        [SerializeField] private float jumpHeight = 2.2f;
+        [Tooltip("Tinggi lompatan babi (dibuat tinggi agar jelas melompati balok).")]
+        [SerializeField] private float jumpHeight = 3.2f;
 
         [Tooltip("Kekuatan gravitasi saat melompat.")]
-        [SerializeField] private float gravity = 25f;
+        [SerializeField] private float gravity = 26f;
 
-        [Header("Developer / Mode Settings")]
-        [Tooltip("Jika true, 1 controller/keyboard mengendalikan babi sendiri (setir + lompat). Cocok saat developer mengerjakan solo. Jika false (versi rilis), dibagi untuk 2 orang (P1 setir, P2 lompat).")]
-        [SerializeField] private bool developerSoloMode = true;
+        [Header("Developer Mode System")]
+        [Tooltip("Status Developer Mode. Jika OFF, berjalan normal mode rilis 2 player. Tekan [F1] untuk ON/OFF.")]
+        [SerializeField] private bool developerMode = false;
+
+        [Tooltip("Tantangan Babi Solo (Hanya berlaku saat Developer Mode ON). ON: 1 player mengontrol setir dan lompat. OFF: 2 player (P1 setir, P2 lompat). Tekan [F2] untuk ON/OFF.")]
+        [SerializeField] private bool pigSoloChallenge = true;
 
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
@@ -51,21 +55,39 @@ namespace Chapter2.PigRide
         public UnityEvent OnFinishReached;
 
         public bool IsMounted { get; private set; }
-        public bool IsGrounded => (_controller != null && _controller.isGrounded) || (transform.position.y <= _startPosition.y + 0.15f);
+        public bool IsJumping => _isJumping;
+        public bool IsGrounded => !_isJumping && transform.position.y <= _startPosition.y + 0.12f;
 
-        public bool IsSoloOrDeveloperMode
+        public bool DeveloperModeActive
+        {
+            get => developerMode;
+            set => developerMode = value;
+        }
+
+        public bool PigSoloChallengeActive
+        {
+            get => pigSoloChallenge;
+            set => pigSoloChallenge = value;
+        }
+
+        /// <summary>
+        /// Mengecek apakah mode solo aktif:
+        /// Syarat: Developer Mode HARUS NYALA (developerMode == true) DAN tantangan solo ON (pigSoloChallenge == true).
+        /// Jika Developer Mode OFF, maka selalu berjalan sebagai mode rilis (2 Player).
+        /// </summary>
+        public bool IsSoloMode
         {
             get
             {
-                if (developerSoloMode) return true;
-                return Gamepad.all.Count <= 1;
+                if (developerMode && pigSoloChallenge) return true;
+                return false;
             }
-            set => developerSoloMode = value;
         }
 
         private CharacterController _controller;
         private int _currentLane = 1; // 0 = Kiri, 1 = Tengah, 2 = Kanan
-        private float _verticalVelocity;
+        private float _verticalVelocity = 0f;
+        private bool _isJumping = false;
         private Vector3 _startPosition;
         private Quaternion _startRotation;
         private readonly List<GameObject> _hiddenPlayers = new List<GameObject>();
@@ -111,57 +133,156 @@ namespace Chapter2.PigRide
 
         private void Update()
         {
+            // 1. Cek Shortcut Toggle Developer Mode & Solo Mode
+            CheckDeveloperModeShortcuts();
+
             if (!IsMounted) return;
 
+            // 2. Input Mengemudi (Kiri / Kanan)
             try
             {
                 HandleSteeringInput();
             }
             catch { }
 
+            // 3. Input Lompat (Jump)
             try
             {
                 HandleJumpInput();
             }
             catch { }
 
+            // 4. Eksekusi Pergerakan Maju, Geser Jalur, dan Lompatan
             ExecuteMovement();
         }
 
-        private GUIStyle _hudStyle;
+        /// <summary>
+        /// Toggle Developer Mode (F1 / Gamepad Select) dan Toggle Solo Mode (F2 / Gamepad DPad Up).
+        /// Developer mode dinyalakan dulu, baru kemudian ada on/off tantangan babi.
+        /// </summary>
+        private void CheckDeveloperModeShortcuts()
+        {
+            var kb = Keyboard.current;
+            var pad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
+
+            // F1: Toggle Developer Mode ON/OFF
+            bool toggleDev = false;
+            if (kb != null && (kb.f1Key.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame)) toggleDev = true;
+            if (pad != null && pad.selectButton.wasPressedThisFrame) toggleDev = true;
+
+            if (toggleDev)
+            {
+                developerMode = !developerMode;
+                Debug.Log($"<color={(developerMode ? "green" : "yellow")}>[PigMountController]</color> Developer Mode: {(developerMode ? "AKTIF" : "NONAKTIF")}");
+            }
+
+            // F2: Toggle Tantangan Babi Solo ON/OFF (HANYA jika Developer Mode sudah ON)
+            if (developerMode)
+            {
+                bool toggleSolo = false;
+                if (kb != null && kb.f2Key.wasPressedThisFrame) toggleSolo = true;
+                if (pad != null && pad.dpad.up.wasPressedThisFrame) toggleSolo = true;
+
+                if (toggleSolo)
+                {
+                    pigSoloChallenge = !pigSoloChallenge;
+                    Debug.Log($"<color={(pigSoloChallenge ? "cyan" : "magenta")}>[PigMountController]</color> Tantangan Babi Solo: {(pigSoloChallenge ? "SOLO (1 Player)" : "CO-OP (2 Player)")}");
+                }
+            }
+        }
+
+        private GUIStyle _hudBoxStyle;
+        private GUIStyle _btnActiveStyle;
+        private GUIStyle _btnInactiveStyle;
+        private GUIStyle _textStyle;
 
         private void OnGUI()
         {
-            if (!IsMounted) return;
+            InitHUDStyles();
 
-            float width = 560f;
-            float height = 40f;
-            float x = (Screen.width - width) * 0.5f;
-            float y = 20f;
+            // Panel Developer Mode di pojok kiri atas
+            float panelWidth = 420f;
+            float panelHeight = developerMode ? 90f : 55f;
+            float px = 15f;
+            float py = 15f;
 
-            if (_hudStyle == null)
+            GUI.Box(new Rect(px, py, panelWidth, panelHeight), GUIContent.none, _hudBoxStyle);
+
+            // Baris 1: Tombol Toggle Developer Mode
+            string devLabel = developerMode ? "🛠️ DEVELOPER MODE: [AKTIF]" : "⚙️ DEVELOPER MODE: [NONAKTIF]";
+            GUIStyle devBtnStyle = developerMode ? _btnActiveStyle : _btnInactiveStyle;
+
+            if (GUI.Button(new Rect(px + 10, py + 8, panelWidth - 20, 32), $"{devLabel} (Klik / F1)", devBtnStyle))
             {
-                _hudStyle = new GUIStyle(GUI.skin.box);
-                _hudStyle.alignment = TextAnchor.MiddleCenter;
-                _hudStyle.fontSize = 15;
-                _hudStyle.fontStyle = FontStyle.Bold;
-                _hudStyle.normal.textColor = Color.white;
+                developerMode = !developerMode;
             }
 
-            if (IsSoloOrDeveloperMode)
+            // Baris 2: Tombol Toggle Tantangan Babi Solo (Hanya muncul jika Developer Mode ON)
+            if (developerMode)
             {
-                GUI.Box(new Rect(x, y, width, height), "🎮 SOLO / DEV MODE: [Stick/D-Pad] Ganti Jalur | [A / Space] Lompat", _hudStyle);
+                string soloLabel = pigSoloChallenge ? "🎮 TANTANGAN BABI: [SOLO (1 Player)]" : "👥 TANTANGAN BABI: [CO-OP (2 Player)]";
+                GUIStyle soloBtnStyle = pigSoloChallenge ? _btnActiveStyle : _btnInactiveStyle;
+
+                if (GUI.Button(new Rect(px + 10, py + 46, panelWidth - 20, 32), $"{soloLabel} (Klik / F2)", soloBtnStyle))
+                {
+                    pigSoloChallenge = !pigSoloChallenge;
+                }
             }
-            else
+
+            // Banner Petunjuk saat sedang menaiki babi
+            if (IsMounted)
             {
-                GUI.Box(new Rect(x, y, width, height), "🎮 CO-OP MODE (RILIS): P1 [Stick/D-Pad] Ganti Jalur | P2 [A/Space] Lompat", _hudStyle);
+                float bWidth = 580f;
+                float bHeight = 42f;
+                float bx = (Screen.width - bWidth) * 0.5f;
+                float by = 20f;
+
+                GUI.Box(new Rect(bx, by, bWidth, bHeight), GUIContent.none, _hudBoxStyle);
+
+                if (IsSoloMode)
+                {
+                    GUI.Label(new Rect(bx, by + 5, bWidth, 32), "🎮 SOLO DEV: [Stick/D-Pad/AD] Setir Jalur | [A / Space / W] Lompat", _textStyle);
+                }
+                else
+                {
+                    GUI.Label(new Rect(bx, by + 5, bWidth, 32), "👥 CO-OP RILIS: P1 (Poly) [Stick/AD] Setir | P2 (Olly) [A/Space] Lompat", _textStyle);
+                }
+            }
+        }
+
+        private void InitHUDStyles()
+        {
+            if (_hudBoxStyle == null)
+            {
+                Texture2D darkTex = new Texture2D(1, 1);
+                darkTex.SetPixel(0, 0, new Color(0.08f, 0.08f, 0.12f, 0.88f));
+                darkTex.Apply();
+
+                _hudBoxStyle = new GUIStyle(GUI.skin.box);
+                _hudBoxStyle.normal.background = darkTex;
+
+                _btnActiveStyle = new GUIStyle(GUI.skin.button);
+                _btnActiveStyle.fontSize = 13;
+                _btnActiveStyle.fontStyle = FontStyle.Bold;
+                _btnActiveStyle.normal.textColor = new Color(0.2f, 1f, 0.4f); // Lime green
+
+                _btnInactiveStyle = new GUIStyle(GUI.skin.button);
+                _btnInactiveStyle.fontSize = 13;
+                _btnInactiveStyle.fontStyle = FontStyle.Bold;
+                _btnInactiveStyle.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
+
+                _textStyle = new GUIStyle();
+                _textStyle.alignment = TextAnchor.MiddleCenter;
+                _textStyle.fontSize = 15;
+                _textStyle.fontStyle = FontStyle.Bold;
+                _textStyle.normal.textColor = Color.white;
             }
         }
 
         /// <summary>
         /// Input Mengemudi Jalur Kiri / Kanan.
-        /// - Solo/Dev Mode: Gamepad 1 atau keyboard (A/D/Panah).
-        /// - Co-op Mode (Rilis): Khusus Player 1 (Gamepad 1 atau A/D).
+        /// - Solo Mode: Gamepad 1 atau keyboard (A/D/Panah).
+        /// - Co-op Mode: Khusus Player 1 (Gamepad 1 atau A/D).
         /// </summary>
         private void HandleSteeringInput()
         {
@@ -170,9 +291,9 @@ namespace Chapter2.PigRide
 
             var kb = Keyboard.current;
 
-            if (IsSoloOrDeveloperMode)
+            if (IsSoloMode)
             {
-                // Solo / Dev Mode: Input kemudi dari device mana pun
+                // Solo Mode: Semua input kemudi diterima
                 if (kb != null)
                 {
                     if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) left = true;
@@ -223,33 +344,46 @@ namespace Chapter2.PigRide
         }
 
         /// <summary>
-        /// Input Melompat (Jump).
-        /// - Solo/Dev Mode: Gamepad 1 atau keyboard (Space / A / W).
-        /// - Co-op Mode (Rilis): Khusus Player 2 (Gamepad 2 atau Panah Atas / Space).
+        /// Input Melompat (Jump) dengan penanganan fisika yang tidak akan terpotong di tengah lompatan.
         /// </summary>
         private void HandleJumpInput()
         {
-            bool grounded = IsGrounded;
+            // Jika sedang melompat di udara, teruskan kurangi kecepatan vertikal dengan gravitasi
+            if (_isJumping)
+            {
+                _verticalVelocity -= gravity * Time.deltaTime;
+                return;
+            }
 
-            if (grounded)
+            // Cek apakah babi berada di tanah dan siap melompat
+            bool canJump = transform.position.y <= _startPosition.y + 0.15f;
+
+            if (canJump)
             {
                 _verticalVelocity = -1f;
-                bool jump = false;
+                bool jumpTriggered = false;
                 var kb = Keyboard.current;
 
-                if (IsSoloOrDeveloperMode)
+                if (IsSoloMode)
                 {
-                    // Solo / Dev Mode: Input lompat dari gamepad/keyboard yang sama
+                    // Solo Mode: Tombol lompat diterima dari controller atau keyboard manapun
                     if (kb != null)
                     {
-                        if (kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) jump = true;
+                        if (kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
+                        {
+                            jumpTriggered = true;
+                        }
                     }
 
                     if (Gamepad.current != null)
                     {
-                        if (Gamepad.current.buttonSouth.wasPressedThisFrame || Gamepad.current.buttonNorth.wasPressedThisFrame || Gamepad.current.buttonEast.wasPressedThisFrame)
+                        if (Gamepad.current.buttonSouth.wasPressedThisFrame || // [A] Xbox / [X] PS
+                            Gamepad.current.buttonNorth.wasPressedThisFrame || // [Y] Xbox / [Triangle] PS
+                            Gamepad.current.buttonEast.wasPressedThisFrame ||  // [B] Xbox / [Circle] PS
+                            Gamepad.current.buttonWest.wasPressedThisFrame ||  // [X] Xbox / [Square] PS
+                            Gamepad.current.rightShoulder.wasPressedThisFrame) // [RB]
                         {
-                            jump = true;
+                            jumpTriggered = true;
                         }
                     }
 
@@ -258,9 +392,13 @@ namespace Chapter2.PigRide
                         var pad = Gamepad.all[i];
                         if (pad != null)
                         {
-                            if (pad.buttonSouth.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame)
+                            if (pad.buttonSouth.wasPressedThisFrame ||
+                                pad.buttonNorth.wasPressedThisFrame ||
+                                pad.buttonEast.wasPressedThisFrame ||
+                                pad.buttonWest.wasPressedThisFrame ||
+                                pad.rightShoulder.wasPressedThisFrame)
                             {
-                                jump = true;
+                                jumpTriggered = true;
                             }
                         }
                     }
@@ -270,27 +408,37 @@ namespace Chapter2.PigRide
                     // Versi Rilis Co-op: Khusus Player 2
                     if (kb != null)
                     {
-                        if (kb.spaceKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) jump = true;
+                        if (kb.spaceKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
+                        {
+                            jumpTriggered = true;
+                        }
                     }
 
                     if (Gamepad.all.Count > 1 && Gamepad.all[1] != null)
                     {
                         var p2Pad = Gamepad.all[1];
-                        if (p2Pad.buttonSouth.wasPressedThisFrame || p2Pad.buttonNorth.wasPressedThisFrame || p2Pad.buttonEast.wasPressedThisFrame)
+                        if (p2Pad.buttonSouth.wasPressedThisFrame ||
+                            p2Pad.buttonNorth.wasPressedThisFrame ||
+                            p2Pad.buttonEast.wasPressedThisFrame ||
+                            p2Pad.buttonWest.wasPressedThisFrame ||
+                            p2Pad.rightShoulder.wasPressedThisFrame)
                         {
-                            jump = true;
+                            jumpTriggered = true;
                         }
                     }
                 }
 
-                if (jump)
+                if (jumpTriggered)
                 {
+                    _isJumping = true;
                     _verticalVelocity = Mathf.Sqrt(2f * jumpHeight * gravity);
                     PlaySound(jumpSound);
+                    Debug.Log($"<color=cyan>[PigMountController]</color> Babi LOMPAT! Kecepatan lompat: {_verticalVelocity:F1}");
                 }
             }
             else
             {
+                // Jatuh bebas jika berada di atas tanah
                 _verticalVelocity -= gravity * Time.deltaTime;
             }
         }
@@ -305,25 +453,30 @@ namespace Chapter2.PigRide
         }
 
         /// <summary>
-        /// Pergerakan babi maju secara mulus dan bebas halangan.
-        /// Babi dipastikan SELALU melaju ke depan (forwardSpeed) segera setelah dinaiki.
+        /// Pergerakan babi maju secara mulus dan lompatan fisik yang nyata.
         /// </summary>
         private void ExecuteMovement()
         {
-            // Target posisi horizontal (X)
+            // 1. Target horizontal (X)
             float targetX = (_currentLane - 1) * laneDistance;
             Vector3 currentPos = transform.position;
             float newX = Mathf.MoveTowards(currentPos.x, targetX, laneChangeSpeed * Time.deltaTime);
 
-            // Posisi vertikal (Y)
+            // 2. Posisi vertikal (Y)
             float newY = currentPos.y + _verticalVelocity * Time.deltaTime;
+
+            // Jika mendarat kembali ke lantai awal
             if (newY <= _startPosition.y)
             {
                 newY = _startPosition.y;
-                _verticalVelocity = 0f;
+                if (_verticalVelocity <= 0f)
+                {
+                    _verticalVelocity = 0f;
+                    _isJumping = false; // Reset status lompat saat menyentuh tanah
+                }
             }
 
-            // Posisi maju (Z) - Maju terus secara konsisten
+            // 3. Posisi maju (Z)
             float newZ = currentPos.z + forwardSpeed * Time.deltaTime;
 
             Vector3 targetPos = new Vector3(newX, newY, newZ);
@@ -333,8 +486,8 @@ namespace Chapter2.PigRide
                 Vector3 moveDelta = targetPos - currentPos;
                 _controller.Move(moveDelta);
 
-                // Fail-safe: Jika CharacterController macet karena collider/step apa pun, paksa koordinat maju!
-                if (transform.position.z < newZ - 0.01f)
+                // Fail-safe: Pastikan Z maju dan Y naik saat melompat tanpa terhambat
+                if (transform.position.z < newZ - 0.01f || Mathf.Abs(transform.position.y - newY) > 0.15f)
                 {
                     transform.position = targetPos;
                 }
@@ -344,10 +497,10 @@ namespace Chapter2.PigRide
                 transform.position = targetPos;
             }
 
-            // Deteksi rintangan dan garis finish secara real-time
+            // Deteksi rintangan dan garis finish
             CheckObstaclesAndFinish();
 
-            // Perbarui posisi player tersembunyi agar kamera split-screen tetap mengikuti babi dengan presisi
+            // Sinkronisasi posisi pemain di punggung babi
             for (int i = 0; i < _hiddenPlayers.Count; i++)
             {
                 if (_hiddenPlayers[i] != null)
@@ -441,7 +594,7 @@ namespace Chapter2.PigRide
 
         /// <summary>
         /// Memulai menunggangi babi (Player di-hide / masuk ke dalam babi).
-        /// Babi LANGSUNG jalan melaju saat ini juga!
+        /// Babi LANGSUNG jalan melaju saat pemain menekan tombol naik!
         /// </summary>
         public void Mount(List<GameObject> players)
         {
@@ -450,6 +603,7 @@ namespace Chapter2.PigRide
             IsMounted = true;
             _currentLane = 1;
             _verticalVelocity = 0f;
+            _isJumping = false;
             _hiddenPlayers.Clear();
 
             if (players != null)
@@ -480,7 +634,7 @@ namespace Chapter2.PigRide
                         var colliders = p.GetComponentsInChildren<Collider>(true);
                         foreach (var col in colliders) col.enabled = false;
 
-                        // Beri sedikit offset posisi untuk masing-masing player (P1 kiri, P2 kanan)
+                        // Tempatkan di atas babi
                         p.transform.SetParent(transform, true);
                         p.transform.localPosition = new Vector3((i == 0 ? -0.4f : 0.4f), 1.2f, -0.2f);
 
@@ -491,7 +645,7 @@ namespace Chapter2.PigRide
 
             PlaySound(mountSound);
             OnRideStarted?.Invoke();
-            Debug.Log("<color=green>[PigMountController]</color> Balapan Babi dimulai! Babi langsung jalan maju.");
+            Debug.Log("<color=green>[PigMountController]</color> Pemain menaiki babi! Babi langsung jalan melaju.");
         }
 
         /// <summary>
@@ -513,9 +667,10 @@ namespace Chapter2.PigRide
             transform.rotation = _startRotation;
             if (_controller != null) _controller.enabled = true;
 
-            // Reset jalur ke tengah dan kecepatan vertikal ke 0
+            // Reset jalur ke tengah dan reset lompatan
             _currentLane = 1;
             _verticalVelocity = 0f;
+            _isJumping = false;
 
             // Sinkronisasi posisi player tersembunyi ke titik awal
             for (int i = 0; i < _hiddenPlayers.Count; i++)
