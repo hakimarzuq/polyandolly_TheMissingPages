@@ -175,12 +175,9 @@ namespace Chapter2.ScarecrowBoss
             }
             else
             {
-                // Fallback proyektil silinder jika prefab belum disetel
-                missileObj = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                missileObj.name = "Missile_Salvo_" + index;
-                missileObj.transform.localScale = new Vector3(0.4f, 0.9f, 0.4f);
-                var rend = missileObj.GetComponent<Renderer>();
-                if (rend != null) rend.material.color = new Color(0.9f, 0.2f, 0.1f);
+                // Fallback proyektil rudal jika prefab belum disetel di inspector
+                missileObj = new GameObject("Missile_Salvo_" + index);
+                missileObj.transform.position = startPos;
             }
 
             var missileComp = missileObj.GetComponent<ScarecrowMissile>();
