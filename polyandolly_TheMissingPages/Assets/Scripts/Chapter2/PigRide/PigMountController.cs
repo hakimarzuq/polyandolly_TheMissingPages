@@ -9,11 +9,11 @@ using PolyAndOlly.Player;
 namespace Chapter2.PigRide
 {
     /// <summary>
-    /// Kontroler mengendarai babi ala Subway Surfers (Co-op 2 Player / Solo).
+    /// Kontroler mengendarai babi ala Subway Surfers.
     /// - Saat dinaiki, babi LANGSUNG jalan melaju ke depan.
-    /// - Player 1: Mengendalikan belok / ganti 3 jalur (Kiri, Tengah, Kanan).
-    /// - Player 2: Mengendalikan lompat (Jump).
-    /// - Menggunakan Unity New Input System (Keyboard & Gamepad) yang 100% aman tanpa exception.
+    /// - Saat tabrakan/mati: babi otomatis ulang dari awal dan LANGSUNG jalan lagi tanpa mengeluarkan pemain.
+    /// - Mode Solo / Developer (Default): 1 gamepad / keyboard mengontrol setir kiri-kanan & lompat sekaligus.
+    /// - Mode Release (Co-op 2 Player): Player 1 setir kiri-kanan, Player 2 lompat.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class PigMountController : MonoBehaviour
@@ -28,12 +28,16 @@ namespace Chapter2.PigRide
         [Tooltip("Kecepatan geser horizontal saat berpindah jalur.")]
         [SerializeField] private float laneChangeSpeed = 12f;
 
-        [Header("Jump & Gravity (Player 2)")]
+        [Header("Jump & Gravity")]
         [Tooltip("Tinggi lompatan babi.")]
         [SerializeField] private float jumpHeight = 2.2f;
 
         [Tooltip("Kekuatan gravitasi saat melompat.")]
         [SerializeField] private float gravity = 25f;
+
+        [Header("Developer / Mode Settings")]
+        [Tooltip("Jika true, 1 controller/keyboard mengendalikan babi sendiri (setir + lompat). Cocok saat developer mengerjakan solo. Jika false (versi rilis), dibagi untuk 2 orang (P1 setir, P2 lompat).")]
+        [SerializeField] private bool developerSoloMode = true;
 
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
@@ -48,6 +52,16 @@ namespace Chapter2.PigRide
 
         public bool IsMounted { get; private set; }
         public bool IsGrounded => (_controller != null && _controller.isGrounded) || (transform.position.y <= _startPosition.y + 0.15f);
+
+        public bool IsSoloOrDeveloperMode
+        {
+            get
+            {
+                if (developerSoloMode) return true;
+                return Gamepad.all.Count <= 1;
+            }
+            set => developerSoloMode = value;
+        }
 
         private CharacterController _controller;
         private int _currentLane = 1; // 0 = Kiri, 1 = Tengah, 2 = Kanan
@@ -101,26 +115,17 @@ namespace Chapter2.PigRide
 
             try
             {
-                HandlePlayer1Input();
+                HandleSteeringInput();
             }
             catch { }
 
             try
             {
-                HandlePlayer2Input();
+                HandleJumpInput();
             }
             catch { }
 
             ExecuteMovement();
-        }
-
-        public bool IsSoloOrDeveloperMode
-        {
-            get
-            {
-                if (PolyAndOlly.Core.DeveloperModeManager.IsDeveloperModeActive) return true;
-                return Gamepad.all.Count <= 1;
-            }
         }
 
         private GUIStyle _hudStyle;
@@ -149,14 +154,16 @@ namespace Chapter2.PigRide
             }
             else
             {
-                GUI.Box(new Rect(x, y, width, height), "🎮 CO-OP MODE: P1 (Poly) [Stick] Ganti Jalur | P2 (Olly) [A] Lompat", _hudStyle);
+                GUI.Box(new Rect(x, y, width, height), "🎮 CO-OP MODE (RILIS): P1 [Stick/D-Pad] Ganti Jalur | P2 [A/Space] Lompat", _hudStyle);
             }
         }
 
         /// <summary>
-        /// Player 1: Ganti Jalur (Kiri / Kanan).
+        /// Input Mengemudi Jalur Kiri / Kanan.
+        /// - Solo/Dev Mode: Gamepad 1 atau keyboard (A/D/Panah).
+        /// - Co-op Mode (Rilis): Khusus Player 1 (Gamepad 1 atau A/D).
         /// </summary>
-        private void HandlePlayer1Input()
+        private void HandleSteeringInput()
         {
             bool left = false;
             bool right = false;
@@ -165,7 +172,7 @@ namespace Chapter2.PigRide
 
             if (IsSoloOrDeveloperMode)
             {
-                // Solo / Dev Mode: Semua input kemudi diterima
+                // Solo / Dev Mode: Input kemudi dari device mana pun
                 if (kb != null)
                 {
                     if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) left = true;
@@ -190,7 +197,7 @@ namespace Chapter2.PigRide
             }
             else
             {
-                // Normal Co-op: Khusus Player 1
+                // Versi Rilis Co-op: Khusus Player 1
                 if (kb != null)
                 {
                     if (kb.aKey.wasPressedThisFrame) left = true;
@@ -216,9 +223,11 @@ namespace Chapter2.PigRide
         }
 
         /// <summary>
-        /// Player 2: Lompat (Jump).
+        /// Input Melompat (Jump).
+        /// - Solo/Dev Mode: Gamepad 1 atau keyboard (Space / A / W).
+        /// - Co-op Mode (Rilis): Khusus Player 2 (Gamepad 2 atau Panah Atas / Space).
         /// </summary>
-        private void HandlePlayer2Input()
+        private void HandleJumpInput()
         {
             bool grounded = IsGrounded;
 
@@ -230,7 +239,7 @@ namespace Chapter2.PigRide
 
                 if (IsSoloOrDeveloperMode)
                 {
-                    // Solo / Dev Mode: Input lompat diterima dari controller atau keyboard manapun
+                    // Solo / Dev Mode: Input lompat dari gamepad/keyboard yang sama
                     if (kb != null)
                     {
                         if (kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) jump = true;
@@ -258,7 +267,7 @@ namespace Chapter2.PigRide
                 }
                 else
                 {
-                    // Normal Co-op: Khusus Player 2
+                    // Versi Rilis Co-op: Khusus Player 2
                     if (kb != null)
                     {
                         if (kb.spaceKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) jump = true;
@@ -486,31 +495,43 @@ namespace Chapter2.PigRide
         }
 
         /// <summary>
-        /// Dipanggil saat menabrak rintangan balok.
+        /// Dipanggil saat menabrak rintangan balok (Player mati / crash).
+        /// Babi OTOMATIS reset ke titik awal dan LANGSUNG JALAN LAGI! Pemain tetap di atas babi.
         /// </summary>
         public void Crash()
         {
             if (!IsMounted) return;
 
-            IsMounted = false;
             PlaySound(crashSound);
             OnCrashed?.Invoke();
 
-            Debug.Log("[PigMountController] Babi menabrak rintangan! Reset ke titik awal.");
+            Debug.Log("<color=yellow>[PigMountController]</color> Babi crash! Ulang dari awal dan LANGSUNG JALAN LAGI.");
 
-            // Kembalikan posisi babi ke titik awal
+            // Kembalikan babi ke titik awal
             if (_controller != null) _controller.enabled = false;
             transform.position = _startPosition;
             transform.rotation = _startRotation;
             if (_controller != null) _controller.enabled = true;
+
+            // Reset jalur ke tengah dan kecepatan vertikal ke 0
             _currentLane = 1;
             _verticalVelocity = 0f;
 
-            RestorePlayers(transform.position, true);
+            // Sinkronisasi posisi player tersembunyi ke titik awal
+            for (int i = 0; i < _hiddenPlayers.Count; i++)
+            {
+                if (_hiddenPlayers[i] != null)
+                {
+                    _hiddenPlayers[i].transform.position = transform.position;
+                }
+            }
+
+            // PENTING: Babi TETAP dalam keadaan IsMounted = true sehingga langsung melaju lagi dari titik awal!
         }
 
         /// <summary>
-        /// Dipanggil saat mencapai garis finish lintasan babi.
+        /// Dipanggil HANYA saat mencapai garis finish lintasan babi.
+        /// Menurunkan pemain dan mengembalikan kontrol asli.
         /// </summary>
         public void Finish()
         {
@@ -518,12 +539,12 @@ namespace Chapter2.PigRide
 
             IsMounted = false;
             OnFinishReached?.Invoke();
-            Debug.Log("[PigMountController] Finish tercapai! Pemain turun dari babi.");
+            Debug.Log("<color=green>[PigMountController]</color> Finish tercapai! Pemain turun dari babi.");
 
-            RestorePlayers(transform.position, false);
+            RestorePlayers(transform.position);
         }
 
-        private void RestorePlayers(Vector3 spawnCenter, bool respawnViaCheckpoint)
+        private void RestorePlayers(Vector3 spawnCenter)
         {
             for (int i = 0; i < _hiddenPlayers.Count; i++)
             {
@@ -539,9 +560,6 @@ namespace Chapter2.PigRide
                     var colliders = p.GetComponentsInChildren<Collider>(true);
                     foreach (var col in colliders) col.enabled = true;
 
-                    var bpc = p.GetComponent<BasePlayerController>();
-                    if (bpc != null) bpc.SetInputActive(true);
-
                     var cc = p.GetComponent<CharacterController>();
                     if (cc != null) cc.enabled = true;
 
@@ -552,17 +570,17 @@ namespace Chapter2.PigRide
                         rb.useGravity = true;
                     }
 
-                    if (respawnViaCheckpoint)
-                    {
-                        PlayerRespawnSystem.KillAndRespawn(p);
-                    }
-                    else
-                    {
-                        p.transform.position = spawnCenter + new Vector3((i == 0 ? -1.5f : 1.5f), 0.2f, 0f);
-                    }
+                    p.transform.position = spawnCenter + new Vector3((i == 0 ? -1.5f : 1.5f), 0.2f, 0f);
                 }
             }
             _hiddenPlayers.Clear();
+
+            // Kembalikan konfigurasi kontrol karakter sesuai CoopInputManager yang sudah benar
+            var cim = Object.FindAnyObjectByType<PolyAndOlly.Core.CoopInputManager>();
+            if (cim != null)
+            {
+                cim.ApplyCharacterInputAssignment();
+            }
         }
 
         private void PlaySound(AudioClip clip)

@@ -54,15 +54,10 @@ namespace PolyAndOlly.Core
         private static string toastMessage = "";
         private static float toastTimer = 0f;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        // AutoInitialize intentionally disabled so normal character controls are preserved untouched
+        // and developer mode only applies to the Pig Ride when specified.
         private static void AutoInitialize()
         {
-            if (Instance == null)
-            {
-                GameObject devGO = new GameObject("[DEVELOPER_MODE_MANAGER]");
-                DontDestroyOnLoad(devGO);
-                devGO.AddComponent<DeveloperModeManager>();
-            }
         }
 
         private void Awake()
