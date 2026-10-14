@@ -19,7 +19,17 @@ namespace Chapter2.PigRide
 
         private void OnTriggerEnter(Collider other)
         {
-            PigMountController pig = other.GetComponent<PigMountController>() ?? other.GetComponentInParent<PigMountController>();
+            HandleFinish(other.gameObject);
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            HandleFinish(collision.gameObject);
+        }
+
+        private void HandleFinish(GameObject otherObj)
+        {
+            PigMountController pig = otherObj.GetComponent<PigMountController>() ?? otherObj.GetComponentInParent<PigMountController>();
             if (pig != null && pig.IsMounted)
             {
                 pig.Finish();

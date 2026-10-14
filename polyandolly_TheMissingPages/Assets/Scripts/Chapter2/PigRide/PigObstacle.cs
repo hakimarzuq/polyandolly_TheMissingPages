@@ -23,22 +23,19 @@ namespace Chapter2.PigRide
 
         private void OnTriggerEnter(Collider other)
         {
-            HandleCollision(other.gameObject);
+            if (other != null) HandleCollision(other.gameObject);
         }
 
         private void OnCollisionEnter(Collision collision)
         {
-            HandleCollision(collision.gameObject);
+            if (collision != null && collision.gameObject != null) HandleCollision(collision.gameObject);
         }
 
         private void HandleCollision(GameObject otherObj)
         {
-            PigMountController pig = otherObj.GetComponent<PigMountController>();
-            if (pig == null)
-            {
-                pig = otherObj.GetComponentInParent<PigMountController>();
-            }
+            if (otherObj == null) return;
 
+            PigMountController pig = otherObj.GetComponent<PigMountController>() ?? otherObj.GetComponentInParent<PigMountController>();
             if (pig != null && pig.IsMounted)
             {
                 // Jika balok tinggi -> langsung crash

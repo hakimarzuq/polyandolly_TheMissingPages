@@ -10,9 +10,10 @@ namespace Chapter2.PigRide
 {
     /// <summary>
     /// Kontroler mengendarai babi ala Subway Surfers (Co-op 2 Player / Solo).
+    /// - Saat dinaiki, babi LANGSUNG jalan melaju ke depan.
     /// - Player 1: Mengendalikan belok / ganti 3 jalur (Kiri, Tengah, Kanan).
     /// - Player 2: Mengendalikan lompat (Jump).
-    /// - Mendukung Gamepad (D-Pad, Stick, Tombol A/Y/B) dan Keyboard (A/D/Panah/Space).
+    /// - Menggunakan Unity New Input System (Keyboard & Gamepad) yang 100% aman tanpa exception.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class PigMountController : MonoBehaviour
@@ -46,7 +47,7 @@ namespace Chapter2.PigRide
         public UnityEvent OnFinishReached;
 
         public bool IsMounted { get; private set; }
-        public bool IsGrounded => _controller.isGrounded;
+        public bool IsGrounded => (_controller != null && _controller.isGrounded) || (transform.position.y <= _startPosition.y + 0.15f);
 
         private CharacterController _controller;
         private int _currentLane = 1; // 0 = Kiri, 1 = Tengah, 2 = Kanan
@@ -65,14 +66,51 @@ namespace Chapter2.PigRide
             {
                 audioSource = GetComponent<AudioSource>();
             }
+
+            // PENTING: Nonaktifkan semua collider solid pada anak babi agar CharacterController tidak terhambat
+            var childColliders = GetComponentsInChildren<Collider>(true);
+            foreach (var col in childColliders)
+            {
+                if (col != _controller && !col.isTrigger)
+                {
+                    col.enabled = false;
+                }
+            }
+
+            // Pastikan rel hiasan tidak memblokir pergerakan babi
+            if (transform.parent != null)
+            {
+                var tracks = transform.parent.Find("Tracks");
+                if (tracks != null)
+                {
+                    var railColliders = tracks.GetComponentsInChildren<Collider>();
+                    foreach (var rc in railColliders)
+                    {
+                        if (rc.gameObject.name != "Track_Ground")
+                        {
+                            rc.isTrigger = true;
+                        }
+                    }
+                }
+            }
         }
 
         private void Update()
         {
             if (!IsMounted) return;
 
-            HandlePlayer1Input();
-            HandlePlayer2Input();
+            try
+            {
+                HandlePlayer1Input();
+            }
+            catch { }
+
+            try
+            {
+                HandlePlayer2Input();
+            }
+            catch { }
+
             ExecuteMovement();
         }
 
@@ -117,19 +155,22 @@ namespace Chapter2.PigRide
 
         /// <summary>
         /// Player 1: Ganti Jalur (Kiri / Kanan).
-        /// Pada Solo/Dev Mode: Dapat dikendalikan oleh gamepad manapun atau keyboard.
-        /// Pada Co-op Mode: Khusus dikendalikan oleh Player 1 (Gamepad 1 / WASD).
         /// </summary>
         private void HandlePlayer1Input()
         {
             bool left = false;
             bool right = false;
 
+            var kb = Keyboard.current;
+
             if (IsSoloOrDeveloperMode)
             {
                 // Solo / Dev Mode: Semua input kemudi diterima
-                if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) left = true;
-                if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) right = true;
+                if (kb != null)
+                {
+                    if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) left = true;
+                    if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) right = true;
+                }
 
                 if (Gamepad.current != null)
                 {
@@ -150,8 +191,11 @@ namespace Chapter2.PigRide
             else
             {
                 // Normal Co-op: Khusus Player 1
-                if (Input.GetKeyDown(KeyCode.A)) left = true;
-                if (Input.GetKeyDown(KeyCode.D)) right = true;
+                if (kb != null)
+                {
+                    if (kb.aKey.wasPressedThisFrame) left = true;
+                    if (kb.dKey.wasPressedThisFrame) right = true;
+                }
 
                 if (Gamepad.all.Count > 0 && Gamepad.all[0] != null)
                 {
@@ -173,20 +217,24 @@ namespace Chapter2.PigRide
 
         /// <summary>
         /// Player 2: Lompat (Jump).
-        /// Pada Solo/Dev Mode: Dapat dikendalikan oleh pemain yang sama (Gamepad A / Space / W).
-        /// Pada Co-op Mode: Khusus dikendalikan oleh Player 2 (Gamepad 2 / Panah Atas / Space).
         /// </summary>
         private void HandlePlayer2Input()
         {
-            if (_controller.isGrounded)
+            bool grounded = IsGrounded;
+
+            if (grounded)
             {
                 _verticalVelocity = -1f;
                 bool jump = false;
+                var kb = Keyboard.current;
 
                 if (IsSoloOrDeveloperMode)
                 {
                     // Solo / Dev Mode: Input lompat diterima dari controller atau keyboard manapun
-                    if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow)) jump = true;
+                    if (kb != null)
+                    {
+                        if (kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) jump = true;
+                    }
 
                     if (Gamepad.current != null)
                     {
@@ -211,7 +259,10 @@ namespace Chapter2.PigRide
                 else
                 {
                     // Normal Co-op: Khusus Player 2
-                    if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.UpArrow)) jump = true;
+                    if (kb != null)
+                    {
+                        if (kb.spaceKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) jump = true;
+                    }
 
                     if (Gamepad.all.Count > 1 && Gamepad.all[1] != null)
                     {
@@ -244,6 +295,10 @@ namespace Chapter2.PigRide
             }
         }
 
+        /// <summary>
+        /// Pergerakan babi maju secara mulus dan bebas halangan.
+        /// Babi dipastikan SELALU melaju ke depan (forwardSpeed) segera setelah dinaiki.
+        /// </summary>
         private void ExecuteMovement()
         {
             // Target posisi horizontal (X)
@@ -251,10 +306,39 @@ namespace Chapter2.PigRide
             Vector3 currentPos = transform.position;
             float newX = Mathf.MoveTowards(currentPos.x, targetX, laneChangeSpeed * Time.deltaTime);
 
-            Vector3 moveDelta = new Vector3(newX - currentPos.x, _verticalVelocity * Time.deltaTime, forwardSpeed * Time.deltaTime);
-            _controller.Move(moveDelta);
+            // Posisi vertikal (Y)
+            float newY = currentPos.y + _verticalVelocity * Time.deltaTime;
+            if (newY <= _startPosition.y)
+            {
+                newY = _startPosition.y;
+                _verticalVelocity = 0f;
+            }
 
-            // Perbarui posisi player tersembunyi agar kamera split-screen tetap mengikuti babi
+            // Posisi maju (Z) - Maju terus secara konsisten
+            float newZ = currentPos.z + forwardSpeed * Time.deltaTime;
+
+            Vector3 targetPos = new Vector3(newX, newY, newZ);
+
+            if (_controller != null && _controller.enabled)
+            {
+                Vector3 moveDelta = targetPos - currentPos;
+                _controller.Move(moveDelta);
+
+                // Fail-safe: Jika CharacterController macet karena collider/step apa pun, paksa koordinat maju!
+                if (transform.position.z < newZ - 0.01f)
+                {
+                    transform.position = targetPos;
+                }
+            }
+            else
+            {
+                transform.position = targetPos;
+            }
+
+            // Deteksi rintangan dan garis finish secara real-time
+            CheckObstaclesAndFinish();
+
+            // Perbarui posisi player tersembunyi agar kamera split-screen tetap mengikuti babi dengan presisi
             for (int i = 0; i < _hiddenPlayers.Count; i++)
             {
                 if (_hiddenPlayers[i] != null)
@@ -264,8 +348,91 @@ namespace Chapter2.PigRide
             }
         }
 
+        private void CheckObstaclesAndFinish()
+        {
+            Collider[] hits = Physics.OverlapSphere(transform.position + Vector3.up * 0.7f, 1.2f);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var col = hits[i];
+                if (col == null || col == _controller || col.transform.IsChildOf(transform)) continue;
+
+                var finish = col.GetComponent<PigFinishLine>() ?? col.GetComponentInParent<PigFinishLine>();
+                if (finish != null)
+                {
+                    Finish();
+                    return;
+                }
+
+                var obs = col.GetComponent<PigObstacle>() ?? col.GetComponentInParent<PigObstacle>();
+                if (obs != null && IsMounted)
+                {
+                    if (obs.HeightType == ObstacleHeightType.High)
+                    {
+                        Crash();
+                        return;
+                    }
+                    else if (obs.HeightType == ObstacleHeightType.Low && IsGrounded)
+                    {
+                        Crash();
+                        return;
+                    }
+                }
+            }
+        }
+
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (!IsMounted || hit == null || hit.gameObject == null) return;
+
+            var finish = hit.gameObject.GetComponent<PigFinishLine>() ?? hit.gameObject.GetComponentInParent<PigFinishLine>();
+            if (finish != null)
+            {
+                Finish();
+                return;
+            }
+
+            var obs = hit.gameObject.GetComponent<PigObstacle>() ?? hit.gameObject.GetComponentInParent<PigObstacle>();
+            if (obs != null)
+            {
+                if (obs.HeightType == ObstacleHeightType.High)
+                {
+                    Crash();
+                }
+                else if (obs.HeightType == ObstacleHeightType.Low && IsGrounded)
+                {
+                    Crash();
+                }
+            }
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (!IsMounted || other == null) return;
+
+            var finish = other.GetComponent<PigFinishLine>() ?? other.GetComponentInParent<PigFinishLine>();
+            if (finish != null)
+            {
+                Finish();
+                return;
+            }
+
+            var obs = other.GetComponent<PigObstacle>() ?? other.GetComponentInParent<PigObstacle>();
+            if (obs != null)
+            {
+                if (obs.HeightType == ObstacleHeightType.High)
+                {
+                    Crash();
+                }
+                else if (obs.HeightType == ObstacleHeightType.Low && IsGrounded)
+                {
+                    Crash();
+                }
+            }
+        }
+
         /// <summary>
         /// Memulai menunggangi babi (Player di-hide / masuk ke dalam babi).
+        /// Babi LANGSUNG jalan melaju saat ini juga!
         /// </summary>
         public void Mount(List<GameObject> players)
         {
@@ -278,8 +445,9 @@ namespace Chapter2.PigRide
 
             if (players != null)
             {
-                foreach (var p in players)
+                for (int i = 0; i < players.Count; i++)
                 {
+                    var p = players[i];
                     if (p != null)
                     {
                         // Matikan input dan pergerakan pemain
@@ -296,16 +464,16 @@ namespace Chapter2.PigRide
                             rb.useGravity = false;
                         }
 
-                        // Sembunyikan visual dan matikan collider
+                        // Sembunyikan visual dan matikan collider pemain
                         var renderers = p.GetComponentsInChildren<Renderer>(true);
                         foreach (var rend in renderers) rend.enabled = false;
 
                         var colliders = p.GetComponentsInChildren<Collider>(true);
                         foreach (var col in colliders) col.enabled = false;
 
-                        // Parent ke babi agar kamera split-screen otomatis mengikuti babi dengan sempurna
+                        // Beri sedikit offset posisi untuk masing-masing player (P1 kiri, P2 kanan)
                         p.transform.SetParent(transform, true);
-                        p.transform.localPosition = new Vector3(0f, 1.2f, 0f);
+                        p.transform.localPosition = new Vector3((i == 0 ? -0.4f : 0.4f), 1.2f, -0.2f);
 
                         _hiddenPlayers.Add(p);
                     }
@@ -314,7 +482,7 @@ namespace Chapter2.PigRide
 
             PlaySound(mountSound);
             OnRideStarted?.Invoke();
-            Debug.Log("<color=green>[PigMountController]</color> Balapan Babi dimulai! Pemain berhasil menaiki babi.");
+            Debug.Log("<color=green>[PigMountController]</color> Balapan Babi dimulai! Babi langsung jalan maju.");
         }
 
         /// <summary>
@@ -331,11 +499,12 @@ namespace Chapter2.PigRide
             Debug.Log("[PigMountController] Babi menabrak rintangan! Reset ke titik awal.");
 
             // Kembalikan posisi babi ke titik awal
-            _controller.enabled = false;
+            if (_controller != null) _controller.enabled = false;
             transform.position = _startPosition;
             transform.rotation = _startRotation;
-            _controller.enabled = true;
+            if (_controller != null) _controller.enabled = true;
             _currentLane = 1;
+            _verticalVelocity = 0f;
 
             RestorePlayers(transform.position, true);
         }

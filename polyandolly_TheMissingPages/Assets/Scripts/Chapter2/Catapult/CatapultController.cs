@@ -96,10 +96,23 @@ namespace Chapter2.Catapult
             float moveInput = 0f;
             float turnInput = 0f;
 
-            if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) moveInput += 1f;
-            if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) moveInput -= 1f;
-            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) turnInput -= 1f;
-            if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) turnInput += 1f;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) moveInput += 1f;
+                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) moveInput -= 1f;
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) turnInput -= 1f;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) turnInput += 1f;
+            }
+
+            try
+            {
+                if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) moveInput += 1f;
+                if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) moveInput -= 1f;
+                if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) turnInput -= 1f;
+                if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) turnInput += 1f;
+            }
+            catch { }
 
             // Rotasi belok
             if (Mathf.Abs(turnInput) > 0.05f)
@@ -131,7 +144,18 @@ namespace Chapter2.Catapult
             if (IsLoaded && !_isFiring)
             {
                 bool firePressed = false;
-                if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) || Input.GetButtonDown("Fire1")) firePressed = true;
+
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (kb != null)
+                {
+                    if (kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) firePressed = true;
+                }
+
+                try
+                {
+                    if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) || Input.GetButtonDown("Fire1")) firePressed = true;
+                }
+                catch { }
 
                 var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
                 if (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame)) firePressed = true;

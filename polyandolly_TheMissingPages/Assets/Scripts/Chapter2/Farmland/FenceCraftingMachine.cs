@@ -76,16 +76,36 @@ namespace Chapter2.Farmland
             if (isPlayerNear)
             {
                 var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
+                var kb = UnityEngine.InputSystem.Keyboard.current;
 
-                if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.LeftArrow) || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame)))
+                bool sub = (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame));
+                bool add = (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame));
+                bool craft = (pad != null && (pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame));
+
+                if (kb != null)
+                {
+                    if (kb.qKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) sub = true;
+                    if (kb.eKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) add = true;
+                    if (kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) craft = true;
+                }
+
+                try
+                {
+                    if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.LeftArrow)) sub = true;
+                    if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.RightArrow)) add = true;
+                    if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetButtonDown("Fire1")) craft = true;
+                }
+                catch { }
+
+                if (sub)
                 {
                     ButtonSubtractLength();
                 }
-                else if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.RightArrow) || (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame)))
+                else if (add)
                 {
                     ButtonAddLength();
                 }
-                else if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetButtonDown("Fire1") || (pad != null && (pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame)))
+                else if (craft)
                 {
                     ButtonCraftFence();
                 }
