@@ -5661,6 +5661,7 @@ MonoBehaviour:
   launchLifetime: 6
   impactEffectPrefab: {fileID: 0}
   impactSound: {fileID: 0}
+  snapDuration: 0.25
 --- !u!54 &294892959
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -10669,7 +10670,7 @@ Transform:
   m_GameObject: {fileID: 520530205}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.5, z: 145}
+  m_LocalPosition: {x: 0, y: 0, z: 145}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -12577,6 +12578,7 @@ MonoBehaviour:
   launchLifetime: 6
   impactEffectPrefab: {fileID: 0}
   impactSound: {fileID: 0}
+  snapDuration: 0.25
 --- !u!54 &674623084
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -16106,6 +16108,7 @@ MonoBehaviour:
   launchLifetime: 6
   impactEffectPrefab: {fileID: 0}
   impactSound: {fileID: 0}
+  snapDuration: 0.25
 --- !u!54 &900806854
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -19257,6 +19260,7 @@ MonoBehaviour:
   launchLifetime: 6
   impactEffectPrefab: {fileID: 0}
   impactSound: {fileID: 0}
+  snapDuration: 0.25
 --- !u!54 &1109725206
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -22152,6 +22156,7 @@ MonoBehaviour:
   launchLifetime: 6
   impactEffectPrefab: {fileID: 0}
   impactSound: {fileID: 0}
+  snapDuration: 0.25
 --- !u!54 &1310094107
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -24401,8 +24406,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1446361502}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.5, z: 0}
+  m_LocalRotation: {x: 0, y: -0.21643962, z: 0, w: 0.976296}
+  m_LocalPosition: {x: 0, y: 0.55, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -25586,7 +25591,7 @@ Transform:
   m_GameObject: {fileID: 1502431872}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.25, z: -1.8}
+  m_LocalPosition: {x: -2.8, y: 0, z: -0.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -25660,7 +25665,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.85, y: 0.35, z: 0.85}
+  m_Size: {x: 0.9, y: 0.35, z: 0.9}
   m_Center: {x: 0, y: 0.15, z: 0}
 --- !u!1 &1512895531
 GameObject:
@@ -36115,6 +36120,7 @@ MonoBehaviour:
   launchLifetime: 6
   impactEffectPrefab: {fileID: 0}
   impactSound: {fileID: 0}
+  snapDuration: 0.25
 --- !u!54 &2121158583
 Rigidbody:
   m_ObjectHideFlags: 0
