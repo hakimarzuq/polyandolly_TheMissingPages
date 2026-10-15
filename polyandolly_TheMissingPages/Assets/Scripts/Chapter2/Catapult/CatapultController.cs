@@ -6,13 +6,13 @@ namespace Chapter2.Catapult
 {
     /// <summary>
     /// Kontroler Catapult Tempur Co-op:
-    /// - Player 2: Mengemudikan maju/mundur & belok kiri/kanan.
-    /// - Player 1: Memasukkan amunisi batu (Telekinesis) & menekan tembak (Tombol F / Fire).
+    /// - Player 1 (Poly): Mengendalikan / mengemudi maju/mundur & belok kiri/kanan.
+    /// - Player 2 (Olly): Mengambil amunisi batu (Telekinesis), memasang ke soket mangkuk, & menembak (Tombol F / Space / Gamepad Fire / Pedal).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class CatapultController : MonoBehaviour
     {
-        [Header("Player 2 - Driving Settings")]
+        [Header("Player 1 - Driving Settings")]
         [SerializeField] private float moveSpeed = 6f;
         [SerializeField] private float turnSpeed = 75f;
         [SerializeField] private float gravity = 20f;
@@ -58,13 +58,21 @@ namespace Chapter2.Catapult
                 audioSource = GetComponent<AudioSource>();
             }
 
+            // Hubungkan Catapult_LaunchPedal (SlamButton) jika ada sebagai alternatif fisik menembak
+            var pedal = GetComponentInChildren<PolyAndOlly.Puzzle.SlamButton>(true);
+            if (pedal != null)
+            {
+                pedal.OnButtonPressed.RemoveListener(Fire);
+                pedal.OnButtonPressed.AddListener(Fire);
+            }
+
             UpdatePromptUI();
         }
 
         private void Update()
         {
-            HandlePlayer2Driving();
-            HandlePlayer1Firing();
+            HandlePlayer1Driving();
+            HandlePlayer2Firing();
             CheckBucketProximity();
         }
 
@@ -86,10 +94,10 @@ namespace Chapter2.Catapult
         }
 
         /// <summary>
-        /// Player 2: Kemudi Catapult (Maju, Mundur, Belok Kiri, Belok Kanan).
-        /// Mendukung input WASD dan Tombol Panah.
+        /// Player 1: Kemudi Catapult (Maju, Mundur, Belok Kiri, Belok Kanan).
+        /// Mendukung input Keyboard Player 1 (WASD / Panah) serta Gamepad 1 (Left Stick & D-Pad).
         /// </summary>
-        private void HandlePlayer2Driving()
+        private void HandlePlayer1Driving()
         {
             if (_isFiring) return; // Kunci kemudi sejenak saat melontarkan batu
 
@@ -105,6 +113,21 @@ namespace Chapter2.Catapult
                 if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) turnInput += 1f;
             }
 
+            // Input Gamepad 1 (Player 1)
+            var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
+            if (pad != null)
+            {
+                float stickX = pad.leftStick.x.ReadValue();
+                float stickY = pad.leftStick.y.ReadValue();
+                if (Mathf.Abs(stickY) > 0.15f) moveInput += stickY;
+                if (Mathf.Abs(stickX) > 0.15f) turnInput += stickX;
+
+                if (pad.dpad.up.isPressed) moveInput += 1f;
+                if (pad.dpad.down.isPressed) moveInput -= 1f;
+                if (pad.dpad.left.isPressed) turnInput -= 1f;
+                if (pad.dpad.right.isPressed) turnInput += 1f;
+            }
+
             try
             {
                 if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) moveInput += 1f;
@@ -113,6 +136,9 @@ namespace Chapter2.Catapult
                 if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) turnInput += 1f;
             }
             catch { }
+
+            moveInput = Mathf.Clamp(moveInput, -1f, 1f);
+            turnInput = Mathf.Clamp(turnInput, -1f, 1f);
 
             // Rotasi belok
             if (Mathf.Abs(turnInput) > 0.05f)
@@ -137,9 +163,11 @@ namespace Chapter2.Catapult
         }
 
         /// <summary>
-        /// Player 1: Menembak Catapult saat batu sudah terpasang.
+        /// Player 2 (Olly): Menembak Catapult saat batu sudah terpasang.
+        /// Mendukung input Keyboard Player 2 ([F], [Space], [Enter], [E], [RightShift], [KeypadEnter])
+        /// serta Gamepad 2 (atau Gamepad 1 jika mode solo: RT, RB, Tombol A/B/X/Y).
         /// </summary>
-        private void HandlePlayer1Firing()
+        private void HandlePlayer2Firing()
         {
             if (IsLoaded && !_isFiring)
             {
@@ -148,17 +176,51 @@ namespace Chapter2.Catapult
                 var kb = UnityEngine.InputSystem.Keyboard.current;
                 if (kb != null)
                 {
-                    if (kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) firePressed = true;
+                    if (kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame ||
+                        kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame ||
+                        kb.numpadEnterKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame ||
+                        kb.rightCtrlKey.wasPressedThisFrame)
+                    {
+                        firePressed = true;
+                    }
                 }
 
                 try
                 {
-                    if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) || Input.GetButtonDown("Fire1")) firePressed = true;
+                    if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) ||
+                        Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E) ||
+                        Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetButtonDown("Fire1") ||
+                        Input.GetButtonDown("Fire2"))
+                    {
+                        firePressed = true;
+                    }
                 }
                 catch { }
 
-                var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
-                if (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame)) firePressed = true;
+                // Gamepad Player 2 (atau Gamepad 1 jika solo)
+                UnityEngine.InputSystem.Gamepad pad2 = null;
+                if (UnityEngine.InputSystem.Gamepad.all.Count > 1)
+                {
+                    pad2 = UnityEngine.InputSystem.Gamepad.all[1];
+                }
+                else if (UnityEngine.InputSystem.Gamepad.all.Count == 1)
+                {
+                    pad2 = UnityEngine.InputSystem.Gamepad.all[0];
+                }
+                else
+                {
+                    pad2 = UnityEngine.InputSystem.Gamepad.current;
+                }
+
+                if (pad2 != null)
+                {
+                    if (pad2.rightTrigger.wasPressedThisFrame || pad2.rightShoulder.wasPressedThisFrame ||
+                        pad2.buttonEast.wasPressedThisFrame || pad2.buttonWest.wasPressedThisFrame ||
+                        pad2.buttonNorth.wasPressedThisFrame || pad2.buttonSouth.wasPressedThisFrame)
+                    {
+                        firePressed = true;
+                    }
+                }
 
                 if (firePressed)
                 {
@@ -192,7 +254,7 @@ namespace Chapter2.Catapult
 
             UpdatePromptUI();
             OnBoulderLoaded?.Invoke();
-            Debug.Log("[Catapult] Batu berhasil dipasang ke mangkuk ketapel! Tekan F untuk menembak.");
+            Debug.Log("[Catapult] Batu amunisi berhasil dipasang ke mangkuk ketapel oleh Player 2 (Olly)! Player 2 dapat menembak (Tekan F/Space/RB atau injak pedal), sementara Player 1 (Poly) mengendalikan kemudi ketapel.");
         }
 
         /// <summary>

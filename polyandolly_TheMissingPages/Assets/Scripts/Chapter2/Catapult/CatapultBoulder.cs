@@ -11,7 +11,7 @@ namespace Chapter2.Catapult
 
     /// <summary>
     /// Peluru batu untuk Catapult.
-    /// - Dapat diangkat oleh Player 1 (Telekinesis).
+    /// - Dapat diangkat oleh Player 2 (Olly via Telekinesis).
     /// - Masuk ke soket mangkuk Catapult (CatapultAmmoSocket).
     /// - Dilontarkan menjadi proyektil mematikan terhadap Scarecrow Boss.
     /// </summary>
