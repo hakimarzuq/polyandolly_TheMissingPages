@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 using Chapter1.Common;
+using TMPro;
 
 namespace Chapter2.Farmland
 {
@@ -26,8 +27,8 @@ namespace Chapter2.Farmland
         [SerializeField] private GameObject fencePrefab;
 
         [Header("UI / 3D Text Display")]
-        [SerializeField] private TextMesh lengthDisplayText;
-        [SerializeField] private TextMesh quotaDisplayText;
+        [SerializeField] private TextMeshPro lengthDisplayText;
+        [SerializeField] private TextMeshPro quotaDisplayText;
 
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;

@@ -87,13 +87,13 @@ namespace Chapter1.BridgePatching
             _worldPromptObj.transform.SetParent(transform, false);
             _worldPromptObj.transform.localPosition = promptOffset;
 
-            var tm = _worldPromptObj.AddComponent<TextMesh>();
-            tm.text = "[RB] SNAP";
-            tm.fontSize = 32;
-            tm.characterSize = 0.08f;
-            tm.alignment = TextAlignment.Center;
-            tm.anchor = TextAnchor.MiddleCenter;
-            tm.color = new Color(0.2f, 1f, 0.7f); // Neon Cyan
+            var tmp = _worldPromptObj.AddComponent<TMPro.TextMeshPro>();
+            tmp.text = "[RB] SNAP";
+            tmp.fontSize = 4.2f;
+            tmp.alignment = TMPro.TextAlignmentOptions.Center;
+            tmp.color = new Color(0.2f, 1f, 0.7f); // Neon Cyan
+            var rt = tmp.rectTransform;
+            if (rt != null) rt.sizeDelta = new Vector2(4f, 2f);
 
             _worldPromptObj.SetActive(false);
         }

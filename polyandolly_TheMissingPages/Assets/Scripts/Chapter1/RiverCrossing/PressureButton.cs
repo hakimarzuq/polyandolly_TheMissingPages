@@ -25,7 +25,7 @@ namespace Chapter1.RiverCrossing
 
         [Header("Prompt Visual")]
         [Tooltip("Label teks petunjuk di atas tombol.")]
-        [SerializeField] private TextMesh promptTextMesh;
+        [SerializeField] private TMPro.TextMeshPro promptTextMesh;
 
         [Header("Audio & Effects")]
         [SerializeField] private AudioSource audioSource;
@@ -73,22 +73,28 @@ namespace Chapter1.RiverCrossing
             Transform existing = transform.Find("Prompt_Billboard_Text");
             if (existing != null)
             {
-                promptTextMesh = existing.GetComponent<TextMesh>();
-                return;
+                promptTextMesh = existing.GetComponent<TMPro.TextMeshPro>();
+                if (promptTextMesh != null) return;
             }
 
-            GameObject promptGO = new GameObject("Prompt_Billboard_Text");
-            promptGO.transform.SetParent(transform, false);
-            promptGO.transform.localPosition = new Vector3(0f, 1.8f, 0f);
+            GameObject promptGO = existing != null ? existing.gameObject : new GameObject("Prompt_Billboard_Text");
+            if (existing == null)
+            {
+                promptGO.transform.SetParent(transform, false);
+                promptGO.transform.localPosition = new Vector3(0f, 1.8f, 0f);
+            }
 
-            promptTextMesh = promptGO.AddComponent<TextMesh>();
-            promptTextMesh.alignment = TextAlignment.Center;
-            promptTextMesh.anchor = TextAnchor.MiddleCenter;
-            promptTextMesh.characterSize = 0.14f;
-            promptTextMesh.fontSize = 32;
-            promptTextMesh.fontStyle = FontStyle.Bold;
+            var oldTm = promptGO.GetComponent<TextMesh>();
+            if (oldTm != null) DestroyImmediate(oldTm);
+
+            promptTextMesh = promptGO.GetComponent<TMPro.TextMeshPro>() ?? promptGO.AddComponent<TMPro.TextMeshPro>();
+            promptTextMesh.alignment = TMPro.TextAlignmentOptions.Center;
+            promptTextMesh.fontSize = 4.2f;
+            promptTextMesh.fontStyle = TMPro.FontStyles.Bold;
             promptTextMesh.color = Color.yellow;
             promptTextMesh.text = "LOMPAT [A] & SLAM [B]\nUntuk Menekan Tombol!";
+            var rt = promptTextMesh.rectTransform;
+            if (rt != null) rt.sizeDelta = new Vector2(8f, 3f);
         }
 
         private void Update()
