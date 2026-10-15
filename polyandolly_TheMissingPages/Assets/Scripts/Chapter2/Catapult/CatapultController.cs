@@ -1,21 +1,34 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
+using PolyAndOlly.Player;
 
 namespace Chapter2.Catapult
 {
     /// <summary>
     /// Kontroler Catapult Tempur Co-op:
-    /// - Player 1 (Poly): Mengendalikan / mengemudi maju/mundur & belok kiri/kanan.
-    /// - Player 2 (Olly): Mengambil amunisi batu (Telekinesis), memasang ke soket mangkuk, & menembak (Tombol F / Space / Gamepad Fire / Pedal).
+    /// - Player 1 (Poly): Harus NAIK ke kursi kemudi ketapel terlebih dahulu untuk mengendalikan.
+    ///   Gerakan ketapel HANYA ke kiri dan kanan (sumbu X) menghadap ke Boss arena.
+    /// - Player 2 (Olly): Mengambil amunisi batu (Telekinesis), memasang ke soket mangkuk (Snap),
+    ///   dan menembak (Tombol F / Space / Gamepad Fire / Injak Pedal).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class CatapultController : MonoBehaviour
     {
-        [Header("Player 1 - Driving Settings")]
-        [SerializeField] private float moveSpeed = 6f;
-        [SerializeField] private float turnSpeed = 75f;
-        [SerializeField] private float gravity = 20f;
+        [Header("Player 1 - Driver Station & Lateral Settings")]
+        [Tooltip("Transform tempat Player 1 duduk / berdiri saat mengendalikan ketapel.")]
+        [SerializeField] private Transform driverSeat;
+        [Tooltip("Jarak deteksi Player 1 untuk naik ke kursi kemudi ketapel.")]
+        [SerializeField] private float mountRadius = 2.5f;
+        [Tooltip("Kecepatan geser ketapel ke kiri / kanan.")]
+        [SerializeField] private float moveSpeed = 6.5f;
+        [Tooltip("Batas minimum pergeseran sumbu X di arena.")]
+        [SerializeField] private float minArenaX = -15f;
+        [Tooltip("Batas maksimum pergeseran sumbu X di arena.")]
+        [SerializeField] private float maxArenaX = 15f;
+
+        [Header("Driver UI Prompt")]
+        [SerializeField] private GameObject driverPromptBadge;
 
         [Header("Catapult Arm & Socket")]
         [SerializeField] private Transform armPivot;
@@ -30,23 +43,38 @@ namespace Chapter2.Catapult
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip loadSound;
         [SerializeField] private AudioClip launchSound;
+        [SerializeField] private AudioClip mountSound;
 
         [Header("Events")]
+        public UnityEvent OnDriverMounted;
+        public UnityEvent OnDriverDismounted;
         public UnityEvent OnBoulderLoaded;
         public UnityEvent OnBoulderFired;
 
+        public bool IsDriverMounted => _isDriverMounted;
         public bool IsLoaded => _currentLoadedBoulder != null;
         public bool IsFiring => _isFiring;
+        public Transform DriverSeat => driverSeat;
 
         private CharacterController _controller;
         private CatapultBoulder _currentLoadedBoulder;
         private bool _isFiring;
-        private float _verticalVelocity;
         private Quaternion _armInitialRot;
+        private Vector3 _initialVehiclePos;
+        private Quaternion _initialVehicleRot;
+
+        // Driver State
+        private bool _isDriverMounted = false;
+        private BasePlayerController _mountedPlayer;
+        private CharacterController _mountedPlayerCc;
+        private Rigidbody _mountedPlayerRb;
+        private TextMesh _driverPromptTextMesh;
 
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            _initialVehiclePos = transform.position;
+            _initialVehicleRot = transform.rotation;
 
             if (armPivot != null)
             {
@@ -57,6 +85,26 @@ namespace Chapter2.Catapult
             {
                 audioSource = GetComponent<AudioSource>();
             }
+
+            // Inisialisasi atau cari Driver Seat
+            if (driverSeat == null)
+            {
+                var seat = transform.Find("Driver_Seat");
+                if (seat != null)
+                {
+                    driverSeat = seat;
+                }
+                else
+                {
+                    GameObject seatObj = new GameObject("Driver_Seat");
+                    seatObj.transform.SetParent(transform, false);
+                    seatObj.transform.localPosition = new Vector3(0f, 0.75f, 0.65f);
+                    driverSeat = seatObj.transform;
+                }
+            }
+
+            // Inisialisasi Driver Prompt Badge
+            SetupDriverPromptBadge();
 
             // Hubungkan Catapult_LaunchPedal (SlamButton) jika ada sebagai alternatif fisik menembak
             var pedal = GetComponentInChildren<PolyAndOlly.Puzzle.SlamButton>(true);
@@ -69,103 +117,351 @@ namespace Chapter2.Catapult
             UpdatePromptUI();
         }
 
-        private void Update()
+        private void SetupDriverPromptBadge()
         {
-            HandlePlayer1Driving();
-            HandlePlayer2Firing();
-            CheckBucketProximity();
+            if (driverPromptBadge == null)
+            {
+                var existing = transform.Find("Driver_Prompt_Badge");
+                if (existing != null)
+                {
+                    driverPromptBadge = existing.gameObject;
+                }
+                else
+                {
+                    var badgeObj = new GameObject("Driver_Prompt_Badge");
+                    badgeObj.transform.SetParent(driverSeat != null ? driverSeat : transform, false);
+                    badgeObj.transform.localPosition = new Vector3(0f, 1.2f, 0f);
+
+                    var tm = badgeObj.AddComponent<TextMesh>();
+                    tm.text = "[E] KEMUDIKAN KETAPEL";
+                    tm.fontSize = 28;
+                    tm.characterSize = 0.08f;
+                    tm.alignment = TextAlignment.Center;
+                    tm.anchor = TextAnchor.MiddleCenter;
+                    tm.color = new Color(1f, 0.85f, 0.2f); // Kuning emas
+
+                    driverPromptBadge = badgeObj;
+                }
+            }
+
+            if (driverPromptBadge != null)
+            {
+                _driverPromptTextMesh = driverPromptBadge.GetComponent<TextMesh>() ?? driverPromptBadge.GetComponentInChildren<TextMesh>();
+                driverPromptBadge.SetActive(false);
+            }
         }
 
-        private void CheckBucketProximity()
+        private void Update()
         {
-            if (!IsLoaded && !_isFiring && bucketSocket != null)
+            HandleMountingInteraction();
+
+            if (_isDriverMounted)
             {
-                Collider[] hits = Physics.OverlapSphere(bucketSocket.position, 2.0f);
-                foreach (var hit in hits)
+                HandlePlayer1LateralDriving();
+            }
+
+            HandlePlayer2Firing();
+            CheckBucketProximity();
+            UpdateDriverPromptUI();
+        }
+
+        private void OnDisable()
+        {
+            if (_isDriverMounted)
+            {
+                DismountDriver();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_isDriverMounted)
+            {
+                DismountDriver();
+            }
+        }
+
+        /// <summary>
+        /// Mengelola interaksi Player 1 untuk naik (Mount) dan turun (Dismount) dari Catapult.
+        /// </summary>
+        private void HandleMountingInteraction()
+        {
+            var poly = FindPlayerPoly();
+
+            if (!_isDriverMounted)
+            {
+                // Belum naik: Deteksi apakah Poly berada di dekat kursi kemudi
+                if (poly == null) return;
+
+                Vector3 seatPos = driverSeat != null ? driverSeat.position : transform.position;
+                float dist = Vector3.Distance(seatPos, poly.transform.position);
+
+                if (dist <= mountRadius)
                 {
-                    var boulder = hit.GetComponent<CatapultBoulder>() ?? hit.GetComponentInParent<CatapultBoulder>();
-                    if (boulder != null && boulder.State == BoulderState.Loose)
+                    // Tampilkan prompt naik
+                    if (driverPromptBadge != null)
                     {
-                        LoadBoulder(boulder);
-                        break;
+                        if (!driverPromptBadge.activeSelf) driverPromptBadge.SetActive(true);
+                        if (_driverPromptTextMesh != null)
+                        {
+                            _driverPromptTextMesh.text = "[E] KEMUDIKAN KETAPEL";
+                            _driverPromptTextMesh.color = new Color(1f, 0.85f, 0.2f);
+                        }
                     }
+
+                    // Cek tombol naik: [E] pada keyboard atau [A] / [X] pada Gamepad 1
+                    bool mountPressed = false;
+                    var kb = UnityEngine.InputSystem.Keyboard.current;
+                    if (kb != null && (kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame))
+                    {
+                        mountPressed = true;
+                    }
+
+                    var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
+                    if (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame))
+                    {
+                        mountPressed = true;
+                    }
+
+                    try
+                    {
+                        if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return))
+                        {
+                            mountPressed = true;
+                        }
+                    }
+                    catch { }
+
+                    if (mountPressed)
+                    {
+                        MountDriver(poly);
+                    }
+                }
+                else
+                {
+                    if (driverPromptBadge != null && driverPromptBadge.activeSelf)
+                    {
+                        driverPromptBadge.SetActive(false);
+                    }
+                }
+            }
+            else
+            {
+                // Sedang mengemudi: Tampilkan petunjuk kontrol & cek tombol turun
+                if (driverPromptBadge != null)
+                {
+                    if (!driverPromptBadge.activeSelf) driverPromptBadge.SetActive(true);
+                    if (_driverPromptTextMesh != null)
+                    {
+                        _driverPromptTextMesh.text = "[A]/[D] GESER KIRI-KANAN\n[E] TURUN";
+                        _driverPromptTextMesh.color = new Color(0.2f, 1f, 0.8f);
+                    }
+                }
+
+                // Cek tombol turun: [E] atau [Space] pada keyboard, atau [B] / [A] pada Gamepad 1
+                bool dismountPressed = false;
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+                {
+                    dismountPressed = true;
+                }
+
+                var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
+                if (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame))
+                {
+                    dismountPressed = true;
+                }
+
+                try
+                {
+                    if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space))
+                    {
+                        dismountPressed = true;
+                    }
+                }
+                catch { }
+
+                if (dismountPressed)
+                {
+                    DismountDriver();
                 }
             }
         }
 
         /// <summary>
-        /// Player 1: Kemudi Catapult (Maju, Mundur, Belok Kiri, Belok Kanan).
-        /// Mendukung input Keyboard Player 1 (WASD / Panah) serta Gamepad 1 (Left Stick & D-Pad).
+        /// Player 1 (Poly) menaiki kursi kemudi Catapult.
         /// </summary>
-        private void HandlePlayer1Driving()
+        public void MountDriver(BasePlayerController player)
         {
-            if (_isFiring) return; // Kunci kemudi sejenak saat melontarkan batu
+            if (_isDriverMounted || player == null) return;
 
-            float moveInput = 0f;
-            float turnInput = 0f;
+            _mountedPlayer = player;
+            _mountedPlayerCc = player.GetComponent<CharacterController>();
+            _mountedPlayerRb = player.GetComponent<Rigidbody>();
 
+            // Nonaktifkan kontrol jalan kaki normal agar Poly tidak lari sendiri
+            _mountedPlayer.SetInputActive(false);
+            _mountedPlayer.IsMovementLocked = true;
+
+            if (_mountedPlayerCc != null) _mountedPlayerCc.enabled = false;
+            if (_mountedPlayerRb != null)
+            {
+                _mountedPlayerRb.linearVelocity = Vector3.zero;
+                _mountedPlayerRb.angularVelocity = Vector3.zero;
+                _mountedPlayerRb.isKinematic = true;
+            }
+
+            // Pasang avatar Poly tepat di atas kursi kemudi
+            _mountedPlayer.transform.SetParent(driverSeat != null ? driverSeat : transform);
+            _mountedPlayer.transform.localPosition = Vector3.zero;
+            _mountedPlayer.transform.localRotation = Quaternion.identity;
+
+            _isDriverMounted = true;
+
+            if (mountSound != null && audioSource != null)
+            {
+                audioSource.PlayOneShot(mountSound);
+            }
+
+            OnDriverMounted?.Invoke();
+            Debug.Log("<color=green>[CatapultController]</color> Player 1 (Poly) NAIK ke kemudi Catapult! Gunakan [A]/[D] untuk menggeser ke kiri dan kanan.");
+        }
+
+        /// <summary>
+        /// Player 1 (Poly) turun dari kursi kemudi Catapult.
+        /// </summary>
+        public void DismountDriver()
+        {
+            if (!_isDriverMounted || _mountedPlayer == null) return;
+
+            // Lepas keterikatan parent
+            _mountedPlayer.transform.SetParent(null);
+
+            // Turunkan pemain dengan aman di sebelah kiri ketapel
+            Vector3 dropPos = transform.position - transform.right * 2.2f;
+            dropPos.y = _initialVehiclePos.y;
+            _mountedPlayer.transform.position = dropPos;
+            _mountedPlayer.transform.rotation = transform.rotation;
+
+            // Aktifkan kembali fisika dan kontrol pemain
+            if (_mountedPlayerCc != null) _mountedPlayerCc.enabled = true;
+            if (_mountedPlayerRb != null)
+            {
+                _mountedPlayerRb.isKinematic = false;
+                _mountedPlayerRb.linearVelocity = Vector3.zero;
+            }
+
+            _mountedPlayer.IsMovementLocked = false;
+            _mountedPlayer.SetInputActive(true);
+
+            _mountedPlayer = null;
+            _mountedPlayerCc = null;
+            _mountedPlayerRb = null;
+            _isDriverMounted = false;
+
+            OnDriverDismounted?.Invoke();
+            Debug.Log("<color=yellow>[CatapultController]</color> Player 1 (Poly) TURUN dari kemudi Catapult.");
+        }
+
+        /// <summary>
+        /// Player 1 menggeser Catapult HANYA ke KIRI dan KANAN (Sumbu X).
+        /// Gerakan maju/mundur dan rotasi sengaja dinonaktifkan sesuai desain battle arena.
+        /// </summary>
+        private void HandlePlayer1LateralDriving()
+        {
+            if (_isFiring) return; // Kunci gerakan sejenak saat melontarkan batu
+
+            float horizontalInput = 0f;
+
+            // Input Keyboard Player 1 (A = Kiri, D = Kanan)
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null)
             {
-                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) moveInput += 1f;
-                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) moveInput -= 1f;
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) turnInput -= 1f;
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) turnInput += 1f;
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) horizontalInput -= 1f;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) horizontalInput += 1f;
             }
 
-            // Input Gamepad 1 (Player 1)
+            // Input Gamepad 1 (Left Stick X & D-Pad Left/Right)
             var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
             if (pad != null)
             {
                 float stickX = pad.leftStick.x.ReadValue();
-                float stickY = pad.leftStick.y.ReadValue();
-                if (Mathf.Abs(stickY) > 0.15f) moveInput += stickY;
-                if (Mathf.Abs(stickX) > 0.15f) turnInput += stickX;
+                if (Mathf.Abs(stickX) > 0.15f) horizontalInput += stickX;
 
-                if (pad.dpad.up.isPressed) moveInput += 1f;
-                if (pad.dpad.down.isPressed) moveInput -= 1f;
-                if (pad.dpad.left.isPressed) turnInput -= 1f;
-                if (pad.dpad.right.isPressed) turnInput += 1f;
+                if (pad.dpad.left.isPressed) horizontalInput -= 1f;
+                if (pad.dpad.right.isPressed) horizontalInput += 1f;
             }
 
             try
             {
-                if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) moveInput += 1f;
-                if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) moveInput -= 1f;
-                if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) turnInput -= 1f;
-                if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) turnInput += 1f;
+                if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) horizontalInput -= 1f;
+                if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) horizontalInput += 1f;
             }
             catch { }
 
-            moveInput = Mathf.Clamp(moveInput, -1f, 1f);
-            turnInput = Mathf.Clamp(turnInput, -1f, 1f);
+            horizontalInput = Mathf.Clamp(horizontalInput, -1f, 1f);
 
-            // Rotasi belok
-            if (Mathf.Abs(turnInput) > 0.05f)
+            // Eksekusi pergerakan murni lateral (Kiri - Kanan)
+            if (Mathf.Abs(horizontalInput) > 0.02f)
             {
-                transform.Rotate(0f, turnInput * turnSpeed * Time.deltaTime, 0f);
-            }
+                Vector3 currentPos = transform.position;
+                float newX = currentPos.x + (horizontalInput * moveSpeed * Time.deltaTime);
+                newX = Mathf.Clamp(newX, minArenaX, maxArenaX);
 
-            // Gerak Maju / Mundur
-            Vector3 move = transform.forward * (moveInput * moveSpeed);
+                Vector3 targetPos = new Vector3(newX, _initialVehiclePos.y, _initialVehiclePos.z);
 
-            if (_controller.isGrounded)
-            {
-                _verticalVelocity = -1f;
+                if (_controller != null && _controller.enabled)
+                {
+                    Vector3 delta = targetPos - currentPos;
+                    _controller.Move(delta);
+                    // Kunci Y dan Z agar tidak pernah melenceng dari garis tempur
+                    transform.position = new Vector3(Mathf.Clamp(transform.position.x, minArenaX, maxArenaX), _initialVehiclePos.y, _initialVehiclePos.z);
+                }
+                else
+                {
+                    transform.position = targetPos;
+                }
             }
             else
             {
-                _verticalVelocity -= gravity * Time.deltaTime;
+                // Jaga posisi stabil di garis arena saat diam
+                transform.position = new Vector3(transform.position.x, _initialVehiclePos.y, _initialVehiclePos.z);
             }
 
-            move.y = _verticalVelocity;
-            _controller.Move(move * Time.deltaTime);
+            // Kunci rotasi selalu menghadap lurus ke depan (Boss Scarecrow)
+            transform.rotation = _initialVehicleRot;
+        }
+
+        private void UpdateDriverPromptUI()
+        {
+            if (driverPromptBadge != null && driverPromptBadge.activeSelf)
+            {
+                var cam = Camera.main ?? Camera.current;
+                if (cam != null)
+                {
+                    driverPromptBadge.transform.rotation = Quaternion.LookRotation(driverPromptBadge.transform.position - cam.transform.position);
+                }
+            }
+        }
+
+        private BasePlayerController FindPlayerPoly()
+        {
+            var poly = Object.FindFirstObjectByType<PolyController>();
+            if (poly != null) return poly;
+
+            var allPlayers = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < allPlayers.Length; i++)
+            {
+                if (allPlayers[i] != null && allPlayers[i].Type == PlayerType.Poly)
+                {
+                    return allPlayers[i];
+                }
+            }
+            return null;
         }
 
         /// <summary>
-        /// Player 2 (Olly): Menembak Catapult saat batu sudah terpasang.
-        /// Mendukung input Keyboard Player 2 ([F], [Space], [Enter], [E], [RightShift], [KeypadEnter])
-        /// serta Gamepad 2 (atau Gamepad 1 jika mode solo: RT, RB, Tombol A/B/X/Y).
+        /// Player 2 (Olly): Menembak Catapult saat amunisi batu sudah terpasang di mangkuk.
         /// </summary>
         private void HandlePlayer2Firing()
         {
@@ -229,15 +525,32 @@ namespace Chapter2.Catapult
             }
         }
 
+        private void CheckBucketProximity()
+        {
+            if (!IsLoaded && !_isFiring && bucketSocket != null)
+            {
+                Collider[] hits = Physics.OverlapSphere(bucketSocket.position, 2.0f);
+                foreach (var hit in hits)
+                {
+                    var boulder = hit.GetComponent<CatapultBoulder>() ?? hit.GetComponentInParent<CatapultBoulder>();
+                    if (boulder != null && boulder.State == BoulderState.Loose)
+                    {
+                        LoadBoulder(boulder);
+                        break;
+                    }
+                }
+            }
+        }
+
         /// <summary>
-        /// Pasang batu ke mangkuk ketapel.
+        /// Pasang amunisi batu ke mangkuk ketapel.
         /// </summary>
         public void LoadBoulder(CatapultBoulder boulder)
         {
             if (boulder == null || IsLoaded || _isFiring) return;
 
             // Jika sedang dipegang telekinesis Olly, lepaskan secara rapi
-            var tk = Object.FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+            var tk = Object.FindAnyObjectByType<OllyTelekinesis>();
             var boulderRb = boulder.GetComponent<Rigidbody>();
             if (tk != null && boulderRb != null && tk.TargetedRigidbody == boulderRb)
             {
@@ -338,13 +651,29 @@ namespace Chapter2.Catapult
 
         private void OnTriggerEnter(Collider other)
         {
-            // Deteksi otomatis jika batu dimasukkan ke area mangkuk ketapel
+            // 1. Deteksi otomatis jika batu dimasukkan ke area mangkuk ketapel
             if (!IsLoaded && !_isFiring)
             {
                 var boulder = other.GetComponent<CatapultBoulder>();
                 if (boulder != null && boulder.State == BoulderState.Loose)
                 {
                     LoadBoulder(boulder);
+                    return;
+                }
+            }
+
+            // 2. Jika Player 1 melompat / mendarat langsung ke platform kursi kemudi
+            if (!_isDriverMounted)
+            {
+                var bpc = other.GetComponent<BasePlayerController>() ?? other.GetComponentInParent<BasePlayerController>();
+                if (bpc != null && bpc.Type == PlayerType.Poly)
+                {
+                    // Pastikan pemain berada di area platform atas kursi kemudi
+                    Vector3 seatPos = driverSeat != null ? driverSeat.position : transform.position;
+                    if (Vector3.Distance(other.transform.position, seatPos) <= mountRadius * 0.7f)
+                    {
+                        MountDriver(bpc);
+                    }
                 }
             }
         }
