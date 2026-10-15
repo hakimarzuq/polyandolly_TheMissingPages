@@ -136,12 +136,12 @@ namespace Chapter2.Catapult
                     var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
                     if (fontAsset != null) tmp.font = fontAsset;
 
-                    tmp.text = "[E] KEMUDIKAN KETAPEL";
+                    tmp.text = "[X] / [E] KEMUDIKAN KETAPEL";
                     tmp.fontSize = 3.6f;
                     tmp.fontStyle = TMPro.FontStyles.Bold;
                     tmp.alignment = TMPro.TextAlignmentOptions.Center;
                     tmp.color = new Color(1f, 0.85f, 0.2f); // Kuning emas
-                    tmp.rectTransform.sizeDelta = new Vector2(4.5f, 1.2f);
+                    tmp.rectTransform.sizeDelta = new Vector2(5.5f, 1.2f);
 
                     driverPromptBadge = badgeObj;
                 }
@@ -207,28 +207,39 @@ namespace Chapter2.Catapult
                         if (!driverPromptBadge.activeSelf) driverPromptBadge.SetActive(true);
                         if (_driverPromptTmp != null)
                         {
-                            _driverPromptTmp.text = "[E] KEMUDIKAN KETAPEL";
+                            _driverPromptTmp.text = "[X] / [E] KEMUDIKAN KETAPEL";
                             _driverPromptTmp.color = new Color(1f, 0.85f, 0.2f);
                         }
                     }
 
-                    // Cek tombol naik: [E] pada keyboard atau [A] / [X] pada Gamepad 1
+                    // Cek tombol naik: [X] / [A] pada Gamepad, atau [E] / [Enter] / [X] pada keyboard
                     bool mountPressed = false;
                     var kb = UnityEngine.InputSystem.Keyboard.current;
-                    if (kb != null && (kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame))
+                    if (kb != null && (kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame))
                     {
                         mountPressed = true;
                     }
 
-                    var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
-                    if (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame))
+                    foreach (var pad in UnityEngine.InputSystem.Gamepad.all)
                     {
-                        mountPressed = true;
+                        if (pad != null && (pad.buttonWest.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame))
+                        {
+                            mountPressed = true;
+                            break;
+                        }
+                    }
+
+                    if (!mountPressed && UnityEngine.InputSystem.Gamepad.current != null)
+                    {
+                        if (UnityEngine.InputSystem.Gamepad.current.buttonWest.wasPressedThisFrame || UnityEngine.InputSystem.Gamepad.current.buttonSouth.wasPressedThisFrame)
+                        {
+                            mountPressed = true;
+                        }
                     }
 
                     try
                     {
-                        if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return))
+                        if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.X))
                         {
                             mountPressed = true;
                         }
@@ -256,28 +267,39 @@ namespace Chapter2.Catapult
                     if (!driverPromptBadge.activeSelf) driverPromptBadge.SetActive(true);
                     if (_driverPromptTmp != null)
                     {
-                        _driverPromptTmp.text = "[A]/[D] GESER KIRI-KANAN\n[E] TURUN";
+                        _driverPromptTmp.text = "[A]/[D] GESER KIRI-KANAN\n[X] / [B] / [E] TURUN";
                         _driverPromptTmp.color = new Color(0.2f, 1f, 0.8f);
                     }
                 }
 
-                // Cek tombol turun: [E] atau [Space] pada keyboard, atau [B] / [A] pada Gamepad 1
+                // Cek tombol turun: [X], [B], [E], [Space] pada gamepad/keyboard
                 bool dismountPressed = false;
                 var kb = UnityEngine.InputSystem.Keyboard.current;
-                if (kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+                if (kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame))
                 {
                     dismountPressed = true;
                 }
 
-                var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
-                if (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame))
+                foreach (var pad in UnityEngine.InputSystem.Gamepad.all)
                 {
-                    dismountPressed = true;
+                    if (pad != null && (pad.buttonWest.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame))
+                    {
+                        dismountPressed = true;
+                        break;
+                    }
+                }
+
+                if (!dismountPressed && UnityEngine.InputSystem.Gamepad.current != null)
+                {
+                    if (UnityEngine.InputSystem.Gamepad.current.buttonWest.wasPressedThisFrame || UnityEngine.InputSystem.Gamepad.current.buttonEast.wasPressedThisFrame || UnityEngine.InputSystem.Gamepad.current.buttonSouth.wasPressedThisFrame)
+                    {
+                        dismountPressed = true;
+                    }
                 }
 
                 try
                 {
-                    if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space))
+                    if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.X))
                     {
                         dismountPressed = true;
                     }

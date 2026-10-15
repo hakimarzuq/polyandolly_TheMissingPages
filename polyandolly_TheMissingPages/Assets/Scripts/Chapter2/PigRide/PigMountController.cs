@@ -56,6 +56,7 @@ namespace Chapter2.PigRide
         public UnityEvent OnFinishReached;
 
         public bool IsMounted { get; private set; }
+        public bool IsFinished { get; private set; }
         public bool IsJumping => _isJumping;
         public bool IsGrounded => !_isJumping && transform.position.y <= _startPosition.y + 0.12f;
         public bool IsAirborne => _isJumping || transform.position.y > _startPosition.y + 0.15f;
@@ -557,7 +558,7 @@ namespace Chapter2.PigRide
         /// </summary>
         public void Mount(List<GameObject> players)
         {
-            if (IsMounted) return;
+            if (IsMounted || IsFinished) return;
 
             IsMounted = true;
             _currentLane = 1;
@@ -658,10 +659,17 @@ namespace Chapter2.PigRide
             if (!IsMounted) return;
 
             IsMounted = false;
+            IsFinished = true;
             _isJumping = false;
             _isShiftingLane = false;
             OnFinishReached?.Invoke();
             Debug.Log("<color=green>[PigMountController]</color> Finish tercapai! Pemain turun dari babi.");
+
+            var prompt = GetComponentInChildren<PigInteractionPrompt>(true);
+            if (prompt != null)
+            {
+                prompt.DisablePrompt();
+            }
 
             RestorePlayers(transform.position);
         }

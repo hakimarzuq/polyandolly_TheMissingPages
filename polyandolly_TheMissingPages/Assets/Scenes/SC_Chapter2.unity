@@ -9877,7 +9877,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[E] KEMUDIKAN KETAPEL'
+  m_text: '[X] / [E] KEMUDIKAN KETAPEL'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -20967,7 +20967,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 3.5
+  m_Radius: 2.2
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &1143488047
 MonoBehaviour:
@@ -20983,7 +20983,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chapter2.PigRide.PigInteractionPrompt
   pigController: {fileID: 7860847}
   promptVisual: {fileID: 1771984356}
-  interactionRadius: 3.5
+  interactionRadius: 2.2
   playerTag: Player
 --- !u!1 &1153138953
 GameObject:

@@ -7,8 +7,10 @@ namespace Chapter2.PigRide
 {
     /// <summary>
     /// Trigger area interaksi di dekat babi.
-    /// Pemain berjalan mendekat, melihat prompt visual, dan menaiki babi HANYA jika menekan tombol [X] / [E].
-    /// TIDAK PERNAH auto-mount saat play/spawn agar pemain bisa jalan dulu.
+    /// Pemain berjalan mendekat, melihat prompt visual 3D di atas babi, dan menaiki babi HANYA jika menekan tombol [X] di Gamepad atau [E]/[X] di Keyboard.
+    /// - Hanya aktif jika pemain berada dalam radius dekat babi (interactionRadius).
+    /// - Tidak mengizinkan mount jika babi sudah mencapai finish line (IsFinished).
+    /// - Input yang diterima strictly [X] (Gamepad buttonWest) dan [E]/[X] (Keyboard), BUKAN tombol aksi lainnya (A/B/Y/RB).
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class PigInteractionPrompt : MonoBehaviour
@@ -21,20 +23,15 @@ namespace Chapter2.PigRide
         [SerializeField] private GameObject promptVisual;
 
         [Header("Settings")]
-        [Tooltip("Radius deteksi pemain mendekati babi untuk memunculkan prompt (misal 3.5m).")]
-        [SerializeField] private float interactionRadius = 3.5f;
+        [Tooltip("Radius deteksi pemain mendekati babi untuk memunculkan prompt.")]
+        [SerializeField] private float interactionRadius = 2.2f;
 
         [SerializeField] private string playerTag = "Player";
 
         private readonly List<GameObject> _nearbyPlayers = new List<GameObject>();
         private TMPro.TextMeshPro _promptTmp;
         private bool _isPlayerNear = false;
-
-        // Custom GUI styles for OnGUI Pop-Up
-        private GUIStyle _boxStyle;
-        private GUIStyle _headerStyle;
-        private GUIStyle _subStyle;
-        private Texture2D _boxBgTexture;
+        private bool _isPromptDisabled = false;
 
         private void Awake()
         {
@@ -69,7 +66,6 @@ namespace Chapter2.PigRide
 
             if (promptVisual != null)
             {
-                // Bersihkan TextMesh lama jika masih menempel
                 var oldTm = promptVisual.GetComponent<TextMesh>();
                 if (oldTm != null) DestroyImmediate(oldTm);
 
@@ -92,12 +88,29 @@ namespace Chapter2.PigRide
             }
         }
 
+        /// <summary>
+        /// Dipanggil saat balapan babi selesai agar prompt tidak muncul lagi di arena selanjutnya.
+        /// </summary>
+        public void DisablePrompt()
+        {
+            _isPromptDisabled = true;
+            _isPlayerNear = false;
+            if (promptVisual != null) promptVisual.SetActive(false);
+            _nearbyPlayers.Clear();
+            enabled = false;
+        }
+
         private void Update()
         {
-            if (pigController != null && pigController.IsMounted)
+            if (_isPromptDisabled) return;
+
+            if (pigController != null && (pigController.IsMounted || pigController.IsFinished))
             {
                 _isPlayerNear = false;
-                if (promptVisual != null) promptVisual.SetActive(false);
+                if (promptVisual != null && promptVisual.activeSelf)
+                {
+                    promptVisual.SetActive(false);
+                }
                 return;
             }
 
@@ -105,7 +118,10 @@ namespace Chapter2.PigRide
 
             if (promptVisual != null)
             {
-                promptVisual.SetActive(_isPlayerNear);
+                if (promptVisual.activeSelf != _isPlayerNear)
+                {
+                    promptVisual.SetActive(_isPlayerNear);
+                }
 
                 if (_isPlayerNear)
                 {
@@ -117,8 +133,7 @@ namespace Chapter2.PigRide
                 }
             }
 
-            // HANYA naiki babi jika pemain menekan tombol interaksi secara sengaja!
-            // TIDAK ADA auto-mount agar pemain bisa jalan dulu saat play.
+            // HANYA naiki babi jika pemain menekan tombol [X] / [E] secara sengaja dan sedang berada di dekat babi!
             if (_isPlayerNear)
             {
                 if (CheckInteractInputPressed())
@@ -128,53 +143,42 @@ namespace Chapter2.PigRide
             }
         }
 
-        private void OnGUI()
-        {
-            if (pigController != null && pigController.IsMounted) return;
-            if (!_isPlayerNear) return;
-
-            InitGUIStyles();
-
-            float width = Mathf.Min(600f, Screen.width * 0.85f);
-            float height = 75f;
-            float x = (Screen.width - width) * 0.5f;
-            float y = Screen.height - 110f;
-
-            GUI.Box(new Rect(x, y, width, height), GUIContent.none, _boxStyle);
-            GUI.Label(new Rect(x, y + 8, width, 32), "🎮 TEKAN TOMBOL [X] DI GAMEPAD UNTUK MENAIKI BABI", _headerStyle);
-            GUI.Label(new Rect(x, y + 42, width, 22), "(Atau tekan tombol [E] / [X] di Keyboard)", _subStyle);
-        }
-
-        private void InitGUIStyles()
-        {
-            if (_boxStyle == null)
-            {
-                _boxBgTexture = new Texture2D(1, 1);
-                _boxBgTexture.SetPixel(0, 0, new Color(0.05f, 0.05f, 0.08f, 0.90f));
-                _boxBgTexture.Apply();
-
-                _boxStyle = new GUIStyle(GUI.skin.box);
-                _boxStyle.normal.background = _boxBgTexture;
-                _boxStyle.border = new RectOffset(4, 4, 4, 4);
-
-                _headerStyle = new GUIStyle();
-                _headerStyle.alignment = TextAnchor.MiddleCenter;
-                _headerStyle.fontSize = 20;
-                _headerStyle.fontStyle = FontStyle.Bold;
-                _headerStyle.normal.textColor = new Color(1f, 0.95f, 0.2f); // Gold
-
-                _subStyle = new GUIStyle();
-                _subStyle.alignment = TextAnchor.MiddleCenter;
-                _subStyle.fontSize = 14;
-                _subStyle.normal.textColor = new Color(0.85f, 0.85f, 0.85f);
-            }
-        }
-
         private bool CheckPlayerProximity()
         {
-            Vector3 myPos = transform.position;
+            if (pigController != null && (pigController.IsMounted || pigController.IsFinished))
+            {
+                return false;
+            }
 
-            // 1. Cek nearby players yang tercatat dari trigger
+            Vector3 pigPos = pigController != null ? pigController.transform.position : transform.position;
+
+            // 1. Cek pemain terdekat via BasePlayerController
+            var bpcList = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            foreach (var bpc in bpcList)
+            {
+                if (bpc != null && bpc.gameObject.activeInHierarchy)
+                {
+                    if (Vector3.Distance(pigPos, bpc.transform.position) <= interactionRadius)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            // 2. Cek tag "Player"
+            var players = GameObject.FindGameObjectsWithTag(playerTag);
+            foreach (var p in players)
+            {
+                if (p != null && p.activeInHierarchy)
+                {
+                    if (Vector3.Distance(pigPos, p.transform.position) <= interactionRadius)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            // 3. Cek trigger collider list
             if (_nearbyPlayers.Count > 0)
             {
                 for (int i = _nearbyPlayers.Count - 1; i >= 0; i--)
@@ -183,33 +187,7 @@ namespace Chapter2.PigRide
                     {
                         _nearbyPlayers.RemoveAt(i);
                     }
-                    else if (Vector3.Distance(myPos, _nearbyPlayers[i].transform.position) <= interactionRadius)
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            // 2. Cek semua pemain bertag "Player"
-            var players = GameObject.FindGameObjectsWithTag(playerTag);
-            foreach (var p in players)
-            {
-                if (p != null && p.activeInHierarchy)
-                {
-                    if (Vector3.Distance(myPos, p.transform.position) <= interactionRadius)
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            // 3. Cek BasePlayerController
-            var bpcList = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            foreach (var bpc in bpcList)
-            {
-                if (bpc != null && bpc.gameObject.activeInHierarchy)
-                {
-                    if (Vector3.Distance(myPos, bpc.transform.position) <= interactionRadius)
+                    else if (Vector3.Distance(pigPos, _nearbyPlayers[i].transform.position) <= interactionRadius)
                     {
                         return true;
                     }
@@ -221,76 +199,60 @@ namespace Chapter2.PigRide
 
         private bool CheckInteractInputPressed()
         {
-            // 1. Gamepad: Tombol [X] (Xbox buttonWest / PlayStation buttonSouth), [A] / [RB]
-            if (Gamepad.current != null)
+            if (!_isPlayerNear) return false;
+            if (pigController != null && (pigController.IsMounted || pigController.IsFinished)) return false;
+
+            // HANYA tombol [X] di Gamepad (buttonWest) atau [E] / [X] di Keyboard!
+            // JANGAN PERNAH gunakan buttonSouth (A), buttonEast (B), buttonNorth (Y), atau rightShoulder (RB)!
+            bool pressed = false;
+
+            if (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame)
             {
-                if (Gamepad.current.buttonWest.wasPressedThisFrame ||   // [X] Xbox
-                    Gamepad.current.buttonSouth.wasPressedThisFrame ||  // [X] PlayStation / [A] Xbox
-                    Gamepad.current.buttonNorth.wasPressedThisFrame ||  // [Y] Xbox
-                    Gamepad.current.buttonEast.wasPressedThisFrame ||   // [B] Xbox
-                    Gamepad.current.rightShoulder.wasPressedThisFrame)  // [RB]
-                {
-                    return true;
-                }
+                pressed = true;
             }
 
-            for (int i = 0; i < Gamepad.all.Count; i++)
+            if (!pressed)
             {
-                var pad = Gamepad.all[i];
-                if (pad != null)
+                for (int i = 0; i < Gamepad.all.Count; i++)
                 {
-                    if (pad.buttonWest.wasPressedThisFrame ||
-                        pad.buttonSouth.wasPressedThisFrame ||
-                        pad.buttonNorth.wasPressedThisFrame ||
-                        pad.buttonEast.wasPressedThisFrame ||
-                        pad.rightShoulder.wasPressedThisFrame)
+                    var pad = Gamepad.all[i];
+                    if (pad != null && pad.buttonWest.wasPressedThisFrame)
                     {
-                        return true;
+                        pressed = true;
+                        break;
                     }
                 }
             }
 
-            // 2. Keyboard: Tombol E, X, Enter
-            var kb = Keyboard.current;
-            if (kb != null)
+            if (!pressed)
             {
-                if (kb.xKey.wasPressedThisFrame ||
-                    kb.eKey.wasPressedThisFrame ||
-                    kb.fKey.wasPressedThisFrame ||
-                    kb.enterKey.wasPressedThisFrame ||
-                    kb.numpadEnterKey.wasPressedThisFrame)
+                var kb = Keyboard.current;
+                if (kb != null && (kb.xKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame))
                 {
-                    return true;
+                    pressed = true;
                 }
             }
 
-            // 3. Fallback Legacy
-            try
-            {
-                if (Input.GetButtonDown("Fire1") || Input.GetButtonDown("Submit"))
-                {
-                    return true;
-                }
-            }
-            catch { }
-
-            return false;
+            return pressed;
         }
 
         private void OnTriggerEnter(Collider other)
         {
+            if (_isPromptDisabled || (pigController != null && pigController.IsFinished)) return;
+
             if (IsValidPlayer(other, out GameObject playerObj))
             {
                 if (!_nearbyPlayers.Contains(playerObj))
                 {
                     _nearbyPlayers.Add(playerObj);
                 }
-                // Catatan: TIDAK memanggil MountPig() di sini agar pemain bisa jalan dulu!
             }
         }
 
         private void OnTriggerStay(Collider other)
         {
+            if (_isPromptDisabled || (pigController != null && pigController.IsFinished)) return;
+
             if (IsValidPlayer(other, out GameObject playerObj))
             {
                 if (!_nearbyPlayers.Contains(playerObj))
@@ -305,18 +267,6 @@ namespace Chapter2.PigRide
             if (IsValidPlayer(other, out GameObject playerObj))
             {
                 _nearbyPlayers.Remove(playerObj);
-            }
-        }
-
-        private void OnCollisionEnter(Collision collision)
-        {
-            if (IsValidPlayer(collision.collider, out GameObject playerObj))
-            {
-                if (!_nearbyPlayers.Contains(playerObj))
-                {
-                    _nearbyPlayers.Add(playerObj);
-                }
-                // Catatan: TIDAK memanggil MountPig() di sini agar pemain bisa jalan dulu!
             }
         }
 
@@ -348,50 +298,68 @@ namespace Chapter2.PigRide
 
         public void MountPig()
         {
-            if (pigController != null && !pigController.IsMounted)
+            if (pigController == null || pigController.IsMounted || pigController.IsFinished) return;
+            if (!_isPlayerNear) return;
+
+            if (promptVisual != null) promptVisual.SetActive(false);
+
+            // Kumpulkan semua pemain aktif (Poly & Olly)
+            var allPlayers = new List<GameObject>();
+
+            var bpcList = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
+            foreach (var bpc in bpcList)
             {
-                if (promptVisual != null) promptVisual.SetActive(false);
-
-                // Kumpulkan semua pemain aktif (Poly & Olly)
-                var allPlayers = new List<GameObject>();
-
-                var foundPlayers = GameObject.FindGameObjectsWithTag(playerTag);
-                foreach (var p in foundPlayers)
+                if (bpc != null && bpc.gameObject.activeInHierarchy && !allPlayers.Contains(bpc.gameObject))
                 {
-                    if (p != null && p.activeInHierarchy && !allPlayers.Contains(p))
-                    {
-                        allPlayers.Add(p);
-                    }
+                    allPlayers.Add(bpc.gameObject);
                 }
-
-                var bpcList = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-                foreach (var bpc in bpcList)
-                {
-                    if (bpc != null && bpc.gameObject.activeInHierarchy && !allPlayers.Contains(bpc.gameObject))
-                    {
-                        allPlayers.Add(bpc.gameObject);
-                    }
-                }
-
-                string[] playerNames = new string[] { "Poly", "Olly", "Poly_Player", "Olly_Player" };
-                foreach (var n in playerNames)
-                {
-                    var go = GameObject.Find(n);
-                    if (go != null && go.activeInHierarchy && !allPlayers.Contains(go))
-                    {
-                        allPlayers.Add(go);
-                    }
-                }
-
-                if (allPlayers.Count == 0)
-                {
-                    allPlayers.AddRange(_nearbyPlayers);
-                }
-
-                Debug.Log($"<color=green>[PigInteractionPrompt]</color> Pemain menekan tombol naik! Babi mulai berjalan melaju.");
-                pigController.Mount(allPlayers);
-                _nearbyPlayers.Clear();
             }
+
+            var foundPlayers = GameObject.FindGameObjectsWithTag(playerTag);
+            foreach (var p in foundPlayers)
+            {
+                if (p != null && p.activeInHierarchy && !allPlayers.Contains(p))
+                {
+                    allPlayers.Add(p);
+                }
+            }
+
+            string[] playerNames = new string[] { "Poly", "Olly", "Poly_Player", "Olly_Player" };
+            foreach (var n in playerNames)
+            {
+                var go = GameObject.Find(n);
+                if (go != null && go.activeInHierarchy && !allPlayers.Contains(go))
+                {
+                    allPlayers.Add(go);
+                }
+            }
+
+            if (allPlayers.Count == 0)
+            {
+                allPlayers.AddRange(_nearbyPlayers);
+            }
+
+            // Validasi ketat: pastikan minimal ada 1 pemain yang berada di dekat babi
+            Vector3 pigPos = pigController.transform.position;
+            bool hasPlayerClose = false;
+            foreach (var p in allPlayers)
+            {
+                if (p != null && Vector3.Distance(pigPos, p.transform.position) <= interactionRadius + 0.6f)
+                {
+                    hasPlayerClose = true;
+                    break;
+                }
+            }
+
+            if (!hasPlayerClose)
+            {
+                Debug.LogWarning("[PigInteractionPrompt] Pemain terlalu jauh dari babi untuk menaiki babi.");
+                return;
+            }
+
+            Debug.Log("<color=green>[PigInteractionPrompt]</color> Pemain menekan tombol [X] naik babi! Babi mulai berjalan melaju.");
+            pigController.Mount(allPlayers);
+            _nearbyPlayers.Clear();
         }
     }
 }
