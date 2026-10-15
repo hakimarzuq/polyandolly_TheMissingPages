@@ -68,7 +68,7 @@ namespace Chapter2.Catapult
         private BasePlayerController _mountedPlayer;
         private CharacterController _mountedPlayerCc;
         private Rigidbody _mountedPlayerRb;
-        private TextMesh _driverPromptTextMesh;
+        private TMPro.TextMeshPro _driverPromptTmp;
 
         private void Awake()
         {
@@ -132,13 +132,16 @@ namespace Chapter2.Catapult
                     badgeObj.transform.SetParent(driverSeat != null ? driverSeat : transform, false);
                     badgeObj.transform.localPosition = new Vector3(0f, 1.2f, 0f);
 
-                    var tm = badgeObj.AddComponent<TextMesh>();
-                    tm.text = "[E] KEMUDIKAN KETAPEL";
-                    tm.fontSize = 28;
-                    tm.characterSize = 0.08f;
-                    tm.alignment = TextAlignment.Center;
-                    tm.anchor = TextAnchor.MiddleCenter;
-                    tm.color = new Color(1f, 0.85f, 0.2f); // Kuning emas
+                    var tmp = badgeObj.AddComponent<TMPro.TextMeshPro>();
+                    var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+                    if (fontAsset != null) tmp.font = fontAsset;
+
+                    tmp.text = "[E] KEMUDIKAN KETAPEL";
+                    tmp.fontSize = 3.6f;
+                    tmp.fontStyle = TMPro.FontStyles.Bold;
+                    tmp.alignment = TMPro.TextAlignmentOptions.Center;
+                    tmp.color = new Color(1f, 0.85f, 0.2f); // Kuning emas
+                    tmp.rectTransform.sizeDelta = new Vector2(4.5f, 1.2f);
 
                     driverPromptBadge = badgeObj;
                 }
@@ -146,7 +149,7 @@ namespace Chapter2.Catapult
 
             if (driverPromptBadge != null)
             {
-                _driverPromptTextMesh = driverPromptBadge.GetComponent<TextMesh>() ?? driverPromptBadge.GetComponentInChildren<TextMesh>();
+                _driverPromptTmp = driverPromptBadge.GetComponent<TMPro.TextMeshPro>() ?? driverPromptBadge.GetComponentInChildren<TMPro.TextMeshPro>();
                 driverPromptBadge.SetActive(false);
             }
         }
@@ -202,10 +205,10 @@ namespace Chapter2.Catapult
                     if (driverPromptBadge != null)
                     {
                         if (!driverPromptBadge.activeSelf) driverPromptBadge.SetActive(true);
-                        if (_driverPromptTextMesh != null)
+                        if (_driverPromptTmp != null)
                         {
-                            _driverPromptTextMesh.text = "[E] KEMUDIKAN KETAPEL";
-                            _driverPromptTextMesh.color = new Color(1f, 0.85f, 0.2f);
+                            _driverPromptTmp.text = "[E] KEMUDIKAN KETAPEL";
+                            _driverPromptTmp.color = new Color(1f, 0.85f, 0.2f);
                         }
                     }
 
@@ -251,10 +254,10 @@ namespace Chapter2.Catapult
                 if (driverPromptBadge != null)
                 {
                     if (!driverPromptBadge.activeSelf) driverPromptBadge.SetActive(true);
-                    if (_driverPromptTextMesh != null)
+                    if (_driverPromptTmp != null)
                     {
-                        _driverPromptTextMesh.text = "[A]/[D] GESER KIRI-KANAN\n[E] TURUN";
-                        _driverPromptTextMesh.color = new Color(0.2f, 1f, 0.8f);
+                        _driverPromptTmp.text = "[A]/[D] GESER KIRI-KANAN\n[E] TURUN";
+                        _driverPromptTmp.color = new Color(0.2f, 1f, 0.8f);
                     }
                 }
 

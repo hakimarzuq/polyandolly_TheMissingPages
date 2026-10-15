@@ -72,13 +72,16 @@ namespace Chapter2.Catapult
             _worldPromptObj.transform.SetParent(transform, false);
             _worldPromptObj.transform.localPosition = promptOffset;
 
-            var tm = _worldPromptObj.AddComponent<TextMesh>();
-            tm.text = "[RB] SNAP PELURU";
-            tm.fontSize = 32;
-            tm.characterSize = 0.08f;
-            tm.alignment = TextAlignment.Center;
-            tm.anchor = TextAnchor.MiddleCenter;
-            tm.color = new Color(0.2f, 1f, 0.7f); // Neon Cyan
+            var tmp = _worldPromptObj.AddComponent<TMPro.TextMeshPro>();
+            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            if (fontAsset != null) tmp.font = fontAsset;
+
+            tmp.text = "[RB] SNAP PELURU";
+            tmp.fontSize = 3.6f;
+            tmp.fontStyle = TMPro.FontStyles.Bold;
+            tmp.alignment = TMPro.TextAlignmentOptions.Center;
+            tmp.color = new Color(0.2f, 1f, 0.7f); // Neon Cyan
+            tmp.rectTransform.sizeDelta = new Vector2(3.5f, 1.2f);
 
             _worldPromptObj.SetActive(false);
         }

@@ -27,7 +27,7 @@ namespace Chapter2.PigRide
         [SerializeField] private string playerTag = "Player";
 
         private readonly List<GameObject> _nearbyPlayers = new List<GameObject>();
-        private TextMesh _promptTextMesh;
+        private TMPro.TextMeshPro _promptTmp;
         private bool _isPlayerNear = false;
 
         // Custom GUI styles for OnGUI Pop-Up
@@ -69,19 +69,24 @@ namespace Chapter2.PigRide
 
             if (promptVisual != null)
             {
-                _promptTextMesh = promptVisual.GetComponent<TextMesh>() ?? promptVisual.GetComponentInChildren<TextMesh>();
-                if (_promptTextMesh == null)
+                // Bersihkan TextMesh lama jika masih menempel
+                var oldTm = promptVisual.GetComponent<TextMesh>();
+                if (oldTm != null) DestroyImmediate(oldTm);
+
+                _promptTmp = promptVisual.GetComponent<TMPro.TextMeshPro>() ?? promptVisual.AddComponent<TMPro.TextMeshPro>();
+
+                var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+                if (fontAsset != null)
                 {
-                    _promptTextMesh = promptVisual.AddComponent<TextMesh>();
+                    _promptTmp.font = fontAsset;
                 }
 
-                _promptTextMesh.text = "TEKAN TOMBOL [X] DI GAMEPAD UNTUK NAIK BABI";
-                _promptTextMesh.fontSize = 34;
-                _promptTextMesh.characterSize = 0.08f;
-                _promptTextMesh.alignment = TextAlignment.Center;
-                _promptTextMesh.anchor = TextAnchor.MiddleCenter;
-                _promptTextMesh.color = new Color(1f, 0.95f, 0.2f); // Neon Gold
-                _promptTextMesh.fontStyle = FontStyle.Bold;
+                _promptTmp.text = "TEKAN [X] / [E] UNTUK NAIK BABI";
+                _promptTmp.fontSize = 4.2f;
+                _promptTmp.alignment = TMPro.TextAlignmentOptions.Center;
+                _promptTmp.color = new Color(1f, 0.95f, 0.2f); // Neon Gold
+                _promptTmp.fontStyle = TMPro.FontStyles.Bold;
+                _promptTmp.rectTransform.sizeDelta = new Vector2(5.5f, 1.2f);
 
                 promptVisual.SetActive(false);
             }

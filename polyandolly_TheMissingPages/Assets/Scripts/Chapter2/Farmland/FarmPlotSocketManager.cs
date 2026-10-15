@@ -45,7 +45,7 @@ namespace Chapter2.Farmland
         private CraftedFence _candidateFence;
         private CraftedGrass _candidateGrass;
         private GameObject _worldPromptObj;
-        private TextMesh _worldPromptText;
+        private TMPro.TextMeshPro _worldPromptText;
 
         public static int RepairedPlotsCount { get; private set; } = 0;
         public static event System.Action OnAllPlotsRepaired;
@@ -66,7 +66,7 @@ namespace Chapter2.Farmland
             if (existing != null)
             {
                 _worldPromptObj = existing.gameObject;
-                _worldPromptText = _worldPromptObj.GetComponent<TextMesh>();
+                _worldPromptText = _worldPromptObj.GetComponent<TMPro.TextMeshPro>();
                 _worldPromptObj.SetActive(false);
                 return;
             }
@@ -75,13 +75,16 @@ namespace Chapter2.Farmland
             _worldPromptObj.transform.SetParent(transform, false);
             _worldPromptObj.transform.localPosition = new Vector3(0f, 1.5f, 0f);
 
-            _worldPromptText = _worldPromptObj.AddComponent<TextMesh>();
+            _worldPromptText = _worldPromptObj.AddComponent<TMPro.TextMeshPro>();
+            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            if (fontAsset != null) _worldPromptText.font = fontAsset;
+
             _worldPromptText.text = "[RB] SNAP";
-            _worldPromptText.fontSize = 32;
-            _worldPromptText.characterSize = 0.08f;
-            _worldPromptText.alignment = TextAlignment.Center;
-            _worldPromptText.anchor = TextAnchor.MiddleCenter;
+            _worldPromptText.fontSize = 3.6f;
+            _worldPromptText.fontStyle = TMPro.FontStyles.Bold;
+            _worldPromptText.alignment = TMPro.TextAlignmentOptions.Center;
             _worldPromptText.color = new Color(0.2f, 1f, 0.7f);
+            _worldPromptText.rectTransform.sizeDelta = new Vector2(3.5f, 1.2f);
 
             _worldPromptObj.SetActive(false);
         }
