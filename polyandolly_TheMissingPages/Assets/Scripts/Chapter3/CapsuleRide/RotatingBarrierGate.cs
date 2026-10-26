@@ -1,50 +1,158 @@
 using System.Collections;
 using UnityEngine;
+using TMPro;
 using Chapter1.Common;
 
 namespace Chapter3.CapsuleRide
 {
     /// <summary>
-    /// Gerbang palang berputar dengan simbol geometri.
-    /// Berputar ke atas (Rotate Up) saat tombol bentuk yang cocok diinjak oleh pemain operator.
+    /// Gerbang palang berputar dengan panel penutup geometri (Full Barrier Cover Panel).
+    /// Berputar ke atas (Rotate Up 90 derajat di sumbu Z) saat tombol bentuk yang cocok di-slam.
+    /// Dilengkapi penutup fisik penuh (penutup jalur), collider solid, dan deadly hazard trigger
+    /// yang mengeliminasi/respawn pemain jika mencoba menerobos saat gerbang tertutup.
     /// </summary>
+    [SelectionBase]
+    [DisallowMultipleComponent]
     public class RotatingBarrierGate : MonoBehaviour
     {
         [Header("Shape & Lane Config")]
         [SerializeField] private GeometryShapeType requiredShape = GeometryShapeType.Square;
         [SerializeField] private int onLane = 1; // 0 = Kiri, 1 = Tengah, 2 = Kanan
+        [SerializeField] private bool isStaticLockedGate = false; // Jika true, gerbang barikade statis (selalu tertutup)
 
-        [Header("Barrier Mechanical Arm")]
+        [Header("Barrier Mechanical Arm & Penutup")]
         [SerializeField] private Transform barrierArm;
-        [SerializeField] private Collider barrierCollider;
-        [SerializeField] private float openAngle = -90f; // Rotasi ke atas
+        [SerializeField] private Collider barrierCollider; // Solid physical blocker
+        [SerializeField] private Collider hazardTrigger; // Deadly hazard trigger
+        [SerializeField] private Transform gatePanel; // Visual penutup gerbang
+        [SerializeField] private float openAngle = 90f; // Rotasi ke atas (local Z-axis)
         [SerializeField] private float rotateSpeed = 6f;
 
-        [Header("Audio")]
+        [Header("Visual Indicators & Appearance")]
+        [SerializeField] private Renderer barrierRenderer;
+        [SerializeField] private TMP_Text gateSignText;
+        [SerializeField] private Color shapeColor = new Color(0.05f, 0.55f, 1.0f, 1.0f);
+
+        [Header("Audio & Hazard FX")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip gateRotateSound;
+        [SerializeField] private AudioClip electricZapSound;
+        [SerializeField] private ParticleSystem hazardParticles;
 
         public GeometryShapeType RequiredShape => requiredShape;
         public int OnLane => onLane;
+        public bool IsStaticLockedGate => isStaticLockedGate;
         public bool IsOpen => _isOpen;
+        public Collider HazardTrigger => hazardTrigger;
+        public Collider BarrierCollider => barrierCollider;
+        public Transform GatePanel => gatePanel;
+        public Transform BarrierArm => barrierArm;
 
         private bool _isOpen = false;
         private Quaternion _closedRot;
         private Quaternion _openRot;
+        private Material _runtimeArmMat;
 
         private void Awake()
         {
+            if (barrierArm == null)
+            {
+                barrierArm = transform.Find("Arm_Pivot");
+            }
+
+            // Pastikan rotasi tertutup dan terbuka murni mengikuti rotasi local gerbang (localRotation identity -> local Z openAngle)
+            _closedRot = Quaternion.identity;
+            _openRot = Quaternion.Euler(0f, 0f, openAngle);
+
             if (barrierArm != null)
             {
-                _closedRot = barrierArm.localRotation;
-                _openRot = _closedRot * Quaternion.Euler(openAngle, 0f, 0f);
+                barrierArm.localRotation = _isOpen ? _openRot : _closedRot;
+            }
+
+            if (barrierCollider == null && barrierArm != null)
+            {
+                Transform solidCol = barrierArm.Find("Gate_Solid_Collider");
+                if (solidCol != null) barrierCollider = solidCol.GetComponent<Collider>();
+                if (barrierCollider == null) barrierCollider = barrierArm.GetComponentInChildren<Collider>();
+            }
+
+            if (hazardTrigger == null && barrierArm != null)
+            {
+                Transform hazTrig = barrierArm.Find("Gate_Hazard_Trigger");
+                if (hazTrig != null) hazardTrigger = hazTrig.GetComponent<Collider>();
+            }
+
+            if (gatePanel == null && barrierArm != null)
+            {
+                gatePanel = barrierArm.Find("Gate_Panel") ?? barrierArm.Find("Barrier_Arm_Visual");
             }
 
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+
+            SetupVisualAppearance();
+            UpdateVisualState();
+        }
+
+        private void Start()
+        {
+            if (barrierArm != null)
+            {
+                barrierArm.localRotation = _isOpen ? _openRot : _closedRot;
+            }
+            if (barrierCollider != null)
+            {
+                barrierCollider.enabled = !_isOpen;
+            }
+            if (hazardTrigger != null)
+            {
+                hazardTrigger.enabled = !_isOpen;
+            }
+            UpdateVisualState();
+        }
+
+        public void SetupVisualAppearance()
+        {
+            if (shapeColor == default(Color) || shapeColor == Color.clear || shapeColor == Color.black)
+            {
+                shapeColor = ShapePressureButton.GetDefaultShapeColor(requiredShape);
+            }
+
+            if (barrierArm != null && barrierRenderer == null)
+            {
+                Transform panelTr = barrierArm.Find("Gate_Panel") ?? barrierArm.Find("Barrier_Arm_Visual");
+                if (panelTr != null) barrierRenderer = panelTr.GetComponent<Renderer>();
+            }
+
+            if (barrierRenderer != null && _runtimeArmMat == null)
+            {
+                Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                _runtimeArmMat = new Material(litShader);
+                _runtimeArmMat.name = $"Mat_GateArm_{requiredShape}";
+                _runtimeArmMat.color = shapeColor;
+                if (_runtimeArmMat.HasProperty("_BaseColor")) _runtimeArmMat.SetColor("_BaseColor", shapeColor);
+                if (_runtimeArmMat.HasProperty("_Metallic")) _runtimeArmMat.SetFloat("_Metallic", 0.4f);
+                if (_runtimeArmMat.HasProperty("_Smoothness")) _runtimeArmMat.SetFloat("_Smoothness", 0.7f);
+                barrierRenderer.material = _runtimeArmMat;
+            }
+
+            EnsureGateSign();
+        }
+
+        private void EnsureGateSign()
+        {
+            if (gateSignText == null && barrierArm != null)
+            {
+                Transform signChild = barrierArm.Find("GateSign_TMP");
+                if (signChild != null)
+                {
+                    gateSignText = signChild.GetComponent<TMP_Text>();
+                }
+            }
         }
 
         public void SetOpen(bool open)
         {
+            if (isStaticLockedGate) open = false;
             if (_isOpen == open) return;
             _isOpen = open;
 
@@ -57,8 +165,105 @@ namespace Chapter3.CapsuleRide
             {
                 barrierCollider.enabled = !_isOpen;
             }
+            if (hazardTrigger != null)
+            {
+                hazardTrigger.enabled = !_isOpen;
+            }
 
-            Debug.Log($"[BarrierGate] Gerbang '{requiredShape}' di Jalur {onLane} status: {(open ? "TERBUKA (ROTATE UP)" : "TERTUTUP")}");
+            UpdateVisualState();
+
+            Debug.Log($"<color=cyan>[BarrierGate]</color> Gerbang '{requiredShape}' di Jalur {onLane} status: {(open ? "TERBUKA (ROTATE UP)" : "TERTUTUP")}");
+        }
+
+        public void UpdateVisualState()
+        {
+            if (barrierRenderer != null && _runtimeArmMat == null)
+            {
+                _runtimeArmMat = barrierRenderer.material;
+            }
+
+            if (_runtimeArmMat != null)
+            {
+                Color targetCol = _isOpen ? new Color(0.2f, 1.0f, 0.4f, 1.0f) : shapeColor;
+                _runtimeArmMat.color = targetCol;
+                if (_runtimeArmMat.HasProperty("_BaseColor")) _runtimeArmMat.SetColor("_BaseColor", targetCol);
+
+                if (_runtimeArmMat.HasProperty("_EmissionColor"))
+                {
+                    if (_isOpen)
+                    {
+                        _runtimeArmMat.EnableKeyword("_EMISSION");
+                        _runtimeArmMat.SetColor("_EmissionColor", new Color(0.2f, 1.0f, 0.4f, 1.0f) * 1.2f);
+                    }
+                    else
+                    {
+                        _runtimeArmMat.DisableKeyword("_EMISSION");
+                        _runtimeArmMat.SetColor("_EmissionColor", Color.black);
+                    }
+                }
+            }
+
+            if (gateSignText != null)
+            {
+                if (isStaticLockedGate)
+                {
+                    gateSignText.text = "<b><color=#ff4444>[ TERKUNCI ]</color></b>\n<size=70%>JALUR TERTUTUP</size>";
+                }
+                else
+                {
+                    string shapeName = ShapePressureButton.GetShapeIndonesianName(requiredShape);
+                    string symbol = ShapePressureButton.GetShapeSymbol(requiredShape);
+                    gateSignText.text = _isOpen
+                        ? $"<b><color=#22ff66>[ TERBUKA ]</color></b>\n<size=75%>{symbol} {shapeName}</size>"
+                        : $"<b><color=#ff4444>[ TERTUTUP ]</color></b>\n<size=75%>{symbol} {shapeName}</size>";
+                }
+            }
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            CheckHazardKill(other.gameObject);
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            CheckHazardKill(collision.gameObject);
+        }
+
+        /// <summary>
+        /// Mengeliminasi pemain jalan kaki yang menyentuh gerbang tertutup tanpa tombol.
+        /// </summary>
+        private void CheckHazardKill(GameObject obj)
+        {
+            if (_isOpen || obj == null) return;
+
+            // Kapsul pod memiliki penanganan tabrakan sendiri di CapsulePodVehicle.cs
+            if (obj.GetComponent<CapsulePodVehicle>() != null || obj.GetComponentInParent<CapsulePodVehicle>() != null)
+            {
+                return;
+            }
+
+            var playerCtrl = obj.GetComponentInParent<PolyAndOlly.Player.BasePlayerController>();
+            if (playerCtrl != null || obj.CompareTag("Player") || obj.name.ToLowerInvariant().Contains("player") || obj.name.ToLowerInvariant().Contains("poly") || obj.name.ToLowerInvariant().Contains("olly"))
+            {
+                GameObject playerGo = playerCtrl != null ? playerCtrl.gameObject : obj;
+                int pNum = (playerCtrl != null && playerCtrl is PolyAndOlly.Player.PolyController) || playerGo.name.ToLowerInvariant().Contains("poly") ? 1 : 2;
+
+                Debug.LogWarning($"<color=red>[BarrierGate]</color> Player '{playerGo.name}' menyentuh penutup gerbang tertutup '{requiredShape}' dan mati/respawn!");
+
+                if (audioSource != null && electricZapSound != null)
+                {
+                    audioSource.PlayOneShot(electricZapSound);
+                }
+
+                if (hazardParticles != null)
+                {
+                    hazardParticles.transform.position = playerGo.transform.position + Vector3.up * 0.8f;
+                    hazardParticles.Play();
+                }
+
+                PlayerRespawnSystem.KillAndRespawn(playerGo, pNum);
+            }
         }
 
         private void Update()
@@ -66,7 +271,10 @@ namespace Chapter3.CapsuleRide
             if (barrierArm != null)
             {
                 Quaternion targetRot = _isOpen ? _openRot : _closedRot;
-                barrierArm.localRotation = Quaternion.Slerp(barrierArm.localRotation, targetRot, Time.deltaTime * rotateSpeed);
+                if (Quaternion.Angle(barrierArm.localRotation, targetRot) > 0.05f)
+                {
+                    barrierArm.localRotation = Quaternion.Slerp(barrierArm.localRotation, targetRot, Time.deltaTime * rotateSpeed);
+                }
             }
         }
     }

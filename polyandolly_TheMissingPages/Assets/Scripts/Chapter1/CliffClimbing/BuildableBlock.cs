@@ -143,6 +143,7 @@ namespace Chapter1.CliffClimbing
 
         private void OnGUI()
         {
+            if (GetComponent<PolyAndOlly.UI.InteractableUI>() != null) return;
             if (IsHeldByTelekinesis) return;
 
             var tele = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
@@ -168,12 +169,15 @@ namespace Chapter1.CliffClimbing
                 float guiX = screenPos.x;
                 float guiY = Screen.height - screenPos.y;
 
-                float badgeWidth = 115f;
+                float badgeWidth = 120f;
                 float badgeHeight = 32f;
                 Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
 
                 GUI.Box(badgeRect, GUIContent.none, _sharedPromptBoxStyle);
-                string text = IsSnapped ? "🎮 <b>[RB]</b> AMBIL" : "🎮 <b>[RB]</b> ANGKAT";
+                var olly = tele != null ? tele.GetComponent<PolyAndOlly.Player.BasePlayerController>() : null;
+                string key = PolyAndOlly.Lobby.PlayerActionMapping.GetActionKeyName(PolyAndOlly.Lobby.ActionPromptType.TelekinesisGrab, olly);
+                if (string.IsNullOrEmpty(key)) key = "RB";
+                string text = IsSnapped ? $"🎮 <b>[{key}]</b> AMBIL" : $"🎮 <b>[{key}]</b> ANGKAT";
                 GUI.Label(badgeRect, text, _sharedPromptTextStyle);
             }
         }

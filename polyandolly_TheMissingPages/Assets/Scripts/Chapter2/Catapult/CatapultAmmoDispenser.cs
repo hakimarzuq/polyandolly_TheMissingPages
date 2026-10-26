@@ -95,6 +95,12 @@ namespace Chapter2.Catapult
             // Tandai tag agar dapat diangkat telekinesis Player 2 (Olly)
             boulderObj.tag = "Telekinesable";
 
+            var interactUI = PolyAndOlly.UI.InteractableUI.EnsureAttached(boulderObj, PolyAndOlly.Lobby.ActionPromptType.TelekinesisGrab, "Angkat Batu", 5.0f);
+            if (interactUI != null)
+            {
+                interactUI.TargetPlayer = PolyAndOlly.UI.PromptTargetPlayer.OllyOnly;
+            }
+
             _spawnedBoulders.Add(comp);
         }
     }

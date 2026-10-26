@@ -5,6 +5,7 @@ using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using Chapter1.Common;
 using PolyAndOlly.Player;
+using PolyAndOlly.Lobby;
 
 namespace Chapter1.BridgePatching
 {
@@ -168,6 +169,13 @@ namespace Chapter1.BridgePatching
             }
         }
 
+        private string GetPromptKeyName()
+        {
+            var olly = Object.FindAnyObjectByType<OllyController>();
+            string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, olly);
+            return string.IsNullOrEmpty(key) ? "RB" : key;
+        }
+
         private void SetReadyState(bool ready, GeometricStone candidate)
         {
             IsReadyToSnap = ready;
@@ -179,25 +187,56 @@ namespace Chapter1.BridgePatching
                 {
                     _worldPromptObj.SetActive(ready);
                 }
+                if (ready)
+                {
+                    var tmp = _worldPromptObj.GetComponent<TMPro.TextMeshPro>();
+                    if (tmp != null) tmp.text = $"[{GetPromptKeyName()}] SNAP";
+                }
             }
         }
 
         private bool CheckSnapInputPressed()
         {
+            var olly = Object.FindAnyObjectByType<OllyController>();
+            if (olly != null)
+            {
+                InputSourceType src = olly.GetEffectiveInputSource();
+                Gamepad pad = olly.GetEffectiveGamepad();
+                if (PlayerActionMapping.IsTelekinesisTogglePressed(src, pad) || PlayerActionMapping.IsInteractPressed(src, pad))
+                {
+                    return true;
+                }
+            }
+
             // 1. Gamepad Right Shoulder [RB]
-            Gamepad pad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-            if (pad != null && pad.rightShoulder.wasPressedThisFrame)
+            Gamepad rawPad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
+            if (rawPad != null && rawPad.rightShoulder.wasPressedThisFrame)
             {
                 return true;
             }
 
-            // 2. Keyboard [E]
-            if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            // 2. Keyboard [E] / [F]
+            if (Keyboard.current != null && (Keyboard.current.eKey.wasPressedThisFrame || Keyboard.current.fKey.wasPressedThisFrame))
             {
                 return true;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Mengisi socket secara instan dengan batu geometri tanpa animasi (untuk pemulihan checkpoint).
+        /// </summary>
+        public void ForceSnapImmediate(GeometricStone stone)
+        {
+            if (IsFilled || stone == null) return;
+            IsFilled = true;
+            CurrentStone = stone;
+            SetReadyState(false, null);
+            if (outlineHighlight != null) outlineHighlight.SetActive(false);
+            if (_worldPromptObj != null) _worldPromptObj.SetActive(false);
+            stone.ForceSnapImmediate(SnapPoint);
+            OnSocketFilled?.Invoke(this);
         }
 
         /// <summary>
@@ -300,7 +339,7 @@ namespace Chapter1.BridgePatching
                 Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
 
                 GUI.Box(badgeRect, GUIContent.none, _promptBoxStyle);
-                GUI.Label(badgeRect, "🎮 <b>[RB]</b> SNAP", _promptTextStyle);
+                GUI.Label(badgeRect, $"🎮 <b>[{GetPromptKeyName()}]</b> SNAP", _promptTextStyle);
             }
         }
 

@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using PolyAndOlly.Player;
+using PolyAndOlly.Core;
+using PolyAndOlly.Lobby;
 
 namespace PolyAndOlly.Cameras
 {
@@ -51,6 +53,14 @@ namespace PolyAndOlly.Cameras
         [Tooltip("Desired distance from the camera to the target pivot.")]
         [SerializeField] private float cameraDistance = 6.5f;
 
+        [Header("Vehicle Mounted Camera Zoom")]
+        [Tooltip("Jarak kamera saat karakter mengendarai kendaraan (Catapult).")]
+        [SerializeField] private float mountedCameraDistance = 12.0f;
+        [Tooltip("Ketinggian pivot bidik saat mengendarai kendaraan.")]
+        [SerializeField] private float mountedLookAtHeight = 2.5f;
+        [Tooltip("Kecepatan transisi zoom in/out kamera saat naik/turun kendaraan.")]
+        [SerializeField] private float vehicleZoomSpeed = 3.5f;
+
         [Tooltip("Rotation smoothing speed.")]
         [SerializeField] private float rotationSmoothSpeed = 15.0f;
 
@@ -98,6 +108,9 @@ namespace PolyAndOlly.Cameras
         private void Awake()
         {
             cam = GetComponent<Camera>();
+            if (mountedCameraDistance <= 0.1f) mountedCameraDistance = 12.0f;
+            if (mountedLookAtHeight <= 0.1f) mountedLookAtHeight = 2.5f;
+            if (vehicleZoomSpeed <= 0.1f) vehicleZoomSpeed = 3.5f;
             ApplyViewportRect();
         }
 
@@ -106,6 +119,15 @@ namespace PolyAndOlly.Cameras
             currentDistance = cameraDistance;
 
             // Initialize yaw and pitch from current scene orientation
+            float initialPitch = transform.eulerAngles.x;
+            if (initialPitch > 180f) initialPitch -= 360f;
+            currentPitch = Mathf.Clamp(initialPitch, minPitch, maxPitch);
+            currentYaw = transform.eulerAngles.y;
+        }
+
+        private void OnEnable()
+        {
+            // Sync current yaw and pitch to current camera orientation on activation (e.g. dynamic split transition)
             float initialPitch = transform.eulerAngles.x;
             if (initialPitch > 180f) initialPitch -= 360f;
             currentPitch = Mathf.Clamp(initialPitch, minPitch, maxPitch);
@@ -140,6 +162,32 @@ namespace PolyAndOlly.Cameras
 
         private void LateUpdate()
         {
+            if (cam != null && !cam.enabled) return;
+
+            if (target == null)
+            {
+                if (screenSide == ScreenSide.LeftHalf)
+                {
+                    var polyCtrl = Object.FindAnyObjectByType<PolyController>();
+                    if (polyCtrl != null) target = polyCtrl.transform;
+                    else
+                    {
+                        var poly = GameObject.Find("Poly");
+                        if (poly != null) target = poly.transform;
+                    }
+                }
+                else if (screenSide == ScreenSide.RightHalf)
+                {
+                    var ollyCtrl = Object.FindAnyObjectByType<OllyController>();
+                    if (ollyCtrl != null) target = ollyCtrl.transform;
+                    else
+                    {
+                        var olly = GameObject.Find("Olly");
+                        if (olly != null) target = olly.transform;
+                    }
+                }
+            }
+
             if (target == null) return;
 
             if (enableFreeLook)
@@ -161,32 +209,48 @@ namespace PolyAndOlly.Cameras
             Vector2 lookInput = ReadLookInput();
 
             // 2. Update Yaw (Horizontal 360°) and Pitch (Vertical Clamp)
-            currentYaw += lookInput.x * yawSpeed * Time.deltaTime;
+            float sens = PolyAndOlly.Core.SettingsService.CameraSensitivity;
+            currentYaw += lookInput.x * yawSpeed * sens * Time.deltaTime;
             currentYaw = Mathf.Repeat(currentYaw, 360f); // Wraps around 360 degrees infinitely
 
-            float pitchDelta = (invertY ? lookInput.y : -lookInput.y) * pitchSpeed * Time.deltaTime;
+            float pitchDelta = (invertY ? lookInput.y : -lookInput.y) * pitchSpeed * sens * Time.deltaTime;
             currentPitch = Mathf.Clamp(currentPitch + pitchDelta, minPitch, maxPitch);
 
             Quaternion orbitRotation = Quaternion.Euler(currentPitch, currentYaw, 0f);
 
-            // 3. Target Pivot Point (head/chest level)
-            Vector3 pivotPos = target.position + (Vector3.up * lookAtHeightOffset);
+            // Deteksi apakah karakter yang diikuti sedang mengendarai kendaraan (Catapult / Pig)
+            BasePlayerController bpc = target != null ? target.GetComponent<BasePlayerController>() : null;
+            bool isMounted = bpc != null && bpc.IsMountedVehicle;
+
+            float targetBaseDistance = isMounted ? mountedCameraDistance : cameraDistance;
+            float targetLookHeight = isMounted ? mountedLookAtHeight : lookAtHeightOffset;
+
+            // 3. Target Pivot Point (head/chest level or elevated vehicle pivot)
+            Vector3 pivotPos = target.position + (Vector3.up * targetLookHeight);
 
             // 4. Obstacle Avoidance (SphereCast anti-clip)
-            float targetDist = cameraDistance;
+            float targetDist = targetBaseDistance;
             if (enableObstacleAvoidance)
             {
                 Vector3 rayDir = orbitRotation * -Vector3.forward;
-                if (Physics.SphereCast(pivotPos, collisionRadius, rayDir, out RaycastHit hit, cameraDistance, obstacleLayers, QueryTriggerInteraction.Ignore))
+                if (Physics.SphereCast(pivotPos, collisionRadius, rayDir, out RaycastHit hit, targetBaseDistance, obstacleLayers, QueryTriggerInteraction.Ignore))
                 {
-                    if (hit.transform != target && !hit.transform.IsChildOf(target))
+                    bool isSelf = hit.transform == target || hit.transform.IsChildOf(target);
+                    // Abaikan benturan dengan bodi kendaraan yang sedang dinaiki agar kamera tidak terdorong maju
+                    bool isVehicle = isMounted && (hit.collider.GetComponentInParent<Chapter2.Catapult.CatapultController>() != null 
+                        || hit.collider.GetComponentInParent<Chapter2.PigRide.PigMountController>() != null
+                        || (target.parent != null && (hit.transform == target.parent || hit.transform.IsChildOf(target.root))));
+
+                    if (!isSelf && !isVehicle)
                     {
-                        targetDist = Mathf.Clamp(hit.distance - 0.15f, minCameraDistance, cameraDistance);
+                        targetDist = Mathf.Clamp(hit.distance - 0.15f, minCameraDistance, targetBaseDistance);
                     }
                 }
             }
 
-            currentDistance = Mathf.Lerp(currentDistance, targetDist, Time.deltaTime * 10f);
+            // Transisi jarak kamera mulus (smooth zoom out ke 12m saat naik, zoom in ke 6.5m saat turun)
+            float zoomLerpSpeed = isMounted ? vehicleZoomSpeed : 8.0f;
+            currentDistance = Mathf.Lerp(currentDistance, targetDist, Time.deltaTime * zoomLerpSpeed);
 
             // 5. Calculate Desired Camera Position & Smoothly Follow
             Vector3 desiredPosition = pivotPos - (orbitRotation * Vector3.forward * currentDistance);
@@ -196,25 +260,44 @@ namespace PolyAndOlly.Cameras
         }
 
         /// <summary>
-        /// Reads Look input with strict co-op isolation so inactive solo characters don't rotate their cameras.
+        /// Reads Look input with strict co-op isolation so inactive solo characters don't rotate their cameras,
+        /// and keyboard/mouse is routed exclusively to the designated player without gamepad crosstalk.
         /// </summary>
         private Vector2 ReadLookInput()
         {
             if (target == null) return Vector2.zero;
 
-            // Check if the target character has been deactivated (e.g., solo mode unselected character)
+            // 1. Check if the target character has been deactivated (e.g., solo mode unselected character).
+            // If the player has their movement locked or is mounted on a vehicle (Pig / Catapult),
+            // camera look input (Right Stick / Mouse) remains FULLY OPERATIONAL.
             BasePlayerController bpc = target.GetComponent<BasePlayerController>();
-            if (bpc != null && !bpc.IsInputActive)
+            if (bpc != null && !bpc.IsInputActive && !bpc.IsMovementLocked && !bpc.IsMountedVehicle)
             {
                 return Vector2.zero;
             }
 
-            PlayerInput targetPlayerInput = target.GetComponent<PlayerInput>();
-            if (targetPlayerInput != null && !targetPlayerInput.enabled)
+            // 2. Co-op Input Routing via PlayerActionMapping:
+            // Right Stick is 100% dedicated to free 360 camera look/orbit (Telekinesis XY is mapped purely to D-Pad).
+            if (bpc != null)
             {
+                InputSourceType src = bpc.GetEffectiveInputSource();
+                Gamepad pad = bpc.GetEffectiveGamepad();
+                bool allowMouse = CameraInputRouting.CanUseMouseFor(bpc);
+
+                // Note: mouseSensitivity is applied only to mouse delta inside ReadLookInput,
+                // while Gamepad Right Stick is preserved at 1.0 analog scale.
+                Vector2 lookVal = PlayerActionMapping.ReadLookInput(src, pad, allowMouse, mouseSensitivity);
+                if (lookVal.sqrMagnitude > 0.0001f)
+                {
+                    return lookVal;
+                }
+
+                // If this character has an assigned co-op profile (e.g. KeyboardProfile1/2 or GamepadDevice),
+                // we strictly stop here so unassigned hardware devices cannot bleed into this camera.
                 return Vector2.zero;
             }
 
+            // 4. Legacy Fallback (Only reached if the target has no BasePlayerController component):
             // A. Check InputActionReference if explicitly assigned
             if (lookActionReference != null && lookActionReference.action != null && lookActionReference.action.enabled)
             {
@@ -222,7 +305,8 @@ namespace PolyAndOlly.Cameras
                 if (val.sqrMagnitude > 0.001f) return val;
             }
 
-            // B. Query PlayerInput from Target character (Poly or Olly)
+            // B. Query PlayerInput from Target character if present
+            PlayerInput targetPlayerInput = target.GetComponent<PlayerInput>();
             if (targetPlayerInput != null && targetPlayerInput.enabled && targetPlayerInput.actions != null)
             {
                 InputAction lookAction = targetPlayerInput.actions.FindAction("Look");
@@ -231,35 +315,12 @@ namespace PolyAndOlly.Cameras
                     Vector2 val = lookAction.ReadValue<Vector2>();
                     if (val.sqrMagnitude > 0.001f)
                     {
-                        // Scale pixel delta if mouse input is active
                         if (targetPlayerInput.currentControlScheme == "Keyboard&Mouse" ||
                             (Mouse.current != null && Mouse.current.delta.ReadValue().sqrMagnitude > 0.001f))
                         {
                             return val * mouseSensitivity;
                         }
                         return val;
-                    }
-                    // PlayerInput is managing this character, so return zero to prevent cross-talk with unassigned gamepads
-                    return Vector2.zero;
-                }
-            }
-
-            // C. Standalone Fallback: Raw Gamepad Right Stick (only if target has no PlayerInput component)
-            if (targetPlayerInput == null)
-            {
-                Gamepad pad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-                if (pad != null)
-                {
-                    Vector2 stick = pad.rightStick.ReadValue();
-                    if (stick.sqrMagnitude > 0.01f) return stick;
-                }
-
-                if (Mouse.current != null)
-                {
-                    Vector2 mouseDelta = Mouse.current.delta.ReadValue();
-                    if (mouseDelta.sqrMagnitude > 0.01f)
-                    {
-                        return mouseDelta * mouseSensitivity;
                     }
                 }
             }
@@ -309,7 +370,35 @@ namespace PolyAndOlly.Cameras
         /// </summary>
         public void SnapToTarget()
         {
+            if (target == null)
+            {
+                if (screenSide == ScreenSide.LeftHalf)
+                {
+                    var polyCtrl = Object.FindAnyObjectByType<PolyController>();
+                    if (polyCtrl != null) target = polyCtrl.transform;
+                    else
+                    {
+                        var poly = GameObject.Find("Poly");
+                        if (poly != null) target = poly.transform;
+                    }
+                }
+                else if (screenSide == ScreenSide.RightHalf)
+                {
+                    var ollyCtrl = Object.FindAnyObjectByType<OllyController>();
+                    if (ollyCtrl != null) target = ollyCtrl.transform;
+                    else
+                    {
+                        var olly = GameObject.Find("Olly");
+                        if (olly != null) target = olly.transform;
+                    }
+                }
+            }
+
             if (target == null) return;
+
+            currentDistance = cameraDistance;
+            currentYaw = target.eulerAngles.y;
+            currentPitch = Mathf.Clamp(20f, minPitch, maxPitch);
 
             Vector3 pivotPos = target.position + Vector3.up * lookAtHeightOffset;
             Quaternion orbitRotation = Quaternion.Euler(currentPitch, currentYaw, 0f);

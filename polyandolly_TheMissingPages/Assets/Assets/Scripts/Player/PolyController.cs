@@ -17,6 +17,7 @@ namespace PolyAndOlly.Player
         [SerializeField] private float doubleJumpForce = 8.5f;
 
         public float DoubleJumpForce => doubleJumpForce > 0f ? doubleJumpForce : jumpForce;
+        public override PlayerType Type => PlayerType.Poly;
 
         protected override void Awake()
         {

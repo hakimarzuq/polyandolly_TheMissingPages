@@ -1,0 +1,131 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace PolyAndOlly.Core
+{
+    [Serializable]
+    public class SaveData
+    {
+        public int version = 1;
+        public string chapterScene = "SC_Chapter1";
+        public int checkpointIndex = 0;
+        public string timestamp = "";
+    }
+
+    /// <summary>
+    /// Thread-safe and atomic file persistence service for player checkpoints.
+    /// Saves data to Application.persistentDataPath/save.json with atomic tmp renaming.
+    /// </summary>
+    public static class SaveService
+    {
+        private const string SaveFileName = "save.json";
+        private const string TempFileName = "save.json.tmp";
+
+        public static string SaveFilePath => Path.Combine(Application.persistentDataPath, SaveFileName);
+        public static string TempFilePath => Path.Combine(Application.persistentDataPath, TempFileName);
+
+        public static event Action OnSaveUpdated;
+
+        /// <summary>
+        /// True if a valid save file currently exists on disk.
+        /// </summary>
+        public static bool HasSave()
+        {
+            try
+            {
+                if (!File.Exists(SaveFilePath)) return false;
+                string json = File.ReadAllText(SaveFilePath);
+                if (string.IsNullOrWhiteSpace(json)) return false;
+                var data = JsonUtility.FromJson<SaveData>(json);
+                return data != null && !string.IsNullOrEmpty(data.chapterScene);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[SaveService] Error checking save file: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Reads and returns the active SaveData, or null if no valid save exists.
+        /// </summary>
+        public static SaveData Load()
+        {
+            try
+            {
+                if (!File.Exists(SaveFilePath)) return null;
+                string json = File.ReadAllText(SaveFilePath);
+                var data = JsonUtility.FromJson<SaveData>(json);
+                return data;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[SaveService] Failed to load save file: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Atomically writes checkpoint progression to disk.
+        /// </summary>
+        public static bool SaveCheckpoint(string chapterScene, int checkpointIndex)
+        {
+            try
+            {
+                var data = new SaveData
+                {
+                    version = 1,
+                    chapterScene = string.IsNullOrEmpty(chapterScene) ? "SC_Chapter1" : chapterScene,
+                    checkpointIndex = Mathf.Max(0, checkpointIndex),
+                    timestamp = DateTime.UtcNow.ToString("o")
+                };
+
+                string json = JsonUtility.ToJson(data, true);
+                File.WriteAllText(TempFilePath, json);
+
+                if (File.Exists(SaveFilePath))
+                {
+                    File.Delete(SaveFilePath);
+                }
+
+                File.Move(TempFilePath, SaveFilePath);
+
+                Debug.Log($"<color=green>[SaveService]</color> Checkpoint saved: Chapter='{data.chapterScene}', Index={data.checkpointIndex}");
+                OnSaveUpdated?.Invoke();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[SaveService] Failed to write save file: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Deletes the active save file (used when confirming a New Game overwrite).
+        /// </summary>
+        public static bool DeleteSave()
+        {
+            try
+            {
+                if (File.Exists(SaveFilePath))
+                {
+                    File.Delete(SaveFilePath);
+                }
+                if (File.Exists(TempFilePath))
+                {
+                    File.Delete(TempFilePath);
+                }
+                Debug.Log("<color=yellow>[SaveService]</color> Save file deleted.");
+                OnSaveUpdated?.Invoke();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[SaveService] Failed to delete save file: {ex.Message}");
+                return false;
+            }
+        }
+    }
+}

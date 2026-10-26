@@ -2,8 +2,11 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using PolyAndOlly.Player;
 using Chapter1.Common;
+using Chapter2.ScarecrowBoss;
+using Chapter2.Farmland;
 
 namespace PolyAndOlly.Core
 {
@@ -25,7 +28,6 @@ namespace PolyAndOlly.Core
 
         public static bool IsDeveloperModeActive { get; private set; } = false;
         public static bool IsGodMode { get; set; } = false;
-        public static bool IsPigSoloChallenge { get; set; } = true;
 
         // Sequence: X, X, Y, Y, B, B, A, A
         private enum CheatButton
@@ -188,16 +190,6 @@ namespace PolyAndOlly.Core
                 SwapPlayer();
             }
 
-            // 2. TOGGLE CHALLENGE PIG (SOLO / CO-OP): [F2]
-            bool pigChallengePressed = false;
-            if (kb != null && kb.f2Key.wasPressedThisFrame) pigChallengePressed = true;
-            if (pad != null && pad.dpad.up.wasPressedThisFrame && pad.buttonNorth.wasPressedThisFrame) pigChallengePressed = true;
-
-            if (pigChallengePressed)
-            {
-                TogglePigChallenge();
-            }
-
             // 3. TOGGLE ANTI MATI (GOD MODE): [D-Pad Up] atau [F4] / [G]
             bool godPressed = false;
             if (pad != null && pad.dpad.up.wasPressedThisFrame && !pad.buttonNorth.isPressed) godPressed = true;
@@ -208,30 +200,131 @@ namespace PolyAndOlly.Core
                 ToggleGodMode();
             }
 
-            // 4. TELEPORT KE CHECKPOINT BERIKUTNYA: [D-Pad Right] atau [F6] / [PageDown]
+            // 4. NEXT CHAPTER: [PageDown] atau [F7]
+            bool nextChapterPressed = false;
+            if (kb != null && (kb.pageDownKey.wasPressedThisFrame || kb.f7Key.wasPressedThisFrame)) nextChapterPressed = true;
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.PageDown) || Input.GetKeyDown(KeyCode.F7)) nextChapterPressed = true;
+            }
+            catch { }
+
+            if (nextChapterPressed)
+            {
+                LoadNextChapter();
+            }
+
+            // 5. PREVIOUS CHAPTER: [PageUp] atau [F6]
+            bool prevChapterPressed = false;
+            if (kb != null && (kb.pageUpKey.wasPressedThisFrame || kb.f6Key.wasPressedThisFrame)) prevChapterPressed = true;
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.F6)) prevChapterPressed = true;
+            }
+            catch { }
+
+            if (prevChapterPressed)
+            {
+                LoadPreviousChapter();
+            }
+
+            // 6. ACTION SHORTCUTS: [K], [F9], [F10] (Context-aware per Chapter)
+            bool kPressed = false;
+            if (kb != null && kb.kKey.wasPressedThisFrame) kPressed = true;
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.K)) kPressed = true;
+            }
+            catch { }
+
+            bool f9Pressed = false;
+            if (kb != null && kb.f9Key.wasPressedThisFrame) f9Pressed = true;
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.F9)) f9Pressed = true;
+            }
+            catch { }
+
+            bool f10Pressed = false;
+            if (kb != null && kb.f10Key.wasPressedThisFrame) f10Pressed = true;
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.F10)) f10Pressed = true;
+            }
+            catch { }
+
+            bool f11Pressed = false;
+            if (kb != null && kb.f11Key.wasPressedThisFrame) f11Pressed = true;
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.F11)) f11Pressed = true;
+            }
+            catch { }
+
+            bool f12Pressed = false;
+            if (kb != null && kb.f12Key.wasPressedThisFrame) f12Pressed = true;
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.F12)) f12Pressed = true;
+            }
+            catch { }
+
+            string currentActiveScene = SceneManager.GetActiveScene().name;
+            if (kPressed)
+            {
+                if (currentActiveScene == "SC_Chapter3") ActivateChapter3Factory();
+                else KillScarecrowBosses();
+            }
+
+            if (f9Pressed)
+            {
+                if (currentActiveScene == "SC_Chapter3") CompleteChapter3Nets();
+                else CompleteAllFences();
+            }
+
+            if (f10Pressed)
+            {
+                if (currentActiveScene == "SC_Chapter3") CompleteChapter3House();
+                else CompleteAllGrass();
+            }
+
+            if (f11Pressed && currentActiveScene == "SC_Chapter3")
+            {
+                CompleteChapter3CapsuleRide();
+            }
+
+            if (f12Pressed && currentActiveScene == "SC_Chapter3")
+            {
+                CompleteChapter3VolumeSlider();
+            }
+
+
+            // 7. TELEPORT CHECKPOINT: [D-Pad Right / Left] atau [F8 / F5]
             bool nextCpPressed = false;
             if (pad != null && pad.dpad.right.wasPressedThisFrame) nextCpPressed = true;
-            if (kb != null && (kb.f6Key.wasPressedThisFrame || kb.pageDownKey.wasPressedThisFrame)) nextCpPressed = true;
-
+            if (kb != null && kb.f8Key.wasPressedThisFrame) nextCpPressed = true;
             if (nextCpPressed)
             {
                 TeleportToCheckpoint(1);
             }
 
-            // 5. TELEPORT KE CHECKPOINT SEBELUMNYA: [D-Pad Left] atau [F5] / [PageUp]
             bool prevCpPressed = false;
             if (pad != null && pad.dpad.left.wasPressedThisFrame) prevCpPressed = true;
-            if (kb != null && (kb.f5Key.wasPressedThisFrame || kb.pageUpKey.wasPressedThisFrame)) prevCpPressed = true;
-
+            if (kb != null && kb.f5Key.wasPressedThisFrame) prevCpPressed = true;
             if (prevCpPressed)
             {
                 TeleportToCheckpoint(-1);
             }
 
-            // 6. BAWA PARTNER KE SINI: [D-Pad Down] atau [T]
+            // 8. BAWA PARTNER KE SINI: [D-Pad Down] atau [T]
             bool bringPartnerPressed = false;
             if (pad != null && pad.dpad.down.wasPressedThisFrame) bringPartnerPressed = true;
             if (kb != null && kb.tKey.wasPressedThisFrame) bringPartnerPressed = true;
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.T)) bringPartnerPressed = true;
+            }
+            catch { }
 
             if (bringPartnerPressed)
             {
@@ -239,20 +332,7 @@ namespace PolyAndOlly.Core
             }
         }
 
-        public static void TogglePigChallenge()
-        {
-            IsPigSoloChallenge = !IsPigSoloChallenge;
-            if (IsPigSoloChallenge)
-            {
-                ShowToast("🐷 CHALLENGE PIG: [SOLO (1 Player)]\n1 Controller mengendalikan Setir & Lompat", 3.0f);
-                Debug.Log("<color=cyan>[DeveloperMode]</color> Challenge Pig: SOLO (1 Player)");
-            }
-            else
-            {
-                ShowToast("👥 CHALLENGE PIG: [CO-OP (2 Player)]\nP1 Setir | P2 Lompat (Versi Rilis)", 3.0f);
-                Debug.Log("<color=yellow>[DeveloperMode]</color> Challenge Pig: CO-OP (2 Player)");
-            }
-        }
+
 
         /// <summary>
         /// Mengganti kontrol antara Poly dan Olly tanpa mereset posisi pemain sama sekali!
@@ -403,6 +483,244 @@ namespace PolyAndOlly.Core
             toastTimer = duration;
         }
 
+        #region Chapter & Boss Developer Cheats
+
+        private static readonly string[] Chapters = new string[]
+        {
+            "SC_Chapter1",
+            "SC_Chapter2",
+            "SC_Chapter3",
+            "SC_Chapter4",
+            "SC_Chapter5"
+        };
+
+        /// <summary>
+        /// Berpindah ke Chapter berikutnya secara instan (SC_Chapter1 -> SC_Chapter2 -> SC_Chapter3 -> dst).
+        /// </summary>
+        public void LoadNextChapter()
+        {
+            string currentScene = SceneManager.GetActiveScene().name;
+            int currentIndex = Array.IndexOf(Chapters, currentScene);
+
+            if (currentIndex == -1)
+            {
+                // Jika dari CharacterSelectScene atau scene lain, masuk ke Chapter 1
+                LoadChapterByName(Chapters[0]);
+                return;
+            }
+
+            if (currentIndex < Chapters.Length - 1)
+            {
+                string nextScene = Chapters[currentIndex + 1];
+                LoadChapterByName(nextScene);
+            }
+            else
+            {
+                ShowToast("ℹ️ Sudah berada di Chapter Terakhir (SC_Chapter5)!", 2.5f);
+            }
+        }
+
+        /// <summary>
+        /// Berpindah ke Chapter sebelumnya secara instan.
+        /// </summary>
+        public void LoadPreviousChapter()
+        {
+            string currentScene = SceneManager.GetActiveScene().name;
+            int currentIndex = Array.IndexOf(Chapters, currentScene);
+
+            if (currentIndex == -1)
+            {
+                LoadChapterByName(Chapters[0]);
+                return;
+            }
+
+            if (currentIndex > 0)
+            {
+                string prevScene = Chapters[currentIndex - 1];
+                LoadChapterByName(prevScene);
+            }
+            else
+            {
+                ShowToast("ℹ️ Sudah berada di Chapter Pertama (SC_Chapter1)!", 2.5f);
+            }
+        }
+
+        private void LoadChapterByName(string sceneName)
+        {
+            ShowToast($"⏭️ Berpindah ke {sceneName}...", 3.0f);
+            Debug.Log($"<color=cyan>[DeveloperMode]</color> Loading Chapter: {sceneName}");
+            SceneManager.LoadScene(sceneName);
+        }
+
+        /// <summary>
+        /// Menghabisi HP seluruh Scarecrow Boss di scene Chapter 2 menjadi 0 dan memicu animasi tumbang/kalah normalnya.
+        /// </summary>
+        public void KillScarecrowBosses()
+        {
+            var bosses = UnityEngine.Object.FindObjectsByType<ScarecrowBossController>(FindObjectsInactive.Exclude);
+            if (bosses == null || bosses.Length == 0)
+            {
+                ShowToast("⚠️ Tidak ada Scarecrow Boss ditemukan di scene saat ini!", 2.5f);
+                return;
+            }
+
+            int killedCount = 0;
+            foreach (var boss in bosses)
+            {
+                if (boss != null && !boss.IsDead)
+                {
+                    boss.TakeDamage(999);
+                    killedCount++;
+                }
+            }
+
+            if (killedCount > 0)
+            {
+                ShowToast($"💀 {killedCount} SCARECROW BOSS TELAH DIKALAHKAN!", 3.5f);
+                Debug.Log($"<color=red>[DeveloperMode]</color> {killedCount} Scarecrow Boss berhasil dikalahkan via Developer Mode!");
+            }
+            else
+            {
+                ShowToast("Scarecrow Boss sudah dalam kondisi mati.", 2.5f);
+            }
+        }
+
+        /// <summary>
+        /// Selesaikan seluruh pagar pada semua lahan pertanian secara instan.
+        /// </summary>
+        public void CompleteAllFences()
+        {
+            FarmPlotSocketManager.DevCompleteAllFences();
+            ShowToast("🌾 SELURUH PAGAR LAHAN SELESAI!", 3.0f);
+            Debug.Log("<color=green>[DeveloperMode]</color> Seluruh pagar pada semua lahan berhasil diselesaikan!");
+        }
+
+        /// <summary>
+        /// Selesaikan seluruh petak rumput pada semua lahan pertanian secara instan.
+        /// </summary>
+        public void CompleteAllGrass()
+        {
+            FarmPlotSocketManager.DevCompleteAllGrass();
+            ShowToast("🌱 SELURUH RUMPUT LAHAN SELESAI!", 3.0f);
+            Debug.Log("<color=green>[DeveloperMode]</color> Seluruh rumput pada semua lahan berhasil diselesaikan!");
+        }
+
+        /// <summary>
+        /// Aktifkan pabrik, tombol sirene, dan turunkan kontainer jaring geometri via derek di Chapter 3.
+        /// </summary>
+        public void ActivateChapter3Factory()
+        {
+            var buttons = UnityEngine.Object.FindObjectsByType<Chapter3.Factory.FactoryPressureButton>(UnityEngine.FindObjectsInactive.Include);
+            foreach (var btn in buttons)
+            {
+                if (btn != null && !btn.IsLatched)
+                {
+                    btn.OnSlammed();
+                }
+            }
+
+            var fact = UnityEngine.Object.FindAnyObjectByType<Chapter3.Factory.FactoryActivationManager>();
+            if (fact != null)
+            {
+                if (!fact.IsActivated)
+                {
+                    fact.ActivateFactory();
+                }
+                ShowToast("🏭 PABRIK & DEREK AKTIF! Jaring-jaring diturunkan ke meja.", 3.5f);
+                Debug.Log("<color=green>[DeveloperMode]</color> Pabrik Chapter 3 diaktifkan via cheat [K]!");
+            }
+            else
+            {
+                ShowToast("⚠️ FactoryActivationManager tidak ditemukan di scene!", 2.5f);
+            }
+        }
+
+        /// <summary>
+        /// Selesaikan pelipatan jaring kubus dan prisma atap secara instan di Chapter 3.
+        /// </summary>
+        public void CompleteChapter3Nets()
+        {
+            var netMinigame = UnityEngine.Object.FindAnyObjectByType<Chapter3.NetFolding.NetFoldingMinigame>();
+            if (netMinigame != null)
+            {
+                netMinigame.DevCompleteBothNets();
+                ShowToast("📐 JARING KUBUS & PRISMA BERHASIL DILIPAT!", 3.5f);
+                Debug.Log("<color=green>[DeveloperMode]</color> Pelipatan jaring geometri selesai via cheat [F9]!");
+            }
+            else
+            {
+                ShowToast("⚠️ NetFoldingMinigame tidak ditemukan di scene!", 2.5f);
+            }
+        }
+
+        /// <summary>
+        /// Selesaikan pemasangan pintu dan jendela pada struktur rumah secara instan di Chapter 3.
+        /// </summary>
+        public void CompleteChapter3House()
+        {
+            var houseMgr = UnityEngine.Object.FindAnyObjectByType<Chapter3.HouseAssembly.HouseSocketManager>();
+            if (houseMgr != null)
+            {
+                houseMgr.DevCompleteHouse();
+                ShowToast("🏠 RAKIT RUMAH SELESAI! (Pintu & Jendela Terpasang)", 3.5f);
+                Debug.Log("<color=green>[DeveloperMode]</color> Perakitan rumah selesai via cheat [F10]!");
+            }
+            else
+            {
+                ShowToast("⚠️ HouseSocketManager tidak ditemukan di scene!", 2.5f);
+            }
+        }
+
+        /// <summary>
+        /// Selesaikan perjalanan Capsule Pod ke stasiun akhir secara instan di Chapter 3.
+        /// </summary>
+        public void CompleteChapter3CapsuleRide()
+        {
+            var capsules = UnityEngine.Object.FindObjectsByType<Chapter3.CapsuleRide.CapsulePodVehicle>(FindObjectsInactive.Exclude);
+            if (capsules != null && capsules.Length > 0)
+            {
+                foreach (var capsule in capsules)
+                {
+                    if (capsule != null)
+                    {
+                        capsule.DevSkipToEndStation();
+                    }
+                }
+                ShowToast("🚀 CAPSULE RIDE SELESAI! (Tiba di Stasiun Akhir)", 3.5f);
+                Debug.Log("<color=green>[DeveloperMode]</color> Perjalanan Capsule Pod selesai via cheat [F11]!");
+            }
+            else
+            {
+                ShowToast("⚠️ CapsulePodVehicle tidak ditemukan di scene!", 2.5f);
+            }
+        }
+
+        /// <summary>
+        /// Selesaikan pengaturan volume kolam cat menjadi 70 m³ secara instan di Chapter 3.
+        /// </summary>
+        public void CompleteChapter3VolumeSlider()
+        {
+            var sliders = UnityEngine.Object.FindObjectsByType<Chapter3.Painting.CoopVolumeSlider>(FindObjectsInactive.Exclude);
+            if (sliders != null && sliders.Length > 0)
+            {
+                foreach (var slider in sliders)
+                {
+                    if (slider != null)
+                    {
+                        slider.DevCompleteVolumeSlider();
+                    }
+                }
+                ShowToast("🎨 CO-OP VOLUME SLIDER SELESAI! (70 m³ Tercapai)", 3.5f);
+                Debug.Log("<color=green>[DeveloperMode]</color> Volume kolam cat diselesaikan via cheat [F12]!");
+            }
+            else
+            {
+                ShowToast("⚠️ CoopVolumeSlider tidak ditemukan di scene!", 2.5f);
+            }
+        }
+
+        #endregion
+
         #endregion
 
         #region OnGUI Display (HUD)
@@ -435,9 +753,9 @@ namespace PolyAndOlly.Core
                 return;
             }
 
-            // 2. Developer HUD Box (Pojok Kiri Atas - Tampilan ala Chapter 1 + Opsi Challenge Pig)
+            // 2. Developer HUD Box (Pojok Kiri Atas - Tampilan Komprehensif)
             GUI.backgroundColor = new Color(0.08f, 0.1f, 0.15f, 0.94f);
-            Rect hudRect = new Rect(20, 20, 410, 320);
+            Rect hudRect = new Rect(20, 20, 440, 580);
             GUILayout.BeginArea(hudRect, GUI.skin.box);
 
             GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
@@ -446,15 +764,24 @@ namespace PolyAndOlly.Core
             titleStyle.normal.textColor = new Color(0.2f, 1f, 0.4f);
             GUILayout.Label("🛠️ DEVELOPER MODE: AKTIF", titleStyle);
 
-            GUILayout.Space(4);
+            GUILayout.Space(3);
 
+            string currentSceneName = SceneManager.GetActiveScene().name;
             string activeChar = GameData.SelectedPlayerType.ToString().ToUpper();
             Color activeColor = (GameData.SelectedPlayerType == PlayerType.Poly) ? new Color(0.4f, 1f, 0.4f) : new Color(0.4f, 0.8f, 1f);
 
             GUIStyle infoStyle = new GUIStyle(GUI.skin.label);
-            infoStyle.fontSize = 13;
+            infoStyle.fontSize = 12;
             infoStyle.fontStyle = FontStyle.Bold;
             infoStyle.normal.textColor = Color.white;
+
+            // Scene / Chapter Saat Ini
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Chapter / Scene: ", infoStyle, GUILayout.Width(130));
+            GUI.contentColor = Color.yellow;
+            GUILayout.Label(currentSceneName, infoStyle);
+            GUI.contentColor = Color.white;
+            GUILayout.EndHorizontal();
 
             // Karakter Aktif
             GUILayout.BeginHorizontal();
@@ -472,37 +799,149 @@ namespace PolyAndOlly.Core
             GUI.contentColor = Color.white;
             GUILayout.EndHorizontal();
 
-            // OPSI BARU: Challenge Pig (Solo / Co-op)
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Challenge Pig: ", infoStyle, GUILayout.Width(130));
-            GUI.contentColor = IsPigSoloChallenge ? new Color(0.2f, 1f, 0.4f) : new Color(1f, 0.85f, 0.2f);
-            string pigModeBtnText = IsPigSoloChallenge ? "[SOLO (1 Player)]" : "[CO-OP (2 Player)]";
-            if (GUILayout.Button($"{pigModeBtnText} (Tombol [F2])", GUI.skin.button, GUILayout.Height(24)))
-            {
-                TogglePigChallenge();
-            }
-            GUI.contentColor = Color.white;
-            GUILayout.EndHorizontal();
-
             // Checkpoint Aktif
             string cpName = PlayerRespawnSystem.ActiveCheckpoint != null ? PlayerRespawnSystem.ActiveCheckpoint.gameObject.name : "Start";
             GUILayout.Label($"Checkpoint Aktif: {cpName}", infoStyle);
 
-            GUILayout.Space(6);
+            GUILayout.Space(5);
             GUILayout.Box("", GUILayout.Height(2), GUILayout.ExpandWidth(true)); // Divider
-            GUILayout.Space(4);
+            GUILayout.Space(3);
+
+            GUIStyle sectionStyle = new GUIStyle(GUI.skin.label);
+            sectionStyle.fontSize = 11;
+            sectionStyle.fontStyle = FontStyle.Bold;
+            sectionStyle.normal.textColor = new Color(0.3f, 0.9f, 1f);
+            GUILayout.Label("AKSI CEPAT (KLIK LANGSUNG):", sectionStyle);
+
+            // Tombol Navigasi Chapter
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("⏮️ Prev Chapter [F6]", GUILayout.Height(26)))
+            {
+                LoadPreviousChapter();
+            }
+            if (GUILayout.Button("⏭️ Next Chapter [F7]", GUILayout.Height(26)))
+            {
+                LoadNextChapter();
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(2);
+
+            // Tombol Khusus Chapter 3 vs Chapter 2
+            if (currentSceneName == "SC_Chapter3")
+            {
+                GUI.backgroundColor = new Color(0.9f, 0.45f, 0.1f, 0.95f);
+                if (GUILayout.Button("🏭 [K] Aktifkan Pabrik & Derek", GUILayout.Height(26)))
+                {
+                    ActivateChapter3Factory();
+                }
+
+                GUI.backgroundColor = new Color(0.2f, 0.75f, 0.3f, 0.95f);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("📐 [F9] Lipat Jaring", GUILayout.Height(26)))
+                {
+                    CompleteChapter3Nets();
+                }
+                if (GUILayout.Button("🏠 [F10] Rakit Rumah", GUILayout.Height(26)))
+                {
+                    CompleteChapter3House();
+                }
+                GUILayout.EndHorizontal();
+
+                GUI.backgroundColor = new Color(0.2f, 0.6f, 0.9f, 0.95f);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("🚀 [F11] Skip Capsule Ride", GUILayout.Height(26)))
+                {
+                    CompleteChapter3CapsuleRide();
+                }
+                if (GUILayout.Button("🎨 [F12] Set Volume 70 m³", GUILayout.Height(26)))
+                {
+                    CompleteChapter3VolumeSlider();
+                }
+                GUILayout.EndHorizontal();
+                GUI.backgroundColor = new Color(0.08f, 0.1f, 0.15f, 0.94f);
+            }
+            else
+            {
+                // Tombol Chapter 2: Musuh & Ladang
+                GUI.backgroundColor = new Color(0.85f, 0.2f, 0.2f, 0.95f);
+                if (GUILayout.Button("💀 [K] Bunuh Scarecrow Boss", GUILayout.Height(28)))
+                {
+                    KillScarecrowBosses();
+                }
+
+                GUI.backgroundColor = new Color(0.2f, 0.75f, 0.3f, 0.95f);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("🌾 [F9] Pagar Selesai", GUILayout.Height(28)))
+                {
+                    CompleteAllFences();
+                }
+                if (GUILayout.Button("🌱 [F10] Rumput Selesai", GUILayout.Height(28)))
+                {
+                    CompleteAllGrass();
+                }
+                GUILayout.EndHorizontal();
+                GUI.backgroundColor = new Color(0.08f, 0.1f, 0.15f, 0.94f);
+            }
+
+            GUILayout.Space(2);
+
+            // Tombol Player Swap & God Mode
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🔄 Ganti Player [Tab]", GUILayout.Height(24)))
+            {
+                SwapPlayer();
+            }
+            if (GUILayout.Button(IsGodMode ? "🛡️ God: ON [F4]" : "🛡️ God: OFF [F4]", GUILayout.Height(24)))
+            {
+                ToggleGodMode();
+            }
+            GUILayout.EndHorizontal();
+
+            // Tombol Checkpoint & Partner
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("⏪ Prev CP [F5]", GUILayout.Height(24)))
+            {
+                TeleportToCheckpoint(-1);
+            }
+            if (GUILayout.Button("⏩ Next CP [F8]", GUILayout.Height(24)))
+            {
+                TeleportToCheckpoint(1);
+            }
+            if (GUILayout.Button("👥 Bawa Partner [T]", GUILayout.Height(24)))
+            {
+                BringPartnerToActivePlayer();
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(5);
+            GUILayout.Box("", GUILayout.Height(2), GUILayout.ExpandWidth(true)); // Divider
+            GUILayout.Space(3);
 
             GUIStyle guideStyle = new GUIStyle(GUI.skin.label);
-            guideStyle.fontSize = 11;
-            guideStyle.normal.textColor = new Color(0.85f, 0.85f, 0.85f);
+            guideStyle.fontSize = 10;
+            guideStyle.normal.textColor = new Color(0.82f, 0.82f, 0.82f);
 
-            GUILayout.Label("<b>KONTROL CEPAT (Keyboard / Controller):</b>", guideStyle);
-            GUILayout.Label("• <b>[F2]</b>                     : <b>Aktifkan / Ganti Challenge Pig (Solo / Co-op)</b>", guideStyle);
-            GUILayout.Label("• <b>[L3 Stick Click] / [Tab]</b> : Ganti Player (In-Place)", guideStyle);
-            GUILayout.Label("• <b>[D-Pad Atas]  / [F4]</b>   : Toggle Anti Mati (God Mode)", guideStyle);
-            GUILayout.Label("• <b>[D-Pad Kanan] / [PgDn]</b> : Teleport Next Checkpoint", guideStyle);
-            GUILayout.Label("• <b>[D-Pad Kiri]  / [PgUp]</b> : Teleport Prev Checkpoint", guideStyle);
-            GUILayout.Label("• <b>[D-Pad Bawah] / [T]</b>    : Bawa Partner ke Sini", guideStyle);
+            GUILayout.Label("<b>SHORTCUT KEYBOARD & CONTROLLER:</b>", guideStyle);
+            if (currentSceneName == "SC_Chapter3")
+            {
+                GUILayout.Label("• <b>[K]</b>          : Aktifkan Pabrik & Derek Raksasa", guideStyle);
+                GUILayout.Label("• <b>[F9]</b>         : Selesaikan Pelipatan Jaring (Kubus + Prisma)", guideStyle);
+                GUILayout.Label("• <b>[F10]</b>        : Selesaikan Rakit Rumah (Pasang Pintu/Jendela)", guideStyle);
+                GUILayout.Label("• <b>[F11]</b>        : Selesaikan Perjalanan Capsule Pod (Stage 3)", guideStyle);
+                GUILayout.Label("• <b>[F12]</b>        : Kunci Volume Slider 70 m³ (Stage 4)", guideStyle);
+            }
+            else
+            {
+                GUILayout.Label("• <b>[K]</b>          : Bunuh Seluruh Scarecrow Boss", guideStyle);
+                GUILayout.Label("• <b>[F9]</b>         : Selesaikan Seluruh Pagar Lahan", guideStyle);
+                GUILayout.Label("• <b>[F10]</b>        : Selesaikan Seluruh Rumput Lahan", guideStyle);
+            }
+            GUILayout.Label("• <b>[F7] / [PgDn]</b> : Next Chapter (Pindah Scene)", guideStyle);
+            GUILayout.Label("• <b>[F6] / [PgUp]</b> : Prev Chapter (Pindah Scene)", guideStyle);
+            GUILayout.Label("• <b>[Tab] / [L3]</b>   : Ganti Karakter (In-Place)", guideStyle);
+            GUILayout.Label("• <b>[F4] / [D-Pad ▲]</b> : Toggle Anti Mati (God Mode)", guideStyle);
+            GUILayout.Label("• <b>[T]  / [D-Pad ▼]</b> : Bawa Partner ke Sini", guideStyle);
 
             GUILayout.EndArea();
         }

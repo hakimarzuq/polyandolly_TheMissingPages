@@ -3,6 +3,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Users;
 using UnityEngine.SceneManagement;
 using PolyAndOlly.Player;
+using PolyAndOlly.Cameras;
+using PolyAndOlly.Lobby;
 
 namespace PolyAndOlly.Core
 {
@@ -37,11 +39,19 @@ namespace PolyAndOlly.Core
         [Tooltip("If true, pressing Escape, 'M', or Gamepad Select/Back returns to the Character Select Menu.")]
         [SerializeField] private bool enableReturnToMenuShortcut = true;
 
+        [Header("Overlay & Startup Flow")]
+        [Tooltip("If true, initial input assignment in Start() is deferred until explicitly triggered (e.g. by ChapterDeviceSelectOverlay).")]
+        [SerializeField] private bool deferInitialAssignment = false;
+        public bool DeferInitialAssignment { get => deferInitialAssignment; set => deferInitialAssignment = value; }
+
         [Header("Debug")]
         [SerializeField] private bool logDebugInfo = true;
 
+        public static CoopInputManager Instance { get; private set; }
+
         private void Awake()
         {
+            if (Instance == null) Instance = this;
             FindReferencesIfMissing();
         }
 
@@ -53,19 +63,29 @@ namespace PolyAndOlly.Core
         private void OnDisable()
         {
             InputSystem.onDeviceChange -= OnDeviceChange;
+            CameraInputRouting.SetCursorLocked(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            CameraInputRouting.SetCursorLocked(false);
         }
 
         private void Start()
         {
-            ApplyCharacterInputAssignment();
+            if (!deferInitialAssignment)
+            {
+                ApplyCharacterInputAssignment();
+            }
         }
 
         private void Update()
         {
-            if (enableReturnToMenuShortcut)
-            {
-                CheckReturnToMenuInput();
-            }
+
+            // Keep hardware cursor state synchronized with active co-op mouse look
+            bool isOverlayActive = (PolyAndOlly.UI.PauseMenuController.Instance != null && PolyAndOlly.UI.PauseMenuController.Instance.IsPaused) || Time.timeScale == 0f;
+            CameraInputRouting.UpdateCursorLock(isOverlayActive);
         }
 
         private void CheckReturnToMenuInput()
@@ -97,6 +117,7 @@ namespace PolyAndOlly.Core
         /// </summary>
         public void ReturnToCharacterSelect()
         {
+            CameraInputRouting.SetCursorLocked(false);
             if (logDebugInfo)
             {
                 Debug.Log($"<color=yellow>[CoopInputManager]</color> Returning to Character Select Scene: '{characterSelectSceneName}'...");
@@ -131,140 +152,185 @@ namespace PolyAndOlly.Core
         }
 
         /// <summary>
-        /// Reads selection from GameData (or editor fallback) and assigns the single gamepad exclusively to that character.
+        /// Reads selection from GameData and configures input for co-op:
+        /// - Both Poly and Olly are ALWAYS kept active.
+        /// - If 2 gamepads are connected: Gamepad 1 -> Poly, Gamepad 2 -> Olly.
+        /// - If 1 gamepad is connected: Gamepad 1 -> Poly, Olly uses Keyboard (Arrow Keys).
+        /// - If 0 gamepads are connected (Keyboard only): Poly uses WASD, Olly uses Arrow Keys.
         /// </summary>
         public void ApplyCharacterInputAssignment()
         {
             FindReferencesIfMissing();
 
-            // 1. Determine active character (GameData vs Fallback)
-            PlayerType activeCharacter = DetermineActiveCharacter();
+            if (polyController != null) polyController.SetInputActive(true);
+            if (ollyController != null) ollyController.SetInputActive(true);
 
-            // 2. Fetch the first connected Gamepad (or fallback to Keyboard if no gamepad is connected)
-            Gamepad primaryGamepad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
+            Gamepad gamepad1 = Gamepad.all.Count > 0 ? Gamepad.all[0] : null;
+            Gamepad gamepad2 = Gamepad.all.Count > 1 ? Gamepad.all[1] : null;
             Keyboard primaryKeyboard = Keyboard.current;
+
+            // 1. If an active session exists from LobbyPrototype / LobbySessionData:
+            if (PolyAndOlly.Lobby.LobbySessionData.HasSession)
+            {
+                var p1 = PolyAndOlly.Lobby.LobbySessionData.Player1;
+                var p2 = PolyAndOlly.Lobby.LobbySessionData.Player2;
+
+                if (p1 != null) p1.ResolveGamepad();
+                if (p2 != null) p2.ResolveGamepad();
+
+                bool isPolyP1 = (GameData.SelectedPlayerType == PlayerType.Poly);
+                var polySlot = isPolyP1 ? p1 : p2;
+                var ollySlot = isPolyP1 ? p2 : p1;
+
+                if (logDebugInfo)
+                {
+                    Debug.Log($"<color=cyan>[CoopInputManager]</color> Applying Lobby Session: " +
+                              $"Poly = {polySlot?.GetProfileDisplayName()} | Olly = {ollySlot?.GetProfileDisplayName()}");
+                }
+
+                if (polyController != null && polySlot != null)
+                {
+                    polyController.SetInputProfile(polySlot.sourceType, polySlot.gamepad);
+                    bool pairKb = (polySlot.sourceType == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1);
+                    ConfigureCharacterInput(polyController, polyPlayerInput, polySlot.gamepad,
+                        pairKb ? primaryKeyboard : null, "Poly", pairKb);
+                }
+
+                if (ollyController != null && ollySlot != null)
+                {
+                    ollyController.SetInputProfile(ollySlot.sourceType, ollySlot.gamepad);
+                    // Avoid pairing keyboard to both players' PlayerInput to prevent 'already paired' exception
+                    bool pairKb = (ollySlot.sourceType == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1 &&
+                                   (polySlot == null || polySlot.sourceType != PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1));
+                    ConfigureCharacterInput(ollyController, ollyPlayerInput, ollySlot.gamepad,
+                        pairKb ? primaryKeyboard : null, "Olly", pairKb);
+                }
+                return;
+            }
+
+            // 2. Direct Scene Play Fallback (when Lobby was bypassed in Unity Editor)
+            PlayerType activeChar = DetermineActiveCharacter();
+            bool isPolyPrimary = (activeChar == PlayerType.Poly);
+
+            PolyAndOlly.Lobby.InputSourceType p1Source = (gamepad1 != null)
+                ? PolyAndOlly.Lobby.InputSourceType.GamepadDevice
+                : PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1;
+            Gamepad p1Gamepad = gamepad1;
+
+            PolyAndOlly.Lobby.InputSourceType p2Source = (gamepad2 != null)
+                ? PolyAndOlly.Lobby.InputSourceType.GamepadDevice
+                : PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2;
+            Gamepad p2Gamepad = gamepad2;
+
+            var polySource = isPolyPrimary ? p1Source : p2Source;
+            var polyPad = isPolyPrimary ? p1Gamepad : p2Gamepad;
+
+            var ollySource = isPolyPrimary ? p2Source : p1Source;
+            var ollyPad = isPolyPrimary ? p2Gamepad : p1Gamepad;
+
+            if (polyController != null)
+            {
+                polyController.SetInputProfile(polySource, polyPad);
+            }
+
+            if (ollyController != null)
+            {
+                ollyController.SetInputProfile(ollySource, ollyPad);
+            }
 
             if (logDebugInfo)
             {
-                string deviceName = primaryGamepad != null ? primaryGamepad.displayName : (primaryKeyboard != null ? "Keyboard Fallback" : "None");
-                Debug.Log($"<color=cyan>[CoopInputManager]</color> Applying Input Setup. Active Character: <b>{activeCharacter}</b> | Primary Device: <b>{deviceName}</b>");
+                Debug.Log($"<color=cyan>[CoopInputManager]</color> Applying Standalone Fallback: " +
+                          $"Poly = {polySource} (Pad: {polyPad?.displayName ?? "None"}) | " +
+                          $"Olly = {ollySource} (Pad: {ollyPad?.displayName ?? "None"})");
             }
 
-            // 3. Configure Input based on selection
-            if (activeCharacter == PlayerType.Poly)
-            {
-                ConfigureSoloInput(
-                    activeController: polyController,
-                    activePlayerInput: polyPlayerInput,
-                    inactiveController: ollyController,
-                    inactivePlayerInput: ollyPlayerInput,
-                    gamepad: primaryGamepad,
-                    keyboard: primaryKeyboard,
-                    characterName: "Poly"
-                );
-            }
-            else // Olly
-            {
-                ConfigureSoloInput(
-                    activeController: ollyController,
-                    activePlayerInput: ollyPlayerInput,
-                    inactiveController: polyController,
-                    inactivePlayerInput: polyPlayerInput,
-                    gamepad: primaryGamepad,
-                    keyboard: primaryKeyboard,
-                    characterName: "Olly"
-                );
-            }
+            // Configure PlayerInput safely to prevent 'Keyboard already paired' exception
+            bool polyWantsKb = (polySource == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1);
+            bool ollyWantsKb = (ollySource == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1);
+
+            ConfigureCharacterInput(polyController, polyPlayerInput, polyPad,
+                polyWantsKb ? primaryKeyboard : null, "Poly", polyWantsKb);
+
+            ConfigureCharacterInput(ollyController, ollyPlayerInput, ollyPad,
+                (ollyWantsKb && !polyWantsKb) ? primaryKeyboard : null, "Olly", ollyWantsKb && !polyWantsKb);
         }
 
         /// <summary>
-        /// Connects devices to the active character and cleanly shuts down input on the inactive character.
+        /// Configures a character's input with its dedicated gamepad or keyboard layout.
         /// </summary>
-        private void ConfigureSoloInput(
-            BasePlayerController activeController,
-            PlayerInput activePlayerInput,
-            BasePlayerController inactiveController,
-            PlayerInput inactivePlayerInput,
-            Gamepad gamepad,
+        private void ConfigureCharacterInput(
+            BasePlayerController controller,
+            PlayerInput pInput,
+            Gamepad dedicatedGamepad,
             Keyboard keyboard,
-            string characterName)
+            string characterName,
+            bool allowPairKeyboard)
         {
-            // --- INACTIVE CHARACTER DEACTIVATION ---
-            if (inactivePlayerInput != null)
+            if (controller == null) return;
+            controller.SetInputActive(true);
+
+            if (pInput != null)
             {
-                // Unpair any lingering devices so they don't capture inputs
-                if (inactivePlayerInput.user.valid)
+                pInput.enabled = true;
+                pInput.neverAutoSwitchControlSchemes = true;
+
+                try
                 {
-                    inactivePlayerInput.user.UnpairDevices();
-                }
-                inactivePlayerInput.enabled = false;
-            }
-
-            if (inactiveController != null)
-            {
-                // Disables PlayerInput and standalone polling fallback, resetting velocities
-                inactiveController.SetInputActive(false);
-            }
-
-            // --- ACTIVE CHARACTER ACTIVATION ---
-            if (activeController != null)
-            {
-                activeController.SetInputActive(true);
-            }
-
-            if (activePlayerInput != null)
-            {
-                activePlayerInput.enabled = true;
-
-                // Bind devices to active PlayerInput
-                activePlayerInput.neverAutoSwitchControlSchemes = false;
-
-                if (gamepad != null)
-                {
-                    // Pair physical gamepad, and also pair keyboard & mouse so developer can test on either device seamlessly
-                    if (activePlayerInput.user.valid)
+                    if (dedicatedGamepad != null)
                     {
-                        activePlayerInput.user.UnpairDevices();
-                        InputUser.PerformPairingWithDevice(gamepad, activePlayerInput.user);
-                        if (keyboard != null)
+                        if (pInput.user.valid)
                         {
-                            InputUser.PerformPairingWithDevice(keyboard, activePlayerInput.user);
+                            pInput.user.UnpairDevices();
+                            InputUser.PerformPairingWithDevice(dedicatedGamepad, pInput.user);
+                            pInput.SwitchCurrentControlScheme("Gamepad", dedicatedGamepad);
                         }
-                        if (Mouse.current != null)
+
+                        if (logDebugInfo)
                         {
-                            InputUser.PerformPairingWithDevice(Mouse.current, activePlayerInput.user);
+                            Debug.Log($"<color=green>[CoopInputManager]</color> Bound Dedicated Gamepad ({dedicatedGamepad.displayName}) to <b>{characterName}</b>.");
                         }
                     }
-                    activePlayerInput.SwitchCurrentControlScheme("Gamepad", gamepad);
+                    else if (allowPairKeyboard && keyboard != null)
+                    {
+                        if (pInput.user.valid)
+                        {
+                            pInput.user.UnpairDevices();
+                            InputUser.PerformPairingWithDevice(keyboard, pInput.user);
+                            if (Mouse.current != null)
+                            {
+                                InputUser.PerformPairingWithDevice(Mouse.current, pInput.user);
+                            }
+                            pInput.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard);
+                        }
 
+                        if (logDebugInfo)
+                        {
+                            Debug.Log($"<color=yellow>[CoopInputManager]</color> Bound Keyboard to <b>{characterName}</b> (Independent Co-op layout).");
+                        }
+                    }
+                    else
+                    {
+                        // Keyboard cannot be paired to multiple InputUsers simultaneously in Unity.
+                        // Unpair cleanly and allow BasePlayerController's Standalone Fallback to read dedicated keys without errors.
+                        if (pInput.user.valid)
+                        {
+                            pInput.user.UnpairDevices();
+                        }
+
+                        if (logDebugInfo)
+                        {
+                            Debug.Log($"<color=yellow>[CoopInputManager]</color> <b>{characterName}</b> using Standalone Hardware Fallback layout.");
+                        }
+                    }
+                }
+                catch (System.Exception ex)
+                {
                     if (logDebugInfo)
                     {
-                        Debug.Log($"<color=green>[CoopInputManager]</color> Successfully bound Gamepad ({gamepad.displayName}) and Keyboard/Mouse to <b>{characterName}</b>.");
+                        Debug.LogWarning($"<color=orange>[CoopInputManager]</color> PlayerInput scheme binding for {characterName} deferred to fallback: {ex.Message}");
                     }
                 }
-                else if (keyboard != null)
-                {
-                    // Fallback to keyboard if testing without a physical gamepad plugged in
-                    if (activePlayerInput.user.valid)
-                    {
-                        activePlayerInput.user.UnpairDevices();
-                        InputUser.PerformPairingWithDevice(keyboard, activePlayerInput.user);
-                        if (Mouse.current != null)
-                        {
-                            InputUser.PerformPairingWithDevice(Mouse.current, activePlayerInput.user);
-                        }
-                    }
-                    activePlayerInput.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard);
-
-                    if (logDebugInfo)
-                    {
-                        Debug.Log($"<color=yellow>[CoopInputManager]</color> No gamepad detected. Bound Keyboard to <b>{characterName}</b>.");
-                    }
-                }
-            }
-            else
-            {
-                Debug.LogWarning($"[CoopInputManager] PlayerInput component not found for active character ({characterName})!");
             }
         }
 
@@ -310,10 +376,133 @@ namespace PolyAndOlly.Core
                 {
                     if (logDebugInfo)
                     {
-                        Debug.LogWarning($"<color=orange>[CoopInputManager]</color> Gamepad disconnected ({device.displayName}).");
+                        Debug.LogWarning($"<color=orange>[CoopInputManager]</color> Gamepad disconnected ({device.displayName}). Re-assigning input...");
+                    }
+                    ApplyCharacterInputAssignment();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Global runtime safeguard: Automatically ensures Poly, Olly, CoopSplitScreen_System,
+        /// and GameManager with CoopInputManager exist in any gameplay scene (Chapter 1 - 5),
+        /// whether launched from Character Selection or directly in Play Mode in the Editor.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void InitSceneLoadedLifecycle()
+        {
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+        }
+
+        private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            EnsureManagerInScene(scene.name);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void EnsureManagerInScene(string sceneName = null)
+        {
+            if (string.IsNullOrEmpty(sceneName))
+            {
+                var activeScene = SceneManager.GetActiveScene();
+                sceneName = activeScene.name;
+            }
+            bool isGameplayChapter = sceneName.StartsWith("SC_Chapter") || sceneName.Contains("Chapter") || sceneName == "SampleScene";
+
+#if UNITY_6000_0_OR_NEWER
+            var poly = Object.FindAnyObjectByType<PolyController>();
+            var olly = Object.FindAnyObjectByType<OllyController>();
+#else
+            var poly = Object.FindObjectOfType<PolyController>();
+            var olly = Object.FindObjectOfType<OllyController>();
+#endif
+
+            // In gameplay chapter scenes, dynamically bootstrap missing characters if needed
+            if (isGameplayChapter)
+            {
+                if (poly == null)
+                {
+                    GameObject polyPrefab = Resources.Load<GameObject>("Prefabs/Poly_Player");
+                    if (polyPrefab != null)
+                    {
+                        GameObject polyGO = Object.Instantiate(polyPrefab, new Vector3(-2.0f, 0.5f, 0f), Quaternion.identity);
+                        polyGO.name = "Poly";
+                        polyGO.tag = "Player";
+                        poly = polyGO.GetComponent<PolyController>();
+                        Debug.Log("<color=cyan>[CoopInputManager]</color> Auto-bootstrapped Poly_Player in " + sceneName);
                     }
                 }
+
+                if (olly == null)
+                {
+                    GameObject ollyPrefab = Resources.Load<GameObject>("Prefabs/Olly_Player");
+                    if (ollyPrefab != null)
+                    {
+                        GameObject ollyGO = Object.Instantiate(ollyPrefab, new Vector3(2.0f, 0.5f, 0f), Quaternion.identity);
+                        ollyGO.name = "Olly";
+                        ollyGO.tag = "Player";
+                        olly = ollyGO.GetComponent<OllyController>();
+                        Debug.Log("<color=cyan>[CoopInputManager]</color> Auto-bootstrapped Olly_Player in " + sceneName);
+                    }
+                }
+
+#if UNITY_6000_0_OR_NEWER
+                var splitScreen = Object.FindAnyObjectByType<DynamicSplitScreen>();
+                var camControllers = Object.FindObjectsByType<CameraController>(FindObjectsSortMode.None);
+#else
+                var splitScreen = Object.FindObjectOfType<DynamicSplitScreen>();
+                var camControllers = Object.FindObjectsOfType<CameraController>();
+#endif
+                if (splitScreen == null && (camControllers == null || camControllers.Length == 0))
+                {
+                    GameObject camPrefab = Resources.Load<GameObject>("Prefabs/CoopSplitScreen_System");
+                    if (camPrefab != null)
+                    {
+                        GameObject camGO = Object.Instantiate(camPrefab);
+                        camGO.name = "CoopSplitScreen_System";
+                        Debug.Log("<color=cyan>[CoopInputManager]</color> Auto-bootstrapped CoopSplitScreen_System in " + sceneName);
+                    }
+                }
+
+                // Clean up duplicate audio listener on standalone Main Camera
+                GameObject mainCam = GameObject.Find("Main Camera");
+                if (mainCam != null)
+                {
+                    AudioListener al = mainCam.GetComponent<AudioListener>();
+                    if (al != null && al.enabled)
+                    {
+                        al.enabled = false;
+                    }
+                }
+
+            }
+
+            // Ensure GameManager with CoopInputManager exists
+            if (poly != null || olly != null || isGameplayChapter)
+            {
+#if UNITY_6000_0_OR_NEWER
+                var coop = Object.FindAnyObjectByType<CoopInputManager>();
+#else
+                var coop = Object.FindObjectOfType<CoopInputManager>();
+#endif
+                if (coop == null)
+                {
+                    GameObject gm = GameObject.Find("GameManager");
+                    if (gm == null)
+                    {
+                        gm = new GameObject("GameManager");
+                    }
+                    coop = gm.AddComponent<CoopInputManager>();
+                    Debug.Log("<color=cyan>[CoopInputManager]</color> Auto-ensured CoopInputManager on GameManager in " + sceneName);
+                }
+
+                coop.polyController = poly;
+                coop.ollyController = olly;
+
+                coop.ApplyCharacterInputAssignment();
             }
         }
     }
 }
+

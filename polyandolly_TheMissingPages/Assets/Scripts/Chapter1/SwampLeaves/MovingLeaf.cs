@@ -13,10 +13,12 @@ namespace Chapter1.SwampLeaves
 
     /// <summary>
     /// Daun rawa yang bergerak bolak-balik pada sumbu tertentu (X atau Z).
-    /// Dilengkapi dengan efek/animasi pegas mantul (damped spring bounce + squash & stretch)
-    /// saat pemain mendarat atau melompat di atasnya.
+    /// Menggunakan Kinematic Rigidbody dan sistem Platform Carriage (injeksi delta posisi)
+    /// sehingga pemain menempel kokoh (sticky) dan melangkah dengan ringan tanpa gesekan berat.
+    /// Dilengkapi dengan efek visual mantul pegas (damped spring bounce) saat mendarat.
     /// </summary>
     [RequireComponent(typeof(Collider))]
+    [RequireComponent(typeof(Rigidbody))]
     public class MovingLeaf : MonoBehaviour
     {
         [Header("Movement Settings")]
@@ -62,6 +64,11 @@ namespace Chapter1.SwampLeaves
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip bounceSound;
 
+        // Components & Physics
+        private Rigidbody _rb;
+        private Collider _collider;
+        private static PhysicsMaterial _frictionlessMaterial;
+
         // Movement variables
         private Vector3 _startPosition;
         private Vector3 _endPosition;
@@ -74,6 +81,17 @@ namespace Chapter1.SwampLeaves
         private Vector3 _initialScale;
         private float _bounceOffsetY = 0f;
         private float _bounceVelocityY = 0f;
+        private float _lastBounceTime = -1f;
+
+        // Active riders on this platform
+        private readonly HashSet<Rigidbody> _riders = new HashSet<Rigidbody>();
+        private readonly List<Rigidbody> _ridersToRemove = new List<Rigidbody>();
+
+        public MovementAxis Axis => movementAxis;
+        public float MoveDistance => moveDistance;
+        public float CurrentSpeed => speed;
+        public bool HasRiders => _riders.Count > 0;
+        public int RiderCount => _riders.Count;
 
         private void Awake()
         {
@@ -81,6 +99,28 @@ namespace Chapter1.SwampLeaves
             _currentPatrolPos = _startPosition;
             _initialScale = transform.localScale;
             _baseSpeed = speed;
+
+            _rb = GetComponent<Rigidbody>();
+            if (_rb == null) _rb = gameObject.AddComponent<Rigidbody>();
+            _rb.isKinematic = true;
+            _rb.interpolation = RigidbodyInterpolation.Interpolate;
+
+            _collider = GetComponent<Collider>();
+            if (_collider != null)
+            {
+                if (_frictionlessMaterial == null)
+                {
+                    _frictionlessMaterial = new PhysicsMaterial("FrictionlessLeafMaterial")
+                    {
+                        dynamicFriction = 0f,
+                        staticFriction = 0f,
+                        frictionCombine = PhysicsMaterialCombine.Minimum,
+                        bounciness = 0f,
+                        bounceCombine = PhysicsMaterialCombine.Minimum
+                    };
+                }
+                _collider.sharedMaterial = _frictionlessMaterial;
+            }
 
             if (audioSource == null)
             {
@@ -117,6 +157,7 @@ namespace Chapter1.SwampLeaves
         private void OnDisable()
         {
             Chapter1.BridgePatching.BrokenBridgeManager.OnWrongPlacementStateChanged -= HandleBridgeWrongStateChanged;
+            _riders.Clear();
         }
 
         private void HandleBridgeWrongStateChanged(bool hasWrong)
@@ -124,12 +165,14 @@ namespace Chapter1.SwampLeaves
             speed = hasWrong ? (_baseSpeed * wrongPlacementSpeedMultiplier) : _baseSpeed;
         }
 
-        private void Update()
+        private void FixedUpdate()
         {
+            Vector3 oldPatrolPos = _currentPatrolPos;
+
             // 1. Horizontal / Axis Patrol Movement
             if (!_isPausing)
             {
-                _currentPatrolPos = Vector3.MoveTowards(_currentPatrolPos, _targetPosition, speed * Time.deltaTime);
+                _currentPatrolPos = Vector3.MoveTowards(_currentPatrolPos, _targetPosition, speed * Time.fixedDeltaTime);
 
                 if (Vector3.Distance(_currentPatrolPos, _targetPosition) < 0.001f)
                 {
@@ -137,42 +180,83 @@ namespace Chapter1.SwampLeaves
                 }
             }
 
+            Vector3 patrolDelta = _currentPatrolPos - oldPatrolPos;
+
             // 2. Spring Physics Simulation for Bounce (Purely Cosmetic)
             if (enableBounce)
             {
-                UpdateBouncePhysics();
+                UpdateBouncePhysics(Time.fixedDeltaTime);
             }
             else
             {
                 _bounceOffsetY = 0f;
             }
 
-            // 3. Apply Final Position & Dynamic Squash & Stretch
-            transform.position = _currentPatrolPos + Vector3.up * _bounceOffsetY;
-
-            if (enableBounce)
+            // 3. Move Kinematic Platform Body & Synchronize Transform & Collider Bounds
+            Vector3 newWorldPos = _currentPatrolPos + Vector3.up * _bounceOffsetY;
+            transform.position = newWorldPos;
+            if (_rb != null)
             {
-                // Dynamic Squash & Stretch:
-                // Saat daun tertekan ke bawah (Y negatif), daun memipih melebar (squash).
-                // Saat daun membal ke atas (Y positif), daun merenggang meninggi (stretch).
-                float squashRatio = Mathf.Clamp(_bounceOffsetY / Mathf.Max(0.01f, maxDip), -1.2f, 1.2f);
-                float scaleYMod = 1f + squashRatio * 0.4f;
-                float scaleXZMod = 1f - squashRatio * 0.2f;
+                _rb.position = newWorldPos;
+            }
 
-                transform.localScale = new Vector3(
-                    _initialScale.x * scaleXZMod,
-                    _initialScale.y * scaleYMod,
-                    _initialScale.z * scaleXZMod
-                );
+            // Proactive Rider Detection above the leaf surface to ensure sticky tracking even across bounces
+            float halfRadius = Mathf.Max(_initialScale.x, _initialScale.z) * 0.85f;
+            Vector3 checkCenter = transform.position + Vector3.up * 0.4f;
+            Collider[] hits = Physics.OverlapBox(checkCenter, new Vector3(halfRadius, 0.45f, halfRadius), transform.rotation);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (IsPlayer(hits[i].gameObject))
+                {
+                    var pRb = hits[i].attachedRigidbody;
+                    if (pRb != null && pRb.position.y >= transform.position.y - 0.2f)
+                    {
+                        _riders.Add(pRb);
+                    }
+                }
+            }
+
+            // 4. Platform Carriage: Carry Riders Firmly and Smoothly
+            if (patrolDelta.sqrMagnitude > 0f && _riders.Count > 0)
+            {
+                _ridersToRemove.Clear();
+                foreach (var rider in _riders)
+                {
+                    if (rider == null || rider.isKinematic)
+                    {
+                        _ridersToRemove.Add(rider);
+                        continue;
+                    }
+
+                    // Check bounds to ensure rider is still standing on the leaf
+                    Vector3 diff = rider.position - transform.position;
+                    float horizDistSq = (diff.x * diff.x) + (diff.z * diff.z);
+                    float maxRadius = Mathf.Max(_initialScale.x, _initialScale.z) * 0.85f;
+
+                    if (horizDistSq > maxRadius * maxRadius || diff.y < -0.3f || diff.y > 2.5f)
+                    {
+                        _ridersToRemove.Add(rider);
+                        continue;
+                    }
+
+                    // Impart horizontal platform displacement directly to player body
+                    rider.position += patrolDelta;
+                    rider.transform.position += patrolDelta;
+                }
+
+                for (int i = 0; i < _ridersToRemove.Count; i++)
+                {
+                    _riders.Remove(_ridersToRemove[i]);
+                }
             }
         }
 
-        private void UpdateBouncePhysics()
+        private void UpdateBouncePhysics(float dt)
         {
             // F = -k * x - c * v
             float springForce = -springStiffness * _bounceOffsetY - springDamping * _bounceVelocityY;
-            _bounceVelocityY += springForce * Time.deltaTime;
-            _bounceOffsetY += _bounceVelocityY * Time.deltaTime;
+            _bounceVelocityY += springForce * dt;
+            _bounceOffsetY += _bounceVelocityY * dt;
 
             _bounceOffsetY = Mathf.Clamp(_bounceOffsetY, -maxDip, maxRebound);
 
@@ -222,18 +306,25 @@ namespace Chapter1.SwampLeaves
         {
             if (IsPlayer(collision.gameObject))
             {
-                // Pastikan player mendarat dari atas permukaan daun
-                if (collision.contacts.Length > 0 && collision.contacts[0].normal.y < -0.4f)
-                {
-                    collision.transform.SetParent(transform, true);
+                RegisterRider(collision);
 
-                    // Efek mantul HANYA berupa hiasan visual saat pemain lompat ke daun (mendarat dari atas).
-                    // Tidak berpengaruh dengan kemampuan/velocity pemain, dan saat bergerak di daun tidak terjadi apa-apa.
-                    if (enableBounce)
+                // Efek mantul saat mendarat pertama kali (debounce 0.25s agar tidak berulang saat jalan)
+                if (enableBounce && Time.time - _lastBounceTime > 0.25f)
+                {
+                    if (collision.contacts.Length > 0 && (collision.contacts[0].normal.y < -0.3f || collision.transform.position.y > transform.position.y))
                     {
+                        _lastBounceTime = Time.time;
                         TriggerBounce(landImpactStrength);
                     }
                 }
+            }
+        }
+
+        private void OnCollisionStay(Collision collision)
+        {
+            if (IsPlayer(collision.gameObject))
+            {
+                RegisterRider(collision);
             }
         }
 
@@ -241,11 +332,35 @@ namespace Chapter1.SwampLeaves
         {
             if (IsPlayer(collision.gameObject))
             {
-                if (collision.transform.parent == transform)
+                var rb = collision.rigidbody ?? collision.gameObject.GetComponentInParent<Rigidbody>();
+                if (rb != null)
                 {
-                    collision.transform.SetParent(null, true);
+                    _riders.Remove(rb);
                 }
             }
+        }
+
+        private void RegisterRider(Collision collision)
+        {
+            var playerRb = collision.rigidbody ?? collision.gameObject.GetComponentInParent<Rigidbody>();
+            if (playerRb != null)
+            {
+                // Pastikan kaki pemain berada di atas daun
+                if (playerRb.position.y >= transform.position.y - 0.2f)
+                {
+                    _riders.Add(playerRb);
+                }
+            }
+        }
+
+        public void AddRiderDirect(Rigidbody riderRb)
+        {
+            if (riderRb != null) _riders.Add(riderRb);
+        }
+
+        public void RemoveRiderDirect(Rigidbody riderRb)
+        {
+            if (riderRb != null) _riders.Remove(riderRb);
         }
 
         private bool IsPlayer(GameObject obj)

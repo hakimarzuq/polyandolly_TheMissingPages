@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using PolyAndOlly.Player;
+using PolyAndOlly.Lobby;
 
 namespace Chapter1.CliffClimbing
 {
@@ -166,6 +167,13 @@ namespace Chapter1.CliffClimbing
             }
         }
 
+        private string GetPromptKeyName()
+        {
+            var olly = Object.FindAnyObjectByType<OllyController>();
+            string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, olly);
+            return string.IsNullOrEmpty(key) ? "RB" : key;
+        }
+
         private void SetReadyState(bool ready, BuildableBlock candidate)
         {
             IsReadyToSnap = ready;
@@ -177,18 +185,34 @@ namespace Chapter1.CliffClimbing
                 {
                     _worldPromptObj.SetActive(ready);
                 }
+                if (ready)
+                {
+                    var tmp = _worldPromptObj.GetComponent<TMPro.TextMeshPro>();
+                    if (tmp != null) tmp.text = $"[{GetPromptKeyName()}] SNAP";
+                }
             }
         }
 
         private bool CheckSnapInputPressed()
         {
-            Gamepad pad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-            if (pad != null && pad.rightShoulder.wasPressedThisFrame)
+            var olly = Object.FindAnyObjectByType<OllyController>();
+            if (olly != null)
+            {
+                InputSourceType src = olly.GetEffectiveInputSource();
+                Gamepad pad = olly.GetEffectiveGamepad();
+                if (PlayerActionMapping.IsTelekinesisTogglePressed(src, pad) || PlayerActionMapping.IsInteractPressed(src, pad))
+                {
+                    return true;
+                }
+            }
+
+            Gamepad rawPad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
+            if (rawPad != null && rawPad.rightShoulder.wasPressedThisFrame)
             {
                 return true;
             }
 
-            if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            if (Keyboard.current != null && (Keyboard.current.eKey.wasPressedThisFrame || Keyboard.current.fKey.wasPressedThisFrame))
             {
                 return true;
             }
@@ -279,7 +303,7 @@ namespace Chapter1.CliffClimbing
                 Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
 
                 GUI.Box(badgeRect, GUIContent.none, _promptBoxStyle);
-                GUI.Label(badgeRect, "🎮 <b>[RB]</b> SNAP", _promptTextStyle);
+                GUI.Label(badgeRect, $"🎮 <b>[{GetPromptKeyName()}]</b> SNAP", _promptTextStyle);
             }
         }
 

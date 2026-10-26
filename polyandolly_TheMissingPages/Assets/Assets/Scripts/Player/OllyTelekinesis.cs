@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using PolyAndOlly.UI;
+using PolyAndOlly.Lobby;
 
 namespace PolyAndOlly.Player
 {
@@ -56,6 +58,10 @@ namespace PolyAndOlly.Player
         [SerializeField] private bool enableStandaloneFallback = true;
         [SerializeField] private bool showDebugLogs = true;
 
+        [Header("Player Controller Reference")]
+        [Tooltip("Optional BasePlayerController reference. If unassigned, automatically queries from this GameObject.")]
+        [SerializeField] private BasePlayerController playerController;
+
         [Header("PlayerInput Component Reference")]
         [Tooltip("Optional PlayerInput reference. If unassigned, automatically queries from this GameObject or parent.")]
         [SerializeField] private PlayerInput playerInput;
@@ -89,6 +95,12 @@ namespace PolyAndOlly.Player
         }
 
         public static OllyTelekinesis Instance { get; private set; }
+        public static void ResetInstance() => Instance = null;
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
 
         private void Awake()
         {
@@ -109,6 +121,11 @@ namespace PolyAndOlly.Player
                         break;
                     }
                 }
+            }
+
+            if (playerController == null)
+            {
+                playerController = GetComponent<BasePlayerController>() ?? GetComponentInParent<BasePlayerController>();
             }
 
             if (playerInput == null)
@@ -134,6 +151,52 @@ namespace PolyAndOlly.Player
         private void Start()
         {
             ResolveCameraReference();
+            AutoBootstrapTelekinesablePrompts();
+        }
+
+        /// <summary>
+        /// Automatically attaches dynamic InteractableUI prompts to all scene objects tagged Telekinesable.
+        /// Ensures consistent UX across Chapter 1 to 5 without requiring manual scene modifications.
+        /// </summary>
+        private void AutoBootstrapTelekinesablePrompts()
+        {
+            try
+            {
+                // 1. Tag-based discovery
+                GameObject[] targets = GameObject.FindGameObjectsWithTag(targetTag);
+                for (int i = 0; i < targets.Length; i++)
+                {
+                    GameObject obj = targets[i];
+                    if (obj == null) continue;
+                    InteractableUI.EnsureAttached(obj, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+                }
+
+                // 2. Component-based discovery across puzzle elements
+                var stones = FindObjectsByType<Chapter1.BridgePatching.GeometricStone>(FindObjectsSortMode.None);
+                foreach (var s in stones) if (s != null) InteractableUI.EnsureAttached(s.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+
+                var blocks = FindObjectsByType<Chapter1.CliffClimbing.BuildableBlock>(FindObjectsSortMode.None);
+                foreach (var b in blocks) if (b != null) InteractableUI.EnsureAttached(b.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+
+                var boulders = FindObjectsByType<Chapter2.Catapult.CatapultBoulder>(FindObjectsSortMode.None);
+                foreach (var b in boulders) if (b != null) InteractableUI.EnsureAttached(b.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+
+                var houseParts = FindObjectsByType<Chapter3.HouseAssembly.HousePart>(FindObjectsSortMode.None);
+                foreach (var hp in houseParts) if (hp != null) InteractableUI.EnsureAttached(hp.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+
+                var ufoTiles = FindObjectsByType<Chapter4.Tiles.UfoFloorTile>(FindObjectsSortMode.None);
+                foreach (var t in ufoTiles) if (t != null) InteractableUI.EnsureAttached(t.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+
+                var rocketParts = FindObjectsByType<Chapter5.Rocket.RocketComponentPart>(FindObjectsSortMode.None);
+                foreach (var rp in rocketParts) if (rp != null) InteractableUI.EnsureAttached(rp.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+            }
+            catch (System.Exception ex)
+            {
+                if (showDebugLogs)
+                {
+                    Debug.LogWarning($"[OllyTelekinesis] AutoBootstrapTelekinesablePrompts note: {ex.Message}");
+                }
+            }
         }
 
         private void Update()
@@ -307,7 +370,7 @@ namespace PolyAndOlly.Player
             if (heldColliders == null || heldColliders.Length == 0) return;
 
 #if UNITY_6000_0_OR_NEWER
-            BasePlayerController[] players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            BasePlayerController[] players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Include);
 #else
             BasePlayerController[] players = Object.FindObjectsOfType<BasePlayerController>(true);
 #endif
@@ -348,6 +411,20 @@ namespace PolyAndOlly.Player
             if (IsPlayerTarget(targetedRb))
             {
                 ReleaseObject();
+                return;
+            }
+
+            // Check if object became snapped to a socket or kinematic container
+            var hp = targetedRb.GetComponent<Chapter3.HouseAssembly.HousePart>() ?? targetedRb.GetComponentInParent<Chapter3.HouseAssembly.HousePart>();
+            if (hp != null && hp.IsSnapped)
+            {
+                NotifyObjectSnapped(targetedRb);
+                return;
+            }
+
+            if (targetedRb.isKinematic && targetedRb.transform.parent != null)
+            {
+                NotifyObjectSnapped(targetedRb);
                 return;
             }
 
@@ -582,7 +659,7 @@ namespace PolyAndOlly.Player
             if (targetedRb == null) return false;
 
             // 1. Cek BridgeSocket
-            var bridgeSockets = Object.FindObjectsByType<Chapter1.BridgePatching.BridgeSocket>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var bridgeSockets = Object.FindObjectsByType<Chapter1.BridgePatching.BridgeSocket>(FindObjectsInactive.Exclude);
             foreach (var bs in bridgeSockets)
             {
                 if (bs != null && bs.IsReadyToSnap)
@@ -593,7 +670,7 @@ namespace PolyAndOlly.Player
             }
 
             // 2. Cek RampSocket
-            var rampSockets = Object.FindObjectsByType<Chapter1.CliffClimbing.RampSocket>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var rampSockets = Object.FindObjectsByType<Chapter1.CliffClimbing.RampSocket>(FindObjectsInactive.Exclude);
             foreach (var rs in rampSockets)
             {
                 if (rs != null && rs.IsReadyToSnap)
@@ -604,7 +681,7 @@ namespace PolyAndOlly.Player
             }
 
             // 3. Cek CatapultBucketSocket (Chapter 2)
-            var catapultSockets = Object.FindObjectsByType<Chapter2.Catapult.CatapultBucketSocket>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var catapultSockets = Object.FindObjectsByType<Chapter2.Catapult.CatapultBucketSocket>(FindObjectsInactive.Exclude);
             foreach (var cs in catapultSockets)
             {
                 if (cs != null && cs.IsReadyToSnap)
@@ -615,13 +692,57 @@ namespace PolyAndOlly.Player
             }
 
             // 4. Cek FarmPlotSocketManager (Chapter 2)
-            var farmPlots = Object.FindObjectsByType<Chapter2.Farmland.FarmPlotSocketManager>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var farmPlots = Object.FindObjectsByType<Chapter2.Farmland.FarmPlotSocketManager>(FindObjectsInactive.Exclude);
             foreach (var fp in farmPlots)
             {
                 if (fp != null && fp.IsReadyToSnap)
                 {
                     fp.ConfirmSnap();
                     return true;
+                }
+            }
+
+            // 5. Cek HouseSocket (Chapter 3 - Balok Rumah)
+            var houseSockets = Object.FindObjectsByType<Chapter3.HouseAssembly.HouseSocket>(FindObjectsInactive.Exclude);
+            foreach (var hs in houseSockets)
+            {
+                if (hs != null && hs.IsReadyToSnap)
+                {
+                    hs.ConfirmSnap();
+                    return true;
+                }
+            }
+
+            // Fallback: Cek HouseSocketManager (Chapter 3)
+            var houseManagers = Object.FindObjectsByType<Chapter3.HouseAssembly.HouseSocketManager>(FindObjectsInactive.Exclude);
+            foreach (var hm in houseManagers)
+            {
+                if (hm != null)
+                {
+                    var hpTarget = targetedRb.GetComponent<Chapter3.HouseAssembly.HousePart>() ?? targetedRb.GetComponentInParent<Chapter3.HouseAssembly.HousePart>();
+                    if (hpTarget != null && !hpTarget.IsSnapped)
+                    {
+                        var triggerCol = hm.GetComponent<Collider>();
+                        var heldCols = targetedRb.GetComponentsInChildren<Collider>();
+                        bool intersecting = false;
+                        if (triggerCol != null)
+                        {
+                            foreach (var hc in heldCols)
+                            {
+                                if (hc != null && triggerCol.bounds.Intersects(hc.bounds))
+                                {
+                                    intersecting = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (intersecting)
+                        {
+                            hm.DevSnapPart(hpTarget);
+                            NotifyObjectSnapped(targetedRb);
+                            return true;
+                        }
+                    }
                 }
             }
 
@@ -653,14 +774,25 @@ namespace PolyAndOlly.Player
                 // Strictly ignore Player characters (Poly and Olly)
                 if (IsPlayerTarget(col)) continue;
 
-                // Verify tag
-                if (!col.CompareTag(targetTag) && !col.transform.root.CompareTag(targetTag)) continue;
+                // Verify tag or chapter puzzle components (HousePart, UfoFloorTile, RocketComponentPart)
+                bool isTelekinesable = col.CompareTag(targetTag) || col.transform.root.CompareTag(targetTag);
+                if (!isTelekinesable)
+                {
+                    var hpCheck = col.GetComponent<Chapter3.HouseAssembly.HousePart>() ?? col.GetComponentInParent<Chapter3.HouseAssembly.HousePart>();
+                    if (hpCheck != null) isTelekinesable = true;
+                    else if (col.GetComponent<Chapter4.Tiles.UfoFloorTile>() != null || col.GetComponentInParent<Chapter4.Tiles.UfoFloorTile>() != null) isTelekinesable = true;
+                    else if (col.GetComponent<Chapter5.Rocket.RocketComponentPart>() != null || col.GetComponentInParent<Chapter5.Rocket.RocketComponentPart>() != null) isTelekinesable = true;
+                }
+                if (!isTelekinesable) continue;
 
                 Rigidbody rb = col.attachedRigidbody;
                 if (rb != null)
                 {
                     // Strictly ignore Player Rigidbody
                     if (IsPlayerTarget(rb)) continue;
+
+                    // Ensure dynamic InteractableUI prompt is attached to nearby interactive object
+                    InteractableUI.EnsureAttached(rb.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
 
                     // If object is currently snapped, check if grabCooldown is active
                     var gs = rb.GetComponent<Chapter1.BridgePatching.GeometricStone>() ?? rb.GetComponentInParent<Chapter1.BridgePatching.GeometricStone>();
@@ -695,6 +827,13 @@ namespace PolyAndOlly.Player
                         continue;
                     }
                     if (boulder != null && Time.time < grabCooldownUntil)
+                    {
+                        continue;
+                    }
+
+                    // Chapter 3: House parts (Door & Windows)
+                    var housePart = rb.GetComponent<Chapter3.HouseAssembly.HousePart>() ?? rb.GetComponentInParent<Chapter3.HouseAssembly.HousePart>();
+                    if (housePart != null && housePart.IsSnapped)
                     {
                         continue;
                     }
@@ -830,16 +969,33 @@ namespace PolyAndOlly.Player
         /// </summary>
         public void OnTelekinesis(InputValue value)
         {
+            if (playerController != null && playerController.HasExplicitInputProfile) return;
+
             if (value.isPressed)
             {
+                // Isolasi ketat: Abaikan jika input berasal dari Poly (Keyboard Poly: Space, E, WASD)
+                if (Keyboard.current != null && (Keyboard.current.eKey.isPressed || Keyboard.current.spaceKey.isPressed))
+                {
+                    return;
+                }
                 ToggleTelekinesis();
             }
         }
 
         public void OnTelekinesis(InputAction.CallbackContext context)
         {
+            if (playerController != null && playerController.HasExplicitInputProfile) return;
+
             if (context.performed)
             {
+                // Isolasi ketat: Abaikan jika input berasal dari Poly (Keyboard Poly: Space, E, WASD)
+                if (context.control != null && context.control.device is Keyboard)
+                {
+                    if (Keyboard.current != null && (Keyboard.current.eKey.isPressed || Keyboard.current.spaceKey.isPressed))
+                    {
+                        return;
+                    }
+                }
                 ToggleTelekinesis();
             }
         }
@@ -849,12 +1005,14 @@ namespace PolyAndOlly.Player
         /// </summary>
         public void OnMoveTelekinesisXY(InputValue value)
         {
+            if (playerController != null && playerController.HasExplicitInputProfile) return;
             Vector2 val = value.Get<Vector2>();
             currentInputXY = (val.sqrMagnitude < 0.001f) ? Vector2.zero : val;
         }
 
         public void OnMoveTelekinesisXY(InputAction.CallbackContext context)
         {
+            if (playerController != null && playerController.HasExplicitInputProfile) return;
             Vector2 val = context.ReadValue<Vector2>();
             currentInputXY = (val.sqrMagnitude < 0.001f) ? Vector2.zero : val;
         }
@@ -864,12 +1022,14 @@ namespace PolyAndOlly.Player
         /// </summary>
         public void OnMoveTelekinesisZ(InputValue value)
         {
+            if (playerController != null && playerController.HasExplicitInputProfile) return;
             float val = value.Get<float>();
             currentInputZ = (Mathf.Abs(val) < 0.001f) ? 0f : val;
         }
 
         public void OnMoveTelekinesisZ(InputAction.CallbackContext context)
         {
+            if (playerController != null && playerController.HasExplicitInputProfile) return;
             float val = context.ReadValue<float>();
             currentInputZ = (Mathf.Abs(val) < 0.001f) ? 0f : val;
         }
@@ -879,12 +1039,14 @@ namespace PolyAndOlly.Player
         /// </summary>
         public void OnMoveTelekinesis(InputValue value)
         {
+            if (playerController != null && playerController.HasExplicitInputProfile) return;
             Vector2 val = value.Get<Vector2>();
             currentInputXY = (val.sqrMagnitude < 0.001f) ? Vector2.zero : val;
         }
 
         public void OnMoveTelekinesis(InputAction.CallbackContext context)
         {
+            if (playerController != null && playerController.HasExplicitInputProfile) return;
             Vector2 val = context.ReadValue<Vector2>();
             currentInputXY = (val.sqrMagnitude < 0.001f) ? Vector2.zero : val;
         }
@@ -894,114 +1056,32 @@ namespace PolyAndOlly.Player
         #region Input Polling & Standalone Fallback
 
         /// <summary>
-        /// Continuously polls input from PlayerInput actions and standalone fallback devices.
+        /// Continuously polls input from PlayerActionMapping (Toggle, XY, Z).
         /// When direction buttons/keys are released, immediately resets input vectors to zero so
         /// the object stops smoothly without drifting endlessly.
         /// </summary>
         private void PollInput()
         {
-            if (playerInput != null && playerInput.actions != null && (moveTelekinesisXYAction == null || moveTelekinesisZAction == null || telekinesisToggleAction == null))
-            {
-                BindInputActions();
-            }
+            var src = (playerController != null)
+                ? playerController.GetEffectiveInputSource()
+                : PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2;
+            var pad = (playerController != null)
+                ? playerController.GetEffectiveGamepad()
+                : (Gamepad.all.Count > 1 ? Gamepad.all[1] : (Gamepad.all.Count > 0 ? Gamepad.all[0] : null));
 
             // 1. Telekinesis Toggle
-            bool togglePressed = false;
-            if (telekinesisToggleAction != null && telekinesisToggleAction.WasPressedThisFrame())
-            {
-                togglePressed = true;
-            }
-            if (enableStandaloneFallback)
-            {
-                Gamepad pad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-                Keyboard kb = Keyboard.current;
-                if (pad != null && pad.rightShoulder.wasPressedThisFrame) togglePressed = true;
-                if (kb != null && kb.eKey.wasPressedThisFrame) togglePressed = true;
-            }
-            if (togglePressed)
+            if (PolyAndOlly.Lobby.PlayerActionMapping.IsTelekinesisTogglePressed(src, pad))
             {
                 ToggleTelekinesis();
             }
 
-            // 2. Read MoveTelekinesisXY from PlayerInput Action
-            Vector2 actionXY = Vector2.zero;
-            if (moveTelekinesisXYAction != null && moveTelekinesisXYAction.enabled)
-            {
-                actionXY = moveTelekinesisXYAction.ReadValue<Vector2>();
-            }
+            // 2. Read MoveTelekinesisXY
+            Vector2 xy = PolyAndOlly.Lobby.PlayerActionMapping.ReadTelekinesisXY(src, pad);
+            currentInputXY = (xy.sqrMagnitude < 0.001f) ? Vector2.zero : Vector2.ClampMagnitude(xy, 1f);
 
-            // 3. Read MoveTelekinesisXY from Fallback (Gamepad D-pad + Keyboard Arrow Keys)
-            Vector2 fallbackXY = Vector2.zero;
-            if (enableStandaloneFallback)
-            {
-                Gamepad pad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-                Keyboard kb = Keyboard.current;
-
-                if (pad != null)
-                {
-                    fallbackXY = pad.dpad.ReadValue();
-                }
-
-                if (kb != null && fallbackXY.sqrMagnitude < 0.001f)
-                {
-                    if (kb.upArrowKey.isPressed) fallbackXY.y += 1f;
-                    if (kb.downArrowKey.isPressed) fallbackXY.y -= 1f;
-                    if (kb.leftArrowKey.isPressed) fallbackXY.x -= 1f;
-                    if (kb.rightArrowKey.isPressed) fallbackXY.x += 1f;
-                }
-            }
-
-            // Combine XY: take whichever is active. If released, firmly resets to Vector2.zero!
-            Vector2 combinedXY = (actionXY.sqrMagnitude >= fallbackXY.sqrMagnitude) ? actionXY : fallbackXY;
-            if (combinedXY.sqrMagnitude < 0.001f)
-            {
-                combinedXY = Vector2.zero;
-            }
-            else
-            {
-                combinedXY = Vector2.ClampMagnitude(combinedXY, 1f);
-            }
-            currentInputXY = combinedXY;
-
-            // 4. Read MoveTelekinesisZ from PlayerInput Action
-            float actionZ = 0f;
-            if (moveTelekinesisZAction != null && moveTelekinesisZAction.enabled)
-            {
-                actionZ = moveTelekinesisZAction.ReadValue<float>();
-            }
-
-            // 5. Read MoveTelekinesisZ from Fallback (Gamepad Triggers + Keyboard PageUp/PageDown / R / F)
-            float fallbackZ = 0f;
-            if (enableStandaloneFallback)
-            {
-                Gamepad pad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-                Keyboard kb = Keyboard.current;
-
-                if (pad != null)
-                {
-                    float rt = pad.rightTrigger.ReadValue();
-                    float lt = pad.leftTrigger.ReadValue();
-                    fallbackZ = rt - lt;
-                }
-
-                if (kb != null && Mathf.Abs(fallbackZ) < 0.01f)
-                {
-                    if (kb.pageUpKey.isPressed || kb.rKey.isPressed) fallbackZ += 1f;
-                    if (kb.pageDownKey.isPressed || kb.fKey.isPressed) fallbackZ -= 1f;
-                }
-            }
-
-            // Combine Z: take whichever is active. If released, firmly resets to 0f!
-            float combinedZ = (Mathf.Abs(actionZ) >= Mathf.Abs(fallbackZ)) ? actionZ : fallbackZ;
-            if (Mathf.Abs(combinedZ) < 0.001f)
-            {
-                combinedZ = 0f;
-            }
-            else
-            {
-                combinedZ = Mathf.Clamp(combinedZ, -1f, 1f);
-            }
-            currentInputZ = combinedZ;
+            // 3. Read MoveTelekinesisZ
+            float z = PolyAndOlly.Lobby.PlayerActionMapping.ReadTelekinesisZ(src, pad);
+            currentInputZ = (Mathf.Abs(z) < 0.001f) ? 0f : Mathf.Clamp(z, -1f, 1f);
         }
 
         #endregion

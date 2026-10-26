@@ -18,10 +18,27 @@ namespace PolyAndOlly.Player
         private Rigidbody targetedObject;
         private bool isHoldingObject;
 
+        public static OllyController Instance { get; private set; }
+        public static void ResetInstance() => Instance = null;
+        public Rigidbody TargetedObject => targetedObject;
+        public bool IsHoldingObject => isHoldingObject;
+
         public OllyTelekinesis TelekinesisModule => telekinesis;
+        public override PlayerType Type => PlayerType.Olly;
+
+        public OllyController()
+        {
+            playerType = PlayerType.Olly;
+        }
+
+        private void Reset()
+        {
+            playerType = PlayerType.Olly;
+        }
 
         protected override void Awake()
         {
+            Instance = this;
             playerType = PlayerType.Olly;
             base.Awake();
 
@@ -29,6 +46,11 @@ namespace PolyAndOlly.Player
             {
                 telekinesis = GetComponent<OllyTelekinesis>();
             }
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
         }
 
         public override void SetInputActive(bool active)
@@ -72,7 +94,7 @@ namespace PolyAndOlly.Player
             if (heldColliders == null || heldColliders.Length == 0) return;
 
 #if UNITY_6000_0_OR_NEWER
-            BasePlayerController[] players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            BasePlayerController[] players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Include);
 #else
             BasePlayerController[] players = Object.FindObjectsOfType<BasePlayerController>(true);
 #endif
@@ -192,11 +214,12 @@ namespace PolyAndOlly.Player
                 if (IsPlayerTarget(hit)) continue;
 
                 Rigidbody targetRb = hit.attachedRigidbody;
-                if (targetRb != null && !targetRb.isKinematic)
+                if (targetRb != null && (!targetRb.isKinematic || targetRb.CompareTag("Telekinesable") || targetRb.transform.root.CompareTag("Telekinesable")))
                 {
                     if (IsPlayerTarget(targetRb)) continue;
 
                     targetedObject = targetRb;
+                    targetedObject.isKinematic = true;
                     targetedObject.useGravity = false;
                     isHoldingObject = true;
 
@@ -212,7 +235,7 @@ namespace PolyAndOlly.Player
             }
         }
 
-        private void ReleaseObject()
+        public void ReleaseObject()
         {
             if (targetedObject != null)
             {

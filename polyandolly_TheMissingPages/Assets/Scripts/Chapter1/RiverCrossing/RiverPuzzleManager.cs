@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Chapter1.Common;
 
 namespace Chapter1.RiverCrossing
 {
@@ -7,7 +8,7 @@ namespace Chapter1.RiverCrossing
     /// Koordinator puzzle penyeberangan sungai Chapter 1.
     /// Menghubungkan PressureButton dengan ke-7 RisingStone.
     /// </summary>
-    public class RiverPuzzleManager : MonoBehaviour
+    public class RiverPuzzleManager : MonoBehaviour, IRestorableCompletion
     {
         [Header("References")]
         [Tooltip("Tombol injak pemicu batu sungai.")]
@@ -51,6 +52,20 @@ namespace Chapter1.RiverCrossing
             if (stone != null && !risingStones.Contains(stone))
             {
                 risingStones.Add(stone);
+            }
+        }
+
+        /// <summary>
+        /// Memulihkan status puzzle sungai sebagai selesai (semua batu dinaikkan).
+        /// </summary>
+        public void RestoreCompletedState()
+        {
+            foreach (var stone in risingStones)
+            {
+                if (stone != null)
+                {
+                    stone.SnapToRaisedImmediately();
+                }
             }
         }
     }

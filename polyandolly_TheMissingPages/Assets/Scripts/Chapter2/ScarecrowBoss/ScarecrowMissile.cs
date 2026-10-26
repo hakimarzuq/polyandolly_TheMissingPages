@@ -82,6 +82,22 @@ namespace Chapter2.ScarecrowBoss
 
             // Buat indikator tanda bahaya merah di tanah (murni sebagai petanda visual, berdenyut besar-kecil)
             SpawnGroundDangerIndicator(targetGroundPos);
+
+            // Abaikan benturan dengan amunisi batu ketapel agar batu tidak terlempar/terganggu
+            var boulders = Object.FindObjectsByType<Catapult.CatapultBoulder>(FindObjectsInactive.Exclude);
+            var myCols = GetComponentsInChildren<Collider>();
+            foreach (var b in boulders)
+            {
+                if (b == null) continue;
+                var bCols = b.GetComponentsInChildren<Collider>();
+                foreach (var mc in myCols)
+                {
+                    foreach (var bc in bCols)
+                    {
+                        if (mc != null && bc != null) Physics.IgnoreCollision(mc, bc, true);
+                    }
+                }
+            }
         }
 
         private void SetupMissileVisuals()
@@ -326,11 +342,29 @@ namespace Chapter2.ScarecrowBoss
             Collider[] hits = Physics.OverlapSphere(transform.position, explosionRadius);
             foreach (var hit in hits)
             {
+                // Amunisi batu ketapel kebal dan tidak terpengaruh ledakan rudal
+                if (hit.GetComponent<Catapult.CatapultBoulder>() != null) continue;
+
                 // Cek jika mengenai player
                 if (hit.CompareTag("Player") || hit.name.ToLower().Contains("player"))
                 {
                     int playerNum = hit.name.Contains("2") ? 2 : 1;
                     PlayerRespawnSystem.KillAndRespawn(hit.gameObject, playerNum);
+                }
+            }
+
+            // Periksa jika ledakan mengenai Catapult dengan pengendara aktif (Poly)
+            var catapults = Object.FindObjectsByType<Catapult.CatapultController>(FindObjectsInactive.Exclude);
+            foreach (var cat in catapults)
+            {
+                if (cat != null && cat.IsDriverMounted && cat.MountedPlayer != null)
+                {
+                    Vector3 seatPos = cat.DriverSeat != null ? cat.DriverSeat.position : cat.transform.position;
+                    if (Vector3.Distance(transform.position, seatPos) <= (explosionRadius + 0.8f) ||
+                        Vector3.Distance(transform.position, cat.transform.position) <= (explosionRadius + 1.2f))
+                    {
+                        PlayerRespawnSystem.KillAndRespawn(cat.MountedPlayer.gameObject, 1);
+                    }
                 }
             }
 
@@ -351,7 +385,11 @@ namespace Chapter2.ScarecrowBoss
             blast.transform.position = pos + Vector3.up * 0.5f;
             blast.transform.localScale = Vector3.one * (explosionRadius * 1.2f);
             var col = blast.GetComponent<Collider>();
-            if (col != null) Destroy(col);
+            if (col != null)
+            {
+                col.enabled = false;
+                Destroy(col);
+            }
 
             var rend = blast.GetComponent<Renderer>();
             if (rend != null)

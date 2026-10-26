@@ -2,15 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using PolyAndOlly.Player;
+using PolyAndOlly.Lobby;
+using PolyAndOlly.UI;
 
 namespace Chapter2.PigRide
 {
     /// <summary>
     /// Trigger area interaksi di dekat babi.
-    /// Pemain berjalan mendekat, melihat prompt visual 3D di atas babi, dan menaiki babi HANYA jika menekan tombol [X] di Gamepad atau [E]/[X] di Keyboard.
-    /// - Hanya aktif jika pemain berada dalam radius dekat babi (interactionRadius).
-    /// - Tidak mengizinkan mount jika babi sudah mencapai finish line (IsFinished).
-    /// - Input yang diterima strictly [X] (Gamepad buttonWest) dan [E]/[X] (Keyboard), BUKAN tombol aksi lainnya (A/B/Y/RB).
+    /// Pemain berjalan mendekat, melihat prompt visual kapsul InteractableUI di atas babi,
+    /// dan menaiki babi jika menekan tombol [X] di Gamepad atau [E] di Keyboard.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class PigInteractionPrompt : MonoBehaviour
@@ -19,7 +19,7 @@ namespace Chapter2.PigRide
         [Tooltip("Komponen kontroler babi utama.")]
         [SerializeField] private PigMountController pigController;
 
-        [Tooltip("Objek visual teks/prompt 3D di atas babi.")]
+        [Tooltip("Objek visual teks/prompt 3D di atas babi (legacy).")]
         [SerializeField] private GameObject promptVisual;
 
         [Header("Settings")]
@@ -29,7 +29,7 @@ namespace Chapter2.PigRide
         [SerializeField] private string playerTag = "Player";
 
         private readonly List<GameObject> _nearbyPlayers = new List<GameObject>();
-        private TMPro.TextMeshPro _promptTmp;
+        private InteractableUI _interactUI;
         private bool _isPlayerNear = false;
         private bool _isPromptDisabled = false;
 
@@ -44,6 +44,20 @@ namespace Chapter2.PigRide
             if (pigController == null)
             {
                 pigController = GetComponentInParent<PigMountController>();
+            }
+
+            if (interactionRadius < 2.8f)
+            {
+                interactionRadius = 2.8f;
+            }
+
+            // Modern InteractableUI Pill Badge
+            _interactUI = InteractableUI.EnsureAttached(gameObject, ActionPromptType.Interact, "Naik Babi", interactionRadius);
+            if (_interactUI != null)
+            {
+                _interactUI.TargetPlayer = PromptTargetPlayer.Anyone;
+                _interactUI.MaxDistance = interactionRadius;
+                _interactUI.PromptOffset = new Vector3(0f, 1.8f, 0f);
             }
 
             EnsurePromptVisual();
@@ -64,26 +78,9 @@ namespace Chapter2.PigRide
                 }
             }
 
+            // Hide old raw 3D TextMesh in favor of InteractableUI
             if (promptVisual != null)
             {
-                var oldTm = promptVisual.GetComponent<TextMesh>();
-                if (oldTm != null) DestroyImmediate(oldTm);
-
-                _promptTmp = promptVisual.GetComponent<TMPro.TextMeshPro>() ?? promptVisual.AddComponent<TMPro.TextMeshPro>();
-
-                var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
-                if (fontAsset != null)
-                {
-                    _promptTmp.font = fontAsset;
-                }
-
-                _promptTmp.text = "TEKAN [X] / [E] UNTUK NAIK BABI";
-                _promptTmp.fontSize = 4.2f;
-                _promptTmp.alignment = TMPro.TextAlignmentOptions.Center;
-                _promptTmp.color = new Color(1f, 0.95f, 0.2f); // Neon Gold
-                _promptTmp.fontStyle = TMPro.FontStyles.Bold;
-                _promptTmp.rectTransform.sizeDelta = new Vector2(5.5f, 1.2f);
-
                 promptVisual.SetActive(false);
             }
         }
@@ -95,6 +92,7 @@ namespace Chapter2.PigRide
         {
             _isPromptDisabled = true;
             _isPlayerNear = false;
+            if (_interactUI != null) _interactUI.enabled = false;
             if (promptVisual != null) promptVisual.SetActive(false);
             _nearbyPlayers.Clear();
             enabled = false;
@@ -107,31 +105,17 @@ namespace Chapter2.PigRide
             if (pigController != null && (pigController.IsMounted || pigController.IsFinished))
             {
                 _isPlayerNear = false;
-                if (promptVisual != null && promptVisual.activeSelf)
-                {
-                    promptVisual.SetActive(false);
-                }
+                if (_interactUI != null && _interactUI.enabled) _interactUI.enabled = false;
+                if (promptVisual != null && promptVisual.activeSelf) promptVisual.SetActive(false);
                 return;
             }
 
-            _isPlayerNear = CheckPlayerProximity();
-
-            if (promptVisual != null)
+            if (_interactUI != null && !_interactUI.enabled)
             {
-                if (promptVisual.activeSelf != _isPlayerNear)
-                {
-                    promptVisual.SetActive(_isPlayerNear);
-                }
-
-                if (_isPlayerNear)
-                {
-                    Camera cam = Camera.main;
-                    if (cam != null)
-                    {
-                        promptVisual.transform.rotation = cam.transform.rotation;
-                    }
-                }
+                _interactUI.enabled = true;
             }
+
+            _isPlayerNear = CheckPlayerProximity();
 
             // HANYA naiki babi jika pemain menekan tombol [X] / [E] secara sengaja dan sedang berada di dekat babi!
             if (_isPlayerNear)
@@ -141,6 +125,27 @@ namespace Chapter2.PigRide
                     MountPig();
                 }
             }
+        }
+
+        private BasePlayerController GetNearestActivePlayer()
+        {
+            Vector3 pos = pigController != null ? pigController.transform.position : transform.position;
+            BasePlayerController best = null;
+            float bestDist = float.MaxValue;
+            var bpcList = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
+            foreach (var bpc in bpcList)
+            {
+                if (bpc != null && bpc.gameObject.activeInHierarchy)
+                {
+                    float d = Vector3.Distance(pos, bpc.transform.position);
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        best = bpc;
+                    }
+                }
+            }
+            return best;
         }
 
         private bool CheckPlayerProximity()
@@ -153,7 +158,7 @@ namespace Chapter2.PigRide
             Vector3 pigPos = pigController != null ? pigController.transform.position : transform.position;
 
             // 1. Cek pemain terdekat via BasePlayerController
-            var bpcList = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var bpcList = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
             foreach (var bpc in bpcList)
             {
                 if (bpc != null && bpc.gameObject.activeInHierarchy)
@@ -358,6 +363,7 @@ namespace Chapter2.PigRide
             }
 
             Debug.Log("<color=green>[PigInteractionPrompt]</color> Pemain menekan tombol [X] naik babi! Babi mulai berjalan melaju.");
+            if (_interactUI != null) _interactUI.enabled = false;
             pigController.Mount(allPlayers);
             _nearbyPlayers.Clear();
         }

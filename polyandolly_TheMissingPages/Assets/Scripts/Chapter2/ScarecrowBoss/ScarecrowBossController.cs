@@ -15,8 +15,8 @@ namespace Chapter2.ScarecrowBoss
     {
         [Header("Boss Identity & Status")]
         [SerializeField] private string bossName = "Scarecrow_Front";
-        [SerializeField] private int maxHealth = 3;
-        [SerializeField] private int currentHealth = 3;
+        [SerializeField] private int maxHealth = 2;
+        [SerializeField] private int currentHealth = 2;
 
         [Header("Patrol Movement")]
         [SerializeField] private float patrolSpeed = 4f;
@@ -55,6 +55,22 @@ namespace Chapter2.ScarecrowBoss
         public static int ActiveBossCount { get; private set; } = 0;
         public static event System.Action OnAllBossesDefeated;
 
+        public static bool AreAllBossesDefeated()
+        {
+            var allBosses = Object.FindObjectsByType<ScarecrowBossController>(FindObjectsInactive.Exclude);
+            if (allBosses == null || allBosses.Length == 0) return true;
+            foreach (var b in allBosses)
+            {
+                if (b != null && !b.IsDead) return false;
+            }
+            return true;
+        }
+
+        // Koordinasi serangan salvo antar-boss (desain ritme co-op ala It Takes Two)
+        private static float _globalNextSalvoAllowedTime = 0f;
+        private static bool _globalSalvoInProgress = false;
+        private static bool _hasTriggeredEntryGrace = false;
+
         private void OnEnable()
         {
             ActiveBossCount++;
@@ -63,12 +79,18 @@ namespace Chapter2.ScarecrowBoss
         private void OnDisable()
         {
             ActiveBossCount = Mathf.Max(0, ActiveBossCount - 1);
+            if (ActiveBossCount == 0)
+            {
+                _globalSalvoInProgress = false;
+                _hasTriggeredEntryGrace = false;
+                _globalNextSalvoAllowedTime = 0f;
+            }
         }
 
         private void Awake()
         {
             currentHealth = maxHealth;
-            _nextAttackTime = Time.time + Random.Range(2f, 4f);
+            _nextAttackTime = Time.time + Random.Range(4f, 6f);
 
             if (bodyRenderers == null || bodyRenderers.Length == 0)
             {
@@ -90,17 +112,29 @@ namespace Chapter2.ScarecrowBoss
 
             PatrolMove();
 
-            if (Time.time >= _nextAttackTime && !_isFiring)
+            if (ArePlayersInBossArena())
             {
-                if (ArePlayersInBossArena())
+                // Jeda toleransi saat pemain pertama kali memasuki arena boss ground
+                if (!_hasTriggeredEntryGrace)
+                {
+                    _hasTriggeredEntryGrace = true;
+                    _globalNextSalvoAllowedTime = Mathf.Max(_globalNextSalvoAllowedTime, Time.time + 6.0f);
+                }
+
+                // Cek kriteria serangan salvo:
+                // 1. Tidak ada rudal salvo lain yang sedang meluncur di udara (_globalSalvoInProgress == false)
+                // 2. Cooldown global antar-boss telah terpenuhi
+                // 3. Cooldown lokal boss ini telah terpenuhi
+                // 4. Boss ini tidak sedang dalam rutinitas menembak
+                if (Time.time >= _globalNextSalvoAllowedTime && !_globalSalvoInProgress && Time.time >= _nextAttackTime && !_isFiring)
                 {
                     StartCoroutine(FireMissileSalvoRoutine());
                 }
-                else
-                {
-                    // Tunda tembakan sampai pemain tiba di area boss ground
-                    _nextAttackTime = Time.time + 1.5f;
-                }
+            }
+            else
+            {
+                // Tunda tembakan sampai pemain tiba di area boss ground
+                _nextAttackTime = Time.time + 2.0f;
             }
         }
 
@@ -134,6 +168,7 @@ namespace Chapter2.ScarecrowBoss
         private IEnumerator FireMissileSalvoRoutine()
         {
             _isFiring = true;
+            _globalSalvoInProgress = true;
 
             for (int i = 0; i < missilesPerSalvo; i++)
             {
@@ -143,8 +178,18 @@ namespace Chapter2.ScarecrowBoss
                 yield return new WaitForSeconds(intervalBetweenMissiles);
             }
 
+            // Tunggu hingga seluruh proyektil salvo ini tuntas mendarat dan meledak di tanah
+            yield return new WaitForSeconds(flightDuration + 0.3f);
+
             _isFiring = false;
-            _nextAttackTime = Time.time + attackCooldown;
+            _globalSalvoInProgress = false;
+
+            // Cooldown resmi dimulai SETELAH rudal meledak!
+            // Memberikan jendela waktu bernapas (breathing room) yang cukup bagi pemain:
+            // Olly mengangkat batu & memasang ke mangkuk ketapel, dan Poly mengarahkan kemudi
+            float cooldown = Mathf.Max(attackCooldown, 7.0f);
+            _globalNextSalvoAllowedTime = Time.time + cooldown;
+            _nextAttackTime = Time.time + cooldown;
         }
 
         private void FireSingleMissile(int index)
@@ -253,6 +298,11 @@ namespace Chapter2.ScarecrowBoss
             OnHealthChanged?.Invoke(currentHealth);
             OnDamaged?.Invoke();
 
+            // Reward window / hit stun ala It Takes Two:
+            // Tunda tembakan berikutnya sebesar 6 detik saat boss terkena hantaman batu
+            _globalNextSalvoAllowedTime = Mathf.Max(_globalNextSalvoAllowedTime, Time.time + 6.0f);
+            _nextAttackTime = Mathf.Max(_nextAttackTime, Time.time + 6.0f);
+
             StartCoroutine(FlashRoutine());
 
             Debug.Log($"[ScarecrowBoss] '{bossName}' terkena damage! Sisa HP: {currentHealth}/{maxHealth}");
@@ -286,6 +336,10 @@ namespace Chapter2.ScarecrowBoss
 
         private void Die()
         {
+            _isFiring = false;
+            _globalSalvoInProgress = false;
+            _globalNextSalvoAllowedTime = Mathf.Max(_globalNextSalvoAllowedTime, Time.time + 3.0f);
+
             Debug.Log($"[ScarecrowBoss] '{bossName}' KELAH / DEFEATED!");
             OnDefeated?.Invoke();
 

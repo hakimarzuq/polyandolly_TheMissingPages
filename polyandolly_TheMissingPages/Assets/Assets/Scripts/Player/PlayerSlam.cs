@@ -600,8 +600,11 @@ namespace PolyAndOlly.Player
 
                 bool isButtonTag = !string.IsNullOrEmpty(buttonTag) && col.CompareTag(buttonTag);
                 SlamButton button = col.GetComponent<SlamButton>() ?? col.GetComponentInParent<SlamButton>();
+                var pressureBtn = col.GetComponent<Chapter1.RiverCrossing.PressureButton>() ?? col.GetComponentInParent<Chapter1.RiverCrossing.PressureButton>();
+                var factoryBtn = col.GetComponent<Chapter3.Factory.FactoryPressureButton>() ?? col.GetComponentInParent<Chapter3.Factory.FactoryPressureButton>();
+                var shapeBtn = col.GetComponent<Chapter3.CapsuleRide.ShapePressureButton>() ?? col.GetComponentInParent<Chapter3.CapsuleRide.ShapePressureButton>();
 
-                if (isButtonTag || button != null)
+                if (isButtonTag || button != null || pressureBtn != null || factoryBtn != null || shapeBtn != null)
                 {
                     if (button != null)
                     {
@@ -610,6 +613,33 @@ namespace PolyAndOlly.Player
                         if (showDebugLogs)
                         {
                             Debug.Log($"<color=green>[PlayerSlam]</color> <b>{button.gameObject.name}</b> successfully SLAMMED!");
+                        }
+                    }
+                    else if (factoryBtn != null)
+                    {
+                        factoryBtn.OnSlammed();
+                        buttonsTriggered++;
+                        if (showDebugLogs)
+                        {
+                            Debug.Log($"<color=green>[PlayerSlam]</color> FactoryPressureButton <b>{factoryBtn.gameObject.name}</b> successfully SLAMMED!");
+                        }
+                    }
+                    else if (pressureBtn != null)
+                    {
+                        pressureBtn.OnSlammed();
+                        buttonsTriggered++;
+                        if (showDebugLogs)
+                        {
+                            Debug.Log($"<color=green>[PlayerSlam]</color> PressureButton <b>{pressureBtn.gameObject.name}</b> successfully SLAMMED!");
+                        }
+                    }
+                    else if (shapeBtn != null)
+                    {
+                        shapeBtn.OnSlammed();
+                        buttonsTriggered++;
+                        if (showDebugLogs)
+                        {
+                            Debug.Log($"<color=green>[PlayerSlam]</color> ShapePressureButton <b>{shapeBtn.gameObject.name}</b> successfully SLAMMED!");
                         }
                     }
                     else

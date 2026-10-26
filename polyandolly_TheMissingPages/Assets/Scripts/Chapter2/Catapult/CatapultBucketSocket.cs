@@ -76,12 +76,12 @@ namespace Chapter2.Catapult
             var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
             if (fontAsset != null) tmp.font = fontAsset;
 
-            tmp.text = "[RB] SNAP PELURU";
+            tmp.text = "OLLY: [F] / [RB]\nPASANG PELURU";
             tmp.fontSize = 3.6f;
             tmp.fontStyle = TMPro.FontStyles.Bold;
             tmp.alignment = TMPro.TextAlignmentOptions.Center;
             tmp.color = new Color(0.2f, 1f, 0.7f); // Neon Cyan
-            tmp.rectTransform.sizeDelta = new Vector2(3.5f, 1.2f);
+            tmp.rectTransform.sizeDelta = new Vector2(4.5f, 1.5f);
 
             _worldPromptObj.SetActive(false);
         }
@@ -105,14 +105,19 @@ namespace Chapter2.Catapult
 
             if (tk != null && tk.IsHoldingObject && tk.HeldRigidbody != null)
             {
-                var boulder = tk.HeldRigidbody.GetComponent<CatapultBoulder>() ?? tk.HeldRigidbody.GetComponentInParent<CatapultBoulder>();
-                if (boulder != null && boulder.State == BoulderState.Loose)
+                // Pastikan OLLY yang sedang membawa batu ini berada di dekat mangkuk ketapel
+                float ollyDistToSocket = Vector3.Distance(transform.position, tk.transform.position);
+                if (ollyDistToSocket <= 4.5f)
                 {
-                    Vector3 targetPos = snapPoint != null ? snapPoint.position : transform.position;
-                    float dist = Vector3.Distance(targetPos, boulder.transform.position);
-                    if (dist <= detectionRadius)
+                    var boulder = tk.HeldRigidbody.GetComponent<CatapultBoulder>() ?? tk.HeldRigidbody.GetComponentInParent<CatapultBoulder>();
+                    if (boulder != null && boulder.State == BoulderState.Loose)
                     {
-                        candidate = boulder;
+                        Vector3 targetPos = snapPoint != null ? snapPoint.position : transform.position;
+                        float dist = Vector3.Distance(targetPos, boulder.transform.position);
+                        if (dist <= detectionRadius)
+                        {
+                            candidate = boulder;
+                        }
                     }
                 }
             }
@@ -121,7 +126,7 @@ namespace Chapter2.Catapult
             {
                 SetReadyState(true, candidate);
 
-                // Cek input konfirmasi snapping [RB] atau Keyboard [E]
+                // Cek input konfirmasi snapping [RB] atau Keyboard Olly [F]
                 if (CheckSnapInputPressed())
                 {
                     ConfirmSnap();
@@ -156,10 +161,38 @@ namespace Chapter2.Catapult
 
         private bool CheckSnapInputPressed()
         {
-            Gamepad pad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-            if (pad != null && pad.rightShoulder.wasPressedThisFrame) return true;
+            // Gamepad Olly (HANYA Gamepad 2 / Player 2, atau Gamepad 1 HANYA jika bermain solo sebagai Olly)
+            if (Gamepad.all.Count > 1)
+            {
+                var pad2 = Gamepad.all[1];
+                if (pad2 != null && (pad2.rightShoulder.wasPressedThisFrame || pad2.buttonSouth.wasPressedThisFrame)) return true;
+            }
+            else if (Gamepad.all.Count == 1)
+            {
+                if (PolyAndOlly.Core.GameData.SelectedPlayerType == PlayerType.Olly)
+                {
+                    if (Gamepad.all[0].rightShoulder.wasPressedThisFrame || Gamepad.all[0].buttonSouth.wasPressedThisFrame) return true;
+                }
+            }
 
-            if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) return true;
+            // Keyboard Olly HANYA: [F] (Telekinesis Action).
+            // Enter dipatenkan untuk Lompat Olly, sehingga F dipatenkan untuk aksi Telekinesis & Pasang Peluru!
+            if (Keyboard.current != null)
+            {
+                if (Keyboard.current.fKey.wasPressedThisFrame)
+                {
+                    return true;
+                }
+            }
+
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.F))
+                {
+                    return true;
+                }
+            }
+            catch { }
 
             return false;
         }
@@ -198,26 +231,7 @@ namespace Chapter2.Catapult
 
         private void OnTriggerEnter(Collider other)
         {
-            if (catapult == null)
-            {
-                catapult = GetComponentInParent<CatapultController>() ?? FindAnyObjectByType<CatapultController>();
-            }
-
-            if (catapult != null && !catapult.IsLoaded && !catapult.IsFiring)
-            {
-                var boulder = other.GetComponent<CatapultBoulder>() ?? other.GetComponentInParent<CatapultBoulder>();
-                if (boulder != null && boulder.State == BoulderState.Loose)
-                {
-                    var tk = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
-                    var rb = boulder.GetComponent<Rigidbody>();
-                    if (tk != null && rb != null && tk.TargetedRigidbody == rb)
-                    {
-                        tk.NotifyObjectSnapped(rb);
-                    }
-
-                    catapult.LoadBoulder(boulder);
-                }
-            }
+            // Auto-load dinonaktifkan: Amunisi hanya dapat dipasang saat Olly menekan [F] di dekat mangkuk ketapel.
         }
 
         #region Split-Screen Multi-Camera Aware Prompt Badge (Chapter 1 Style)
@@ -246,12 +260,12 @@ namespace Chapter2.Catapult
                 float guiX = screenPos.x;
                 float guiY = Screen.height - screenPos.y;
 
-                float badgeWidth = 170f;
+                float badgeWidth = 230f;
                 float badgeHeight = 36f;
                 Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
 
                 GUI.Box(badgeRect, GUIContent.none, _promptBoxStyle);
-                GUI.Label(badgeRect, "🎮 <b>[RB]</b> SNAP PELURU", _promptTextStyle);
+                GUI.Label(badgeRect, "🎮 OLLY: <b>[RB]</b> / <b>[F]</b> PASANG PELURU", _promptTextStyle);
             }
         }
 

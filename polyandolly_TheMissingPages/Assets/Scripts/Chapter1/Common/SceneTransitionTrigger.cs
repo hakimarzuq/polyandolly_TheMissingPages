@@ -84,6 +84,9 @@ namespace Chapter1.Common
                 yield return new WaitForSeconds(delayBeforeLoad);
             }
 
+            // Persist progression to the start of the next chapter
+            PolyAndOlly.Core.SaveService.SaveCheckpoint(targetSceneName, 0);
+
             SceneManager.LoadScene(targetSceneName);
         }
     }

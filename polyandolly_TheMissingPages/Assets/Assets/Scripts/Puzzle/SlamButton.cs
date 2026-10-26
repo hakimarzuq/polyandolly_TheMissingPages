@@ -35,7 +35,7 @@ namespace PolyAndOlly.Puzzle
         [Tooltip("Speed multiplier for smooth upward return interpolation.")]
         [SerializeField] private float resetSpeed = 6.0f;
         [Tooltip("If true, walking, jumping or landing onto the button triggers it (just like PressureButton in Chapter 1).")]
-        [SerializeField] private bool allowStepActivation = true;
+        [SerializeField] private bool allowStepActivation = false;
 
         [Header("Events")]
         [Tooltip("Invoked when the button is successfully slammed. Connect doors, bridges, or mechanics here!")]
@@ -62,6 +62,11 @@ namespace PolyAndOlly.Puzzle
         private bool isPressed = false;
 
         public bool IsPressed => isPressed;
+        public bool AllowStepActivation
+        {
+            get => allowStepActivation;
+            set => allowStepActivation = value;
+        }
         public UnityEvent OnButtonPressed => onButtonPressed;
         public UnityEvent OnButtonReset => onButtonReset;
 

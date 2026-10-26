@@ -1,57 +1,255 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 using Chapter1.Common;
+using PolyAndOlly.Player;
+using PolyAndOlly.Lobby;
+using PolyAndOlly.UI;
 
 namespace Chapter3.CapsuleRide
 {
     /// <summary>
     /// Kapsul kendaraan meluncur di atas rel lengkung (Curved Spline 3 Lanes).
-    /// - Player naik dengan menekan E.
-    /// - Player di dalam kapsul dapat berganti 3 jalur (A / D atau Panah Kiri / Kanan).
-    /// - Menabrak gerbang tertutup menyebabkan crash & respawn ke stasiun awal jalur.
-    /// - Tiba di stasiun akhir otomatis menurunkan pemain.
+    /// Sumber kebenaran desain (Data-Driven):
+    /// - Kecepatan laju kapsul (speed): 7.5 m/s (independen terhadap panjang rel via CurvedPathTrack.TotalLength)
+    /// - Kecepatan pindah lajur (laneSwitchSpeed): 8.0 unit/s
+    /// - Jarak interaksi naik (mountInteractionDistance): 3.5 m (HANYA via tombol interaksi, tanpa auto-mount sentuh)
+    /// - Cooldown setelah naik (dismountCooldownDuration): 0.8 s
+    /// - Cooldown setelah turun (mountCooldownDuration): 1.0 s
+    /// - Jeda crash sebelum respawn (crashRespawnDelay): 0.6 s
     /// </summary>
     public class CapsulePodVehicle : MonoBehaviour
     {
         [Header("Track & Movement Settings")]
+        [Tooltip("Referensi jalur rel lengkung 3 lajur (CurvedPathTrack).")]
         [SerializeField] private CurvedPathTrack track;
+
+        [Tooltip("Kecepatan dunia aktual kapsul di sepanjang rel (meter/detik). Default desain: 7.5 m/s.")]
         [SerializeField] private float speed = 7.5f;
+
+        [Tooltip("Kecepatan interpolasi perpindahan antar lajur Kiri/Tengah/Kanan.")]
         [SerializeField] private float laneSwitchSpeed = 8f;
 
+        [Tooltip("Panjang rel fallback (meter) jika track belum memiliki waypoints.")]
+        [SerializeField] private float defaultFallbackTrackLength = 60f;
+
+        [Header("Interaction & Cooldowns")]
+        [Tooltip("Jarak maksimum pemain untuk menampilkan badge dan menekan tombol Naik Kapsul (meter).")]
+        [SerializeField] private float mountInteractionDistance = 3.5f;
+
+        [Tooltip("Ambang batas input horizontal untuk berpindah lajur.")]
+        [Range(0.15f, 0.8f)]
+        [SerializeField] private float laneSwitchInputThreshold = 0.35f;
+
+        [Tooltip("Ambang batas netral stick/tombol sebelum izinkan pindah lajur berikutnya.")]
+        [Range(0.05f, 0.3f)]
+        [SerializeField] private float laneResetInputThreshold = 0.2f;
+
+        [Tooltip("Waktu jeda (detik) setelah naik sebelum pemain diizinkan turun manual.")]
+        [SerializeField] private float dismountCooldownDuration = 0.8f;
+
+        [Tooltip("Waktu jeda (detik) setelah turun sebelum pemain bisa naik kembali.")]
+        [SerializeField] private float mountCooldownDuration = 1.0f;
+
+        [Tooltip("Waktu tunda (detik) saat menabrak palang sebelum pemain di-respawn ke stasiun awal.")]
+        [SerializeField] private float crashRespawnDelay = 0.6f;
+
+        [Tooltip("Offset posisi turun relatif terhadap kapsul saat dismount manual.")]
+        [SerializeField] private Vector3 manualDismountOffset = new Vector3(-2.2f, 0.2f, 0f);
+
+        [Tooltip("Offset posisi turun saat kapsul tiba di stasiun akhir.")]
+        [SerializeField] private Vector3 arrivalDropOffset = new Vector3(2.0f, 0.5f, 0f);
+
         [Header("Status")]
+        [Tooltip("Apakah kapsul sedang dinaiki oleh pemain.")]
         [SerializeField] private bool isMounted = false;
-        [SerializeField] private int currentLane = 1; // 0 = Kiri, 1 = Tengah, 2 = Kanan
+
+        [Tooltip("Lajur aktif saat ini (0 = Kiri, 1 = Tengah, 2 = Kanan).")]
+        [Range(0, 2)]
+        [SerializeField] private int currentLane = 1;
+
+        [Tooltip("Lajur awal saat kapsul belum dinaiki (0 = Kiri, 1 = Tengah, 2 = Kanan).")]
+        [Range(0, 2)]
+        [SerializeField] private int initialStartLane = 1;
+
+        [Tooltip("Apakah kapsul sedang dikunci (misal menunggu giliran pemain lain).")]
+        [SerializeField] private bool isLocked = false;
+        [SerializeField] private string lockReason = "";
+
+        [Tooltip("Progres perjalanan di sepanjang rel (0.0 = Stasiun Awal, 1.0 = Stasiun Akhir).")]
         [Range(0f, 1f)]
         [SerializeField] private float trackProgress = 0f;
 
         [Header("Prompt & Audio")]
+        [Tooltip("Objek visual prompt lawas (otomatis disembunyikan karena digantikan InteractableUI).")]
         [SerializeField] private GameObject mountPromptVisual;
+
+        [Tooltip("Titik duduk penumpang di dalam kapsul.")]
         [SerializeField] private Transform seatPoint;
+
+        [Tooltip("Offset vertikal badge InteractableUI di atas kapsul.")]
+        [SerializeField] private Vector3 promptBadgeOffset = new Vector3(0f, 0.35f, 0f);
+
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip mountSound;
         [SerializeField] private AudioClip crashSound;
         [SerializeField] private AudioClip engineHumSound;
 
         [Header("Events")]
-        public UnityEvent OnMounted;
-        public UnityEvent OnUnmounted;
-        public UnityEvent OnArrivedAtDestination;
+        public UnityEvent OnMounted = new UnityEvent();
+        public UnityEvent OnUnmounted = new UnityEvent();
+        public UnityEvent OnArrivedAtDestination = new UnityEvent();
 
         public bool IsMounted => isMounted;
+        public bool IsRidden => isMounted;
+        public bool IsArrived => trackProgress >= 1.0f;
+        public int CurrentLane => currentLane;
+        public float TrackProgress => trackProgress;
+        public float Speed { get => speed; set => speed = Mathf.Max(0f, value); }
+        public float CachedTrackLength => _cachedTrackLength;
+        public bool IsLocked => isLocked;
+        public string LockReason => lockReason;
+        public int InitialStartLane
+        {
+            get => initialStartLane;
+            set
+            {
+                initialStartLane = Mathf.Clamp(value, 0, 2);
+                if (!isMounted)
+                {
+                    currentLane = initialStartLane;
+                    _currentVisualLane = (float)initialStartLane;
+                }
+            }
+        }
+
+        public void SetLocked(bool locked, string reason = "")
+        {
+            isLocked = locked;
+            lockReason = reason;
+            if (_interactUI != null)
+            {
+                _interactUI.enabled = !isLocked && !isMounted;
+            }
+        }
 
         private GameObject _riderPlayer;
+        private BasePlayerController _riderPlayerController;
+        private CharacterController _riderCc;
+        private Renderer[] _riderRenderers;
+        private InteractableUI _interactUI;
+
+        private BasePlayerController[] _cachedPlayers;
+        private float _cachedTrackLength = 60f;
         private float _currentVisualLane = 1f;
         private Vector3 _startStationPosition;
         private Quaternion _startStationRotation;
         private bool _isCrashing = false;
+        private bool _canSwitchLane = true;
+        private float _mountCooldownUntil = 0f;
+        private float _dismountCooldownUntil = 0f;
+
+        /// <summary>
+        /// Mengatur referensi track secara terprogram dan langsung meng-cache panjang total rel.
+        /// </summary>
+        public void SetTrack(CurvedPathTrack newTrack)
+        {
+            track = newTrack;
+            RefreshTrackLength();
+        }
+
+        /// <summary>
+        /// Meng-cache ulang panjang rel dari CurvedPathTrack.
+        /// </summary>
+        public void RefreshTrackLength()
+        {
+            if (track != null)
+            {
+                track.BakePath();
+                _cachedTrackLength = track.TotalLength > 0.01f ? track.TotalLength : Mathf.Max(0.01f, defaultFallbackTrackLength);
+            }
+            else
+            {
+                _cachedTrackLength = Mathf.Max(0.01f, defaultFallbackTrackLength);
+            }
+        }
+
+        /// <summary>
+        /// Meng-cache daftar pemain di scene satu kali (tanpa alokasi per frame di Update).
+        /// </summary>
+        public void RefreshCachedPlayers()
+        {
+            _cachedPlayers = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Include);
+        }
+
+        /// <summary>
+        /// Menggeser jalur kapsul secara terprogram (0 = Kiri, 1 = Tengah, 2 = Kanan).
+        /// </summary>
+        public void ShiftLane(int delta)
+        {
+            currentLane = Mathf.Clamp(currentLane + delta, 0, 2);
+        }
+
+        /// <summary>
+        /// Menurunkan pemain ke samping kapsul secara terprogram.
+        /// </summary>
+        public void Dismount()
+        {
+            Vector3 exitPos = transform.position
+                + transform.right * manualDismountOffset.x
+                + Vector3.up * manualDismountOffset.y
+                + transform.forward * manualDismountOffset.z;
+            Unmount(exitPos);
+        }
 
         private void Awake()
         {
+            isMounted = false;
+            trackProgress = 0f;
+            currentLane = initialStartLane;
+            _currentVisualLane = (float)initialStartLane;
+
             _startStationPosition = transform.position;
             _startStationRotation = transform.rotation;
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+
+            RefreshTrackLength();
+            RefreshCachedPlayers();
+
+            // Pastikan Rigidbody kinematis & Trigger Collider untuk deteksi physics gerbang
+            var rb = GetComponent<Rigidbody>();
+            if (rb == null) rb = gameObject.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.useGravity = false;
+
+            var sc = GetComponent<SphereCollider>();
+            if (sc == null) sc = gameObject.AddComponent<SphereCollider>();
+            sc.isTrigger = true;
+            sc.radius = 1.3f;
+            sc.center = new Vector3(0f, 0.4f, 0f);
+
+            // Pasang InteractableUI standar emas modern
+            _interactUI = InteractableUI.EnsureAttached(gameObject, ActionPromptType.Interact, "Naik Kapsul", mountInteractionDistance);
+            if (_interactUI != null)
+            {
+                _interactUI.PromptOffset = promptBadgeOffset;
+                _interactUI.TargetPlayer = PromptTargetPlayer.Anyone;
+                _interactUI.MaxDistance = mountInteractionDistance;
+                _interactUI.enabled = true;
+            }
+
+            // Sembunyikan visual prompt lawas jika ada
+            if (mountPromptVisual != null)
+            {
+                mountPromptVisual.SetActive(false);
+            }
+        }
+
+        private void OnEnable()
+        {
+            RefreshTrackLength();
+            RefreshCachedPlayers();
         }
 
         private void Update()
@@ -59,40 +257,214 @@ namespace Chapter3.CapsuleRide
             if (isMounted && !_isCrashing)
             {
                 HandleLaneSwitchInput();
-                ExecuteTrackMovement();
+                HandleDismountInput();
+                ExecuteTrackMovement(Time.deltaTime);
+                SnapRiderPosition();
+
+                // Segarkan HUD setiap frame di viewport pengendara
+                if (VehicleOperatingHUD.HasInstance && _riderPlayerController != null)
+                {
+                    VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController);
+                }
+            }
+            else if (!isMounted)
+            {
+                CheckNearbyPlayerMount();
+            }
+        }
+
+        private void SnapRiderPosition()
+        {
+            if (_riderPlayer != null)
+            {
+                Transform anchor = seatPoint != null ? seatPoint : transform;
+                _riderPlayer.transform.position = anchor.position;
+                _riderPlayer.transform.rotation = anchor.rotation;
+            }
+        }
+
+        private void CheckNearbyPlayerMount()
+        {
+            if (isLocked) return;
+            if (Time.time < _mountCooldownUntil) return;
+            if (_cachedPlayers == null || _cachedPlayers.Length == 0) return;
+
+            float maxDistSqr = mountInteractionDistance * mountInteractionDistance;
+
+            for (int i = 0; i < _cachedPlayers.Length; i++)
+            {
+                BasePlayerController p = _cachedPlayers[i];
+                if (p == null || !p.gameObject.activeInHierarchy || p.IsMountedVehicle) continue;
+
+                float distSqr = (transform.position - p.transform.position).sqrMagnitude;
+                if (distSqr <= maxDistSqr)
+                {
+                    InputSourceType src = p.GetEffectiveInputSource();
+                    Gamepad pad = p.GetEffectiveGamepad();
+
+                    if (PlayerActionMapping.IsInteractPressed(src, pad))
+                    {
+                        Mount(p.gameObject);
+                        break;
+                    }
+                }
             }
         }
 
         private void HandleLaneSwitchInput()
         {
-            if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow))
+            float horizontal = 0f;
+
+            if (_riderPlayerController == null && _riderPlayer != null)
             {
-                currentLane = Mathf.Clamp(currentLane - 1, 0, 2);
+                _riderPlayerController = _riderPlayer.GetComponentInParent<BasePlayerController>();
             }
-            else if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
+
+            bool isPoly = (_riderPlayerController is PolyController) 
+                || (_riderPlayer != null && _riderPlayer.name.ToLowerInvariant().Contains("poly"));
+
+            InputSourceType src = (_riderPlayerController != null)
+                ? _riderPlayerController.GetEffectiveInputSource()
+                : (isPoly ? InputSourceType.KeyboardProfile1 : InputSourceType.KeyboardProfile2);
+
+            Gamepad pad = (_riderPlayerController != null)
+                ? _riderPlayerController.GetEffectiveGamepad()
+                : (isPoly ? (Gamepad.all.Count > 0 ? Gamepad.all[0] : null) : (Gamepad.all.Count > 1 ? Gamepad.all[1] : null));
+
+            // 1. Baca analog horizontal move input KHUSUS sumber input pengendara kapsul
+            Vector2 move = PlayerActionMapping.ReadMoveInput(src, pad);
+            horizontal = move.x;
+
+            // 2. Baca tombol tekan diskret (tap) HANYA untuk profil pengendara aktif (mencegah crosstalk Player 1 vs Player 2)
+            Keyboard kb = Keyboard.current;
+            if (src == InputSourceType.KeyboardProfile1)
             {
-                currentLane = Mathf.Clamp(currentLane + 1, 0, 2);
+                // Pengendara = Player 1 (Poly) -> HANYA tombol A dan D (WASD). Tombol Panah Player 2 DIABAIKAN!
+                if (kb != null)
+                {
+                    if (kb.aKey.wasPressedThisFrame) horizontal = -1f;
+                    else if (kb.dKey.wasPressedThisFrame) horizontal = 1f;
+                }
+            }
+            else if (src == InputSourceType.KeyboardProfile2)
+            {
+                // Pengendara = Player 2 (Olly) -> HANYA tombol Panah Kiri dan Kanan. Tombol WASD Player 1 DIABAIKAN!
+                if (kb != null)
+                {
+                    if (kb.leftArrowKey.wasPressedThisFrame) horizontal = -1f;
+                    else if (kb.rightArrowKey.wasPressedThisFrame) horizontal = 1f;
+                }
+            }
+            else if (src == InputSourceType.GamepadDevice)
+            {
+                // Pengendara menggunakan Gamepad terdedikasi -> HANYA D-Pad gamepad milik pengendara ini
+                if (pad != null)
+                {
+                    if (pad.dpad.left.wasPressedThisFrame) horizontal = -1f;
+                    else if (pad.dpad.right.wasPressedThisFrame) horizontal = 1f;
+                }
+            }
+
+            // Eksekusi perpindahan lajur
+            if (horizontal < -laneSwitchInputThreshold && _canSwitchLane)
+            {
+                ShiftLane(-1);
+                _canSwitchLane = false;
+            }
+            else if (horizontal > laneSwitchInputThreshold && _canSwitchLane)
+            {
+                ShiftLane(1);
+                _canSwitchLane = false;
+            }
+            else if (Mathf.Abs(horizontal) < laneResetInputThreshold)
+            {
+                _canSwitchLane = true;
             }
         }
 
-        private void ExecuteTrackMovement()
+        private void HandleDismountInput()
+        {
+            if (Time.time < _dismountCooldownUntil) return;
+
+            if (_riderPlayerController == null && _riderPlayer != null)
+            {
+                _riderPlayerController = _riderPlayer.GetComponentInParent<BasePlayerController>();
+            }
+
+            bool isPoly = (_riderPlayerController is PolyController) 
+                || (_riderPlayer != null && _riderPlayer.name.ToLowerInvariant().Contains("poly"));
+
+            InputSourceType src = (_riderPlayerController != null)
+                ? _riderPlayerController.GetEffectiveInputSource()
+                : (isPoly ? InputSourceType.KeyboardProfile1 : InputSourceType.KeyboardProfile2);
+
+            Gamepad pad = (_riderPlayerController != null)
+                ? _riderPlayerController.GetEffectiveGamepad()
+                : (isPoly ? (Gamepad.all.Count > 0 ? Gamepad.all[0] : null) : (Gamepad.all.Count > 1 ? Gamepad.all[1] : null));
+
+            bool dismount = false;
+            Keyboard kb = Keyboard.current;
+
+            if (src == InputSourceType.GamepadDevice && pad != null)
+            {
+                if (pad.buttonWest.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame)
+                {
+                    dismount = true;
+                }
+            }
+            else if (src == InputSourceType.KeyboardProfile1)
+            {
+                // Player 1 (Poly): Q atau X
+                if (kb != null && (kb.xKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame))
+                {
+                    dismount = true;
+                }
+            }
+            else if (src == InputSourceType.KeyboardProfile2)
+            {
+                // Player 2 (Olly): Backspace, Delete, atau Numpad 1
+                if (kb != null && (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame))
+                {
+                    dismount = true;
+                }
+            }
+
+            if (dismount)
+            {
+                Dismount();
+            }
+        }
+
+        /// <summary>
+        /// Mengeksekusi pergerakan kapsul di sepanjang spline menggunakan panjang rel aktual yang di-cache.
+        /// Kecepatan dunia kapsul == nilai speed di Inspector untuk panjang track berapa pun.
+        /// </summary>
+        public void ExecuteTrackMovement(float deltaTime)
         {
             if (track == null) return;
 
-            // Interpolasi jalur visual halus
-            _currentVisualLane = Mathf.MoveTowards(_currentVisualLane, currentLane, Time.deltaTime * laneSwitchSpeed);
+            if (_cachedTrackLength <= 0.01f)
+            {
+                RefreshTrackLength();
+            }
 
-            // Maju di sepanjang track
-            float progressDelta = (speed * Time.deltaTime) / 60f; // Asumsi panjang track ~60 unit
-            trackProgress += progressDelta;
+            // Interpolasi jalur visual halus kontinu
+            _currentVisualLane = Mathf.MoveTowards(_currentVisualLane, currentLane, deltaTime * laneSwitchSpeed);
 
-            Vector3 targetPos = track.GetPointOnTrack(trackProgress, Mathf.RoundToInt(_currentVisualLane), out Vector3 forwardDir);
+            // Maju di sepanjang track menggunakan panjang rel aktual yang di-cache (bukan magic number 60f)
+            float progressDelta = (speed * deltaTime) / _cachedTrackLength;
+            trackProgress = Mathf.Clamp01(trackProgress + progressDelta);
+
+            Vector3 targetPos = track.GetPointOnTrack(trackProgress, _currentVisualLane, out Vector3 forwardDir);
             transform.position = targetPos;
 
             if (forwardDir != Vector3.zero)
             {
                 transform.rotation = Quaternion.LookRotation(forwardDir);
             }
+
+            // Cek tabrakan gerbang tertutup di lajur aktif
+            CheckGateProximityCrash();
 
             // Cek tiba di stasiun tujuan
             if (trackProgress >= 1.0f)
@@ -101,18 +473,53 @@ namespace Chapter3.CapsuleRide
             }
         }
 
+        private void ExecuteTrackMovement()
+        {
+            ExecuteTrackMovement(Time.deltaTime);
+        }
+
         public void Mount(GameObject player)
         {
-            if (isMounted || player == null) return;
+            if (isMounted || isLocked || player == null) return;
+
+            // Validasi rider menggunakan BasePlayerController di objek atau parent (mencegah mount pada child collider)
+            BasePlayerController resolvedController = player.GetComponent<BasePlayerController>()
+                ?? player.GetComponentInParent<BasePlayerController>();
+
+            GameObject resolvedPlayerObj = resolvedController != null ? resolvedController.gameObject : player;
 
             isMounted = true;
-            _riderPlayer = player;
+            _riderPlayer = resolvedPlayerObj;
+            _riderPlayerController = resolvedController;
+            _riderCc = resolvedPlayerObj.GetComponent<CharacterController>();
             trackProgress = 0f;
-            currentLane = 1;
-            _currentVisualLane = 1f;
+            currentLane = initialStartLane;
+            _currentVisualLane = (float)initialStartLane;
+            _dismountCooldownUntil = Time.time + dismountCooldownDuration;
 
-            _riderPlayer.SetActive(false); // Sembunyikan pemain saat di dalam kapsul
+            RefreshTrackLength();
 
+            if (_riderPlayerController != null)
+            {
+                _riderPlayerController.IsMountedVehicle = true;
+                _riderPlayerController.IsMovementLocked = true;
+                _riderPlayerController.SetInputActive(false);
+            }
+
+            // Nonaktifkan CharacterController satu kali saat naik
+            if (_riderCc != null)
+            {
+                _riderCc.enabled = false;
+            }
+
+            // Sembunyikan visual renderer karakter selama di dalam kapsul agar tidak glitch
+            _riderRenderers = resolvedPlayerObj.GetComponentsInChildren<Renderer>();
+            for (int i = 0; i < _riderRenderers.Length; i++)
+            {
+                if (_riderRenderers[i] != null) _riderRenderers[i].enabled = false;
+            }
+
+            if (_interactUI != null) _interactUI.enabled = false;
             if (mountPromptVisual != null) mountPromptVisual.SetActive(false);
 
             if (audioSource != null)
@@ -126,7 +533,16 @@ namespace Chapter3.CapsuleRide
                 }
             }
 
-            Debug.Log($"[CapsulePod] Player '{player.name}' menaiki kapsul dan meluncur di rel!");
+            if (VehicleOperatingHUD.HasInstance && _riderPlayerController != null)
+            {
+                VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController);
+            }
+            else if (_riderPlayerController != null && VehicleOperatingHUD.Instance != null)
+            {
+                VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController);
+            }
+
+            Debug.Log($"[CapsulePod] Player '{resolvedPlayerObj.name}' menaiki kapsul dan meluncur di rel!");
             OnMounted?.Invoke();
         }
 
@@ -135,6 +551,7 @@ namespace Chapter3.CapsuleRide
             if (!isMounted) return;
 
             isMounted = false;
+            _mountCooldownUntil = Time.time + mountCooldownDuration;
 
             if (audioSource != null && audioSource.isPlaying)
             {
@@ -143,28 +560,56 @@ namespace Chapter3.CapsuleRide
 
             if (_riderPlayer != null)
             {
-                _riderPlayer.transform.position = unmountPos;
-                _riderPlayer.SetActive(true);
-
-                var cc = _riderPlayer.GetComponent<CharacterController>();
-                if (cc != null)
+                if (_riderRenderers != null)
                 {
-                    cc.enabled = false;
-                    _riderPlayer.transform.position = unmountPos;
-                    cc.enabled = true;
+                    for (int i = 0; i < _riderRenderers.Length; i++)
+                    {
+                        if (_riderRenderers[i] != null) _riderRenderers[i].enabled = true;
+                    }
+                    _riderRenderers = null;
+                }
+
+                // Pindahkan posisi satu kali saat CharacterController masih nonaktif dari Mount(), lalu aktifkan kembali
+                _riderPlayer.transform.position = unmountPos;
+
+                Rigidbody riderRb = _riderPlayer.GetComponent<Rigidbody>();
+                if (riderRb != null && !riderRb.isKinematic)
+                {
+                    riderRb.linearVelocity = Vector3.zero;
+                    riderRb.angularVelocity = Vector3.zero;
+                }
+
+                if (_riderCc != null)
+                {
+                    _riderCc.enabled = true;
+                    _riderCc = null;
+                }
+
+                if (_riderPlayerController != null)
+                {
+                    _riderPlayerController.IsMountedVehicle = false;
+                    _riderPlayerController.IsMovementLocked = false;
+                    _riderPlayerController.SetInputActive(true);
+                    _riderPlayerController = null;
                 }
 
                 _riderPlayer = null;
             }
 
-            if (mountPromptVisual != null) mountPromptVisual.SetActive(true);
+            if (VehicleOperatingHUD.HasInstance)
+            {
+                VehicleOperatingHUD.Instance.HideHUD();
+            }
+
+            if (_interactUI != null) _interactUI.enabled = true;
+            if (mountPromptVisual != null) mountPromptVisual.SetActive(false);
             OnUnmounted?.Invoke();
         }
 
         private void ArriveAtDestination()
         {
             Debug.Log("[CapsulePod] Kapsul TIBA DI STASIUN AKHIR DENGAN SELAMAT!");
-            Vector3 dropPos = transform.position + Vector3.right * 2f + Vector3.up * 0.5f;
+            Vector3 dropPos = transform.position + arrivalDropOffset;
             Unmount(dropPos);
             OnArrivedAtDestination?.Invoke();
         }
@@ -179,51 +624,149 @@ namespace Chapter3.CapsuleRide
         {
             _isCrashing = true;
 
-            if (crashSound != null && audioSource != null)
+            if (audioSource != null && crashSound != null)
             {
                 audioSource.PlayOneShot(crashSound);
             }
 
-            yield return new WaitForSeconds(0.6f);
+            if (VehicleOperatingHUD.HasInstance)
+            {
+                VehicleOperatingHUD.Instance.HideHUD();
+            }
 
-            // Respawn rider ke stasiun awal
+            yield return new WaitForSeconds(crashRespawnDelay);
+
+            // Pulihkan renderer rider
+            if (_riderRenderers != null)
+            {
+                for (int i = 0; i < _riderRenderers.Length; i++)
+                {
+                    if (_riderRenderers[i] != null) _riderRenderers[i].enabled = true;
+                }
+                _riderRenderers = null;
+            }
+
+            // Respawn rider ke stasiun awal dengan pemulihan CharacterController & Controller state yang bersih
             if (_riderPlayer != null)
             {
-                int pNum = _riderPlayer.name.Contains("2") ? 2 : 1;
-                _riderPlayer.SetActive(true);
+                int pNum = (_riderPlayerController != null)
+                    ? (_riderPlayerController.Type == PlayerType.Olly ? 2 : 1)
+                    : (_riderPlayer.name.Contains("2") ? 2 : 1);
+
+                if (_riderPlayerController != null)
+                {
+                    _riderPlayerController.IsMountedVehicle = false;
+                    _riderPlayerController.IsMovementLocked = false;
+                    _riderPlayerController.SetInputActive(true);
+                }
+
+                if (_riderCc != null)
+                {
+                    _riderCc.enabled = true;
+                }
+
                 PlayerRespawnSystem.KillAndRespawn(_riderPlayer, pNum);
             }
 
-            // Reset posisi kapsul ke awal
+            // Reset posisi kapsul ke stasiun awal
             transform.position = _startStationPosition;
             transform.rotation = _startStationRotation;
             trackProgress = 0f;
-            currentLane = 1;
-            _currentVisualLane = 1f;
+            currentLane = initialStartLane;
+            _currentVisualLane = (float)initialStartLane;
             isMounted = false;
             _riderPlayer = null;
+            _riderPlayerController = null;
+            _riderCc = null;
             _isCrashing = false;
 
-            if (mountPromptVisual != null) mountPromptVisual.SetActive(true);
+            CapsuleRideCoopManager.Instance?.OnPodCrash(this);
+
+            if (_interactUI != null) _interactUI.enabled = !isLocked;
+            if (mountPromptVisual != null) mountPromptVisual.SetActive(false);
+        }
+
+        /// <summary>
+        /// Developer Cheat: Meluncurkan kapsul secara instan ke stasiun akhir.
+        /// </summary>
+        public void DevSkipToEndStation()
+        {
+            trackProgress = 1.0f;
+            ArriveAtDestination();
+        }
+
+        private RotatingBarrierGate[] _cachedGates;
+
+        private void CheckGateProximityCrash()
+        {
+            if (!isMounted || _isCrashing) return;
+
+            if (_cachedGates == null || _cachedGates.Length == 0)
+            {
+                _cachedGates = Object.FindObjectsByType<RotatingBarrierGate>(FindObjectsInactive.Exclude);
+            }
+            if (_cachedGates == null) return;
+
+            Vector3 podPos = transform.position;
+            int lane = Mathf.RoundToInt(_currentVisualLane);
+
+            for (int i = 0; i < _cachedGates.Length; i++)
+            {
+                RotatingBarrierGate gate = _cachedGates[i];
+                if (gate == null || gate.IsOpen) continue;
+
+                if (gate.OnLane == lane)
+                {
+                    Vector3 diff = gate.transform.position - podPos;
+                    diff.y = 0f;
+                    if (diff.sqrMagnitude < 3.24f) // Radius 1.8m
+                    {
+                        Debug.LogWarning($"[CapsulePod] PROXIMITY CRASH! Menabrak gerbang '{gate.RequiredShape}' tertutup di Lajur {lane}!");
+                        Crash();
+                        break;
+                    }
+                }
+            }
         }
 
         private void OnTriggerEnter(Collider other)
         {
+            if (other == null || !isMounted || _isCrashing) return;
+
             // Deteksi tabrakan dengan gerbang yang tertutup
-            var gate = other.GetComponent<RotatingBarrierGate>();
-            if (gate == null) gate = other.GetComponentInParent<RotatingBarrierGate>();
-
-            if (gate != null && isMounted && !gate.IsOpen)
+            RotatingBarrierGate gate = other.GetComponent<RotatingBarrierGate>() ?? other.GetComponentInParent<RotatingBarrierGate>();
+            if (gate != null && !gate.IsOpen)
             {
-                Debug.LogWarning($"[CapsulePod] CRASH! Kapsul menabrak gerbang '{gate.RequiredShape}' yang tertutup!");
-                Crash();
-                return;
+                int lane = Mathf.RoundToInt(_currentVisualLane);
+                if (gate.OnLane == lane)
+                {
+                    Debug.LogWarning($"[CapsulePod] CRASH! Kapsul menabrak gerbang '{gate.RequiredShape}' yang tertutup!");
+                    Crash();
+                }
             }
+        }
 
-            // Deteksi interaksi naik jika belum dinaiki
-            if (!isMounted && (other.CompareTag("Player") || other.name.ToLower().Contains("player")))
+        private void OnDisable()
+        {
+            if (isMounted)
             {
-                Mount(other.gameObject);
+                Unmount(transform.position + Vector3.up * 0.5f);
+            }
+            if (VehicleOperatingHUD.HasInstance)
+            {
+                VehicleOperatingHUD.Instance.HideHUD();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (isMounted)
+            {
+                Unmount(transform.position + Vector3.up * 0.5f);
+            }
+            if (VehicleOperatingHUD.HasInstance)
+            {
+                VehicleOperatingHUD.Instance.HideHUD();
             }
         }
     }

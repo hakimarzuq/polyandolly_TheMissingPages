@@ -58,6 +58,15 @@ namespace Chapter1.RiverCrossing
             IsRaised = raised;
         }
 
+        /// <summary>
+        /// Langsung menempatkan batu ke posisi naik tanpa animasi/interpolasi (untuk pemulihan checkpoint).
+        /// </summary>
+        public void SnapToRaisedImmediately()
+        {
+            IsRaised = true;
+            transform.position = _raisedWorldPos;
+        }
+
         private void OnDrawGizmosSelected()
         {
             Vector3 origin = Application.isPlaying ? _raisedWorldPos : transform.position;

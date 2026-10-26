@@ -13,6 +13,7 @@ namespace Chapter3.Painting
         [Header("Door Mechanical Parts")]
         [SerializeField] private Transform doorSlats;     // Panel-panel pintu besi
         [SerializeField] private Transform topDrumRoller; // Silinder penggulung atas
+        [SerializeField] private bool rotateDrumRoller = false; // Jika false, pintu hanya meluncur lurus ke atas tanpa memutar drum
         [SerializeField] private float rollUpHeight = 6.0f;
         [SerializeField] private float rollSpeed = 2.5f;
 
@@ -22,6 +23,7 @@ namespace Chapter3.Painting
         [SerializeField] private AudioClip doorOpenCompleteSound;
 
         [Header("Events")]
+        [SerializeField] private bool autoOpenOnPaintingCompleted = true;
         public UnityEvent OnDoorFullyOpened;
 
         public bool IsOpen => _isOpen;
@@ -31,14 +33,20 @@ namespace Chapter3.Painting
 
         private void OnEnable()
         {
-            var dippingCrane = FindAnyObjectByType<PaintingCraneDipping>();
-            if (dippingCrane != null) dippingCrane.OnPaintingCompleted.AddListener(OpenDoor);
+            if (autoOpenOnPaintingCompleted)
+            {
+                var dippingCrane = FindAnyObjectByType<PaintingCraneDipping>();
+                if (dippingCrane != null) dippingCrane.OnPaintingCompleted.AddListener(OpenDoor);
+            }
         }
 
         private void OnDisable()
         {
-            var dippingCrane = FindAnyObjectByType<PaintingCraneDipping>();
-            if (dippingCrane != null) dippingCrane.OnPaintingCompleted.RemoveListener(OpenDoor);
+            if (autoOpenOnPaintingCompleted)
+            {
+                var dippingCrane = FindAnyObjectByType<PaintingCraneDipping>();
+                if (dippingCrane != null) dippingCrane.OnPaintingCompleted.RemoveListener(OpenDoor);
+            }
         }
 
         private void Awake()
@@ -74,12 +82,12 @@ namespace Chapter3.Painting
                 while (elapsed < duration)
                 {
                     elapsed += Time.deltaTime;
-                    float t = elapsed / duration;
+                    float t = Mathf.SmoothStep(0f, 1f, elapsed / duration);
 
                     doorSlats.localPosition = Vector3.Lerp(startPos, endPos, t);
 
-                    // Putar silinder drum penggulung atas
-                    if (topDrumRoller != null)
+                    // Putar silinder drum penggulung atas hanya jika diizinkan
+                    if (rotateDrumRoller && topDrumRoller != null)
                     {
                         topDrumRoller.Rotate(360f * Time.deltaTime, 0f, 0f);
                     }

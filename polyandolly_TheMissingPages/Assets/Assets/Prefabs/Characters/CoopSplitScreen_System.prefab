@@ -143,6 +143,9 @@ MonoBehaviour:
   maxPitch: 60
   invertY: 0
   cameraDistance: 6.5
+  mountedCameraDistance: 12
+  mountedLookAtHeight: 2.5
+  vehicleZoomSpeed: 3.5
   rotationSmoothSpeed: 15
   smoothSpeed: 8.5
   enableObstacleAvoidance: 1
@@ -315,6 +318,9 @@ MonoBehaviour:
   maxPitch: 60
   invertY: 0
   cameraDistance: 6.5
+  mountedCameraDistance: 12
+  mountedLookAtHeight: 2.5
+  vehicleZoomSpeed: 3.5
   rotationSmoothSpeed: 15
   smoothSpeed: 8.5
   enableObstacleAvoidance: 1
@@ -598,7 +604,7 @@ MonoBehaviour:
   ollyPlayerInput: {fileID: 0}
   editorFallbackCharacter: 0
   forceEditorFallback: 0
-  enableCoopMode: 1
   characterSelectSceneName: CharacterSelectScene
   enableReturnToMenuShortcut: 1
+  deferInitialAssignment: 0
   logDebugInfo: 1

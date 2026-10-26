@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -6,29 +5,73 @@ namespace Chapter3.NetFolding
 {
     public enum NetShapeType
     {
-        Cube,
-        TriangularPrism
+        Cuboid,             // Balok Panjang (Pondasi Rumah, misal Z = 3.5, X = 2.0, Y = 2.0)
+        Cube,               // Kubus 1:1:1 (Backward compatibility)
+        TriangularPrism     // Prisma Segitiga (Atap Rumah)
     }
 
     /// <summary>
     /// Pengendali jaring-jaring geometri terartikulasi dengan engsel (Hinged Panels).
-    /// - Kubus (6 sisi): Alas, Kiri, Kanan, Depan, Belakang, dan Tutup Atas bertingkat.
-    /// - Prisma Segitiga (5 sisi): Alas, Sisi Miring Kiri & Kanan, Segitiga Depan & Belakang.
-    /// Masing-masing panel melipat secara fisik dan matematis dari 2D menjadi bentuk 3D.
+    /// - Balok / Cuboid: Alas, Kiri, Kanan, Depan, Belakang, dan Tutup Atas melipat KE ATAS (+Y) 90°.
+    /// - Prisma Segitiga: Alas, Sisi Miring Kiri & Kanan (0° -> 51.34°), Segitiga Depan & Belakang (0° -> 90°).
+    /// - Memastikan engsel dinding kiri dan kanan melipat ke atas membentuk dinding vertikal, BUKAN tembus ke bawah meja.
     /// </summary>
+    [SelectionBase]
+    [DisallowMultipleComponent]
     public class GeometricNet : MonoBehaviour
     {
         [Header("Shape Config")]
-        [SerializeField] private NetShapeType shapeType = NetShapeType.Cube;
-        [Range(0f, 100f)]
-        [SerializeField] private float foldProgress = 0f; // 0% (Datar) sampai 100% (Terlipat penuh)
+        [Tooltip("Jenis bangun ruang 3D dari jaring-jaring ini (Cuboid, Cube, atau TriangularPrism).")]
+        [SerializeField] private NetShapeType shapeType = NetShapeType.Cuboid;
 
-        [Header("Cube Hinges (6 Sisi)")]
+        [Tooltip("Proporsi dimensi balok (Lebar X, Tinggi Y, Panjang Z). Default: (2.0, 2.0, 3.6).")]
+        [SerializeField] private Vector3 shapeDimensions = new Vector3(2.0f, 2.0f, 3.6f);
+
+        [Header("Beam / Rectangular Cuboid Proportions (Chapter 3 Standard)")]
+        [Tooltip("Dimensi alas balok: Lebar X = 2.0, Tebal Y = 0.05, Panjang Z = 3.6.")]
+        [SerializeField] private Vector3 basePanelDimensions = new Vector3(2.0f, 0.05f, 3.6f);
+
+        [Tooltip("Dimensi dinding samping (Kiri/Kanan): Panjang Z = 3.6, Tinggi Y = 2.0.")]
+        [SerializeField] private Vector2 sideWallDimensions = new Vector2(3.6f, 2.0f);
+
+        [Tooltip("Dimensi dinding depan/belakang: Lebar X = 2.0, Tinggi Y = 2.0.")]
+        [SerializeField] private Vector2 frontBackWallDimensions = new Vector2(2.0f, 2.0f);
+
+        [Tooltip("Dimensi penutup atas balok: Lebar X = 2.0, Panjang Z = 3.6.")]
+        [SerializeField] private Vector2 topLidDimensions = new Vector2(2.0f, 3.6f);
+
+        [Tooltip("Persentase progres lipatan saat ini (0% = Datar 2D, 100% = Terlipat Penuh 3D).")]
+        [Range(0f, 100f)]
+        [SerializeField] private float foldProgress = 0f;
+
+        [Tooltip("Kecepatan interpolasi visual lipatan engsel (% per detik).")]
+        [SerializeField] private float visualFoldSpeed = 75f;
+
+        [Tooltip("Sudut lipat penuh dinding balok/kubus dan segitiga prisma (derajat). Default: 90°.")]
+        [SerializeField] private float fullWallFoldAngle = 90f;
+
+        [Tooltip("Sudut lipat penuh atap miring prisma segitiga (derajat). Melewati 90° agar kedua sisi miring bertemu di puncak (180° - 51.34° = 128.66°). Default: 128.66°.")]
+        [SerializeField] private float fullPrismSlopeFoldAngle = 128.66f;
+
+        [Header("Hinge Inversion / Upward (+Y) Fold Tuning")]
+        [Tooltip("Invers arah putar engsel kiri agar melipat ke atas (+Y).")]
+        [SerializeField] private bool invertLeftHinge = false;
+
+        [Tooltip("Invers arah putar engsel kanan agar melipat ke atas (+Y).")]
+        [SerializeField] private bool invertRightHinge = false;
+
+        [Tooltip("Invers arah putar engsel depan agar melipat ke atas (+Y).")]
+        [SerializeField] private bool invertFrontHinge = false;
+
+        [Tooltip("Invers arah putar engsel belakang agar melipat ke atas (+Y).")]
+        [SerializeField] private bool invertBackHinge = false;
+
+        [Header("Cuboid / Cube Hinges (6 Sisi)")]
         [SerializeField] private Transform hingeLeft;
         [SerializeField] private Transform hingeRight;
         [SerializeField] private Transform hingeFront;
         [SerializeField] private Transform hingeBack;
-        [SerializeField] private Transform hingeTopLid; // Menempel di ujung dinding depan
+        [SerializeField] private Transform hingeTopLid;
 
         [Header("Prism Hinges (5 Sisi)")]
         [SerializeField] private Transform hingeSlopeLeft;
@@ -36,20 +79,23 @@ namespace Chapter3.NetFolding
         [SerializeField] private Transform hingeTriangleFront;
         [SerializeField] private Transform hingeTriangleBack;
 
-        [Header("Visual Feedback & Seams")]
+        [Header("Visual Feedback & Solid Object")]
         [SerializeField] private GameObject foldCreasesVisual;
         [SerializeField] private GameObject solid3DVisual;
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip foldingCreakSound;
 
         [Header("Events")]
-        public UnityEvent<float> OnFoldProgressChanged;
-        public UnityEvent OnNetFullyFolded;
+        public UnityEvent<float> OnFoldProgressChanged = new UnityEvent<float>();
+        public UnityEvent OnNetFullyFolded = new UnityEvent();
 
         public NetShapeType ShapeType => shapeType;
+        public Vector3 ShapeDimensions => shapeDimensions;
         public float FoldProgress => foldProgress;
         public bool IsFolded => foldProgress >= 100f;
+        public GameObject Solid3DVisual => solid3DVisual;
 
+        private const float CompletionSnapThreshold = 99.95f;
         private float _currentVisualProgress = 0f;
 
         private void Awake()
@@ -60,22 +106,31 @@ namespace Chapter3.NetFolding
 
         private void Update()
         {
-            // Animasi transisi lipatan halus
             if (Mathf.Abs(_currentVisualProgress - foldProgress) > 0.1f)
             {
-                _currentVisualProgress = Mathf.MoveTowards(_currentVisualProgress, foldProgress, Time.deltaTime * 65f);
+                _currentVisualProgress = Mathf.MoveTowards(_currentVisualProgress, foldProgress, Time.deltaTime * visualFoldSpeed);
                 ApplyFoldAngle(_currentVisualProgress);
             }
         }
 
         /// <summary>
-        /// Tambah progres lipatan (dipanggil dari mini-game slider).
+        /// Menambahkan progres lipatan (dipanggil dari mini-game timing).
+        /// Mendukung step-based 1/3 (+33.333336%) sehingga 3x sukses hijau menghasilkan tepat 100.0%.
         /// </summary>
         public void AddFoldProgress(float amount)
         {
             if (IsFolded) return;
 
-            foldProgress = Mathf.Clamp(foldProgress + amount, 0f, 100f);
+            float nextProgress = foldProgress + amount;
+            if (nextProgress >= CompletionSnapThreshold)
+            {
+                foldProgress = 100f;
+            }
+            else
+            {
+                foldProgress = Mathf.Clamp(nextProgress, 0f, 100f);
+            }
+
             OnFoldProgressChanged?.Invoke(foldProgress);
 
             if (foldingCreakSound != null && audioSource != null)
@@ -84,7 +139,7 @@ namespace Chapter3.NetFolding
                 audioSource.PlayOneShot(foldingCreakSound);
             }
 
-            Debug.Log($"[GeometricNet] '{gameObject.name}' progres lipatan bertambah: {foldProgress:F1}%");
+            Debug.Log($"<color=cyan>[GeometricNet]</color> '{gameObject.name}' ({shapeType}) progres: {foldProgress:F1}%");
 
             if (foldProgress >= 100f)
             {
@@ -93,56 +148,89 @@ namespace Chapter3.NetFolding
         }
 
         /// <summary>
-        /// Terapkan rotasi fisik pada masing-masing engsel panel sesuai persentase progres.
+        /// Menerapkan rotasi engsel fisik sesuai persentase progres.
+        /// Rotasi dihitung agar dinding melipat KE ATAS (+Y) menjauhi meja.
         /// </summary>
         public void ApplyFoldAngle(float progressPercent)
         {
             float t = Mathf.Clamp01(progressPercent / 100f);
 
-            if (shapeType == NetShapeType.Cube)
+            if (shapeType == NetShapeType.Cuboid || shapeType == NetShapeType.Cube)
             {
-                // Kubus: Tiap dinding melipat 90 derajat dari posisi datar (0 -> 90)
-                float wallAngle = Mathf.Lerp(0f, 90f, t);
+                float wallAngle = Mathf.Lerp(0f, fullWallFoldAngle, t);
 
+                // Dinding Kiri (Z-axis rotation, negatif melipat ke atas +Y)
                 if (hingeLeft != null)
-                    hingeLeft.localRotation = Quaternion.Euler(0f, 0f, wallAngle);
+                {
+                    float angle = invertLeftHinge ? wallAngle : -wallAngle;
+                    hingeLeft.localRotation = Quaternion.Euler(0f, 0f, angle);
+                }
 
+                // Dinding Kanan (Z-axis rotation, positif melipat ke atas +Y)
                 if (hingeRight != null)
-                    hingeRight.localRotation = Quaternion.Euler(0f, 0f, -wallAngle);
+                {
+                    float angle = invertRightHinge ? -wallAngle : wallAngle;
+                    hingeRight.localRotation = Quaternion.Euler(0f, 0f, angle);
+                }
 
+                // Dinding Depan (X-axis rotation)
                 if (hingeFront != null)
-                    hingeFront.localRotation = Quaternion.Euler(-wallAngle, 0f, 0f);
+                {
+                    float angle = invertFrontHinge ? wallAngle : -wallAngle;
+                    hingeFront.localRotation = Quaternion.Euler(angle, 0f, 0f);
+                }
 
+                // Dinding Belakang (X-axis rotation)
                 if (hingeBack != null)
-                    hingeBack.localRotation = Quaternion.Euler(wallAngle, 0f, 0f);
+                {
+                    float angle = invertBackHinge ? -wallAngle : wallAngle;
+                    hingeBack.localRotation = Quaternion.Euler(angle, 0f, 0f);
+                }
 
-                // Tutup Atas melipat 90 derajat relatif terhadap dinding depan
+                // Tutup Atas (melipat horizontal di atas dinding)
                 if (hingeTopLid != null)
+                {
                     hingeTopLid.localRotation = Quaternion.Euler(-wallAngle, 0f, 0f);
+                }
             }
             else if (shapeType == NetShapeType.TriangularPrism)
             {
-                // Prisma Segitiga: Sisi miring melipat ~51.3 derajat, dinding segitiga melipat 90 derajat
-                float slopeAngle = Mathf.Lerp(0f, 51.34f, t);
-                float triangleWallAngle = Mathf.Lerp(0f, 90f, t);
+                float slopeAngle = Mathf.Lerp(0f, fullPrismSlopeFoldAngle, t);
+                float triangleWallAngle = Mathf.Lerp(0f, fullWallFoldAngle, t);
 
                 if (hingeSlopeLeft != null)
-                    hingeSlopeLeft.localRotation = Quaternion.Euler(0f, 0f, slopeAngle);
+                {
+                    float angle = invertLeftHinge ? slopeAngle : -slopeAngle;
+                    hingeSlopeLeft.localRotation = Quaternion.Euler(0f, 0f, angle);
+                }
 
                 if (hingeSlopeRight != null)
-                    hingeSlopeRight.localRotation = Quaternion.Euler(0f, 0f, -slopeAngle);
+                {
+                    float angle = invertRightHinge ? -slopeAngle : slopeAngle;
+                    hingeSlopeRight.localRotation = Quaternion.Euler(0f, 0f, angle);
+                }
 
                 if (hingeTriangleFront != null)
-                    hingeTriangleFront.localRotation = Quaternion.Euler(-triangleWallAngle, 0f, 0f);
+                {
+                    float angle = invertFrontHinge ? triangleWallAngle : -triangleWallAngle;
+                    hingeTriangleFront.localRotation = Quaternion.Euler(angle, 0f, 0f);
+                }
 
                 if (hingeTriangleBack != null)
-                    hingeTriangleBack.localRotation = Quaternion.Euler(triangleWallAngle, 0f, 0f);
+                {
+                    float angle = invertBackHinge ? -triangleWallAngle : triangleWallAngle;
+                    hingeTriangleBack.localRotation = Quaternion.Euler(angle, 0f, 0f);
+                }
             }
         }
 
-        private void CompleteFolding()
+        /// <summary>
+        /// Menyelesaikan pelipatan jaring secara instan (100%).
+        /// </summary>
+        public void CompleteFolding()
         {
-            Debug.Log($"[GeometricNet] '{gameObject.name}' TELAH 100% SELESAI DILIPAT MENJADI BENTUK 3D!");
+            foldProgress = 100f;
+            _currentVisualProgress = 100f;
             ApplyFoldAngle(100f);
 
             if (solid3DVisual != null)
@@ -150,6 +238,7 @@ namespace Chapter3.NetFolding
                 solid3DVisual.SetActive(true);
             }
 
+            Debug.Log($"<color=green>[GeometricNet]</color> '{gameObject.name}' ({shapeType}) SELESAI 100% TERLIPAT!");
             OnNetFullyFolded?.Invoke();
         }
     }

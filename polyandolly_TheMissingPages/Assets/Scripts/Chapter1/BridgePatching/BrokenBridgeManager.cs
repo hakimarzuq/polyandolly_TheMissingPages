@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using Chapter1.Common;
 
 namespace Chapter1.BridgePatching
 {
@@ -9,7 +10,7 @@ namespace Chapter1.BridgePatching
     /// Memantau progres ke-7 lubang jembatan (BridgeSocket).
     /// Ketika ke-7 lubang terpasang, mengaktifkan jalan jembatan utuh dan memicu event penyelesaian.
     /// </summary>
-    public class BrokenBridgeManager : MonoBehaviour
+    public class BrokenBridgeManager : MonoBehaviour, IRestorableCompletion
     {
         [Header("Sockets")]
         [Tooltip("Daftar 7 socket/lubang jembatan yang harus diisi.")]
@@ -192,6 +193,40 @@ namespace Chapter1.BridgePatching
 
             Debug.Log($"[BrokenBridgeManager] Seluruh {TotalSockets} lubang jembatan berhasil ditambal! Jembatan sekarang dapat dilewati.");
             OnBridgeCompleted?.Invoke();
+        }
+
+        /// <summary>
+        /// Memulihkan status jembatan sebagai selesai dan terpasang penuh secara instan (untuk pemulihan checkpoint).
+        /// </summary>
+        public void RestoreCompletedState()
+        {
+            IsBridgeCompleted = true;
+
+            if (fullWalkableCollider != null)
+            {
+                fullWalkableCollider.enabled = true;
+            }
+
+            if (bridgeCompleteEffect != null)
+            {
+                bridgeCompleteEffect.SetActive(true);
+            }
+
+            var allStones = Object.FindObjectsByType<GeometricStone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var socket in sockets)
+            {
+                if (socket == null || socket.IsFilled) continue;
+                foreach (var stone in allStones)
+                {
+                    if (stone != null && !stone.IsSnapped && stone.ShapeType == socket.ExpectedShape)
+                    {
+                        socket.ForceSnapImmediate(stone);
+                        break;
+                    }
+                }
+            }
+
+            Debug.Log("[BrokenBridgeManager] Status jembatan berhasil dipulihkan ke selesai.");
         }
     }
 }

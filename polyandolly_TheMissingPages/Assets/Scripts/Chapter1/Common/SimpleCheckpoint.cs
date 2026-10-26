@@ -19,12 +19,16 @@ namespace Chapter1.Common
         [SerializeField] private Transform spawnPointPlayer2;
 
         [Header("Settings")]
+        [Tooltip("Nomor urut checkpoint dalam level (0 = Start, 1 = River, 2 = Bridge, 3 = Swamp).")]
+        [SerializeField] private int checkpointIndex = 0;
+
         [Tooltip("Aktifkan checkpoint ini sebagai default saat game baru mulai.")]
         [SerializeField] private bool isInitialCheckpoint = false;
 
         [Header("Events")]
         public UnityEvent OnCheckpointActivated;
 
+        public int CheckpointIndex => checkpointIndex;
         public bool IsActive => PlayerRespawnSystem.ActiveCheckpoint == this;
 
         private void Awake()
@@ -64,8 +68,13 @@ namespace Chapter1.Common
             if (IsActive) return;
 
             PlayerRespawnSystem.SetActiveCheckpoint(this);
+
+            // Automatically persist progression to disk
+            string sceneName = gameObject.scene.IsValid() ? gameObject.scene.name : "SC_Chapter1";
+            PolyAndOlly.Core.SaveService.SaveCheckpoint(sceneName, checkpointIndex);
+
             OnCheckpointActivated?.Invoke();
-            Debug.Log($"[SimpleCheckpoint] Checkpoint aktif: '{gameObject.name}'");
+            Debug.Log($"[SimpleCheckpoint] Checkpoint #{checkpointIndex} aktif & tersimpan: '{gameObject.name}'");
         }
 
         public Vector3 GetSpawnPosition(int playerNumber = 1)

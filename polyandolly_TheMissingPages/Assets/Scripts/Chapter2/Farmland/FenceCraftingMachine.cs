@@ -12,6 +12,7 @@ namespace Chapter2.Farmland
     /// - Menampilkan display panjang pagar yang akan dicetak.
     /// - Memiliki batas 10x craft dan maksimal 2x kesalahan (Game Over jika gagal 2x).
     /// </summary>
+    [ExecuteAlways]
     public class FenceCraftingMachine : MonoBehaviour
     {
         [Header("Crafting Settings")]
@@ -56,74 +57,58 @@ namespace Chapter2.Farmland
         private void Awake()
         {
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+
+            EnsureConveyorPoints();
+
+            // Pastikan tombol fisik lantai hanya aktif dengan lompat slam (bukan diinjak biasa)
+            var buttons = GetComponentsInChildren<PolyAndOlly.Puzzle.SlamButton>(true);
+            foreach (var btn in buttons)
+            {
+                btn.AllowStepActivation = false;
+            }
+
+            // Pasang modul visual detail mesin & conveyor
+            if (GetComponent<FarmlandMachineVisuals>() == null)
+            {
+                gameObject.AddComponent<FarmlandMachineVisuals>();
+            }
+
             UpdateDisplay();
+        }
+
+        private void EnsureConveyorPoints()
+        {
+            if (conveyorSpawnPoint == null)
+            {
+                Transform found = transform.Find("Conveyor_SpawnPoint");
+                if (found == null)
+                {
+                    GameObject spObj = new GameObject("Conveyor_SpawnPoint");
+                    spObj.transform.SetParent(transform, false);
+                    found = spObj.transform;
+                }
+                conveyorSpawnPoint = found;
+            }
+            conveyorSpawnPoint.localPosition = new Vector3(0f, 0.7f, -0.4f);
+
+            if (conveyorEndPoint == null)
+            {
+                Transform found = transform.Find("Conveyor_EndPoint");
+                if (found == null)
+                {
+                    GameObject epObj = new GameObject("Conveyor_EndPoint");
+                    epObj.transform.SetParent(transform, false);
+                    found = epObj.transform;
+                }
+                conveyorEndPoint = found;
+            }
+            conveyorEndPoint.localPosition = new Vector3(0f, 0.7f, -2.4f);
         }
 
         private void Update()
         {
-            CheckPlayerInput();
-        }
-
-        private void CheckPlayerInput()
-        {
-            if (_isCrafting) return;
-
-            bool isPlayerNear = IsAnyPlayerNear();
-            if (interactionPromptVisual != null)
-            {
-                interactionPromptVisual.SetActive(isPlayerNear);
-            }
-
-            if (isPlayerNear)
-            {
-                var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
-                var kb = UnityEngine.InputSystem.Keyboard.current;
-
-                bool sub = (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame));
-                bool add = (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame));
-                bool craft = (pad != null && (pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame));
-
-                if (kb != null)
-                {
-                    if (kb.qKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) sub = true;
-                    if (kb.eKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) add = true;
-                    if (kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) craft = true;
-                }
-
-                try
-                {
-                    if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.LeftArrow)) sub = true;
-                    if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.RightArrow)) add = true;
-                    if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetButtonDown("Fire1")) craft = true;
-                }
-                catch { }
-
-                if (sub)
-                {
-                    ButtonSubtractLength();
-                }
-                else if (add)
-                {
-                    ButtonAddLength();
-                }
-                else if (craft)
-                {
-                    ButtonCraftFence();
-                }
-            }
-        }
-
-        private bool IsAnyPlayerNear()
-        {
-            var players = GameObject.FindGameObjectsWithTag("Player");
-            foreach (var p in players)
-            {
-                if (p != null && p.activeInHierarchy && Vector3.Distance(transform.position, p.transform.position) <= interactionRadius)
-                {
-                    return true;
-                }
-            }
-            return false;
+            // Mesin sepenuhnya dioperasikan melalui tombol fisik lantai yang harus di-slam oleh pemain.
+            // Tidak ada bypass keyboard jarak dekat saat berjalan.
         }
 
         /// <summary>
@@ -175,22 +160,22 @@ namespace Chapter2.Farmland
             _isCrafting = true;
             PlaySound(craftSound);
 
-            Vector3 startPos = conveyorSpawnPoint != null ? conveyorSpawnPoint.position : transform.position + Vector3.up * 0.5f;
-            Vector3 endPos = conveyorEndPoint != null ? conveyorEndPoint.position : startPos + transform.forward * 2.5f;
+            Vector3 startPos = conveyorSpawnPoint != null ? conveyorSpawnPoint.position : transform.position + new Vector3(0f, 0.7f, -0.4f);
+            Vector3 endPos = conveyorEndPoint != null ? conveyorEndPoint.position : transform.position + new Vector3(0f, 0.7f, -2.4f);
+
+            // Rotasi pagar diputar Y 90 derajat agar memanjang sejajar dengan jalur rel conveyor
+            Quaternion fenceSpawnRot = transform.rotation * Quaternion.Euler(0f, 90f, 0f);
 
             GameObject fenceObj;
             if (fencePrefab != null)
             {
-                fenceObj = Instantiate(fencePrefab, startPos, transform.rotation);
+                fenceObj = Instantiate(fencePrefab, startPos, fenceSpawnRot);
             }
             else
             {
-                fenceObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                fenceObj.name = $"CraftedFence_Len{currentLength}";
+                fenceObj = new GameObject($"CraftedFence_Len{currentLength}");
                 fenceObj.transform.position = startPos;
-                fenceObj.transform.rotation = transform.rotation;
-                var rend = fenceObj.GetComponent<Renderer>();
-                if (rend != null) rend.material.color = new Color(0.7f, 0.5f, 0.3f);
+                fenceObj.transform.rotation = fenceSpawnRot;
             }
 
             fenceObj.tag = "Telekinesable";
@@ -203,12 +188,10 @@ namespace Chapter2.Farmland
             if (rb == null) rb = fenceObj.AddComponent<Rigidbody>();
             rb.mass = 5f;
             rb.isKinematic = true;
+            rb.useGravity = false;
 
-            var col = fenceObj.GetComponent<Collider>();
-            if (col == null) fenceObj.AddComponent<BoxCollider>();
-
-            // Animasi conveyor keluar
-            float duration = 1.0f;
+            // Animasi conveyor keluar ke arah depan (-Z)
+            float duration = 1.2f;
             float elapsed = 0f;
             while (elapsed < duration)
             {
@@ -216,8 +199,14 @@ namespace Chapter2.Farmland
                 fenceObj.transform.position = Vector3.Lerp(startPos, endPos, elapsed / duration);
                 yield return null;
             }
+            fenceObj.transform.position = endPos;
 
-            if (rb != null) rb.isKinematic = false;
+            // Pagar tetap kinematic di atas conveyor sampai diangkat Telekinesis Olly
+            if (rb != null)
+            {
+                rb.isKinematic = true;
+                rb.useGravity = false;
+            }
 
             _isCrafting = false;
             UpdateDisplay();
@@ -257,14 +246,42 @@ namespace Chapter2.Farmland
 
         private void UpdateDisplay()
         {
+            if (lengthDisplayText == null)
+            {
+                var found = transform.Find("LengthDisplay_Text");
+                if (found != null) lengthDisplayText = found.GetComponent<TMPro.TextMeshPro>();
+            }
+            if (quotaDisplayText == null)
+            {
+                var found = transform.Find("QuotaDisplay_Text");
+                if (found != null) quotaDisplayText = found.GetComponent<TMPro.TextMeshPro>();
+            }
+
             if (lengthDisplayText != null)
             {
-                lengthDisplayText.text = $"Panjang: {currentLength}";
+                lengthDisplayText.gameObject.SetActive(true);
+                lengthDisplayText.transform.localPosition = new Vector3(0f, 3.85f, -0.6f);
+                lengthDisplayText.transform.localRotation = Quaternion.identity;
+                lengthDisplayText.text = $"<color=#FFEE44><b>Panjang: {currentLength}m</b></color>";
+                lengthDisplayText.fontSize = 4.2f;
+                lengthDisplayText.alignment = TMPro.TextAlignmentOptions.Center;
             }
 
             if (quotaDisplayText != null)
             {
-                quotaDisplayText.text = $"Sisa: {maxCraftCount - _totalCraftsUsed} | Salah: {_failuresCount}/{maxFailureCount}";
+                quotaDisplayText.gameObject.SetActive(true);
+                quotaDisplayText.transform.localPosition = new Vector3(0f, 3.4f, -0.6f);
+                quotaDisplayText.transform.localRotation = Quaternion.identity;
+                string salahStr = _failuresCount > 0 ? $" | <color=#FF4444>Salah: {_failuresCount}/{maxFailureCount}</color>" : "";
+                quotaDisplayText.text = $"Sisa: {maxCraftCount - _totalCraftsUsed}/{maxCraftCount}{salahStr}";
+                quotaDisplayText.fontSize = 2.6f;
+                quotaDisplayText.alignment = TMPro.TextAlignmentOptions.Center;
+            }
+
+            var visuals = GetComponent<FarmlandMachineVisuals>();
+            if (visuals != null)
+            {
+                visuals.UpdateMonitorDisplay();
             }
         }
 

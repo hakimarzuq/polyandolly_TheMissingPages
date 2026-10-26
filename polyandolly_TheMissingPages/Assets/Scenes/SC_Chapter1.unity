@@ -306,6 +306,7 @@ Transform:
   m_Children:
   - {fileID: 825917798}
   - {fileID: 492429591}
+  - {fileID: 1886793343}
   - {fileID: 1530554794}
   - {fileID: 759402352}
   - {fileID: 1747487989}
@@ -491,7 +492,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4278512639
   m_fontColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -504,7 +505,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -1260,7 +1261,6 @@ GameObject:
   - component: {fileID: 101125062}
   - component: {fileID: 101125060}
   - component: {fileID: 101125064}
-  - component: {fileID: 101125063}
   - component: {fileID: 101125065}
   m_Layer: 0
   m_Name: Leaf_3_AxisZ
@@ -1278,7 +1278,7 @@ Transform:
   m_GameObject: {fileID: 101125058}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.1, z: 26}
+  m_LocalPosition: {x: -2.9999998, y: 0.1, z: 26.00001}
   m_LocalScale: {x: 2.4, y: 0.25, z: 2.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1341,27 +1341,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 101125058}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!65 &101125063
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 101125058}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 3.2, y: 0.4, z: 3.2}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &101125064
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1375,7 +1354,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.SwampLeaves.MovingLeaf
   movementAxis: 2
-  moveDistance: 4
+  moveDistance: 6
   speed: 2.4
   pauseAtEnds: 0.5
   startDirection: -1
@@ -1476,7 +1455,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4281575167
   m_fontColor: {r: 1, g: 0.6509804, b: 0.2, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1489,7 +1468,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -2640,7 +2619,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4281588223
   m_fontColor: {r: 1, g: 0.8509804, b: 0.2, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -2653,7 +2632,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -3892,7 +3871,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -5041,7 +5020,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -5395,7 +5374,7 @@ Transform:
   m_GameObject: {fileID: 492429590}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.2, z: 1.4}
+  m_LocalPosition: {x: 0, y: -0.2, z: 0.65}
   m_LocalScale: {x: 17.8, y: 0.2, z: 11.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5491,7 +5470,6 @@ GameObject:
   - component: {fileID: 497412039}
   - component: {fileID: 497412037}
   - component: {fileID: 497412041}
-  - component: {fileID: 497412040}
   - component: {fileID: 497412042}
   m_Layer: 0
   m_Name: Leaf_2_AxisX
@@ -5572,27 +5550,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 497412035}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!65 &497412040
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 497412035}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 3.2, y: 0.4, z: 3.2}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &497412041
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5606,7 +5563,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.SwampLeaves.MovingLeaf
   movementAxis: 0
-  moveDistance: 3.5
+  moveDistance: 4
   speed: 2
   pauseAtEnds: 0.5
   startDirection: -1
@@ -5707,7 +5664,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4284940134
   m_fontColor: {r: 0.4, g: 1, b: 0.4, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -5720,7 +5677,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -5963,7 +5920,10 @@ MonoBehaviour:
   buttonCap: {fileID: 0}
   pressDepth: 0.12
   moveSpeed: 8
-  promptTextMesh: {fileID: 0}
+  promptOffset: {x: 0, y: 1.8, z: 0}
+  promptCanvas: {fileID: 0}
+  promptCanvasGroup: {fileID: 0}
+  promptLabelText: {fileID: 0}
   audioSource: {fileID: 0}
   pressSound: {fileID: 0}
   slamImpactVFX: {fileID: 0}
@@ -6079,7 +6039,7 @@ MonoBehaviour:
   autoReset: 0
   resetDelay: 3
   resetSpeed: 6
-  allowStepActivation: 1
+  allowStepActivation: 0
   onButtonPressed:
     m_PersistentCalls:
       m_Calls:
@@ -6297,11 +6257,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1537632402882088173, guid: 368c5104745bdf94eaad938761da27f9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -13
+      value: 31.5
       objectReference: {fileID: 0}
     - target: {fileID: 1537632402882088173, guid: 368c5104745bdf94eaad938761da27f9, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 4.0731306
+      value: 3.9231308
       objectReference: {fileID: 0}
     - target: {fileID: 1537632402882088173, guid: 368c5104745bdf94eaad938761da27f9, type: 3}
       propertyPath: m_LocalPosition.z
@@ -6654,7 +6614,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4294954035
   m_fontColor: {r: 0.2, g: 0.8, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -6667,7 +6627,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -8222,8 +8182,8 @@ Transform:
   m_GameObject: {fileID: 738438674}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.7071059, z: -0, w: 0.7071078}
-  m_LocalPosition: {x: 13, y: 0.5, z: 1.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 13, y: 0.5, z: 0.75}
+  m_LocalScale: {x: 2.53, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1619093874}
@@ -8265,6 +8225,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.Common.SimpleCheckpoint
   spawnPointPlayer1: {fileID: 1619093874}
   spawnPointPlayer2: {fileID: 618813962}
+  checkpointIndex: 1
   isInitialCheckpoint: 0
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -9126,7 +9087,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -10222,6 +10183,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.Common.SimpleCheckpoint
   spawnPointPlayer1: {fileID: 1172387319}
   spawnPointPlayer2: {fileID: 1101050101}
+  checkpointIndex: 2
   isInitialCheckpoint: 0
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -11437,6 +11399,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.Common.SimpleCheckpoint
   spawnPointPlayer1: {fileID: 53463651}
   spawnPointPlayer2: {fileID: 822524031}
+  checkpointIndex: 3
   isInitialCheckpoint: 0
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -11885,7 +11848,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -12189,6 +12152,52 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1161840166}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1169824400
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1169824402}
+  - component: {fileID: 1169824401}
+  m_Layer: 0
+  m_Name: ProgressRestorer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1169824401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1169824400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b534b5d193e2274b9b4998041cf0597, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Chapter1.Common.ProgressRestorer
+  autoRestoreOnStart: 1
+  forceCheckpointForTesting: -1
+--- !u!4 &1169824402
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1169824400}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1172387318
 GameObject:
   m_ObjectHideFlags: 0
@@ -13258,8 +13267,8 @@ Transform:
   m_GameObject: {fileID: 1302663728}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.70710576, z: -0, w: 0.70710784}
-  m_LocalPosition: {x: -12, y: 0.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -12, y: 0.5, z: 0.75}
+  m_LocalScale: {x: 2.8979998, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 637812065}
@@ -13301,6 +13310,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.Common.SimpleCheckpoint
   spawnPointPlayer1: {fileID: 637812065}
   spawnPointPlayer2: {fileID: 268443516}
+  checkpointIndex: 0
   isInitialCheckpoint: 1
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -13604,8 +13614,8 @@ Transform:
   m_GameObject: {fileID: 1333360595}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 44, y: -0.2, z: 1.2}
-  m_LocalScale: {x: 21.8, y: 0.2, z: 11.5}
+  m_LocalPosition: {x: 43.5, y: -0.2, z: 0.95000005}
+  m_LocalScale: {x: 23.98, y: 0.2, z: 11.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1186696519}
@@ -14059,6 +14069,138 @@ Material:
     - _SpecColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
+--- !u!1 &1395608195
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1395608196}
+  - component: {fileID: 1395608200}
+  - component: {fileID: 1395608199}
+  - component: {fileID: 1395608198}
+  - component: {fileID: 1395608197}
+  m_Layer: 0
+  m_Name: RiverWater_Hazard (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1395608196
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1395608195}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.42000008, y: -0.85, z: 7.94}
+  m_LocalScale: {x: 8.8, y: 1, z: 11.2}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1609162334}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1395608197
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1395608195}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31ac4c208f43fb84bb1f805863fe74d9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Chapter1.RiverCrossing.WaterHazard
+  playerTag: Player
+  targetCheckpointOverride: {fileID: 0}
+  audioSource: {fileID: 0}
+  splashSound: {fileID: 0}
+  OnPlayerDrowned:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!23 &1395608198
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1395608195}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &1395608199
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1395608195}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!33 &1395608200
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1395608195}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1396689103
 GameObject:
   m_ObjectHideFlags: 0
@@ -14477,8 +14619,8 @@ Transform:
   m_GameObject: {fileID: 1423360203}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.85, z: 23.5}
-  m_LocalScale: {x: 24, y: 1, z: 20}
+  m_LocalPosition: {x: -0.0000023245811, y: -0.85, z: 22.75}
+  m_LocalScale: {x: 16.8, y: 1, z: 22}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 266468188}
@@ -14496,6 +14638,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.RiverCrossing.WaterHazard
   playerTag: Player
+  targetCheckpointOverride: {fileID: 0}
   audioSource: {fileID: 0}
   splashSound: {fileID: 0}
   OnPlayerDrowned:
@@ -14660,7 +14803,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -15405,8 +15548,8 @@ Transform:
   m_GameObject: {fileID: 1522468776}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.85, z: 1.4}
-  m_LocalScale: {x: 22, y: 1, z: 8}
+  m_LocalPosition: {x: 0, y: -0.85, z: 0.65}
+  m_LocalScale: {x: 22, y: 1, z: 11.2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 383865336}
@@ -15502,6 +15645,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.RiverCrossing.WaterHazard
   playerTag: Player
+  targetCheckpointOverride: {fileID: 0}
   audioSource: {fileID: 0}
   splashSound: {fileID: 0}
   OnPlayerDrowned:
@@ -16089,6 +16233,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1097729131}
+  - {fileID: 1395608196}
   - {fileID: 836273058}
   - {fileID: 1415847058}
   m_Father: {fileID: 691354350}
@@ -16174,7 +16319,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -17379,7 +17524,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2605 CHAPTER 1: PERMULAAN PETUALANGAN \u2605"
+  m_text: '* CHAPTER 1: PERMULAAN PETUALANGAN *'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -17388,7 +17533,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4294967040
   m_fontColor: {r: 0, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -17401,7 +17546,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -18302,7 +18447,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6506770521777019487, guid: 04b9885a63ecb4b4c9a83bf4f0f63fa0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 18.48
+      value: -13.27
       objectReference: {fileID: 0}
     - target: {fileID: 6506770521777019487, guid: 04b9885a63ecb4b4c9a83bf4f0f63fa0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -18500,6 +18645,118 @@ Transform:
   - {fileID: 1067162768}
   m_Father: {fileID: 23896337}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1886793342
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1886793343}
+  - component: {fileID: 1886793346}
+  - component: {fileID: 1886793345}
+  - component: {fileID: 1886793344}
+  m_Layer: 0
+  m_Name: River_Water_Surface_Visual (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1886793343
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1886793342}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 24, y: -0.19999999, z: 0.65}
+  m_LocalScale: {x: 7.12, y: 0.2, z: 11.5}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3360987}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1886793344
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1886793342}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0a58d21edce05524c98931ed6e0d6e6f, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &1886793345
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1886793342}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!33 &1886793346
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1886793342}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1895064085
 GameObject:
   m_ObjectHideFlags: 0
@@ -18624,7 +18881,6 @@ GameObject:
   - component: {fileID: 1915766471}
   - component: {fileID: 1915766469}
   - component: {fileID: 1915766473}
-  - component: {fileID: 1915766472}
   - component: {fileID: 1915766474}
   m_Layer: 0
   m_Name: Leaf_4_AxisX
@@ -18642,7 +18898,7 @@ Transform:
   m_GameObject: {fileID: 1915766467}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 2, y: 0.1, z: 31}
+  m_LocalPosition: {x: 1.9999949, y: 0.1, z: 29.25}
   m_LocalScale: {x: 2.4, y: 0.25, z: 2.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18705,27 +18961,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1915766467}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!65 &1915766472
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1915766467}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 3.2, y: 0.4, z: 3.2}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &1915766473
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19630,7 +19865,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -19789,7 +20024,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2605 GERBANG MENUJU CHAPTER 2 \u2605"
+  m_text: '* GERBANG MENUJU CHAPTER 2 *'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -19798,7 +20033,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4294902015
   m_fontColor: {r: 1, g: 0, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -19811,7 +20046,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -20766,7 +21001,6 @@ GameObject:
   - component: {fileID: 2132261928}
   - component: {fileID: 2132261926}
   - component: {fileID: 2132261930}
-  - component: {fileID: 2132261929}
   - component: {fileID: 2132261931}
   m_Layer: 0
   m_Name: Leaf_1_AxisZ
@@ -20784,7 +21018,7 @@ Transform:
   m_GameObject: {fileID: 2132261924}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.1, z: 16}
+  m_LocalPosition: {x: 2.9999971, y: 0.1, z: 14.999991}
   m_LocalScale: {x: 2.4, y: 0.25, z: 2.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -20847,27 +21081,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2132261924}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!65 &2132261929
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2132261924}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 3.2, y: 0.4, z: 3.2}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &2132261930
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20881,7 +21094,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.SwampLeaves.MovingLeaf
   movementAxis: 2
-  moveDistance: 4
+  moveDistance: 6
   speed: 2.2
   pauseAtEnds: 0.5
   startDirection: 1
@@ -21070,3 +21283,4 @@ SceneRoots:
   - {fileID: 541651744}
   - {fileID: 330399908}
   - {fileID: 2880828}
+  - {fileID: 1169824402}

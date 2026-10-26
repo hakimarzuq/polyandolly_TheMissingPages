@@ -1,75 +1,478 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
+using TMPro;
 using Chapter1.Common;
+using PolyAndOlly.Player;
 
 namespace Chapter3.CapsuleRide
 {
     /// <summary>
-    /// Tombol injak bentuk geometri 3D (8 Tombol: 4 di Start Station & 4 di End Station).
+    /// Tombol Ground Slam bentuk geometri 3D (8 Tombol: 4 di Start Station & 4 di End Station).
     /// Mengontrol pembukaan gerbang rintangan palang berputar yang bersesuaian.
+    /// Sesuai instruksi:
+    /// - Memerlukan Ground Slam (LOMPAT + SLAM), tidak aktif jika hanya diinjak biasa.
+    /// - Sistem Push & Hold di dalam Box Trigger:
+    ///   1. Saat player melakukan Ground Slam di atas tombol, tombol amblas ke bawah (tertekan) dan gerbang TERBUKA.
+    ///   2. Selama player tetap berdiri / belum keluar dari box trigger tombol ini, tombol tetap tertekan dan gerbang TERBUKA TERUS.
+    ///   3. Begitu player keluar / pergi dari box tombol ini (OnTriggerExit / keluar dari batas box), tombol langsung kembali naik ke atas dan gerbang LANGSUNG TERTUTUP (Close).
+    ///   4. Tombol dapat di-slam kembali kapan saja saat player kembali ke atas tombol.
+    /// - Dilengkapi UI sederhana di atas tombol yang menerangkan gerbang bentuk apa yang dibuka dan statusnya.
     /// </summary>
+    [SelectionBase]
+    [DisallowMultipleComponent]
     public class ShapePressureButton : MonoBehaviour
     {
         [Header("Shape Config")]
+        [Tooltip("Tipe bentuk geometri yang dikontrol oleh tombol ini.")]
         [SerializeField] private GeometryShapeType shapeType = GeometryShapeType.Square;
+
+        [Tooltip("Gerbang palang berputar yang terhubung dengan tombol ini.")]
         [SerializeField] private RotatingBarrierGate linkedGate;
 
         [Header("Visual & Press Feedback")]
+        [Tooltip("Transform bagian atas tombol yang bergerak turun saat di-slam.")]
         [SerializeField] private Transform buttonCap;
+
+        [Tooltip("Kedalaman gerak turun tombol saat di-slam (meter). Default: 0.12 m.")]
         [SerializeField] private float pressDepth = 0.12f;
-        [SerializeField] private TextMesh shapeLabelText;
+
+        [Tooltip("Kecepatan interpolasi gerak turun/naik tombol.")]
+        [SerializeField] private float pressSpeed = 12f;
+
+        [Tooltip("Batas jarak horizontal (XZ) dari pusat tombol sebelum dianggap keluar dari box tombol (meter).")]
+        [SerializeField] private float boxHoldRadiusXZ = 1.45f;
+
+        [Tooltip("Izinkan aktivasi dengan diinjak biasa (berjalan). Default false (hanya slam).")]
+        [SerializeField] private bool allowStepActivation = false;
+
+        [Header("Appearance & Colors")]
+        [SerializeField] private Renderer buttonRenderer;
+        [SerializeField] private Color idleShapeColor = new Color(0.05f, 0.55f, 1.0f, 1.0f);
+        [SerializeField] private Color activeEmissionColor = new Color(0.15f, 1.0f, 0.4f, 1.0f);
+
+        [Header("World Badge UI (Sederhana & Informatif)")]
+        [Tooltip("Apakah menampilkan petunjuk teks sederhana di atas tombol.")]
+        [SerializeField] private bool showWorldUI = true;
+
+        [Tooltip("Offset posisi badge TextMeshPro di atas tombol.")]
+        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 1.45f, 0f);
+
+        [Tooltip("Komponen TextMeshPro (World).")]
+        [SerializeField] private TMP_Text shapeLabelText;
+
+        [Tooltip("Ukuran font default untuk label TextMeshPro 3D.")]
+        [SerializeField] private float labelFontSize = 1.5f;
+
+        [Tooltip("Warna teks saat gerbang sedang tertutup.")]
+        [SerializeField] private Color idleLabelColor = new Color(1.0f, 0.95f, 0.8f, 1.0f);
+
+        [Tooltip("Warna teks saat gerbang sedang terbuka.")]
+        [SerializeField] private Color pressedLabelColor = new Color(0.2f, 1.0f, 0.4f, 1.0f);
+
+        [Header("Audio & Effects")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip buttonClickSound;
+        [SerializeField] private ParticleSystem slamParticles;
+
+        [Header("Events")]
+        public UnityEvent<bool> OnPressedStateChanged = new UnityEvent<bool>();
 
         public GeometryShapeType ShapeType => shapeType;
+        public TMP_Text ShapeLabelText => shapeLabelText;
+        public bool IsPressed => _isPressed;
+        public RotatingBarrierGate LinkedGate => linkedGate;
+        public Transform ButtonCap => buttonCap;
 
-        private Vector3 _initialCapPos;
-        private int _playerCount = 0;
+        public bool ShowWorldUI
+        {
+            get => showWorldUI;
+            set
+            {
+                showWorldUI = value;
+                if (shapeLabelText != null) shapeLabelText.gameObject.SetActive(showWorldUI);
+            }
+        }
+        public bool AllowStepActivation
+        {
+            get => allowStepActivation;
+            set => allowStepActivation = value;
+        }
+
+        private Vector3 _unpressedLocalPos;
+        private Vector3 _pressedLocalPos;
+        private bool _isCapDown = false;
         private bool _isPressed = false;
+        private float _lastSlamTime = -10f;
+        private Material _runtimeCapMaterial;
+
+        // Melacak player yang sedang berada di dalam box trigger tombol ini
+        private readonly HashSet<GameObject> _playersInBox = new HashSet<GameObject>();
+        private GameObject _activePressingPlayer = null;
 
         private void Awake()
         {
-            if (buttonCap != null) _initialCapPos = buttonCap.localPosition;
-            if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            CleanupLegacyTextMesh();
+            EnsureTriggerBoxSize();
 
+            if (buttonCap == null)
+            {
+                Transform cap = transform.Find("ButtonCap");
+                if (cap == null) cap = transform.Find("Cap");
+                if (cap == null) cap = transform.Find("Visual");
+                buttonCap = cap != null ? cap : transform;
+            }
+
+            if (buttonCap != null)
+            {
+                _unpressedLocalPos = buttonCap.localPosition;
+                _pressedLocalPos = _unpressedLocalPos - Vector3.up * pressDepth;
+            }
+
+            if (buttonRenderer == null && buttonCap != null)
+            {
+                buttonRenderer = buttonCap.GetComponent<Renderer>();
+            }
+
+            if (audioSource == null)
+            {
+                audioSource = GetComponent<AudioSource>();
+            }
+
+            if (slamParticles == null)
+            {
+                slamParticles = GetComponentInChildren<ParticleSystem>();
+            }
+
+            SetupVisualAppearance();
+
+            EnsureShapeLabelTMP();
             if (shapeLabelText != null)
             {
-                shapeLabelText.text = shapeType.ToString();
+                shapeLabelText.gameObject.SetActive(showWorldUI);
+                RefreshShapeLabel();
+            }
+        }
+
+        private void EnsureTriggerBoxSize()
+        {
+            BoxCollider bc = GetComponent<BoxCollider>();
+            if (bc != null && bc.isTrigger)
+            {
+                if (bc.size.y < 2.0f)
+                {
+                    bc.center = new Vector3(bc.center.x, 1.0f, bc.center.z);
+                    bc.size = new Vector3(Mathf.Max(2.2f, bc.size.x), 2.2f, Mathf.Max(2.2f, bc.size.z));
+                }
+            }
+        }
+
+        private void Start()
+        {
+            if (buttonCap != null)
+            {
+                buttonCap.localPosition = _unpressedLocalPos;
+            }
+            _isPressed = false;
+            _isCapDown = false;
+            if (showWorldUI) RefreshShapeLabel();
+            UpdateVisuals();
+        }
+
+        private void Update()
+        {
+            // 1. Jika tombol sedang tertekan oleh player, cek apakah player sudah keluar / pergi dari box tombol
+            if (_isPressed && _activePressingPlayer != null)
+            {
+                if (!IsPlayerStillInsideBox(_activePressingPlayer))
+                {
+                    _playersInBox.Remove(_activePressingPlayer);
+                    if (!HasAnyValidPlayerInsideBox())
+                    {
+                        ReleaseButton();
+                    }
+                }
+            }
+
+            // 2. Smooth cap animation: turun saat di-slam & ditahan di dalam box, langsung naik kembali saat player keluar box
+            if (buttonCap != null)
+            {
+                Vector3 targetPos = _isCapDown ? _pressedLocalPos : _unpressedLocalPos;
+                if (Vector3.Distance(buttonCap.localPosition, targetPos) > 0.0005f)
+                {
+                    buttonCap.localPosition = Vector3.MoveTowards(buttonCap.localPosition, targetPos, pressSpeed * Time.deltaTime);
+                }
+            }
+        }
+
+        private bool IsPlayerStillInsideBox(GameObject playerObj)
+        {
+            if (playerObj == null || !playerObj.activeInHierarchy) return false;
+
+            Vector3 btnPos = transform.position;
+            Vector3 pPos = playerObj.transform.position;
+            float dx = Mathf.Abs(pPos.x - btnPos.x);
+            float dz = Mathf.Abs(pPos.z - btnPos.z);
+
+            return dx <= boxHoldRadiusXZ && dz <= boxHoldRadiusXZ;
+        }
+
+        private bool HasAnyValidPlayerInsideBox()
+        {
+            _playersInBox.RemoveWhere(p => p == null || !IsPlayerStillInsideBox(p));
+            if (_playersInBox.Count > 0)
+            {
+                foreach (var p in _playersInBox)
+                {
+                    _activePressingPlayer = p;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void LateUpdate()
+        {
+            // Billboard effect: label menghadap kamera aktif pemain
+            if (showWorldUI && shapeLabelText != null && shapeLabelText.gameObject.activeInHierarchy)
+            {
+                Camera cam = GetActiveCamera();
+                if (cam != null)
+                {
+                    shapeLabelText.transform.rotation = cam.transform.rotation;
+                }
+            }
+        }
+
+        private Camera GetActiveCamera()
+        {
+            PolyController poly = Object.FindAnyObjectByType<PolyController>();
+            if (poly != null)
+            {
+                Camera activeCam = poly.GetActiveCamera();
+                if (activeCam != null && activeCam.isActiveAndEnabled) return activeCam;
+            }
+
+            OllyController olly = Object.FindAnyObjectByType<OllyController>();
+            if (olly != null)
+            {
+                Camera activeCam = olly.GetActiveCamera();
+                if (activeCam != null && activeCam.isActiveAndEnabled) return activeCam;
+            }
+
+            GameObject polyCamObj = GameObject.Find("Poly Camera");
+            if (polyCamObj != null)
+            {
+                Camera c = polyCamObj.GetComponent<Camera>();
+                if (c != null && c.isActiveAndEnabled) return c;
+            }
+
+            return Camera.main;
+        }
+
+        private void CleanupLegacyTextMesh()
+        {
+            var legacyTexts = GetComponentsInChildren<TextMesh>(true);
+            for (int i = legacyTexts.Length - 1; i >= 0; i--)
+            {
+                if (legacyTexts[i] != null)
+                {
+                    DestroyImmediate(legacyTexts[i].gameObject);
+                }
+            }
+        }
+
+        private void EnsureShapeLabelTMP()
+        {
+            if (shapeLabelText == null)
+            {
+                shapeLabelText = GetComponentInChildren<TMP_Text>(true);
+            }
+
+            if (shapeLabelText == null)
+            {
+                Transform labelChild = transform.Find("ShapeLabel_TMP");
+                if (labelChild == null) labelChild = transform.Find("Label");
+
+                GameObject labelGo;
+                if (labelChild != null)
+                {
+                    labelGo = labelChild.gameObject;
+                }
+                else
+                {
+                    labelGo = new GameObject("ShapeLabel_TMP");
+                    labelGo.transform.SetParent(transform, false);
+                    labelGo.transform.localPosition = promptOffset;
+                }
+
+                TextMeshPro tmp = labelGo.GetComponent<TextMeshPro>();
+                if (tmp == null)
+                {
+                    tmp = labelGo.AddComponent<TextMeshPro>();
+                }
+                tmp.fontSize = labelFontSize;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.fontStyle = FontStyles.Bold;
+                tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                shapeLabelText = tmp;
+            }
+        }
+
+        public void SetupVisualAppearance()
+        {
+            if (idleShapeColor == default(Color) || idleShapeColor == Color.clear || idleShapeColor == Color.black)
+            {
+                idleShapeColor = GetDefaultShapeColor(shapeType);
+            }
+
+            if (buttonRenderer != null)
+            {
+                if (_runtimeCapMaterial == null)
+                {
+                    Material baseMat = buttonRenderer.sharedMaterial;
+                    if (baseMat != null)
+                    {
+                        _runtimeCapMaterial = new Material(baseMat);
+                    }
+                    else
+                    {
+                        Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                        _runtimeCapMaterial = new Material(litShader);
+                    }
+                    _runtimeCapMaterial.name = $"Mat_ShapeCap_{shapeType}";
+                    buttonRenderer.material = _runtimeCapMaterial;
+                }
+
+                UpdateVisuals();
+            }
+        }
+
+        private void UpdateVisuals()
+        {
+            if (_runtimeCapMaterial == null && buttonRenderer != null)
+            {
+                _runtimeCapMaterial = buttonRenderer.material;
+            }
+
+            if (_runtimeCapMaterial != null)
+            {
+                bool isGateOpen = _isPressed || (linkedGate != null && linkedGate.IsOpen);
+                Color targetColor = isGateOpen ? activeEmissionColor : idleShapeColor;
+                _runtimeCapMaterial.color = targetColor;
+
+                if (_runtimeCapMaterial.HasProperty("_BaseColor"))
+                {
+                    _runtimeCapMaterial.SetColor("_BaseColor", targetColor);
+                }
+
+                if (_runtimeCapMaterial.HasProperty("_EmissionColor"))
+                {
+                    if (isGateOpen)
+                    {
+                        _runtimeCapMaterial.EnableKeyword("_EMISSION");
+                        _runtimeCapMaterial.SetColor("_EmissionColor", activeEmissionColor * 1.5f);
+                    }
+                    else
+                    {
+                        _runtimeCapMaterial.DisableKeyword("_EMISSION");
+                        _runtimeCapMaterial.SetColor("_EmissionColor", Color.black);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Menampilkan UI sederhana dan informatif: menerangkan gerbang bentuk apa yang dibuka serta statusnya.
+        /// </summary>
+        public void RefreshShapeLabel()
+        {
+            if (shapeLabelText != null && showWorldUI)
+            {
+                shapeLabelText.fontSize = labelFontSize;
+                string shapeNameId = GetShapeIndonesianName(shapeType);
+                string shapeSymbol = GetShapeSymbol(shapeType);
+                bool isGateOpen = _isPressed || (linkedGate != null && linkedGate.IsOpen);
+
+                if (isGateOpen)
+                {
+                    shapeLabelText.text = $"<b>{shapeSymbol} Buka: {shapeNameId}</b>\n<size=80%><color=#22ff66>[ GERBANG TERBUKA ]</color></size>\n<size=65%><color=#aaaaaa>(Keluar Box = Tutup)</color></size>";
+                    shapeLabelText.color = pressedLabelColor;
+                }
+                else
+                {
+                    shapeLabelText.text = $"<b>{shapeSymbol} Buka: {shapeNameId}</b>\n<size=80%><color=#ffdd44>[ LOMPAT & SLAM ]</color></size>\n<size=65%><color=#ff8888>(Gerbang Tertutup)</color></size>";
+                    shapeLabelText.color = idleLabelColor;
+                }
             }
         }
 
         public void SetLinkedGate(RotatingBarrierGate gate)
         {
             linkedGate = gate;
+            UpdateVisuals();
+            if (showWorldUI) RefreshShapeLabel();
         }
 
-        private void OnTriggerEnter(Collider other)
+        /// <summary>
+        /// Dipanggil saat pemain melakukan Ground Slam (PlayerSlam.cs) membentur tombol bentuk ini.
+        /// Sistem Push & Hold:
+        /// - Tombol tertekan ke bawah (_isCapDown = true) dan gerbang TERBUKA selama player masih berada di dalam box tombol.
+        /// - Saat player keluar dari box tombol (OnTriggerExit / keluar dari area box), ReleaseButton() otomatis terpanggil dan gerbang LANGSUNG TERTUTUP.
+        /// </summary>
+        public void OnSlammed()
         {
-            if (other.CompareTag("Player") || other.name.ToLower().Contains("player"))
+            // Debounce singkat mencegah pemicuan ganda dalam frame yang sama
+            if (_isPressed && Time.time - _lastSlamTime < 0.2f) return;
+            _lastSlamTime = Time.time;
+
+            // Cari player terdekat yang melakukan slam di atas tombol ini
+            GameObject slammingPlayer = FindNearestPlayerInBox();
+            if (slammingPlayer != null)
             {
-                _playerCount++;
-                UpdateButtonState();
+                _activePressingPlayer = slammingPlayer;
+                _playersInBox.Add(slammingPlayer);
             }
+
+            if (buttonClickSound != null && audioSource != null)
+            {
+                audioSource.PlayOneShot(buttonClickSound);
+            }
+
+            if (slamParticles != null)
+            {
+                slamParticles.Play();
+            }
+
+            // Tekan tombol ke bawah dan buka gerbang terus selama player masih di dalam box
+            _isPressed = true;
+            _isCapDown = true;
+
+            if (linkedGate != null)
+            {
+                linkedGate.SetOpen(true);
+            }
+
+            UpdateVisuals();
+            if (showWorldUI) RefreshShapeLabel();
+            OnPressedStateChanged?.Invoke(true);
+
+            Debug.Log($"<color=green>[ShapePressureButton]</color> Tombol '{shapeType}' DI-SLAM! Gerbang TERBUKA TERUS selama player di dalam box tombol.");
         }
 
-        private void OnTriggerExit(Collider other)
+        /// <summary>
+        /// Dipanggil otomatis begitu player keluar / pergi dari box tombol ini.
+        /// Tombol langsung kembali naik ke atas dan gerbang langsung TERTUTUP (Close).
+        /// </summary>
+        public void ReleaseButton()
         {
-            if (other.CompareTag("Player") || other.name.ToLower().Contains("player"))
-            {
-                _playerCount = Mathf.Max(0, _playerCount - 1);
-                UpdateButtonState();
-            }
-        }
+            if (!_isPressed && !_isCapDown) return;
 
-        private void UpdateButtonState()
-        {
-            bool pressed = _playerCount > 0;
-            if (_isPressed == pressed) return;
-            _isPressed = pressed;
-
-            if (buttonCap != null)
-            {
-                buttonCap.localPosition = _isPressed ? _initialCapPos - Vector3.up * pressDepth : _initialCapPos;
-            }
+            _isPressed = false;
+            _isCapDown = false;
+            _activePressingPlayer = null;
+            _playersInBox.Clear();
 
             if (buttonClickSound != null && audioSource != null)
             {
@@ -78,10 +481,220 @@ namespace Chapter3.CapsuleRide
 
             if (linkedGate != null)
             {
-                linkedGate.SetOpen(_isPressed);
+                linkedGate.SetOpen(false);
             }
 
-            Debug.Log($"[ShapeButton] Tombol '{shapeType}' status: {(_isPressed ? "DIINJAK -> GERBANG DIBUKA" : "DILEPAS -> GERBANG DITUTUP")}");
+            UpdateVisuals();
+            if (showWorldUI) RefreshShapeLabel();
+            OnPressedStateChanged?.Invoke(false);
+
+            Debug.Log($"<color=yellow>[ShapePressureButton]</color> Player keluar dari box tombol '{shapeType}'! Tombol kembali naik & Gerbang LANGSUNG TERTUTUP.");
+        }
+
+        /// <summary>
+        /// Kompatibilitas untuk pemanggilan eksternal / programmatic test
+        /// </summary>
+        public void SetPressed(bool pressed)
+        {
+            if (pressed)
+            {
+                OnSlammed();
+            }
+            else
+            {
+                ReleaseButton();
+            }
+        }
+
+        private GameObject FindNearestPlayerInBox()
+        {
+            foreach (var p in _playersInBox)
+            {
+                if (p != null && IsPlayerStillInsideBox(p)) return p;
+            }
+
+            BasePlayerController[] controllers = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
+            GameObject best = null;
+            float bestDist = float.MaxValue;
+            foreach (var c in controllers)
+            {
+                if (c == null) continue;
+                float d = Vector3.Distance(transform.position, c.transform.position);
+                if (d <= 2.5f && d < bestDist)
+                {
+                    bestDist = d;
+                    best = c.gameObject;
+                }
+            }
+            return best;
+        }
+
+        private static GameObject ResolvePlayerRoot(GameObject obj)
+        {
+            if (obj == null) return null;
+            BasePlayerController ctrl = obj.GetComponentInParent<BasePlayerController>();
+            if (ctrl != null) return ctrl.gameObject;
+            PlayerSlam slam = obj.GetComponentInParent<PlayerSlam>();
+            if (slam != null) return slam.gameObject;
+            CharacterController cc = obj.GetComponentInParent<CharacterController>();
+            if (cc != null) return cc.gameObject;
+            return obj;
+        }
+
+        private static bool IsPlayerObject(GameObject obj)
+        {
+            if (obj == null) return false;
+            if (obj.GetComponentInParent<BasePlayerController>() != null) return true;
+            if (obj.GetComponentInParent<PlayerSlam>() != null) return true;
+            return obj.CompareTag("Player") || obj.name.ToLowerInvariant().Contains("player") || obj.name.ToLowerInvariant().Contains("poly") || obj.name.ToLowerInvariant().Contains("olly");
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (other == null || !IsPlayerObject(other.gameObject)) return;
+
+            GameObject playerRoot = ResolvePlayerRoot(other.gameObject);
+            if (playerRoot != null)
+            {
+                _playersInBox.Add(playerRoot);
+            }
+
+            CheckPressInteraction(other.gameObject);
+        }
+
+        private void OnTriggerStay(Collider other)
+        {
+            if (other == null || !IsPlayerObject(other.gameObject)) return;
+
+            GameObject playerRoot = ResolvePlayerRoot(other.gameObject);
+            if (playerRoot != null)
+            {
+                _playersInBox.Add(playerRoot);
+            }
+
+            if (!_isPressed)
+            {
+                CheckPressInteraction(other.gameObject);
+            }
+        }
+
+        private void OnTriggerExit(Collider other)
+        {
+            if (other == null || !IsPlayerObject(other.gameObject)) return;
+
+            GameObject playerRoot = ResolvePlayerRoot(other.gameObject);
+            if (playerRoot != null)
+            {
+                _playersInBox.Remove(playerRoot);
+            }
+
+            // Begitu player keluar dari box trigger tombol, langsung tutup gerbang dan kembalikan tombol ke atas!
+            if (_isPressed && _playersInBox.Count == 0)
+            {
+                ReleaseButton();
+            }
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (collision == null || !IsPlayerObject(collision.gameObject)) return;
+
+            GameObject playerRoot = ResolvePlayerRoot(collision.gameObject);
+            if (playerRoot != null)
+            {
+                _playersInBox.Add(playerRoot);
+            }
+
+            CheckPressInteraction(collision.gameObject);
+        }
+
+        private void OnCollisionExit(Collision collision)
+        {
+            if (collision == null || !IsPlayerObject(collision.gameObject)) return;
+
+            GameObject playerRoot = ResolvePlayerRoot(collision.gameObject);
+            if (playerRoot != null && !IsPlayerStillInsideBox(playerRoot))
+            {
+                _playersInBox.Remove(playerRoot);
+                if (_isPressed && _playersInBox.Count == 0)
+                {
+                    ReleaseButton();
+                }
+            }
+        }
+
+        private void CheckPressInteraction(GameObject obj)
+        {
+            if (obj == null || !IsPlayerObject(obj)) return;
+
+            // 1. Cek apakah pemain sedang melakukan Ground Slam (PlayerSlam.cs)
+            PlayerSlam slam = obj.GetComponent<PlayerSlam>() ?? obj.GetComponentInParent<PlayerSlam>();
+            if (slam != null && (slam.IsDescending || slam.IsSlamming))
+            {
+                OnSlammed();
+                return;
+            }
+
+            CharacterController cc = obj.GetComponent<CharacterController>() ?? obj.GetComponentInParent<CharacterController>();
+            if (cc != null && cc.velocity.y < -3.0f)
+            {
+                OnSlammed();
+                return;
+            }
+
+            // Injak biasa HANYA jika allowStepActivation diaktifkan (default: false)
+            if (allowStepActivation)
+            {
+                OnSlammed();
+            }
+        }
+
+        public static Color GetDefaultShapeColor(GeometryShapeType shape)
+        {
+            switch (shape)
+            {
+                case GeometryShapeType.Square: return new Color(0.05f, 0.55f, 1.0f, 1.0f); // Blue
+                case GeometryShapeType.Kite: return new Color(0.1f, 0.85f, 0.45f, 1.0f); // Emerald
+                case GeometryShapeType.Triangle: return new Color(0.0f, 0.85f, 0.95f, 1.0f); // Cyan
+                case GeometryShapeType.Circle: return new Color(1.0f, 0.72f, 0.05f, 1.0f); // Gold
+                case GeometryShapeType.Parallelogram: return new Color(0.85f, 0.25f, 0.95f, 1.0f); // Magenta
+                case GeometryShapeType.Trapezoid: return new Color(0.55f, 0.35f, 0.95f, 1.0f); // Purple
+                case GeometryShapeType.Rhombus: return new Color(0.65f, 0.30f, 0.95f, 1.0f); // Violet
+                case GeometryShapeType.Pentagon: return new Color(0.98f, 0.45f, 0.10f, 1.0f); // Orange
+                default: return new Color(0.05f, 0.55f, 1.0f, 1.0f);
+            }
+        }
+
+        public static string GetShapeIndonesianName(GeometryShapeType shape)
+        {
+            switch (shape)
+            {
+                case GeometryShapeType.Square: return "PERSEGI";
+                case GeometryShapeType.Kite: return "LAYANG-LAYANG";
+                case GeometryShapeType.Triangle: return "SEGITIGA";
+                case GeometryShapeType.Circle: return "LINGKARAN";
+                case GeometryShapeType.Parallelogram: return "JAJAR GENJANG";
+                case GeometryShapeType.Trapezoid: return "TRAPESIUM";
+                case GeometryShapeType.Rhombus: return "BELAH KETUPAT";
+                case GeometryShapeType.Pentagon: return "SEGI LIMA";
+                default: return "GEOMETRI";
+            }
+        }
+
+        public static string GetShapeSymbol(GeometryShapeType shape)
+        {
+            switch (shape)
+            {
+                case GeometryShapeType.Square: return "[#] ";
+                case GeometryShapeType.Kite: return "[<>] ";
+                case GeometryShapeType.Triangle: return "[^] ";
+                case GeometryShapeType.Circle: return "[O] ";
+                case GeometryShapeType.Parallelogram: return "[//] ";
+                case GeometryShapeType.Trapezoid: return "[_] ";
+                case GeometryShapeType.Rhombus: return "[*] ";
+                case GeometryShapeType.Pentagon: return "[5] ";
+                default: return "";
+            }
         }
     }
 }

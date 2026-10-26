@@ -11,8 +11,8 @@ namespace Chapter3.Painting
     {
         [Header("Paint Liquid Visual")]
         [SerializeField] private Transform paintLiquidTransform;
-        [SerializeField] private float emptyY = -1.4f;
-        [SerializeField] private float fullY = 1.2f;
+        [SerializeField] private float emptyY = -2.2f;
+        [SerializeField] private float fullY = 0.8f;
         [SerializeField] private float fillDuration = 2.5f;
 
         [Header("Audio")]

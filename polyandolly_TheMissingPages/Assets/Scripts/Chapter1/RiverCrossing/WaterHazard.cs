@@ -1,13 +1,15 @@
 using UnityEngine;
 using UnityEngine.Events;
 using Chapter1.Common;
+using PolyAndOlly.Player;
 
 namespace Chapter1.RiverCrossing
 {
     /// <summary>
     /// Area air sungai / rawa mematikan.
-    /// Fungsinya murni mengeksekusi kematian pemain saat terjatuh ke air,
-    /// lalu menyerahkan proses respawn ke PlayerRespawnSystem berdasarkan Checkpoint aktif.
+    /// Fungsinya mengeksekusi kematian pemain saat terjatuh ke air,
+    /// lalu menyerahkan proses respawn ke PlayerRespawnSystem berdasarkan Checkpoint override
+    /// atau Checkpoint aktif jika override tidak diset.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class WaterHazard : MonoBehaviour
@@ -16,6 +18,10 @@ namespace Chapter1.RiverCrossing
         [Tooltip("Tag objek pemain.")]
         [SerializeField] private string playerTag = "Player";
 
+        [Header("Respawn Target")]
+        [Tooltip("Opsional: Tentukan checkpoint tujuan saat mati di hazard ini. Jika None/kosong, otomatis respawn ke Checkpoint yang sedang aktif.")]
+        [SerializeField] private SimpleCheckpoint targetCheckpointOverride;
+
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip splashSound;
@@ -23,6 +29,12 @@ namespace Chapter1.RiverCrossing
         [Header("Events")]
         [Tooltip("Dipanggil saat pemain menyentuh air.")]
         public UnityEvent<GameObject> OnPlayerDrowned;
+
+        public SimpleCheckpoint TargetCheckpointOverride
+        {
+            get => targetCheckpointOverride;
+            set => targetCheckpointOverride = value;
+        }
 
         private void Awake()
         {
@@ -73,7 +85,7 @@ namespace Chapter1.RiverCrossing
 
         private void HandlePlayerDeath(GameObject playerObj)
         {
-            Debug.Log($"[WaterHazard] Pemain '{playerObj.name}' terjatuh ke dalam air!");
+            Debug.Log($"[WaterHazard] Pemain '{playerObj.name}' terjatuh ke dalam air di '{gameObject.name}'!");
 
             if (audioSource != null && splashSound != null)
             {
@@ -82,8 +94,16 @@ namespace Chapter1.RiverCrossing
 
             OnPlayerDrowned?.Invoke(playerObj);
 
-            // Murni menyuruh mati dan respawn ke checkpoint aktif
-            PlayerRespawnSystem.KillAndRespawn(playerObj);
+            // Deteksi nomor pemain (Poly = 1, Olly = 2)
+            int playerNumber = 1;
+            var playerCtrl = playerObj.GetComponentInParent<BasePlayerController>();
+            if (playerCtrl != null && playerCtrl.Type == PlayerType.Olly)
+            {
+                playerNumber = 2;
+            }
+
+            // Murni menyuruh mati dan respawn ke checkpoint override atau checkpoint aktif
+            PlayerRespawnSystem.KillAndRespawn(playerObj, playerNumber, targetCheckpointOverride);
         }
     }
 }

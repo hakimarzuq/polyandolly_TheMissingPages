@@ -4,8 +4,12 @@ using UnityEngine;
 namespace Chapter3.Conveyor
 {
     /// <summary>
-    /// Menggerakkan lempengan/balok-balok lantai conveyor belt secara visual dan looping,
-    /// memutar drum drive/roller mekanis, dan mensinkronisasikan animasi dengan status conveyor.
+    /// Menggerakkan lempengan/balok lantai conveyor belt secara visual di permukaan dek atas.
+    /// - Seluruh balok berada di atas dek (Y = 0.05f) tanpa ada yang disembunyikan/ditaruh di kolong,
+    ///   sehingga tampilan di Scene Editor dan saat PlayMode persis sama (identik).
+    /// - Menggunakan 53 balok modular dengan jarak 2.0m yang menutupi tepat 104.0m (startZ = -52.5 s/d endZ = 51.5).
+    ///   Saat balok mencapai ujung endZ, balok bergeser kembali ke startZ secara mulus tanpa celah.
+    /// - Memutar drum drive/roller mekanis dan scrolling UV permukaan sabuk secara tersinkronisasi.
     /// </summary>
     public class ConveyorSlatAnimator : MonoBehaviour
     {
@@ -18,6 +22,7 @@ namespace Chapter3.Conveyor
         [SerializeField] private float speed = 4.5f;
         [SerializeField] private float startZ = -52.5f;
         [SerializeField] private float endZ = 51.5f;
+        [SerializeField] private float slatSpacing = 2.0f;
         [SerializeField] private List<Transform> slats = new List<Transform>();
 
         [Header("Drive Rollers / Drums")]
@@ -54,17 +59,26 @@ namespace Chapter3.Conveyor
                 conveyorManager = GetComponentInParent<FactoryConveyorAndPusher>();
             }
 
-            // Auto-populate slats jika list kosong
-            if (slats == null || slats.Count == 0)
+            // Bersihkan driveRollers agar tidak ada drum luar yang berputar salah sumbu
+            if (driveRollers != null) driveRollers.Clear();
+
+            CollectExistingSlats();
+        }
+
+        /// <summary>
+        /// Mengumpulkan semua balok yang ada di hierarchy anak.
+        /// </summary>
+        public void CollectExistingSlats()
+        {
+            if (slats == null) slats = new List<Transform>();
+            slats.Clear();
+
+            for (int i = 0; i < transform.childCount; i++)
             {
-                slats = new List<Transform>();
-                for (int i = 0; i < transform.childCount; i++)
+                var child = transform.GetChild(i);
+                if (child.name.StartsWith("ConveyorSlat_") || child.name.Contains("Slat"))
                 {
-                    var child = transform.GetChild(i);
-                    if (child.name.Contains("Slat"))
-                    {
-                        slats.Add(child);
-                    }
+                    slats.Add(child);
                 }
             }
         }
@@ -81,7 +95,7 @@ namespace Chapter3.Conveyor
                 }
             }
 
-            // 1. Looping Pergerakan Slat Modular
+            // 1. Pergeseran Slat di Permukaan Dek Atas (Semua balok tetap terlihat di Y = 0.05, sama seperti di Editor)
             float totalLength = endZ - startZ;
             if (totalLength > 0.1f && slats != null && slats.Count > 0)
             {
@@ -93,22 +107,23 @@ namespace Chapter3.Conveyor
                     if (slat == null) continue;
 
                     Vector3 pos = slat.localPosition;
+                    pos.y = 0.05f; // Pastikan selalu di permukaan dek atas (tidak disembunyikan ke kolong)
                     pos.z += moveStep;
 
-                    // Looping saat melewati ujung Z
+                    // Saat melewati ujung akhir endZ, bergeser kembali ke startZ
                     if (pos.z > endZ)
                     {
                         pos.z -= totalLength;
                     }
 
                     slat.localPosition = pos;
+                    slat.localRotation = Quaternion.identity;
                 }
             }
 
             // 2. Rotasi Berkelanjutan Drum / Roller Penggerak Mekanis
             if (driveRollers != null && driveRollers.Count > 0)
             {
-                // Kecepatan sudut derajat/detik = (v / r) * Rad2Deg
                 float rollerDeg = (currentSpeed / Mathf.Max(0.05f, rollerRadius)) * Mathf.Rad2Deg * Time.deltaTime;
                 for (int i = 0; i < driveRollers.Count; i++)
                 {

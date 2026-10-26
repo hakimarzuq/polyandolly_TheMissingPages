@@ -64,6 +64,13 @@ namespace Chapter1.BridgePatching
             {
                 rb.useGravity = false;
             }
+
+            // Tampilkan Full-Screen Educational Overlay Geometri
+            GeometricShapeInspectorUI ui = GeometricShapeInspectorUI.Instance ?? GeometricShapeInspectorUI.EnsureInstanceExists();
+            if (ui != null)
+            {
+                ui.Show(shapeType);
+            }
         }
 
         /// <summary>
@@ -77,6 +84,23 @@ namespace Chapter1.BridgePatching
             {
                 rb.useGravity = true;
                 rb.isKinematic = false;
+            }
+
+            if (GeometricShapeInspectorUI.Instance != null)
+            {
+                GeometricShapeInspectorUI.Instance.Hide();
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (IsHeldByTelekinesis)
+            {
+                IsHeldByTelekinesis = false;
+                if (GeometricShapeInspectorUI.Instance != null)
+                {
+                    GeometricShapeInspectorUI.Instance.Hide();
+                }
             }
         }
 
@@ -103,6 +127,32 @@ namespace Chapter1.BridgePatching
             }
 
             OnUnsnapped?.Invoke(this);
+        }
+
+        /// <summary>
+        /// Mengunci batu ke dalam socket/lubang jembatan secara instan tanpa animasi (untuk pemulihan checkpoint).
+        /// </summary>
+        public void ForceSnapImmediate(Transform targetSocket)
+        {
+            if (IsSnapped) return;
+
+            IsSnapped = true;
+            IsHeldByTelekinesis = false;
+            CurrentSocket = targetSocket.GetComponent<BridgeSocket>() ?? targetSocket.GetComponentInParent<BridgeSocket>();
+
+            if (rb != null)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                rb.isKinematic = true;
+                rb.useGravity = false;
+            }
+
+            transform.position = targetSocket.position;
+            transform.rotation = targetSocket.rotation;
+            transform.SetParent(targetSocket, true);
+
+            OnSnapped?.Invoke(this);
         }
 
         /// <summary>
@@ -153,6 +203,11 @@ namespace Chapter1.BridgePatching
             transform.rotation = targetRot;
             transform.SetParent(targetSocket, true);
 
+            if (GeometricShapeInspectorUI.Instance != null)
+            {
+                GeometricShapeInspectorUI.Instance.Hide();
+            }
+
             OnSnapped?.Invoke(this);
             onComplete?.Invoke();
         }
@@ -164,6 +219,7 @@ namespace Chapter1.BridgePatching
 
         private void OnGUI()
         {
+            if (GetComponent<PolyAndOlly.UI.InteractableUI>() != null) return;
             if (IsHeldByTelekinesis) return;
 
             var tele = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
@@ -189,12 +245,15 @@ namespace Chapter1.BridgePatching
                 float guiX = screenPos.x;
                 float guiY = Screen.height - screenPos.y;
 
-                float badgeWidth = 115f;
+                float badgeWidth = 120f;
                 float badgeHeight = 32f;
                 Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
 
                 GUI.Box(badgeRect, GUIContent.none, _sharedPromptBoxStyle);
-                string text = IsSnapped ? "🎮 <b>[RB]</b> AMBIL" : "🎮 <b>[RB]</b> ANGKAT";
+                var olly = tele != null ? tele.GetComponent<PolyAndOlly.Player.BasePlayerController>() : null;
+                string key = PolyAndOlly.Lobby.PlayerActionMapping.GetActionKeyName(PolyAndOlly.Lobby.ActionPromptType.TelekinesisGrab, olly);
+                if (string.IsNullOrEmpty(key)) key = "RB";
+                string text = IsSnapped ? $"🎮 <b>[{key}]</b> AMBIL" : $"🎮 <b>[{key}]</b> ANGKAT";
                 GUI.Label(badgeRect, text, _sharedPromptTextStyle);
             }
         }

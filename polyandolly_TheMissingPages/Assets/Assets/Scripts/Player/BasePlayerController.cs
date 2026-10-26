@@ -125,7 +125,7 @@ namespace PolyAndOlly.Player
         /// </summary>
         public Camera CurrentActiveCamera { get; set; }
 
-        public PlayerType Type => playerType;
+        public virtual PlayerType Type => playerType;
         public Vector2 RawMoveInput => rawMoveInput;
         public Vector3 DesiredMoveDirection => desiredMoveDirection;
         public bool IsSprintHeld => isSprintHeld;
@@ -149,6 +149,10 @@ namespace PolyAndOlly.Player
         [Tooltip("When true, movement inputs (X/Z) are ignored and rotation is frozen (e.g. during Ground Slam).")]
         [SerializeField] protected bool isMovementLocked = false;
 
+        [Header("Vehicle Mount State")]
+        [Tooltip("When true, character is currently riding or operating a vehicle (e.g. Pig Ride or Catapult Driver).")]
+        [SerializeField] protected bool isMountedVehicle = false;
+
         public bool IsMovementLocked
         {
             get => isMovementLocked;
@@ -162,7 +166,71 @@ namespace PolyAndOlly.Player
             }
         }
 
+        public bool IsMountedVehicle
+        {
+            get => isMountedVehicle;
+            set
+            {
+                isMountedVehicle = value;
+                if (value)
+                {
+                    desiredMoveDirection = Vector3.zero;
+                    SetMoveInput(Vector2.zero);
+                    SetSprintInput(false);
+                }
+            }
+        }
+
         public Rigidbody RigidbodyComponent => rb;
+
+        [Header("Explicit Co-op Input Profile")]
+        [SerializeField] protected bool hasExplicitInputProfile = false;
+        [SerializeField] protected PolyAndOlly.Lobby.InputSourceType assignedInputSource = PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1;
+        protected Gamepad assignedGamepad = null;
+
+        public bool HasExplicitInputProfile => hasExplicitInputProfile;
+        public PolyAndOlly.Lobby.InputSourceType AssignedInputSource => assignedInputSource;
+        public Gamepad AssignedGamepad => assignedGamepad;
+
+        public virtual PolyAndOlly.Lobby.InputSourceType GetEffectiveInputSource()
+        {
+            if (hasExplicitInputProfile) return assignedInputSource;
+            return (playerType == PlayerType.Poly)
+                ? PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1
+                : PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2;
+        }
+
+        public virtual Gamepad GetEffectiveGamepad()
+        {
+            if (hasExplicitInputProfile) return assignedGamepad;
+            if (playerType == PlayerType.Poly)
+            {
+                return Gamepad.all.Count > 0 ? Gamepad.all[0] : null;
+            }
+            else
+            {
+                return Gamepad.all.Count > 1 ? Gamepad.all[1] : null;
+            }
+        }
+
+        /// <summary>
+        /// Explicitly binds this character to a specific logical source (Profile 1, Profile 2, or Gamepad).
+        /// </summary>
+        public virtual void SetInputProfile(PolyAndOlly.Lobby.InputSourceType sourceType, Gamepad gamepad = null)
+        {
+            hasExplicitInputProfile = true;
+            assignedInputSource = sourceType;
+            assignedGamepad = gamepad;
+            enableStandaloneFallback = true;
+            desiredMoveDirection = Vector3.zero;
+            rawMoveInput = Vector2.zero;
+        }
+
+        public virtual void ClearExplicitInputProfile()
+        {
+            hasExplicitInputProfile = false;
+            assignedGamepad = null;
+        }
 
         public bool IsInputActive => (playerInput != null && playerInput.enabled) || enableStandaloneFallback;
 
@@ -199,6 +267,9 @@ namespace PolyAndOlly.Player
             // Continuous Dynamic collision detection prevents tunneling through walls/objects at high speed
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
+            // Enforce keyboard isolation between players
+            filterKeyboardCrosstalk = true;
+
             if (playerInput == null)
             {
                 playerInput = GetComponent<PlayerInput>();
@@ -208,7 +279,7 @@ namespace PolyAndOlly.Player
 
             if (animator == null)
             {
-                animator = GetComponentInChildren<Animator>();
+                animator = GetComponent<Animator>() ?? GetComponentInChildren<Animator>();
             }
 
             // Strictly disable Root Motion so Rigidbody handles movement and prevents floor clipping
@@ -281,7 +352,7 @@ namespace PolyAndOlly.Player
                 if (ownCollider != null)
                 {
 #if UNITY_6000_0_OR_NEWER
-                    BasePlayerController[] allPlayers = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                    BasePlayerController[] allPlayers = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Include);
 #else
                     BasePlayerController[] allPlayers = Object.FindObjectsOfType<BasePlayerController>(true);
 #endif
@@ -454,10 +525,35 @@ namespace PolyAndOlly.Player
 
         /// <summary>
         /// Reads input from Action Reference, PlayerInput, or Standalone Fallback.
-        /// Merges sources cleanly so idle PlayerInput does not cancel out active fallback (and vice versa).
+        /// When hasExplicitInputProfile is true, PlayerActionMapping is the sole authoritative poller,
+        /// ensuring zero crosstalk across Profile 1, Profile 2, and Gamepad.
         /// </summary>
         protected virtual void PollInput()
         {
+            if (isMovementLocked || isMountedVehicle)
+            {
+                SetMoveInput(Vector2.zero);
+                SetSprintInput(false);
+                return;
+            }
+
+            if (hasExplicitInputProfile)
+            {
+                // Primary Authoritative Co-op Poller via PlayerActionMapping (100% Anti-Crosstalk)
+                Vector2 move = PolyAndOlly.Lobby.PlayerActionMapping.ReadMoveInput(assignedInputSource, assignedGamepad);
+                SetMoveInput(move);
+
+                bool sprint = PolyAndOlly.Lobby.PlayerActionMapping.IsSprintHeld(assignedInputSource, assignedGamepad);
+                SetSprintInput(sprint);
+
+                bool jump = PolyAndOlly.Lobby.PlayerActionMapping.IsJumpPressed(assignedInputSource, assignedGamepad);
+                if (jump)
+                {
+                    TryJump();
+                }
+                return;
+            }
+
             if (playerInput != null && playerInput.actions != null && (sprintAction == null || jumpAction == null || moveAction == null))
             {
                 BindInputActions();
@@ -465,17 +561,25 @@ namespace PolyAndOlly.Player
 
             Vector2 moveVal = Vector2.zero;
 
-            // 1. Move Input from PlayerInput
+            // 1. Move Input from PlayerInput (only if from dedicated/paired gamepad, bypassing shared keyboard action)
             if (moveActionReference != null && moveActionReference.action != null)
             {
-                moveVal = moveActionReference.action.ReadValue<Vector2>();
+                bool isKeyboard = moveActionReference.action.activeControl != null && moveActionReference.action.activeControl.device is Keyboard;
+                if (!isKeyboard)
+                {
+                    moveVal = moveActionReference.action.ReadValue<Vector2>();
+                }
             }
             else if (moveAction != null && moveAction.enabled)
             {
-                moveVal = moveAction.ReadValue<Vector2>();
+                bool isKeyboard = moveAction.activeControl != null && moveAction.activeControl.device is Keyboard;
+                if (!isKeyboard)
+                {
+                    moveVal = moveAction.ReadValue<Vector2>();
+                }
             }
 
-            // 2. Standalone Fallback Move Input
+            // 2. Standalone Fallback Move Input (handles WASD for Poly, Arrow keys for Olly, and dedicated gamepad)
             Vector2 fallback = Vector2.zero;
             if (enableStandaloneFallback)
             {
@@ -502,11 +606,19 @@ namespace PolyAndOlly.Player
 
             if (sprintActionReference != null && sprintActionReference.action != null)
             {
-                sprintActive = sprintActionReference.action.IsPressed();
+                bool isKeyboard = sprintActionReference.action.activeControl != null && sprintActionReference.action.activeControl.device is Keyboard;
+                if (!isKeyboard)
+                {
+                    sprintActive = sprintActionReference.action.IsPressed();
+                }
             }
             else if (sprintAction != null && sprintAction.enabled)
             {
-                sprintActive = sprintAction.IsPressed();
+                bool isKeyboard = sprintAction.activeControl != null && sprintAction.activeControl.device is Keyboard;
+                if (!isKeyboard)
+                {
+                    sprintActive = sprintAction.IsPressed();
+                }
             }
 
             if (enableStandaloneFallback && ReadStandaloneFallbackSprintInput())
@@ -522,29 +634,24 @@ namespace PolyAndOlly.Player
 
             if (jumpActionReference != null && jumpActionReference.action != null)
             {
-                jumpPressed |= jumpActionReference.action.WasPressedThisFrame();
+                bool isKeyboard = jumpActionReference.action.activeControl != null && jumpActionReference.action.activeControl.device is Keyboard;
+                if (!isKeyboard)
+                {
+                    jumpPressed |= jumpActionReference.action.WasPressedThisFrame();
+                }
             }
             else if (jumpAction != null && jumpAction.enabled)
             {
-                jumpPressed |= jumpAction.WasPressedThisFrame();
+                bool isKeyboard = jumpAction.activeControl != null && jumpAction.activeControl.device is Keyboard;
+                if (!isKeyboard)
+                {
+                    jumpPressed |= jumpAction.WasPressedThisFrame();
+                }
             }
 
             if (enableStandaloneFallback && ReadStandaloneFallbackJumpInput())
             {
                 jumpPressed = true;
-            }
-
-            // Legacy Input fallback if enabled
-            if (!jumpPressed)
-            {
-                try
-                {
-                    if (Input.GetButtonDown("Jump"))
-                    {
-                        jumpPressed = true;
-                    }
-                }
-                catch { }
             }
 
             if (jumpPressed)
@@ -554,152 +661,40 @@ namespace PolyAndOlly.Player
         }
 
         /// <summary>
-        /// Standalone fallback reading WASD + Gamepad 1 for Poly, Arrow Keys + Gamepad 2 for Olly.
+        /// Standalone fallback reading Move input via PlayerActionMapping.
         /// </summary>
         protected virtual Vector2 ReadStandaloneFallbackMoveInput()
         {
-            Vector2 input = Vector2.zero;
-
-            if (playerType == PlayerType.Poly)
-            {
-                // Player 1 (Poly): Keyboard WASD
-                if (Keyboard.current != null)
-                {
-                    if (Keyboard.current.wKey.isPressed) input.y += 1f;
-                    if (Keyboard.current.sKey.isPressed) input.y -= 1f;
-                    if (Keyboard.current.aKey.isPressed) input.x -= 1f;
-                    if (Keyboard.current.dKey.isPressed) input.x += 1f;
-                }
-
-                // Gamepad 1 (First Gamepad)
-                if (Gamepad.all.Count > 0 && Gamepad.all[0] != null)
-                {
-                    Vector2 stick = Gamepad.all[0].leftStick.ReadValue();
-                    if (stick.magnitude > 0.15f && stick.sqrMagnitude > input.sqrMagnitude)
-                    {
-                        input = stick;
-                    }
-                }
-            }
-            else
-            {
-                // Player 2 (Olly): Keyboard Arrow Keys
-                if (Keyboard.current != null)
-                {
-                    if (Keyboard.current.upArrowKey.isPressed) input.y += 1f;
-                    if (Keyboard.current.downArrowKey.isPressed) input.y -= 1f;
-                    if (Keyboard.current.leftArrowKey.isPressed) input.x -= 1f;
-                    if (Keyboard.current.rightArrowKey.isPressed) input.x += 1f;
-                }
-
-                // Gamepad 2 (Second Gamepad, or fallback to Gamepad 1 if solo testing)
-                Gamepad pad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null) ? Gamepad.all[1] : (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
-                if (pad != null)
-                {
-                    Vector2 stick = pad.leftStick.ReadValue();
-                    if (stick.magnitude > 0.15f && stick.sqrMagnitude > input.sqrMagnitude)
-                    {
-                        input = stick;
-                    }
-                }
-            }
-
-            return Vector2.ClampMagnitude(input, 1f);
+            var src = GetEffectiveInputSource();
+            var pad = GetEffectiveGamepad();
+            return PolyAndOlly.Lobby.PlayerActionMapping.ReadMoveInput(src, pad);
         }
 
         /// <summary>
-        /// Standalone fallback reading LeftShift for Poly, RightShift for Olly.
+        /// Standalone fallback reading Sprint input via PlayerActionMapping.
         /// </summary>
         protected virtual bool ReadStandaloneFallbackSprintInput()
         {
-            if (playerType == PlayerType.Poly)
-            {
-                if (Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed)
-                {
-                    return true;
-                }
-
-                if (Gamepad.all.Count > 0 && Gamepad.all[0] != null)
-                {
-                    if (Gamepad.all[0].leftStickButton.isPressed ||
-                        Gamepad.all[0].leftShoulder.isPressed ||
-                        (Gamepad.all[0].leftTrigger != null && Gamepad.all[0].leftTrigger.isPressed))
-                    {
-                        return true;
-                    }
-                }
-            }
-            else
-            {
-                if (Keyboard.current != null && Keyboard.current.rightShiftKey.isPressed)
-                {
-                    return true;
-                }
-
-                Gamepad pad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null) ? Gamepad.all[1] : (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
-                if (pad != null)
-                {
-                    if (pad.leftStickButton.isPressed ||
-                        pad.leftShoulder.isPressed ||
-                        (pad.leftTrigger != null && pad.leftTrigger.isPressed))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
+            var src = GetEffectiveInputSource();
+            var pad = GetEffectiveGamepad();
+            return PolyAndOlly.Lobby.PlayerActionMapping.IsSprintHeld(src, pad);
         }
 
         /// <summary>
-        /// Standalone fallback reading Space for Poly, Right Ctrl for Olly.
+        /// Standalone fallback reading Jump input via PlayerActionMapping.
         /// </summary>
         protected virtual bool ReadStandaloneFallbackJumpInput()
         {
-            if (playerType == PlayerType.Poly)
-            {
-                if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
-                {
-                    return true;
-                }
-
-                if (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame)
-                {
-                    return true;
-                }
-
-                if (Gamepad.all.Count > 0 && Gamepad.all[0] != null && Gamepad.all[0].buttonSouth.wasPressedThisFrame)
-                {
-                    return true;
-                }
-            }
-            else
-            {
-                if (Keyboard.current != null && (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.rightCtrlKey.wasPressedThisFrame))
-                {
-                    return true;
-                }
-
-                if (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame)
-                {
-                    return true;
-                }
-
-                Gamepad pad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null) ? Gamepad.all[1] : (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
-                if (pad != null && pad.buttonSouth.wasPressedThisFrame)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            var src = GetEffectiveInputSource();
+            var pad = GetEffectiveGamepad();
+            return PolyAndOlly.Lobby.PlayerActionMapping.IsJumpPressed(src, pad);
         }
 
         #region Move Callbacks
 
         public virtual void OnMove(InputValue value)
         {
-            if (!usePlayerInputEvents) return;
+            if (!usePlayerInputEvents || hasExplicitInputProfile) return;
             Vector2 val = value.Get<Vector2>();
             if (val.magnitude < 0.15f) val = Vector2.zero;
             if (showDebugInput && val.sqrMagnitude > 0.001f)
@@ -711,7 +706,7 @@ namespace PolyAndOlly.Player
 
         public virtual void OnMove(InputAction.CallbackContext context)
         {
-            if (!usePlayerInputEvents) return;
+            if (!usePlayerInputEvents || hasExplicitInputProfile) return;
             Vector2 val = context.ReadValue<Vector2>();
             if (val.magnitude < 0.15f) val = Vector2.zero;
             if (showDebugInput && val.sqrMagnitude > 0.001f)
@@ -737,7 +732,7 @@ namespace PolyAndOlly.Player
 
         public virtual void OnSprint(InputAction.CallbackContext context)
         {
-            if (!usePlayerInputEvents) return;
+            if (!usePlayerInputEvents || hasExplicitInputProfile) return;
 
             if (context.performed)
             {
@@ -753,7 +748,7 @@ namespace PolyAndOlly.Player
 
         public virtual void OnSprint(InputValue value)
         {
-            if (!usePlayerInputEvents) return;
+            if (!usePlayerInputEvents || hasExplicitInputProfile) return;
             bool pressed = value.isPressed;
             if (showDebugInput) Debug.Log($"<color=cyan>[{playerType}] OnSprint (InputValue)</color> isPressed: {pressed}");
             SetSprintInput(pressed);
@@ -779,10 +774,36 @@ namespace PolyAndOlly.Player
         /// </summary>
         public virtual void OnJump(InputAction.CallbackContext context)
         {
-            if (!usePlayerInputEvents) return;
+            if (!usePlayerInputEvents || hasExplicitInputProfile) return;
 
             if (context.performed)
             {
+                if (filterKeyboardCrosstalk && !hasExplicitInputProfile)
+                {
+                    if (playerType == PlayerType.Poly)
+                    {
+                        bool isSpace = (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame);
+                        try { isSpace |= Input.GetKeyDown(KeyCode.Space); } catch { }
+                        bool isPad = (Gamepad.all.Count > 0 && Gamepad.all[0] != null && Gamepad.all[0].buttonSouth.wasPressedThisFrame);
+                        if (!isSpace && !isPad) return;
+                    }
+                    else if (playerType == PlayerType.Olly)
+                    {
+                        bool isOllyKey = (Keyboard.current != null && (Keyboard.current.enterKey.wasPressedThisFrame ||
+                                                                       Keyboard.current.numpadEnterKey.wasPressedThisFrame ||
+                                                                       Keyboard.current.rightCtrlKey.wasPressedThisFrame));
+                        try
+                        {
+                            isOllyKey |= Input.GetKeyDown(KeyCode.Return) ||
+                                         Input.GetKeyDown(KeyCode.KeypadEnter) ||
+                                         Input.GetKeyDown(KeyCode.RightControl);
+                        }
+                        catch { }
+                        bool isPad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null && Gamepad.all[1].buttonSouth.wasPressedThisFrame);
+                        if (!isOllyKey && !isPad) return;
+                    }
+                }
+
                 if (showDebugInput) Debug.Log($"<color=yellow>[{playerType}] OnJump (CallbackContext)</color> performed");
                 jumpInputEventTriggered = true;
             }
@@ -794,10 +815,36 @@ namespace PolyAndOlly.Player
         /// </summary>
         public virtual void OnJump(InputValue value)
         {
-            if (!usePlayerInputEvents) return;
+            if (!usePlayerInputEvents || hasExplicitInputProfile) return;
 
             if (value.isPressed)
             {
+                if (filterKeyboardCrosstalk && !hasExplicitInputProfile)
+                {
+                    if (playerType == PlayerType.Poly)
+                    {
+                        bool isSpace = (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame);
+                        try { isSpace |= Input.GetKeyDown(KeyCode.Space); } catch { }
+                        bool isPad = (Gamepad.all.Count > 0 && Gamepad.all[0] != null && Gamepad.all[0].buttonSouth.wasPressedThisFrame);
+                        if (!isSpace && !isPad) return;
+                    }
+                    else if (playerType == PlayerType.Olly)
+                    {
+                        bool isOllyKey = (Keyboard.current != null && (Keyboard.current.enterKey.wasPressedThisFrame ||
+                                                                       Keyboard.current.numpadEnterKey.wasPressedThisFrame ||
+                                                                       Keyboard.current.rightCtrlKey.wasPressedThisFrame));
+                        try
+                        {
+                            isOllyKey |= Input.GetKeyDown(KeyCode.Return) ||
+                                         Input.GetKeyDown(KeyCode.KeypadEnter) ||
+                                         Input.GetKeyDown(KeyCode.RightControl);
+                        }
+                        catch { }
+                        bool isPad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null && Gamepad.all[1].buttonSouth.wasPressedThisFrame);
+                        if (!isOllyKey && !isPad) return;
+                    }
+                }
+
                 if (showDebugInput) Debug.Log($"<color=cyan>[{playerType}] OnJump (InputValue)</color> isPressed");
                 jumpInputEventTriggered = true;
             }
@@ -817,57 +864,67 @@ namespace PolyAndOlly.Player
 
         public virtual void SetMoveInput(Vector2 input)
         {
-            if (filterKeyboardCrosstalk && Keyboard.current != null)
+            if (filterKeyboardCrosstalk && !hasExplicitInputProfile)
             {
-                // Only filter keyboard crosstalk if this input did not originate from a deflected gamepad stick
-                bool isGamepadActive = false;
-                if (Gamepad.all.Count > 0)
+                // Only filter keyboard crosstalk if this input did not originate from this character's dedicated gamepad
+                bool isOwnGamepadActive = false;
+                if (playerType == PlayerType.Poly && Gamepad.all.Count > 0 && Gamepad.all[0] != null)
                 {
-                    for (int i = 0; i < Gamepad.all.Count; i++)
-                    {
-                        if (Gamepad.all[i] != null && Gamepad.all[i].leftStick.ReadValue().sqrMagnitude > 0.02f)
-                        {
-                            isGamepadActive = true;
-                            break;
-                        }
-                    }
+                    if (Gamepad.all[0].leftStick.ReadValue().sqrMagnitude > 0.04f) isOwnGamepadActive = true;
+                }
+                else if (playerType == PlayerType.Olly && Gamepad.all.Count > 1 && Gamepad.all[1] != null)
+                {
+                    if (Gamepad.all[1].leftStick.ReadValue().sqrMagnitude > 0.04f) isOwnGamepadActive = true;
                 }
 
-                if (!isGamepadActive)
+                if (!isOwnGamepadActive)
                 {
+                    Vector2 kbMove = Vector2.zero;
                     if (playerType == PlayerType.Poly)
                     {
-                        bool isArrowPressed = Keyboard.current.upArrowKey.isPressed ||
-                                              Keyboard.current.downArrowKey.isPressed ||
-                                              Keyboard.current.leftArrowKey.isPressed ||
-                                              Keyboard.current.rightArrowKey.isPressed;
-                        bool isWasdPressed = Keyboard.current.wKey.isPressed ||
-                                             Keyboard.current.sKey.isPressed ||
-                                             Keyboard.current.aKey.isPressed ||
-                                             Keyboard.current.dKey.isPressed;
-
-                        if (isArrowPressed && !isWasdPressed)
+                        // Poly strictly only accepts WASD on Keyboard (Dual Engine: New Input System + Legacy Input)
+                        bool w = (Keyboard.current != null && Keyboard.current.wKey.isPressed);
+                        bool s = (Keyboard.current != null && Keyboard.current.sKey.isPressed);
+                        bool a = (Keyboard.current != null && Keyboard.current.aKey.isPressed);
+                        bool d = (Keyboard.current != null && Keyboard.current.dKey.isPressed);
+                        try
                         {
-                            rawMoveInput = Vector2.zero;
-                            return;
+                            w |= Input.GetKey(KeyCode.W);
+                            s |= Input.GetKey(KeyCode.S);
+                            a |= Input.GetKey(KeyCode.A);
+                            d |= Input.GetKey(KeyCode.D);
                         }
+                        catch { }
+
+                        if (w) kbMove.y += 1f;
+                        if (s) kbMove.y -= 1f;
+                        if (a) kbMove.x -= 1f;
+                        if (d) kbMove.x += 1f;
+
+                        input = Vector2.ClampMagnitude(kbMove, 1f);
                     }
                     else // Olly
                     {
-                        bool isWasdPressed = Keyboard.current.wKey.isPressed ||
-                                             Keyboard.current.sKey.isPressed ||
-                                             Keyboard.current.aKey.isPressed ||
-                                             Keyboard.current.dKey.isPressed;
-                        bool isArrowPressed = Keyboard.current.upArrowKey.isPressed ||
-                                              Keyboard.current.downArrowKey.isPressed ||
-                                              Keyboard.current.leftArrowKey.isPressed ||
-                                              Keyboard.current.rightArrowKey.isPressed;
-
-                        if (isWasdPressed && !isArrowPressed)
+                        // Olly strictly only accepts Arrow Keys on Keyboard (Dual Engine: New Input System + Legacy Input)
+                        bool up = (Keyboard.current != null && Keyboard.current.upArrowKey.isPressed);
+                        bool down = (Keyboard.current != null && Keyboard.current.downArrowKey.isPressed);
+                        bool left = (Keyboard.current != null && Keyboard.current.leftArrowKey.isPressed);
+                        bool right = (Keyboard.current != null && Keyboard.current.rightArrowKey.isPressed);
+                        try
                         {
-                            rawMoveInput = Vector2.zero;
-                            return;
+                            up |= Input.GetKey(KeyCode.UpArrow);
+                            down |= Input.GetKey(KeyCode.DownArrow);
+                            left |= Input.GetKey(KeyCode.LeftArrow);
+                            right |= Input.GetKey(KeyCode.RightArrow);
                         }
+                        catch { }
+
+                        if (up) kbMove.y += 1f;
+                        if (down) kbMove.y -= 1f;
+                        if (left) kbMove.x -= 1f;
+                        if (right) kbMove.x += 1f;
+
+                        input = Vector2.ClampMagnitude(kbMove, 1f);
                     }
                 }
             }
@@ -883,18 +940,20 @@ namespace PolyAndOlly.Player
                 return;
             }
 
-            if (filterKeyboardCrosstalk && Keyboard.current != null)
+            if (filterKeyboardCrosstalk && !hasExplicitInputProfile)
             {
                 if (playerType == PlayerType.Poly)
                 {
-                    bool isPolyShift = Keyboard.current.leftShiftKey.isPressed;
+                    bool isPolyShift = (Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed);
+                    try { isPolyShift |= Input.GetKey(KeyCode.LeftShift); } catch { }
+
                     Gamepad pad = (Gamepad.all.Count > 0) ? Gamepad.all[0] : null;
                     bool isPolyGamepad = (pad != null &&
                                           (pad.leftStickButton.isPressed ||
                                            pad.leftShoulder.isPressed ||
                                            (pad.leftTrigger != null && pad.leftTrigger.isPressed)));
 
-                    if (!isPolyShift && !isPolyGamepad && (playerInput == null || !playerInput.enabled))
+                    if (!isPolyShift && !isPolyGamepad)
                     {
                         isSprintHeld = false;
                         return;
@@ -902,15 +961,16 @@ namespace PolyAndOlly.Player
                 }
                 else // Olly
                 {
-                    bool isOllyShift = Keyboard.current.rightShiftKey.isPressed;
-                    // Support Gamepad 2 if multiple gamepads are present, or Gamepad 1 for solo testing
-                    Gamepad pad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null) ? Gamepad.all[1] : (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
+                    bool isOllyShift = (Keyboard.current != null && Keyboard.current.rightShiftKey.isPressed);
+                    try { isOllyShift |= Input.GetKey(KeyCode.RightShift); } catch { }
+
+                    Gamepad pad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null) ? Gamepad.all[1] : null;
                     bool isOllyGamepad = (pad != null &&
                                           (pad.leftStickButton.isPressed ||
                                            pad.leftShoulder.isPressed ||
                                            (pad.leftTrigger != null && pad.leftTrigger.isPressed)));
 
-                    if (!isOllyShift && !isOllyGamepad && (playerInput == null || !playerInput.enabled))
+                    if (!isOllyShift && !isOllyGamepad)
                     {
                         isSprintHeld = false;
                         return;
@@ -927,7 +987,7 @@ namespace PolyAndOlly.Player
 
         public virtual bool CanJump()
         {
-            if (isMovementLocked) return false;
+            if (isMovementLocked || isMountedVehicle) return false;
             if (Time.time - lastJumpTime < minJumpInterval) return false;
 
             // Ground Jump: only allowed if grounded
@@ -942,12 +1002,50 @@ namespace PolyAndOlly.Player
 
         public virtual void TryJump()
         {
-            if (filterKeyboardCrosstalk && Keyboard.current != null)
+            if (filterKeyboardCrosstalk && !hasExplicitInputProfile)
             {
                 if (playerType == PlayerType.Poly)
                 {
-                    // Poly strictly uses Space; ignore if only RightCtrl is pressed
-                    if (Keyboard.current.rightCtrlKey.isPressed && !Keyboard.current.spaceKey.isPressed)
+                    bool isOllyJumpKey = (Keyboard.current != null && (Keyboard.current.rightCtrlKey.isPressed ||
+                                                                       Keyboard.current.enterKey.isPressed ||
+                                                                       Keyboard.current.numpadEnterKey.isPressed));
+                    try
+                    {
+                        isOllyJumpKey |= Input.GetKey(KeyCode.RightControl) ||
+                                         Input.GetKey(KeyCode.Return) ||
+                                         Input.GetKey(KeyCode.KeypadEnter);
+                    }
+                    catch { }
+
+                    bool isPolySpace = (Keyboard.current != null && Keyboard.current.spaceKey.isPressed);
+                    try { isPolySpace |= Input.GetKey(KeyCode.Space); } catch { }
+
+                    bool isPolyGamepad = (Gamepad.all.Count > 0 && Gamepad.all[0] != null && Gamepad.all[0].buttonSouth.wasPressedThisFrame);
+
+                    if (isOllyJumpKey && !isPolySpace && !isPolyGamepad)
+                    {
+                        return;
+                    }
+                }
+                else // Olly
+                {
+                    bool isPolySpace = (Keyboard.current != null && Keyboard.current.spaceKey.isPressed);
+                    try { isPolySpace |= Input.GetKey(KeyCode.Space); } catch { }
+
+                    bool isOllyJumpKey = (Keyboard.current != null && (Keyboard.current.rightCtrlKey.isPressed ||
+                                                                       Keyboard.current.enterKey.isPressed ||
+                                                                       Keyboard.current.numpadEnterKey.isPressed));
+                    try
+                    {
+                        isOllyJumpKey |= Input.GetKey(KeyCode.RightControl) ||
+                                         Input.GetKey(KeyCode.Return) ||
+                                         Input.GetKey(KeyCode.KeypadEnter);
+                    }
+                    catch { }
+
+                    bool isOllyGamepad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null && Gamepad.all[1].buttonSouth.wasPressedThisFrame);
+
+                    if (isPolySpace && !isOllyJumpKey && !isOllyGamepad)
                     {
                         return;
                     }
@@ -1039,26 +1137,9 @@ namespace PolyAndOlly.Player
                 cam = Camera.main;
             }
 
-            // 2. Read Horizontal and Vertical inputs
+            // 2. Read Horizontal and Vertical inputs strictly from rawMoveInput (cleanly isolated: WASD for Poly, Arrows for Olly)
             float horizontalInput = rawMoveInput.x;
             float verticalInput = rawMoveInput.y;
-
-            // Fallback: If rawMoveInput is 0 and standalone fallback is active, read legacy Input.GetAxis
-            if (Mathf.Approximately(horizontalInput, 0f) && Mathf.Approximately(verticalInput, 0f) && enableStandaloneFallback)
-            {
-                try
-                {
-                    if (playerType == PlayerType.Poly)
-                    {
-                        horizontalInput = Input.GetAxis("Horizontal");
-                        verticalInput = Input.GetAxis("Vertical");
-                    }
-                }
-                catch
-                {
-                    // Catch if Input axes are not configured in Input Manager
-                }
-            }
 
             // If input is zero, stop movement
             if (Mathf.Abs(horizontalInput) < 0.001f && Mathf.Abs(verticalInput) < 0.001f)
@@ -1141,7 +1222,7 @@ namespace PolyAndOlly.Player
 
         protected virtual void HandleMovement()
         {
-            if (isMovementLocked)
+            if (isMovementLocked || isMountedVehicle)
             {
                 Vector3 lockedVel = GetLinearVelocity();
                 SetLinearVelocity(new Vector3(0f, lockedVel.y, 0f));
@@ -1172,7 +1253,7 @@ namespace PolyAndOlly.Player
 
         protected virtual void HandleRotation()
         {
-            if (isMovementLocked) return;
+            if (isMovementLocked || isMountedVehicle) return;
 
             if (desiredMoveDirection.sqrMagnitude > 0.001f)
             {
@@ -1224,9 +1305,14 @@ namespace PolyAndOlly.Player
 
         protected virtual void UpdateAnimation()
         {
-            if (animator == null) return;
+            if (animator == null)
+            {
+                animator = GetComponent<Animator>() ?? GetComponentInChildren<Animator>();
+                if (animator == null) return;
+                CheckAnimatorParameters();
+            }
 
-            bool isMoving = rawMoveInput.sqrMagnitude > 0.01f;
+            bool isMoving = (rawMoveInput.sqrMagnitude > 0.01f) || (desiredMoveDirection.sqrMagnitude > 0.01f);
 
             // Ensure animator.SetBool("IsGrounded", isGrounded) is called continuously in Update()
             if (hasGroundedParam)
@@ -1235,7 +1321,7 @@ namespace PolyAndOlly.Player
             }
             else
             {
-                animator.SetBool("IsGrounded", isGrounded);
+                try { animator.SetBool("IsGrounded", isGrounded); } catch {}
             }
 
             if (hasWalkingParam)
@@ -1259,7 +1345,8 @@ namespace PolyAndOlly.Player
             if (hasSpeedParam)
             {
                 float currentSpeedRatio = isSprinting ? (sprintSpeed / Mathf.Max(walkSpeed, 0.01f)) : 1.0f;
-                animator.SetFloat(speedHash, rawMoveInput.magnitude * currentSpeedRatio);
+                float inputMag = Mathf.Max(rawMoveInput.magnitude, desiredMoveDirection.magnitude);
+                animator.SetFloat(speedHash, inputMag * currentSpeedRatio);
             }
         }
 

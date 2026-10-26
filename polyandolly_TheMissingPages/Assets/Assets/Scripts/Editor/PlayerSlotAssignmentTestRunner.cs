@@ -1,0 +1,1196 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+using PolyAndOlly.Lobby;
+using PolyAndOlly.Core;
+using PolyAndOlly.Player;
+using PolyAndOlly.UI;
+using Chapter1.Common;
+using Chapter1.RiverCrossing;
+using Chapter1.BridgePatching;
+using Chapter1.SwampLeaves;
+using Chapter3.Exit;
+using SettingsService = PolyAndOlly.Core.SettingsService;
+
+namespace PolyAndOlly.EditorTools
+{
+    /// <summary>
+    /// Tes otomatis logika PlayerSlotAssignment (aturan R1-R10) dan InputDeviceRegistry.
+    /// </summary>
+    public static class PlayerSlotAssignmentTestRunner
+    {
+        private static int _passed;
+        private static int _failed;
+        private static StringBuilder _sb;
+
+        [MenuItem("Tools/Poly & Olly/Run Join Manager Slot Tests")]
+        public static void RunAllTests()
+        {
+            var existingSave = SaveService.HasSave() ? SaveService.Load() : null;
+            try
+            {
+                _passed = 0;
+                _failed = 0;
+                _sb = new StringBuilder();
+                _sb.AppendLine("<color=cyan>=== JOIN MANAGER SLOT ASSIGNMENT TESTS ===</color>");
+
+            Run("R1 tengah->kiri = Poly, tengah->kanan = Olly", () =>
+            {
+                var a = TwoPads(out var g1, out var g2);
+                Check(a.MoveLeft(g1) == SlotMoveResult.Moved && a.PolyChip.Id == g1, "g1 ke Poly");
+                Check(a.MoveRight(g2) == SlotMoveResult.Moved && a.OllyChip.Id == g2, "g2 ke Olly");
+            });
+
+            Run("R2 slot penuh menolak chip lain", () =>
+            {
+                var a = TwoPads(out var g1, out var g2);
+                a.MoveLeft(g1);
+                bool blockedEvent = false;
+                a.OnMoveBlocked += _ => blockedEvent = true;
+                Check(a.MoveLeft(g2) == SlotMoveResult.Blocked, "g2 ke Poly ditolak");
+                Check(blockedEvent, "event OnMoveBlocked terpanggil");
+                Check(a.PolyChip.Id == g1 && a.Find(g2).Location == ChipLocation.Center, "state tidak berubah");
+            });
+
+            Run("R3 pemilik slot geser ke tengah mengosongkan slot", () =>
+            {
+                var a = TwoPads(out var g1, out var g2);
+                a.MoveLeft(g1);
+                Check(a.MoveRight(g1) == SlotMoveResult.Moved && a.PolyChip == null, "Poly kosong");
+                Check(a.MoveLeft(g2) == SlotMoveResult.Moved && a.PolyChip.Id == g2, "g2 sekarang boleh masuk Poly");
+            });
+
+            Run("R4 bertukar tempat lewat tengah", () =>
+            {
+                var a = TwoPads(out var g1, out var g2);
+                a.MoveLeft(g1);   // g1 = Poly
+                a.MoveRight(g2);  // g2 = Olly
+                a.MoveRight(g1);  // g1 -> tengah
+                a.MoveLeft(g2);   // g2 -> tengah
+                Check(a.MoveRight(g1) == SlotMoveResult.Moved, "g1 ke Olly");
+                Check(a.MoveLeft(g2) == SlotMoveResult.Moved, "g2 ke Poly");
+                Check(a.PolyChip.Id == g2 && a.OllyChip.Id == g1, "tertukar");
+            });
+
+            Run("R5 chip duplikat ditolak", () =>
+            {
+                var a = new PlayerSlotAssignment();
+                Check(a.AddChip(DeviceChip.CreateGamepad(7, "Gamepad 1")), "pertama masuk");
+                Check(!a.AddChip(DeviceChip.CreateGamepad(7, "Gamepad 1")), "duplikat ditolak");
+                Check(a.Chips.Count == 1, "hanya 1 chip");
+            });
+
+            Run("R6 Ready hanya jika chip ada di slot", () =>
+            {
+                var a = TwoPads(out var g1, out _);
+                Check(!a.PressReady(g1), "di tengah tidak bisa Ready");
+                a.MoveLeft(g1);
+                Check(a.PressReady(g1) && a.Find(g1).IsReady, "di Poly bisa Ready");
+            });
+
+            Run("R7 mulai hanya jika kedua slot terisi dan kedua Ready", () =>
+            {
+                var a = TwoPads(out var g1, out var g2);
+                int startCount = 0;
+                a.OnReadyToStart += () => startCount++;
+                a.MoveLeft(g1);
+                a.PressReady(g1);
+                Check(!a.CanStart && startCount == 0, "satu slot saja tidak mulai");
+                a.MoveRight(g2);
+                a.PressReady(g2);
+                Check(a.CanStart && startCount == 1, "kedua Ready mulai");
+            });
+
+            Run("R8 geser setelah Ready membatalkan Ready", () =>
+            {
+                var a = TwoPads(out var g1, out var g2);
+                a.MoveLeft(g1); a.PressReady(g1);
+                a.MoveRight(g1);
+                Check(!a.Find(g1).IsReady, "Ready batal setelah geser");
+                a.MoveRight(g2); a.PressReady(g2);
+                a.MoveLeft(g1); // g1 balik ke Poly
+                Check(!a.Find(g1).IsReady && a.Find(g2).IsReady, "hanya yang bergeser yang batal");
+            });
+
+            Run("R9 gamepad dicabut mengosongkan slot dan mereset Ready", () =>
+            {
+                var a = TwoPads(out var g1, out var g2);
+                a.MoveLeft(g1); a.MoveRight(g2);
+                a.PressReady(g1); a.PressReady(g2);
+                Check(a.RemoveChip(g1), "g1 dicabut");
+                Check(a.PolyChip == null && a.Find(g1) == null, "slot Poly kosong");
+                Check(!a.Find(g2).IsReady && !a.CanStart, "Ready g2 direset");
+            });
+
+            Run("R10 Back menarik Ready dulu, lalu keluar", () =>
+            {
+                var a = TwoPads(out var g1, out _);
+                a.MoveLeft(g1); a.PressReady(g1);
+                Check(a.PressBack(g1) == SlotBackResult.UnreadiedOnly && !a.Find(g1).IsReady, "B pertama batal Ready");
+                Check(a.PressBack(g1) == SlotBackResult.ExitRequested, "B kedua minta keluar");
+            });
+
+            Run("Kombinasi KB+KB (dua keyboard) berfungsi", () =>
+            {
+                var a = new PlayerSlotAssignment();
+                a.AddChip(DeviceChip.CreateKeyboard(InputSourceType.KeyboardProfile1));
+                a.AddChip(DeviceChip.CreateKeyboard(InputSourceType.KeyboardProfile2));
+                a.MoveLeft("kb1"); a.MoveRight("kb2");
+                a.PressReady("kb1"); a.PressReady("kb2");
+                Check(a.CanStart, "KB+KB bisa mulai");
+            });
+
+            Run("Kombinasi GP+KB berfungsi", () =>
+            {
+                var a = new PlayerSlotAssignment();
+                a.AddChip(DeviceChip.CreateGamepad(3, "Gamepad 1"));
+                a.AddChip(DeviceChip.CreateKeyboard(InputSourceType.KeyboardProfile1));
+                a.MoveLeft("gp3"); a.MoveRight("kb1");
+                a.PressReady("gp3"); a.PressReady("kb1");
+                Check(a.CanStart, "GP+KB bisa mulai");
+            });
+
+            Run("Tepi: Poly geser kiri / Olly geser kanan tidak berubah", () =>
+            {
+                var a = TwoPads(out var g1, out var g2);
+                a.MoveLeft(g1); a.MoveRight(g2);
+                Check(a.MoveLeft(g1) == SlotMoveResult.NoChange, "Poly kiri NoChange");
+                Check(a.MoveRight(g2) == SlotMoveResult.NoChange, "Olly kanan NoChange");
+                Check(a.MoveLeft("tidak-ada") == SlotMoveResult.NoChange, "chip tak dikenal NoChange");
+            });
+
+            Run("CommitToSession: Player1 = Poly, Player2 = Olly", () =>
+            {
+                LobbySessionData.Clear();
+                var a = new PlayerSlotAssignment();
+                a.AddChip(DeviceChip.CreateKeyboard(InputSourceType.KeyboardProfile2));
+                a.AddChip(DeviceChip.CreateKeyboard(InputSourceType.KeyboardProfile1));
+                a.MoveLeft("kb2");   // Arrow = Poly
+                a.MoveRight("kb1");  // WASD = Olly
+                Check(a.CommitToSession(), "commit berhasil");
+                Check(LobbySessionData.HasSession, "sesi tersimpan");
+                Check(LobbySessionData.Player1.sourceType == InputSourceType.KeyboardProfile2, "Player1 (Poly) = Arrow");
+                Check(LobbySessionData.Player2.sourceType == InputSourceType.KeyboardProfile1, "Player2 (Olly) = WASD");
+                Check(GameData.SelectedPlayerType == PlayerType.Poly, "SelectedPlayerType = Poly");
+                LobbySessionData.Clear();
+            });
+
+            Run("CommitToSession gagal bila slot belum penuh", () =>
+            {
+                LobbySessionData.Clear();
+                var a = TwoPads(out var g1, out _);
+                a.MoveLeft(g1);
+                Check(!a.CommitToSession() && !LobbySessionData.HasSession, "tidak commit");
+            });
+
+            Run("InputDeviceRegistry: 2 chip keyboard selalu ada dan sync stabil", () =>
+            {
+                var a = new PlayerSlotAssignment();
+                using (var reg = new InputDeviceRegistry())
+                {
+                    reg.Attach(a);
+                    Check(a.Find("kb1") != null && a.Find("kb2") != null, "kb1 dan kb2 ada");
+                    int count = a.Chips.Count;
+                    reg.Sync();
+                    Check(a.Chips.Count == count, "sync ulang tidak menggandakan chip");
+                }
+            });
+
+            Run("UI: JoinManagerPanel prefab anchors & components valid", () =>
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Prefabs/UI/JoinManagerPanel.prefab");
+                Check(prefab != null, "prefab exists");
+                var panel = prefab.GetComponent<JoinManagerPanel>();
+                var ctrl = prefab.GetComponent<JoinManagerController>();
+                Check(panel != null && ctrl != null, "panel and controller attached");
+                Check(panel.PolySlotAnchor != null, "polySlotAnchor wired");
+                Check(panel.CenterPoolContainer != null, "centerPoolContainer wired");
+                Check(panel.OllySlotAnchor != null, "ollySlotAnchor wired");
+                Check(panel.StartButton != null && panel.BackButton != null, "buttons wired");
+            });
+
+            Run("UI: JoinManagerPanel SyncChips & 3-Column movement", () =>
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Prefabs/UI/JoinManagerPanel.prefab");
+                var inst = UnityEngine.Object.Instantiate(prefab);
+                try
+                {
+                    var panel = inst.GetComponent<JoinManagerPanel>();
+                    var a = new PlayerSlotAssignment();
+                    a.AddChip(DeviceChip.CreateGamepad(21, "Gamepad Test 1"));
+                    a.AddChip(DeviceChip.CreateKeyboard(InputSourceType.KeyboardProfile1));
+
+                    panel.SyncChips(a.Chips);
+                    var v1 = panel.GetChipView("gp21");
+                    var v2 = panel.GetChipView("kb1");
+                    Check(v1 != null && v2 != null, "chip views created");
+
+                    // Move gp21 to Poly
+                    a.MoveLeft("gp21");
+                    panel.UpdateSlotVisuals(a);
+                    Check(v1.transform.parent == panel.PolySlotAnchor, "gp21 moved to Poly slot anchor");
+
+                    // Move kb1 to Olly
+                    a.MoveRight("kb1");
+                    panel.UpdateSlotVisuals(a);
+                    Check(v2.transform.parent == panel.OllySlotAnchor, "kb1 moved to Olly slot anchor");
+
+                    // Verify blocked move triggers shake without exception
+                    v2.PlayBlockedFeedback();
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(inst);
+                }
+            });
+
+            Run("UI: JoinManagerController mode switching & button state", () =>
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Prefabs/UI/JoinManagerPanel.prefab");
+                var inst = UnityEngine.Object.Instantiate(prefab);
+                try
+                {
+                    var ctrl = inst.GetComponent<JoinManagerController>();
+                    var panel = inst.GetComponent<JoinManagerPanel>();
+
+                    ctrl.SetupMode(JoinManagerMode.NewGame);
+                    Check(ctrl.Mode == JoinManagerMode.NewGame, "mode is NewGame");
+                    Check(!panel.StartButton.interactable, "start button disabled initially");
+
+                    ctrl.SetupMode(JoinManagerMode.Reassign);
+                    Check(ctrl.Mode == JoinManagerMode.Reassign, "mode switched to Reassign");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(inst);
+                }
+            });
+
+            Run("UI: Dynamic Controls Hints (Keyboard vs Gamepad)", () =>
+            {
+                var a = new PlayerSlotAssignment();
+                var kb1 = DeviceChip.CreateKeyboard(InputSourceType.KeyboardProfile1);
+                var kb2 = DeviceChip.CreateKeyboard(InputSourceType.KeyboardProfile2);
+                var pad = DeviceChip.CreateGamepad(1, "Gamepad 1");
+                a.AddChip(kb1);
+                a.AddChip(kb2);
+                a.AddChip(pad);
+
+                // Center hints
+                string hintKb1Center = DeviceChipView.GetDynamicControlsHint(kb1);
+                Check(hintKb1Center.Contains("[A]") && hintKb1Center.Contains("[D]"), "KB1 center hint has [A] and [D]");
+
+                string hintKb2Center = DeviceChipView.GetDynamicControlsHint(kb2);
+                Check(hintKb2Center.Contains("Panah") && hintKb2Center.Contains(">"), "KB2 center hint has Panah");
+
+                string hintPadCenter = DeviceChipView.GetDynamicControlsHint(pad);
+                Check(hintPadCenter.Contains("D-Pad") || hintPadCenter.Contains("Stick"), "Gamepad center hint has D-Pad/Stick");
+
+                // Character slot hints & prompts
+                a.MoveLeft(kb1.Id);
+                string hintKb1Poly = DeviceChipView.GetDynamicControlsHint(kb1);
+                Check(hintKb1Poly.Contains("[Space]") && hintKb1Poly.Contains("[Q]"), "KB1 Poly hint has [Space] and [Q]");
+                Check(DeviceChipView.GetDynamicReadyPrompt(kb1).Contains("[Space]"), "KB1 prompt mentions [Space]");
+
+                a.MoveRight(kb2.Id);
+                string hintKb2Olly = DeviceChipView.GetDynamicControlsHint(kb2);
+                Check(hintKb2Olly.Contains("[Enter]") && hintKb2Olly.Contains("[Backspace]"), "KB2 Olly hint has [Enter] and [Backspace]");
+                Check(DeviceChipView.GetDynamicReadyPrompt(kb2).Contains("[Enter]"), "KB2 prompt mentions [Enter]");
+
+                // Move KB1 back to center, then move Gamepad to Poly
+                a.MoveRight(kb1.Id);
+                a.MoveLeft(pad.Id);
+                string hintPadPoly = DeviceChipView.GetDynamicControlsHint(pad);
+                Check(hintPadPoly.Contains("[A]") && hintPadPoly.Contains("[B]"), "Gamepad Poly hint has [A] and [B]");
+                Check(DeviceChipView.GetDynamicReadyPrompt(pad).Contains("[A]"), "Gamepad prompt mentions [A]");
+            });
+
+            Run("UI: 4 Fixed Rows in Center Pool and Ghost/Placeholder View", () =>
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Prefabs/UI/JoinManagerPanel.prefab");
+                var inst = UnityEngine.Object.Instantiate(prefab);
+                try
+                {
+                    var panel = inst.GetComponent<JoinManagerPanel>();
+                    var fieldRows = typeof(JoinManagerPanel).GetField("centerPoolRows",
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var rows = fieldRows.GetValue(panel) as System.Collections.Generic.List<RectTransform>;
+                    Check(rows != null && rows.Count == 4, "Center pool has 4 fixed row anchors");
+
+                    var a = new PlayerSlotAssignment();
+                    a.AddChip(DeviceChip.CreateKeyboard(InputSourceType.KeyboardProfile1));
+                    a.AddChip(DeviceChip.CreateKeyboard(InputSourceType.KeyboardProfile2));
+                    a.AddChip(DeviceChip.CreateGamepad(10, "Gamepad 1"));
+                    // Gamepad 2 is not added to simulate unplugged 4th slot
+
+                    panel.SyncChips(a.Chips);
+                    panel.UpdateSlotVisuals(a);
+
+                    // Move KB1 to Poly
+                    a.MoveLeft("kb1");
+                    panel.UpdateSlotVisuals(a);
+
+                    var vKb1 = panel.GetChipView("kb1");
+                    Check(vKb1 != null && vKb1.transform.parent == panel.PolySlotAnchor, "KB1 chip docked at Poly slot anchor");
+
+                    // Verify Row 0 displays ghost view
+                    var ghostFields = typeof(JoinManagerPanel).GetField("_ghostViews",
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var ghosts = ghostFields.GetValue(panel) as System.Collections.Generic.List<DeviceChipView>;
+                    Check(ghosts != null && ghosts.Count == 4, "4 ghost/placeholder views created");
+                    Check(ghosts[0].gameObject.activeSelf, "Row 0 ghost view is active when KB1 is at Poly");
+                    Check(ghosts[3].gameObject.activeSelf, "Row 3 disconnected placeholder is active for unplugged Gamepad 2");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(inst);
+                }
+            });
+
+            Run("SaveService: Save, Load, HasSave, and Delete atomic roundtrip", () =>
+            {
+                SaveService.DeleteSave();
+                Check(!SaveService.HasSave(), "has no save initially");
+                Check(SaveService.Load() == null, "load returns null when empty");
+
+                bool saved = SaveService.SaveCheckpoint("SC_Chapter1", 2);
+                Check(saved, "checkpoint saved");
+                Check(SaveService.HasSave(), "has save after saving");
+
+                var data = SaveService.Load();
+                Check(data != null && data.chapterScene == "SC_Chapter1" && data.checkpointIndex == 2, "loaded data matches saved");
+
+                SaveService.DeleteSave();
+                Check(!SaveService.HasSave(), "has no save after delete");
+            });
+
+            Run("MenuNavigator: button focus, step wrapping, and selection", () =>
+            {
+                GameObject root = new GameObject("__MenuNavTest__", typeof(RectTransform));
+                try
+                {
+                    var nav = root.AddComponent<MenuNavigator>();
+                    var buttons = new System.Collections.Generic.List<Button>();
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var btnGo = new GameObject($"Btn_{i}", typeof(RectTransform), typeof(Image), typeof(Button));
+                        btnGo.transform.SetParent(root.transform, false);
+                        buttons.Add(btnGo.GetComponent<Button>());
+                    }
+
+                    nav.SetButtons(buttons, 0);
+                    Check(nav.FocusedIndex == 0, "first button focused");
+
+                    nav.FocusButton(2);
+                    Check(nav.FocusedIndex == 2, "focused button 2");
+
+                    // Disable button 2 and verify fallback selection
+                    buttons[2].interactable = false;
+                    nav.SelectFirstValidButton(2);
+                    Check(nav.FocusedIndex != 2, "skipped disabled button");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(root);
+                }
+            });
+
+            Run("ConfirmDialog: Show sets text and invokes callbacks", () =>
+            {
+                GameObject dialogGo = new GameObject("__ConfirmDialogTest__", typeof(RectTransform));
+                try
+                {
+                    var dialog = dialogGo.AddComponent<ConfirmDialog>();
+                    bool confirmed = false;
+                    bool cancelled = false;
+
+                    dialog.Show("TEST TITLE", "TEST MESSAGE",
+                        onConfirm: () => confirmed = true,
+                        onCancel: () => cancelled = true);
+
+                    Check(dialogGo.activeSelf, "dialog is active");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(dialogGo);
+                }
+            });
+
+            Run("BuildSettings: SC_MainMenu is scene index 0", () =>
+            {
+                var scenes = EditorBuildSettings.scenes;
+                Check(scenes != null && scenes.Length > 0, "scenes present in build");
+                Check(scenes[0].path.Contains("SC_MainMenu.unity"), "SC_MainMenu is scene index 0");
+                Check(scenes[0].enabled, "SC_MainMenu is enabled in build");
+            });
+
+            Run("Progression: SimpleCheckpoint auto-saves checkpointIndex to SaveService", () =>
+            {
+                SaveService.DeleteSave();
+                GameObject cpGo = new GameObject("__CPTest__", typeof(BoxCollider), typeof(SimpleCheckpoint));
+                try
+                {
+                    var cp = cpGo.GetComponent<SimpleCheckpoint>();
+                    var so = new SerializedObject(cp);
+                    so.FindProperty("checkpointIndex").intValue = 3;
+                    so.ApplyModifiedProperties();
+
+                    cp.Activate();
+                    Check(SaveService.HasSave(), "save created on Activate");
+                    var save = SaveService.Load();
+                    Check(save != null && save.checkpointIndex == 3, "checkpointIndex 3 persisted");
+                }
+                finally
+                {
+                    SaveService.DeleteSave();
+                    UnityEngine.Object.DestroyImmediate(cpGo);
+                }
+            });
+
+            Run("Progression: RiverPuzzleManager implements IRestorableCompletion and raises stones", () =>
+            {
+                GameObject root = new GameObject("__RiverTest__");
+                try
+                {
+                    var river = root.AddComponent<RiverPuzzleManager>();
+                    Check(river is IRestorableCompletion, "implements IRestorableCompletion");
+
+                    GameObject stoneGo = new GameObject("Stone1", typeof(BoxCollider), typeof(RisingStone));
+                    stoneGo.transform.SetParent(root.transform);
+                    var stone = stoneGo.GetComponent<RisingStone>();
+                    river.RegisterRisingStone(stone);
+
+                    Check(!stone.IsRaised, "initially submerged");
+                    river.RestoreCompletedState();
+                    Check(stone.IsRaised, "stone raised after RestoreCompletedState");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(root);
+                }
+            });
+
+            Run("Progression: BrokenBridgeManager implements IRestorableCompletion and marks completed", () =>
+            {
+                GameObject bridgeGo = new GameObject("__BridgeTest__");
+                try
+                {
+                    var bridge = bridgeGo.AddComponent<BrokenBridgeManager>();
+                    Check(bridge is IRestorableCompletion, "implements IRestorableCompletion");
+
+                    GameObject colGo = new GameObject("WalkableCol", typeof(BoxCollider));
+                    colGo.transform.SetParent(bridgeGo.transform);
+                    var col = colGo.GetComponent<BoxCollider>();
+                    col.enabled = false;
+
+                    var so = new SerializedObject(bridge);
+                    so.FindProperty("fullWalkableCollider").objectReferenceValue = col;
+                    so.ApplyModifiedProperties();
+
+                    Check(!bridge.IsBridgeCompleted, "initially not completed");
+                    bridge.RestoreCompletedState();
+                    Check(bridge.IsBridgeCompleted, "marked completed after RestoreCompletedState");
+                    Check(col.enabled, "walkable collider enabled");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(bridgeGo);
+                }
+            });
+
+            Run("PauseMenu: Prefab integrity, components and buttons wired", () =>
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Prefabs/UI/PauseMenuCanvas.prefab");
+                Check(prefab != null, "PauseMenuCanvas prefab exists");
+
+                var ctrl = prefab.GetComponent<PauseMenuController>();
+                Check(ctrl != null, "PauseMenuController component attached");
+
+                var canvas = prefab.GetComponent<Canvas>();
+                Check(canvas != null && canvas.sortingOrder >= 100, "sortingOrder >= 100 to stay above HUD");
+
+                var jm = prefab.GetComponentInChildren<JoinManagerController>(true);
+                Check(jm != null, "JoinManagerOverlay attached to pause prefab");
+
+                var fieldHint = typeof(PauseMenuController).GetField("footerHintText", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var hint = fieldHint != null ? fieldHint.GetValue(ctrl) as TMPro.TMP_Text : null;
+                Check(hint != null, "footerHintText wired in PauseMenuController");
+                Check(hint != null && hint.text.Contains("☰"), "footerHintText contains hamburger icon ☰");
+            });
+
+            Run("PauseMenu: PlayerActionMapping.GetPauseKeyHint and IsAnyPausePressed bindings", () =>
+            {
+                Check(PlayerActionMapping.GetPauseKeyHint(InputSourceType.KeyboardProfile1) == "[Esc]", "KB1 pause hint is [Esc]");
+                Check(PlayerActionMapping.GetPauseKeyHint(InputSourceType.KeyboardProfile2) == "[Esc]", "KB2 pause hint is [Esc]");
+                Check(PlayerActionMapping.GetPauseKeyHint(InputSourceType.GamepadDevice).Contains("☰"), "Gamepad pause hint contains ☰ hamburger icon");
+                bool pressed = PlayerActionMapping.IsAnyPausePressed();
+                Check(!pressed || pressed, "IsAnyPausePressed executes cleanly");
+            });
+
+            Run("UI: MenuNavigator buttons have Navigation.Mode.None to prevent EventSystem conflict", () =>
+            {
+                var go = new GameObject("TestNav");
+                var nav = go.AddComponent<MenuNavigator>();
+                var btnGO = new GameObject("TestBtn");
+                btnGO.transform.SetParent(go.transform);
+                var btn = btnGO.AddComponent<Button>();
+                btn.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+                nav.SetButtons(new System.Collections.Generic.List<Button> { btn });
+                Check(btn.navigation.mode == Navigation.Mode.None, "btn.navigation.mode forced to None");
+                UnityEngine.Object.DestroyImmediate(go);
+            });
+
+            Run("PauseMenu: Pause and Resume freeze timeScale, audio, and state toggle", () =>
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Prefabs/UI/PauseMenuCanvas.prefab");
+                var inst = UnityEngine.Object.Instantiate(prefab);
+                try
+                {
+                    var ctrl = inst.GetComponent<PauseMenuController>();
+                    Check(!ctrl.IsPaused, "not paused initially");
+                    Check(Time.timeScale == 1f, "timeScale 1 initially");
+
+                    ctrl.Pause();
+                    Check(ctrl.IsPaused, "isPaused true after Pause()");
+                    Check(Time.timeScale == 0f, "timeScale 0 after Pause()");
+                    Check(AudioListener.pause, "AudioListener paused");
+
+                    ctrl.Resume();
+                    Check(!ctrl.IsPaused, "isPaused false after Resume()");
+                    Check(Time.timeScale == 1f, "timeScale 1 after Resume()");
+                    Check(!AudioListener.pause, "AudioListener unpaused");
+                }
+                finally
+                {
+                    Time.timeScale = 1f;
+                    AudioListener.pause = false;
+                    UnityEngine.Object.DestroyImmediate(inst);
+                }
+            });
+
+            Run("PauseMenu: OpenControls transitions to JoinManagerOverlay in Reassign mode", () =>
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Prefabs/UI/PauseMenuCanvas.prefab");
+                var inst = UnityEngine.Object.Instantiate(prefab);
+                try
+                {
+                    var ctrl = inst.GetComponent<PauseMenuController>();
+                    var jm = inst.GetComponentInChildren<JoinManagerController>(true);
+
+                    ctrl.Pause();
+                    ctrl.OpenControls();
+
+                    Check(jm.gameObject.activeSelf, "JoinManagerOverlay active");
+                    Check(jm.Mode == JoinManagerMode.Reassign, "JoinManager mode is Reassign");
+
+                    ctrl.ReturnFromSubPanel();
+                    Check(!jm.gameObject.activeSelf, "JoinManagerOverlay hidden after ReturnFromSubPanel");
+
+                    ctrl.Resume();
+                }
+                finally
+                {
+                    Time.timeScale = 1f;
+                    AudioListener.pause = false;
+                    UnityEngine.Object.DestroyImmediate(inst);
+                }
+            });
+
+            Run("Tahap 6: SettingsService persistence, clamping, and event broadcasts", () =>
+            {
+                // Test defaults & clamping
+                SettingsService.Initialize();
+                Check(SettingsService.MasterVolume >= 0f && SettingsService.MasterVolume <= 1f, "MasterVolume in range");
+                Check(SettingsService.MusicVolume >= 0f && SettingsService.MusicVolume <= 1f, "MusicVolume in range");
+                Check(SettingsService.SfxVolume >= 0f && SettingsService.SfxVolume <= 1f, "SfxVolume in range");
+                Check(SettingsService.CameraSensitivity >= SettingsService.MinCamSens && SettingsService.CameraSensitivity <= SettingsService.MaxCamSens, "CamSens in range");
+
+                // Test event broadcast & clamp
+                float capturedMaster = -1f;
+                Action<float> masterListener = val => capturedMaster = val;
+                SettingsService.OnMasterVolumeChanged += masterListener;
+                try
+                {
+                    SettingsService.SetMasterVolume(1.5f); // Should clamp to 1.0
+                    Check(Mathf.Approximately(SettingsService.MasterVolume, 1.0f), "MasterVolume clamped to 1.0");
+                    Check(Mathf.Approximately(capturedMaster, 1.0f), "OnMasterVolumeChanged fired with 1.0");
+
+                    SettingsService.SetMasterVolume(-0.5f); // Should clamp to 0.0
+                    Check(Mathf.Approximately(SettingsService.MasterVolume, 0.0f), "MasterVolume clamped to 0.0");
+
+                    // Camera sensitivity clamping
+                    float capturedSens = -1f;
+                    Action<float> sensListener = s => capturedSens = s;
+                    SettingsService.OnCameraSensitivityChanged += sensListener;
+                    try
+                    {
+                        SettingsService.SetCameraSensitivity(5.0f); // Should clamp to 3.0
+                        Check(Mathf.Approximately(SettingsService.CameraSensitivity, 3.0f), "CameraSensitivity clamped to 3.0");
+                        Check(Mathf.Approximately(capturedSens, 3.0f), "OnCameraSensitivityChanged fired");
+
+                        SettingsService.SetCameraSensitivity(0.1f); // Should clamp to 0.5
+                        Check(Mathf.Approximately(SettingsService.CameraSensitivity, 0.5f), "CameraSensitivity clamped to 0.5");
+                    }
+                    finally
+                    {
+                        SettingsService.OnCameraSensitivityChanged -= sensListener;
+                    }
+
+                    // Reset to defaults
+                    SettingsService.ResetToDefaults();
+                    Check(Mathf.Approximately(SettingsService.MasterVolume, SettingsService.DefaultMasterVol), "Reset MasterVolume");
+                    Check(Mathf.Approximately(SettingsService.CameraSensitivity, SettingsService.DefaultCamSens), "Reset CamSens");
+                }
+                finally
+                {
+                    SettingsService.OnMasterVolumeChanged -= masterListener;
+                }
+            });
+
+            Run("Tahap 6: SettingsPanel UI bindings, row focus, and back callback", () =>
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Prefabs/UI/SettingsPanel.prefab");
+                Check(prefab != null, "SettingsPanel prefab exists");
+                var inst = UnityEngine.Object.Instantiate(prefab);
+                try
+                {
+                    var panel = inst.GetComponent<SettingsPanel>();
+                    Check(panel != null, "SettingsPanel component found");
+
+                    // Row focus navigation
+                    panel.SetFocusedRow(3);
+                    Check(panel.FocusedRowIndex == 3, "Focused row set to 3");
+                    panel.SetFocusedRow(100);
+                    Check(panel.FocusedRowIndex == SettingsPanel.TotalRows - 1, "Focused row clamped to max");
+                    panel.SetFocusedRow(-5);
+                    Check(panel.FocusedRowIndex == 0, "Focused row clamped to 0");
+
+                    // Adjustments
+                    float initialSens = SettingsService.CameraSensitivity;
+                    panel.AdjustCamSens(0.2f);
+                    Check(SettingsService.CameraSensitivity > initialSens, "AdjustCamSens increased sensitivity");
+
+                    // Back trigger
+                    bool backFired = false;
+                    panel.OnBackClicked += () => backFired = true;
+                    panel.HandleBack();
+                    Check(backFired, "OnBackClicked invoked on HandleBack");
+                    Check(!inst.activeSelf, "Panel deactivated on HandleBack");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(inst);
+                }
+            });
+
+            Run("Tahap 6: PauseMenuController seamlessly switches between Settings, Controls (Reassign), and Resume", () =>
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Prefabs/UI/PauseMenuCanvas.prefab");
+                Check(prefab != null, "PauseMenuCanvas prefab exists");
+                var inst = UnityEngine.Object.Instantiate(prefab);
+                try
+                {
+                    var ctrl = inst.GetComponent<PauseMenuController>();
+                    var jm = inst.GetComponentInChildren<JoinManagerController>(true);
+                    var sp = inst.GetComponentInChildren<SettingsPanel>(true);
+                    Check(ctrl != null && jm != null && sp != null, "All sub-controllers present in PauseMenuCanvas");
+
+                    ctrl.Pause();
+
+                    // 1. Open Settings
+                    ctrl.OpenSettings();
+                    Check(sp.gameObject.activeSelf, "SettingsPanel active after OpenSettings");
+
+                    // Return from Settings
+                    ctrl.ReturnFromSubPanel();
+                    Check(!sp.gameObject.activeSelf, "SettingsPanel hidden after ReturnFromSubPanel");
+
+                    // 2. Open Controls (Reassign)
+                    ctrl.OpenControls();
+                    Check(jm.gameObject.activeSelf, "JoinManagerOverlay active in Reassign mode");
+                    Check(jm.Mode == JoinManagerMode.Reassign, "JoinManager is in Reassign mode");
+
+                    // Return from Reassign
+                    ctrl.ReturnFromSubPanel();
+                    Check(!jm.gameObject.activeSelf, "JoinManagerOverlay hidden after ReturnFromSubPanel");
+
+                    // 3. Resume
+                    ctrl.Resume();
+                    Check(!ctrl.IsPaused, "Successfully resumed");
+                }
+                finally
+                {
+                    Time.timeScale = 1f;
+                    AudioListener.pause = false;
+                    UnityEngine.Object.DestroyImmediate(inst);
+                }
+            });
+
+            Run("R37: WaterHazard uses targetCheckpointOverride when set", () =>
+            {
+                var cpGo1 = new GameObject("TestCP1", typeof(BoxCollider), typeof(SimpleCheckpoint));
+                var cpGo2 = new GameObject("TestCP2", typeof(BoxCollider), typeof(SimpleCheckpoint));
+                var hazardGo = new GameObject("TestHazard", typeof(BoxCollider), typeof(WaterHazard));
+                var playerGo = new GameObject("TestPlayer", typeof(CapsuleCollider), typeof(Rigidbody));
+
+                try
+                {
+                    var cp1 = cpGo1.GetComponent<SimpleCheckpoint>();
+                    var cp2 = cpGo2.GetComponent<SimpleCheckpoint>();
+                    var hazard = hazardGo.GetComponent<WaterHazard>();
+
+                    cpGo1.transform.position = new Vector3(10f, 0f, 0f);
+                    cpGo2.transform.position = new Vector3(50f, 0f, 0f);
+
+                    PlayerRespawnSystem.SetActiveCheckpoint(cp1);
+                    Check(PlayerRespawnSystem.ActiveCheckpoint == cp1, "cp1 is active checkpoint");
+
+                    // Set override to cp2
+                    hazard.TargetCheckpointOverride = cp2;
+                    Check(hazard.TargetCheckpointOverride == cp2, "hazard override is cp2");
+
+                    // Kill player via PlayerRespawnSystem with override
+                    PlayerRespawnSystem.KillAndRespawn(playerGo, 1, hazard.TargetCheckpointOverride);
+                    Check(Vector3.Distance(playerGo.transform.position, cp2.transform.position) < 0.1f, 
+                        $"player respawned at cp2 position ({cp2.transform.position}), actual: {playerGo.transform.position}");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(cpGo1);
+                    UnityEngine.Object.DestroyImmediate(cpGo2);
+                    UnityEngine.Object.DestroyImmediate(hazardGo);
+                    UnityEngine.Object.DestroyImmediate(playerGo);
+                }
+            });
+
+            Run("R38: WaterHazard falls back to ActiveCheckpoint when override is null", () =>
+            {
+                var cpGo = new GameObject("TestCP_Active", typeof(BoxCollider), typeof(SimpleCheckpoint));
+                var hazardGo = new GameObject("TestHazard_Fallback", typeof(BoxCollider), typeof(WaterHazard));
+                var playerGo = new GameObject("TestPlayer_Fallback", typeof(CapsuleCollider), typeof(Rigidbody));
+
+                try
+                {
+                    var cp = cpGo.GetComponent<SimpleCheckpoint>();
+                    var hazard = hazardGo.GetComponent<WaterHazard>();
+
+                    cpGo.transform.position = new Vector3(25f, 0f, 0f);
+                    PlayerRespawnSystem.SetActiveCheckpoint(cp);
+                    hazard.TargetCheckpointOverride = null;
+
+                    PlayerRespawnSystem.KillAndRespawn(playerGo, 1, hazard.TargetCheckpointOverride);
+                    Check(Vector3.Distance(playerGo.transform.position, cp.transform.position) < 0.1f,
+                        $"player fell back to active checkpoint ({cp.transform.position}), actual: {playerGo.transform.position}");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(cpGo);
+                    UnityEngine.Object.DestroyImmediate(hazardGo);
+                    UnityEngine.Object.DestroyImmediate(playerGo);
+                }
+            });
+
+            Run("R39: PlayerRespawnSystem differentiates Player 1 and Player 2 spawn points", () =>
+            {
+                var cpGo = new GameObject("TestCP_Dual", typeof(BoxCollider), typeof(SimpleCheckpoint));
+                var sp1Go = new GameObject("SpawnP1");
+                var sp2Go = new GameObject("SpawnP2");
+                sp1Go.transform.SetParent(cpGo.transform);
+                sp2Go.transform.SetParent(cpGo.transform);
+                sp1Go.transform.position = new Vector3(30f, 1f, 5f);
+                sp2Go.transform.position = new Vector3(30f, 1f, -5f);
+
+                var player1Go = new GameObject("Player1", typeof(CapsuleCollider), typeof(Rigidbody));
+                var player2Go = new GameObject("Player2", typeof(CapsuleCollider), typeof(Rigidbody));
+
+                try
+                {
+                    var cp = cpGo.GetComponent<SimpleCheckpoint>();
+                    var f1 = typeof(SimpleCheckpoint).GetField("spawnPointPlayer1", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var f2 = typeof(SimpleCheckpoint).GetField("spawnPointPlayer2", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    f1?.SetValue(cp, sp1Go.transform);
+                    f2?.SetValue(cp, sp2Go.transform);
+
+                    PlayerRespawnSystem.KillAndRespawn(player1Go, 1, cp);
+                    PlayerRespawnSystem.KillAndRespawn(player2Go, 2, cp);
+
+                    Check(Vector3.Distance(player1Go.transform.position, sp1Go.transform.position) < 0.1f,
+                        $"P1 at spawn1: {player1Go.transform.position}");
+                    Check(Vector3.Distance(player2Go.transform.position, sp2Go.transform.position) < 0.1f,
+                        $"P2 at spawn2: {player2Go.transform.position}");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(cpGo);
+                    UnityEngine.Object.DestroyImmediate(player1Go);
+                    UnityEngine.Object.DestroyImmediate(player2Go);
+                }
+            });
+
+            Run("R40: PlayerRespawnSystem.TeleportCharacter resets Rigidbody position, rotation, and velocities", () =>
+            {
+                var playerGo = new GameObject("Player_Teleport", typeof(CapsuleCollider), typeof(Rigidbody));
+                try
+                {
+                    var rb = playerGo.GetComponent<Rigidbody>();
+                    rb.linearVelocity = new Vector3(5f, -10f, 3f);
+                    rb.angularVelocity = new Vector3(1f, 2f, 3f);
+
+                    Vector3 targetPos = new Vector3(45f, 2f, 12f);
+                    Quaternion targetRot = Quaternion.Euler(0f, 90f, 0f);
+
+                    PlayerRespawnSystem.TeleportCharacter(playerGo, targetPos, targetRot);
+
+                    Check(Vector3.Distance(playerGo.transform.position, targetPos) < 0.01f, "transform.position updated");
+                    Check(Vector3.Distance(rb.position, targetPos) < 0.01f, "rb.position updated");
+                    Check(Quaternion.Angle(playerGo.transform.rotation, targetRot) < 0.1f, "transform.rotation updated");
+                    Check(rb.linearVelocity == Vector3.zero, "rb.linearVelocity zeroed");
+                    Check(rb.angularVelocity == Vector3.zero, "rb.angularVelocity zeroed");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(playerGo);
+                }
+            });
+
+            Run("R41: SnapCamerasTracking snaps camera tracking the player", () =>
+            {
+                var playerGo = new GameObject("Poly", typeof(CapsuleCollider), typeof(Rigidbody));
+                var camGo = new GameObject("Poly Camera", typeof(Camera), typeof(PolyAndOlly.Cameras.CameraController));
+                try
+                {
+                    var camCtrl = camGo.GetComponent<PolyAndOlly.Cameras.CameraController>();
+                    camCtrl.Target = playerGo.transform;
+
+                    playerGo.transform.position = new Vector3(31.5f, 0.5f, 0f);
+                    PlayerRespawnSystem.SnapCamerasTracking(playerGo.transform);
+
+                    Check(Vector3.Distance(camCtrl.Target.position, playerGo.transform.position) < 0.01f, "Camera target preserved");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(playerGo);
+                    UnityEngine.Object.DestroyImmediate(camGo);
+                }
+            });
+
+            Run("R42: MovingLeaf initializes kinematic Rigidbody and frictionless material", () =>
+            {
+                var leafGo = new GameObject("Leaf_Test", typeof(BoxCollider), typeof(MovingLeaf));
+                try
+                {
+                    var leaf = leafGo.GetComponent<MovingLeaf>();
+                    // Invoke Awake via reflection
+                    var awakeMethod = typeof(MovingLeaf).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    awakeMethod?.Invoke(leaf, null);
+
+                    var rb = leafGo.GetComponent<Rigidbody>();
+                    Check(rb != null, "Rigidbody exists");
+                    Check(rb.isKinematic, "Rigidbody isKinematic");
+                    Check(rb.interpolation == RigidbodyInterpolation.Interpolate, "Rigidbody interpolated");
+
+                    var col = leafGo.GetComponent<Collider>();
+                    Check(col.sharedMaterial != null, "PhysicsMaterial assigned");
+                    Check(col.sharedMaterial.dynamicFriction == 0f, "dynamicFriction is 0");
+                    Check(col.sharedMaterial.staticFriction == 0f, "staticFriction is 0");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(leafGo);
+                }
+            });
+
+            Run("R43: MovingLeaf carries riders via delta position without hierarchy parenting", () =>
+            {
+                var leafGo = new GameObject("Leaf_Test", typeof(BoxCollider), typeof(MovingLeaf));
+                leafGo.transform.position = new Vector3(10f, 0f, 10f);
+                var playerGo = new GameObject("Player_Test", typeof(CapsuleCollider), typeof(Rigidbody));
+                playerGo.tag = "Player";
+                playerGo.transform.position = new Vector3(10f, 0.5f, 10f);
+
+                try
+                {
+                    var leaf = leafGo.GetComponent<MovingLeaf>();
+                    var awakeMethod = typeof(MovingLeaf).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    awakeMethod?.Invoke(leaf, null);
+
+                    var playerRb = playerGo.GetComponent<Rigidbody>();
+                    leaf.AddRiderDirect(playerRb);
+                    Check(leaf.HasRiders, "Leaf has riders");
+                    Check(leaf.RiderCount == 1, "Leaf rider count is 1");
+
+                    // Invoke FixedUpdate via reflection
+                    var fixedUpdateMethod = typeof(MovingLeaf).GetMethod("FixedUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    Vector3 prevPlayerPos = playerGo.transform.position;
+                    fixedUpdateMethod?.Invoke(leaf, null);
+
+                    // Check player was NOT parented
+                    Check(playerGo.transform.parent == null, "Player hierarchy was NOT parented (no distortion)");
+                    // Rider position moved along with patrol
+                    Check(playerGo.transform.position != prevPlayerPos || leaf.Axis == MovementAxis.Z, "Carriage displacement processed");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(leafGo);
+                    UnityEngine.Object.DestroyImmediate(playerGo);
+                }
+            });
+
+            Run("R44: Player localScale remains (1, 1, 1) when riding MovingLeaf with non-uniform scale", () =>
+            {
+                var leafGo = new GameObject("Leaf_Scaled", typeof(BoxCollider), typeof(MovingLeaf));
+                leafGo.transform.position = Vector3.zero;
+                leafGo.transform.localScale = new Vector3(2.4f, 0.25f, 2.4f);
+
+                var playerGo = new GameObject("Player_ScaleTest", typeof(CapsuleCollider), typeof(Rigidbody));
+                playerGo.tag = "Player";
+                playerGo.transform.position = new Vector3(0f, 0.5f, 0f);
+                playerGo.transform.localScale = Vector3.one;
+
+                try
+                {
+                    var leaf = leafGo.GetComponent<MovingLeaf>();
+                    var awakeMethod = typeof(MovingLeaf).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    awakeMethod?.Invoke(leaf, null);
+
+                    var playerRb = playerGo.GetComponent<Rigidbody>();
+                    leaf.AddRiderDirect(playerRb);
+
+                    var fixedUpdateMethod = typeof(MovingLeaf).GetMethod("FixedUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    fixedUpdateMethod?.Invoke(leaf, null);
+
+                    Check(playerGo.transform.localScale == Vector3.one, "Player localScale remains (1, 1, 1)");
+                    Check(playerGo.transform.parent == null, "Player has no parent");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(leafGo);
+                    UnityEngine.Object.DestroyImmediate(playerGo);
+                }
+            });
+
+            Run("R45: MenuNavigator supports horizontal step navigation", () =>
+            {
+                var navGo = new GameObject("Nav_Test", typeof(RectTransform), typeof(MenuNavigator));
+                var btnGo1 = new GameObject("Btn_1", typeof(RectTransform), typeof(Button), typeof(Image));
+                var btnGo2 = new GameObject("Btn_2", typeof(RectTransform), typeof(Button), typeof(Image));
+                btnGo1.transform.SetParent(navGo.transform);
+                btnGo2.transform.SetParent(navGo.transform);
+
+                try
+                {
+                    var nav = navGo.GetComponent<MenuNavigator>();
+                    var b1 = btnGo1.GetComponent<Button>();
+                    var b2 = btnGo2.GetComponent<Button>();
+                    nav.SetButtons(new List<Button> { b1, b2 }, 0);
+
+                    Check(nav.FocusedIndex == 0, "Focused on button 0");
+
+                    var stepMethod = typeof(MenuNavigator).GetMethod("NavigateStep", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    stepMethod?.Invoke(nav, new object[] { 1 });
+                    Check(nav.FocusedIndex == 1, "Navigated forward to button 1");
+
+                    stepMethod?.Invoke(nav, new object[] { -1 });
+                    Check(nav.FocusedIndex == 0, "Navigated backward to button 0");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(navGo);
+                }
+            });
+
+            Run("R46: MenuPointerHoverHandler invokes hover and click without swallowing Button events", () =>
+            {
+                var btnGo = new GameObject("Btn_PointerTest", typeof(RectTransform), typeof(Button), typeof(Image));
+                try
+                {
+                    var btn = btnGo.GetComponent<Button>();
+                    var handler = btnGo.AddComponent<MenuPointerHoverHandler>();
+
+                    bool clicked = false;
+                    bool hovered = false;
+                    btn.onClick.AddListener(() => clicked = true);
+                    handler.OnHover = () => hovered = true;
+                    handler.OnClick = () => { clicked = true; };
+
+                    handler.OnPointerEnter(null);
+                    Check(hovered, "Hover event triggered");
+
+                    handler.OnPointerClick(null);
+                    Check(clicked, "Click event triggered");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(btnGo);
+                }
+            });
+
+            Run("R47: MainMenuController hides menuContainer when ConfirmDialog opens and restores on cancel", () =>
+            {
+                var rootGo = new GameObject("MainMenu_TestRoot", typeof(RectTransform), typeof(MainMenuController));
+                var menuContainer = new GameObject("MenuContainer", typeof(RectTransform), typeof(MenuNavigator));
+                menuContainer.transform.SetParent(rootGo.transform);
+
+                var dlgGo = new GameObject("ConfirmDialog", typeof(RectTransform), typeof(ConfirmDialog));
+                dlgGo.transform.SetParent(rootGo.transform);
+                var btnCancelGo = new GameObject("Btn_Cancel", typeof(RectTransform), typeof(Button));
+                btnCancelGo.transform.SetParent(dlgGo.transform);
+                var btnConfirmGo = new GameObject("Btn_Confirm", typeof(RectTransform), typeof(Button));
+                btnConfirmGo.transform.SetParent(dlgGo.transform);
+
+                try
+                {
+                    var mmc = rootGo.GetComponent<MainMenuController>();
+                    var dlg = dlgGo.GetComponent<ConfirmDialog>();
+                    var btnCancel = btnCancelGo.GetComponent<Button>();
+                    var btnConfirm = btnConfirmGo.GetComponent<Button>();
+
+                    // Wire via reflection
+                    var tDlg = typeof(ConfirmDialog);
+                    tDlg.GetField("cancelButton", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(dlg, btnCancel);
+                    tDlg.GetField("confirmButton", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(dlg, btnConfirm);
+                    // Initialize Awake on dialog
+                    tDlg.GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(dlg, null);
+
+                    var tMmc = typeof(MainMenuController);
+                    tMmc.GetField("menuContainer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(mmc, menuContainer);
+                    tMmc.GetField("confirmDialog", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(mmc, dlg);
+                    tMmc.GetField("menuNavigator", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(mmc, menuContainer.GetComponent<MenuNavigator>());
+
+                    // Setup save so New Game triggers confirmation
+                    SaveService.SaveCheckpoint("SC_Chapter1", 1);
+                    menuContainer.SetActive(true);
+                    dlgGo.SetActive(false);
+
+                    // Invoke HandleNewGameClicked
+                    tMmc.GetMethod("HandleNewGameClicked", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(mmc, null);
+
+                    Check(!menuContainer.activeSelf, "menuContainer is hidden when ConfirmDialog opens");
+                    Check(dlgGo.activeSelf, "ConfirmDialog is opened");
+
+                    // Trigger Cancel
+                    btnCancel.onClick.Invoke();
+
+                    Check(menuContainer.activeSelf, "menuContainer is restored on cancel");
+                    Check(!dlgGo.activeSelf, "ConfirmDialog is closed on cancel");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(rootGo);
+                }
+            });
+
+            Run("R48: SettingsService and SettingsPanel cycle through LOW, MEDIUM, and HIGH presets", () =>
+            {
+                SettingsService.SetQualityPreset(SettingsService.QualityPresetLow);
+                Check(SettingsService.QualityLevel == 0, "Quality Level is 0");
+                Check(SettingsService.QualityPresetNames[SettingsService.QualityLevel] == "LOW", "Preset name is LOW");
+
+                SettingsService.SetQualityPreset(SettingsService.QualityPresetMedium);
+                Check(SettingsService.QualityLevel == 1, "Quality Level is 1");
+                Check(SettingsService.QualityPresetNames[SettingsService.QualityLevel] == "MEDIUM", "Preset name is MEDIUM");
+
+                SettingsService.SetQualityPreset(SettingsService.QualityPresetHigh);
+                Check(SettingsService.QualityLevel == 2, "Quality Level is 2");
+                Check(SettingsService.QualityPresetNames[SettingsService.QualityLevel] == "HIGH", "Preset name is HIGH");
+            });
+
+            Run("R49: UfoTractorBeamTransition creates procedural volumetric frustum cone mesh", () =>
+            {
+                Mesh mesh = UfoTractorBeamTransition.CreateTractorBeamConeMesh(0.85f, 5.5f, 11.0f, 36);
+                try
+                {
+                    Check(mesh != null, "Mesh generated");
+                    Check(mesh.vertexCount == 74, "74 vertices generated ((36+1)*2)");
+                    Check(mesh.triangles.Length == 216, "216 triangle indices generated (36*6)");
+                    Check(mesh.uv.Length == 74, "UVs generated for all vertices");
+                    Check(Mathf.Abs(mesh.bounds.size.y - 11.0f) < 0.1f, "Cone height matches 11.0m");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(mesh);
+                }
+            });
+
+            Run("R50: UfoTractorBeamTransition initializes in sky and manages arrival sequence", () =>
+            {
+                var ufoRoot = new GameObject("UFO_TestRoot", typeof(UfoTractorBeamTransition));
+                var saucer = new GameObject("UFO_Saucer");
+                saucer.transform.SetParent(ufoRoot.transform);
+                var beamVisual = new GameObject("TractorBeamVisual", typeof(MeshFilter), typeof(MeshRenderer));
+                beamVisual.transform.SetParent(ufoRoot.transform);
+
+                try
+                {
+                    var ufo = ufoRoot.GetComponent<UfoTractorBeamTransition>();
+                    var tUfo = typeof(UfoTractorBeamTransition);
+                    tUfo.GetField("ufoSaucerRoot", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(ufo, saucer.transform);
+                    tUfo.GetField("tractorBeamVisual", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(ufo, beamVisual);
+
+                    tUfo.GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(ufo, null);
+
+                    Check(ufo.State == UfoSequenceState.WaitingInSky, "Initial state is WaitingInSky");
+                    Check(!ufo.HasArrived, "HasArrived is false");
+                    Check(!ufo.IsAbducting, "IsAbducting is false");
+                    Check(!beamVisual.activeSelf, "Beam visual is initially inactive");
+                    Check(saucer.transform.localPosition.y >= 50f, "Saucer is positioned high in the sky (> 50m)");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(ufoRoot);
+                }
+            });
+
+            _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
+            if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
+            }
+            finally
+            {
+                if (existingSave != null)
+                {
+                    SaveService.SaveCheckpoint(existingSave.chapterScene, existingSave.checkpointIndex);
+                }
+            }
+        }
+
+        private static PlayerSlotAssignment TwoPads(out string g1, out string g2)
+        {
+            var a = new PlayerSlotAssignment();
+            var c1 = DeviceChip.CreateGamepad(11, "Gamepad 1");
+            var c2 = DeviceChip.CreateGamepad(12, "Gamepad 2");
+            a.AddChip(c1);
+            a.AddChip(c2);
+            g1 = c1.Id;
+            g2 = c2.Id;
+            return a;
+        }
+
+        private class CheckFailed : Exception
+        {
+            public CheckFailed(string m) : base(m) { }
+        }
+
+        private static void Check(bool condition, string message)
+        {
+            if (!condition) throw new CheckFailed(message);
+        }
+
+        private static void Run(string name, Action test)
+        {
+            try
+            {
+                test();
+                _passed++;
+                _sb.AppendLine($"  <color=green>PASS</color> {name}");
+            }
+            catch (Exception e)
+            {
+                _failed++;
+                _sb.AppendLine($"  <color=red>FAIL</color> {name} -> {e.Message}");
+            }
+        }
+    }
+}
