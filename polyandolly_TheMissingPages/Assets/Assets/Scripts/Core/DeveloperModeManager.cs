@@ -203,11 +203,6 @@ namespace PolyAndOlly.Core
             // 4. NEXT CHAPTER: [PageDown] atau [F7]
             bool nextChapterPressed = false;
             if (kb != null && (kb.pageDownKey.wasPressedThisFrame || kb.f7Key.wasPressedThisFrame)) nextChapterPressed = true;
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.PageDown) || Input.GetKeyDown(KeyCode.F7)) nextChapterPressed = true;
-            }
-            catch { }
 
             if (nextChapterPressed)
             {
@@ -217,11 +212,6 @@ namespace PolyAndOlly.Core
             // 5. PREVIOUS CHAPTER: [PageUp] atau [F6]
             bool prevChapterPressed = false;
             if (kb != null && (kb.pageUpKey.wasPressedThisFrame || kb.f6Key.wasPressedThisFrame)) prevChapterPressed = true;
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.F6)) prevChapterPressed = true;
-            }
-            catch { }
 
             if (prevChapterPressed)
             {
@@ -231,43 +221,18 @@ namespace PolyAndOlly.Core
             // 6. ACTION SHORTCUTS: [K], [F9], [F10] (Context-aware per Chapter)
             bool kPressed = false;
             if (kb != null && kb.kKey.wasPressedThisFrame) kPressed = true;
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.K)) kPressed = true;
-            }
-            catch { }
 
             bool f9Pressed = false;
             if (kb != null && kb.f9Key.wasPressedThisFrame) f9Pressed = true;
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.F9)) f9Pressed = true;
-            }
-            catch { }
 
             bool f10Pressed = false;
             if (kb != null && kb.f10Key.wasPressedThisFrame) f10Pressed = true;
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.F10)) f10Pressed = true;
-            }
-            catch { }
 
             bool f11Pressed = false;
             if (kb != null && kb.f11Key.wasPressedThisFrame) f11Pressed = true;
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.F11)) f11Pressed = true;
-            }
-            catch { }
 
             bool f12Pressed = false;
             if (kb != null && kb.f12Key.wasPressedThisFrame) f12Pressed = true;
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.F12)) f12Pressed = true;
-            }
-            catch { }
 
             string currentActiveScene = SceneManager.GetActiveScene().name;
             if (kPressed)
@@ -320,11 +285,6 @@ namespace PolyAndOlly.Core
             bool bringPartnerPressed = false;
             if (pad != null && pad.dpad.down.wasPressedThisFrame) bringPartnerPressed = true;
             if (kb != null && kb.tKey.wasPressedThisFrame) bringPartnerPressed = true;
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.T)) bringPartnerPressed = true;
-            }
-            catch { }
 
             if (bringPartnerPressed)
             {

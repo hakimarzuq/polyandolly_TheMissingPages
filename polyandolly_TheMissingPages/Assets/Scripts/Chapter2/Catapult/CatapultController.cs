@@ -353,14 +353,7 @@ namespace Chapter2.Catapult
                             }
                         }
 
-                        try
-                        {
-                            if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.X) || Input.GetKeyDown(KeyCode.F))
-                            {
-                                mountPressed = true;
-                            }
-                        }
-                        catch { }
+
                     }
 
                     if (mountPressed && Time.time >= _mountCooldownUntil)
@@ -400,14 +393,7 @@ namespace Chapter2.Catapult
                         }
                     }
 
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.X) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.F))
-                        {
-                            dismountPressed = true;
-                        }
-                    }
-                    catch { }
+
                 }
 
                 if (dismountPressed)
@@ -583,12 +569,6 @@ namespace Chapter2.Catapult
                 if (pad.dpad.right.isPressed) horizontalInput += 1f;
             }
 
-            try
-            {
-                if (Input.GetKey(KeyCode.A)) horizontalInput -= 1f;
-                if (Input.GetKey(KeyCode.D)) horizontalInput += 1f;
-            }
-            catch { }
 
             horizontalInput = Mathf.Clamp(horizontalInput, -1f, 1f);
 
@@ -725,12 +705,6 @@ namespace Chapter2.Catapult
                 if (pad.dpad.down.isPressed) verticalInput -= 1f;
             }
 
-            try
-            {
-                if (Input.GetKey(KeyCode.W)) verticalInput += 1f;
-                if (Input.GetKey(KeyCode.S)) verticalInput -= 1f;
-            }
-            catch { }
 
             verticalInput = Mathf.Clamp(verticalInput, -1f, 1f);
 
@@ -802,14 +776,7 @@ namespace Chapter2.Catapult
                 }
             }
 
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.Space))
-                {
-                    firePressed = true;
-                }
-            }
-            catch { }
+
 
             if (firePressed)
             {

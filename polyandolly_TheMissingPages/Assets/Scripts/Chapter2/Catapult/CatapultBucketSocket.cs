@@ -185,14 +185,7 @@ namespace Chapter2.Catapult
                 }
             }
 
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.F))
-                {
-                    return true;
-                }
-            }
-            catch { }
+
 
             return false;
         }

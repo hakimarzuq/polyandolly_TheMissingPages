@@ -780,22 +780,12 @@ namespace Chapter2.Farmland
                 return true;
             }
 
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.F)) return true;
-            }
-            catch { }
 
             // 2. Gamepad [RB] (Right Shoulder)
             var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
             if (pad != null && pad.rightShoulder.wasPressedThisFrame) return true;
             if (UnityEngine.InputSystem.Gamepad.all.Count > 1 && UnityEngine.InputSystem.Gamepad.all[1].rightShoulder.wasPressedThisFrame) return true;
 
-            try
-            {
-                if (Input.GetButtonDown("Fire1") || Input.GetButtonDown("Fire2") || Input.GetKeyDown(KeyCode.JoystickButton5)) return true;
-            }
-            catch { }
 
             return false;
         }

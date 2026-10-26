@@ -1067,7 +1067,7 @@ namespace PolyAndOlly.Player
                 : PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2;
             var pad = (playerController != null)
                 ? playerController.GetEffectiveGamepad()
-                : (Gamepad.all.Count > 1 ? Gamepad.all[1] : (Gamepad.all.Count > 0 ? Gamepad.all[0] : null));
+                : Gamepad.current;
 
             // 1. Telekinesis Toggle
             if (PolyAndOlly.Lobby.PlayerActionMapping.IsTelekinesisTogglePressed(src, pad))

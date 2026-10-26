@@ -202,11 +202,6 @@ namespace PolyAndOlly.Lobby
                     {
                         if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) p1Join = true;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)) p1Join = true;
-                    }
-                    catch { }
                     return p1Join;
 
                 case InputSourceType.KeyboardProfile2:
@@ -216,11 +211,6 @@ namespace PolyAndOlly.Lobby
                     {
                         if (kb.rightShiftKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) p2Join = true;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.RightShift) || Input.GetKeyDown(KeyCode.KeypadEnter)) p2Join = true;
-                    }
-                    catch { }
                     return p2Join;
 
                 case InputSourceType.GamepadDevice:
@@ -246,11 +236,6 @@ namespace PolyAndOlly.Lobby
                     {
                         if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) p1Cancel = true;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace)) p1Cancel = true;
-                    }
-                    catch { }
                     return p1Cancel;
 
                 case InputSourceType.KeyboardProfile2:
@@ -260,11 +245,6 @@ namespace PolyAndOlly.Lobby
                     {
                         if (kb.deleteKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) p2Cancel = true;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.Backspace)) p2Cancel = true;
-                    }
-                    catch { }
                     return p2Cancel;
 
                 case InputSourceType.GamepadDevice:
@@ -289,11 +269,6 @@ namespace PolyAndOlly.Lobby
                     {
                         if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) p1Start = true;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space)) p1Start = true;
-                    }
-                    catch { }
                     return p1Start;
 
                 case InputSourceType.KeyboardProfile2:
@@ -302,11 +277,6 @@ namespace PolyAndOlly.Lobby
                     {
                         if (kb.numpadEnterKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame) p2Start = true;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.RightShift)) p2Start = true;
-                    }
-                    catch { }
                     return p2Start;
 
                 case InputSourceType.GamepadDevice:
@@ -338,14 +308,6 @@ namespace PolyAndOlly.Lobby
                         if (kb.aKey.isPressed) move.x -= 1f;
                         if (kb.dKey.isPressed) move.x += 1f;
                     }
-                    try
-                    {
-                        if (Input.GetKey(KeyCode.W)) move.y += 1f;
-                        if (Input.GetKey(KeyCode.S)) move.y -= 1f;
-                        if (Input.GetKey(KeyCode.A)) move.x -= 1f;
-                        if (Input.GetKey(KeyCode.D)) move.x += 1f;
-                    }
-                    catch { }
                     return Vector2.ClampMagnitude(move, 1f);
 
                 case InputSourceType.KeyboardProfile2:
@@ -357,14 +319,6 @@ namespace PolyAndOlly.Lobby
                         if (kb.leftArrowKey.isPressed) move.x -= 1f;
                         if (kb.rightArrowKey.isPressed) move.x += 1f;
                     }
-                    try
-                    {
-                        if (Input.GetKey(KeyCode.UpArrow)) move.y += 1f;
-                        if (Input.GetKey(KeyCode.DownArrow)) move.y -= 1f;
-                        if (Input.GetKey(KeyCode.LeftArrow)) move.x -= 1f;
-                        if (Input.GetKey(KeyCode.RightArrow)) move.x += 1f;
-                    }
-                    catch { }
                     return Vector2.ClampMagnitude(move, 1f);
 
                 case InputSourceType.GamepadDevice:
@@ -387,13 +341,11 @@ namespace PolyAndOlly.Lobby
                 case InputSourceType.KeyboardProfile1:
                     // Jump: Space
                     bool space = (kb != null && kb.spaceKey.wasPressedThisFrame);
-                    try { space |= Input.GetKeyDown(KeyCode.Space); } catch { }
                     return space;
 
                 case InputSourceType.KeyboardProfile2:
                     // Jump: Enter, Right Ctrl, or Numpad Enter
                     bool jump2 = (kb != null && (kb.enterKey.wasPressedThisFrame || kb.rightCtrlKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame));
-                    try { jump2 |= Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.RightControl) || Input.GetKeyDown(KeyCode.KeypadEnter); } catch { }
                     return jump2;
 
                 case InputSourceType.GamepadDevice:
@@ -413,12 +365,10 @@ namespace PolyAndOlly.Lobby
             {
                 case InputSourceType.KeyboardProfile1:
                     bool space = (kb != null && kb.spaceKey.wasReleasedThisFrame);
-                    try { space |= Input.GetKeyUp(KeyCode.Space); } catch { }
                     return space;
 
                 case InputSourceType.KeyboardProfile2:
                     bool jump2 = (kb != null && (kb.enterKey.wasReleasedThisFrame || kb.rightCtrlKey.wasReleasedThisFrame || kb.numpadEnterKey.wasReleasedThisFrame));
-                    try { jump2 |= Input.GetKeyUp(KeyCode.Return) || Input.GetKeyUp(KeyCode.RightControl) || Input.GetKeyUp(KeyCode.KeypadEnter); } catch { }
                     return jump2;
 
                 case InputSourceType.GamepadDevice:
@@ -438,12 +388,10 @@ namespace PolyAndOlly.Lobby
             {
                 case InputSourceType.KeyboardProfile1:
                     bool shift = (kb != null && kb.leftShiftKey.isPressed);
-                    try { shift |= Input.GetKey(KeyCode.LeftShift); } catch { }
                     return shift;
 
                 case InputSourceType.KeyboardProfile2:
                     bool shift2 = (kb != null && kb.rightShiftKey.isPressed);
-                    try { shift2 |= Input.GetKey(KeyCode.RightShift); } catch { }
                     return shift2;
 
                 case InputSourceType.GamepadDevice:
@@ -478,13 +426,11 @@ namespace PolyAndOlly.Lobby
                 case InputSourceType.KeyboardProfile1:
                     // Interact: E
                     bool e = (kb != null && kb.eKey.wasPressedThisFrame);
-                    try { e |= Input.GetKeyDown(KeyCode.E); } catch { }
                     return e;
 
                 case InputSourceType.KeyboardProfile2:
                     // Interact: F or Numpad 0
                     bool f = (kb != null && (kb.fKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
-                    try { f |= Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Keypad0); } catch { }
                     return f;
 
                 case InputSourceType.GamepadDevice:
@@ -507,13 +453,11 @@ namespace PolyAndOlly.Lobby
                 case InputSourceType.KeyboardProfile1:
                     // Slam: Q
                     bool q = (kb != null && kb.qKey.wasPressedThisFrame);
-                    try { q |= Input.GetKeyDown(KeyCode.Q); } catch { }
                     return q;
 
                 case InputSourceType.KeyboardProfile2:
                     // Slam: Numpad 1 or L
                     bool l = (kb != null && (kb.numpad1Key.wasPressedThisFrame || kb.lKey.wasPressedThisFrame));
-                    try { l |= Input.GetKeyDown(KeyCode.Keypad1) || Input.GetKeyDown(KeyCode.L); } catch { }
                     return l;
 
                 case InputSourceType.GamepadDevice:
@@ -540,13 +484,11 @@ namespace PolyAndOlly.Lobby
                 case InputSourceType.KeyboardProfile1:
                     // Telekinesis Grab / Toggle: F
                     bool f = (kb != null && kb.fKey.wasPressedThisFrame);
-                    try { f |= Input.GetKeyDown(KeyCode.F); } catch { }
                     return f;
 
                 case InputSourceType.KeyboardProfile2:
                     // Telekinesis Grab / Toggle: F or Numpad 0
                     bool tk2 = (kb != null && (kb.fKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
-                    try { tk2 |= Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Keypad0); } catch { }
                     return tk2;
 
                 case InputSourceType.GamepadDevice:
@@ -577,14 +519,6 @@ namespace PolyAndOlly.Lobby
                         if (kb.jKey.isPressed || kb.aKey.isPressed) xy.x -= 1f;
                         if (kb.lKey.isPressed || kb.dKey.isPressed) xy.x += 1f;
                     }
-                    try
-                    {
-                        if (Input.GetKey(KeyCode.I) || Input.GetKey(KeyCode.W)) xy.y += 1f;
-                        if (Input.GetKey(KeyCode.K) || Input.GetKey(KeyCode.S)) xy.y -= 1f;
-                        if (Input.GetKey(KeyCode.J) || Input.GetKey(KeyCode.A)) xy.x -= 1f;
-                        if (Input.GetKey(KeyCode.L) || Input.GetKey(KeyCode.D)) xy.x += 1f;
-                    }
-                    catch { }
                     return Vector2.ClampMagnitude(xy, 1f);
 
                 case InputSourceType.KeyboardProfile2:
@@ -596,14 +530,6 @@ namespace PolyAndOlly.Lobby
                         if (kb.numpad4Key.isPressed || kb.jKey.isPressed) xy.x -= 1f;
                         if (kb.numpad6Key.isPressed || kb.lKey.isPressed) xy.x += 1f;
                     }
-                    try
-                    {
-                        if (Input.GetKey(KeyCode.Keypad8) || Input.GetKey(KeyCode.I)) xy.y += 1f;
-                        if (Input.GetKey(KeyCode.Keypad5) || Input.GetKey(KeyCode.Keypad2) || Input.GetKey(KeyCode.K)) xy.y -= 1f;
-                        if (Input.GetKey(KeyCode.Keypad4) || Input.GetKey(KeyCode.J)) xy.x -= 1f;
-                        if (Input.GetKey(KeyCode.Keypad6) || Input.GetKey(KeyCode.L)) xy.x += 1f;
-                    }
-                    catch { }
                     return Vector2.ClampMagnitude(xy, 1f);
 
                 case InputSourceType.GamepadDevice:
@@ -633,12 +559,6 @@ namespace PolyAndOlly.Lobby
                         if (kb.oKey.isPressed || kb.rKey.isPressed) z += 1f;
                         if (kb.uKey.isPressed || kb.cKey.isPressed) z -= 1f;
                     }
-                    try
-                    {
-                        if (Input.GetKey(KeyCode.O) || Input.GetKey(KeyCode.R)) z += 1f;
-                        if (Input.GetKey(KeyCode.U) || Input.GetKey(KeyCode.C)) z -= 1f;
-                    }
-                    catch { }
                     if (Mouse.current != null)
                     {
                         float scroll = Mouse.current.scroll.ReadValue().y;
@@ -653,12 +573,6 @@ namespace PolyAndOlly.Lobby
                         if (kb.numpad9Key.isPressed || kb.numpadPlusKey.isPressed || kb.oKey.isPressed) z += 1f;
                         if (kb.numpad7Key.isPressed || kb.numpad3Key.isPressed || kb.numpadMinusKey.isPressed || kb.uKey.isPressed) z -= 1f;
                     }
-                    try
-                    {
-                        if (Input.GetKey(KeyCode.Keypad9) || Input.GetKey(KeyCode.KeypadPlus) || Input.GetKey(KeyCode.O)) z += 1f;
-                        if (Input.GetKey(KeyCode.Keypad7) || Input.GetKey(KeyCode.Keypad3) || Input.GetKey(KeyCode.KeypadMinus) || Input.GetKey(KeyCode.U)) z -= 1f;
-                    }
-                    catch { }
                     return Mathf.Clamp(z, -1f, 1f);
 
                 case InputSourceType.GamepadDevice:
@@ -722,12 +636,6 @@ namespace PolyAndOlly.Lobby
                         if (kb.aKey.wasPressedThisFrame) return -1;
                         if (kb.dKey.wasPressedThisFrame) return 1;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.A)) return -1;
-                        if (Input.GetKeyDown(KeyCode.D)) return 1;
-                    }
-                    catch { }
                     return 0;
 
                 case InputSourceType.KeyboardProfile2:
@@ -736,12 +644,6 @@ namespace PolyAndOlly.Lobby
                         if (kb.leftArrowKey.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) return -1;
                         if (kb.rightArrowKey.wasPressedThisFrame || kb.numpad6Key.wasPressedThisFrame) return 1;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.Keypad4)) return -1;
-                        if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.Keypad6)) return 1;
-                    }
-                    catch { }
                     return 0;
 
                 case InputSourceType.GamepadDevice:
@@ -770,12 +672,6 @@ namespace PolyAndOlly.Lobby
                         if (kb.wKey.wasPressedThisFrame) return 1;
                         if (kb.sKey.wasPressedThisFrame) return -1;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.W)) return 1;
-                        if (Input.GetKeyDown(KeyCode.S)) return -1;
-                    }
-                    catch { }
                     return 0;
 
                 case InputSourceType.KeyboardProfile2:
@@ -784,12 +680,6 @@ namespace PolyAndOlly.Lobby
                         if (kb.upArrowKey.wasPressedThisFrame || kb.numpad8Key.wasPressedThisFrame) return 1;
                         if (kb.downArrowKey.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) return -1;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.Keypad8)) return 1;
-                        if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.Keypad2)) return -1;
-                    }
-                    catch { }
                     return 0;
 
                 case InputSourceType.GamepadDevice:
@@ -855,11 +745,6 @@ namespace PolyAndOlly.Lobby
                     {
                         if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame) return true;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.E)) return true;
-                    }
-                    catch { }
                     return false;
 
                 case InputSourceType.KeyboardProfile2:
@@ -867,11 +752,6 @@ namespace PolyAndOlly.Lobby
                     {
                         if (kb.numpadEnterKey.wasPressedThisFrame || kb.rightCtrlKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) return true;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.RightControl) || Input.GetKeyDown(KeyCode.Return)) return true;
-                    }
-                    catch { }
                     return false;
 
                 case InputSourceType.GamepadDevice:
@@ -897,11 +777,6 @@ namespace PolyAndOlly.Lobby
                     {
                         if (kb.qKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) return true;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace)) return true;
-                    }
-                    catch { }
                     return false;
 
                 case InputSourceType.KeyboardProfile2:
@@ -909,11 +784,6 @@ namespace PolyAndOlly.Lobby
                     {
                         if (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame) return true;
                     }
-                    try
-                    {
-                        if (Input.GetKeyDown(KeyCode.Backspace) || Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.Escape)) return true;
-                    }
-                    catch { }
                     return false;
 
                 case InputSourceType.GamepadDevice:
@@ -937,11 +807,6 @@ namespace PolyAndOlly.Lobby
 
             Keyboard kb = Keyboard.current;
             if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame)) return true;
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) return true;
-            }
-            catch { }
             return false;
         }
 
@@ -953,11 +818,6 @@ namespace PolyAndOlly.Lobby
         {
             Keyboard kb = Keyboard.current;
             if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame)) return true;
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) return true;
-            }
-            catch { }
 
             // 1. Check all connected Gamepads (Button with hamburger icon ☰ / Start button, or Select/View as fallback)
             for (int i = 0; i < Gamepad.all.Count; i++)
@@ -976,11 +836,6 @@ namespace PolyAndOlly.Lobby
             }
 
             // 3. Fallback for legacy Unity joystick button 7 / 6 (standard Xbox Start/Menu ☰ and Select/View)
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.JoystickButton7) || Input.GetKeyDown(KeyCode.JoystickButton6)) return true;
-            }
-            catch { }
 
             return false;
         }

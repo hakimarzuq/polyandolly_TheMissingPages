@@ -783,8 +783,8 @@ namespace PolyAndOlly.Player
                     if (playerType == PlayerType.Poly)
                     {
                         bool isSpace = (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame);
-                        try { isSpace |= Input.GetKeyDown(KeyCode.Space); } catch { }
-                        bool isPad = (Gamepad.all.Count > 0 && Gamepad.all[0] != null && Gamepad.all[0].buttonSouth.wasPressedThisFrame);
+                        var pad = GetEffectiveGamepad();
+                        bool isPad = (pad != null && pad.buttonSouth.wasPressedThisFrame);
                         if (!isSpace && !isPad) return;
                     }
                     else if (playerType == PlayerType.Olly)
@@ -792,14 +792,8 @@ namespace PolyAndOlly.Player
                         bool isOllyKey = (Keyboard.current != null && (Keyboard.current.enterKey.wasPressedThisFrame ||
                                                                        Keyboard.current.numpadEnterKey.wasPressedThisFrame ||
                                                                        Keyboard.current.rightCtrlKey.wasPressedThisFrame));
-                        try
-                        {
-                            isOllyKey |= Input.GetKeyDown(KeyCode.Return) ||
-                                         Input.GetKeyDown(KeyCode.KeypadEnter) ||
-                                         Input.GetKeyDown(KeyCode.RightControl);
-                        }
-                        catch { }
-                        bool isPad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null && Gamepad.all[1].buttonSouth.wasPressedThisFrame);
+                        var pad = GetEffectiveGamepad();
+                        bool isPad = (pad != null && pad.buttonSouth.wasPressedThisFrame);
                         if (!isOllyKey && !isPad) return;
                     }
                 }
@@ -824,8 +818,8 @@ namespace PolyAndOlly.Player
                     if (playerType == PlayerType.Poly)
                     {
                         bool isSpace = (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame);
-                        try { isSpace |= Input.GetKeyDown(KeyCode.Space); } catch { }
-                        bool isPad = (Gamepad.all.Count > 0 && Gamepad.all[0] != null && Gamepad.all[0].buttonSouth.wasPressedThisFrame);
+                        var pad = GetEffectiveGamepad();
+                        bool isPad = (pad != null && pad.buttonSouth.wasPressedThisFrame);
                         if (!isSpace && !isPad) return;
                     }
                     else if (playerType == PlayerType.Olly)
@@ -833,14 +827,8 @@ namespace PolyAndOlly.Player
                         bool isOllyKey = (Keyboard.current != null && (Keyboard.current.enterKey.wasPressedThisFrame ||
                                                                        Keyboard.current.numpadEnterKey.wasPressedThisFrame ||
                                                                        Keyboard.current.rightCtrlKey.wasPressedThisFrame));
-                        try
-                        {
-                            isOllyKey |= Input.GetKeyDown(KeyCode.Return) ||
-                                         Input.GetKeyDown(KeyCode.KeypadEnter) ||
-                                         Input.GetKeyDown(KeyCode.RightControl);
-                        }
-                        catch { }
-                        bool isPad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null && Gamepad.all[1].buttonSouth.wasPressedThisFrame);
+                        var pad = GetEffectiveGamepad();
+                        bool isPad = (pad != null && pad.buttonSouth.wasPressedThisFrame);
                         if (!isOllyKey && !isPad) return;
                     }
                 }
@@ -867,15 +855,8 @@ namespace PolyAndOlly.Player
             if (filterKeyboardCrosstalk && !hasExplicitInputProfile)
             {
                 // Only filter keyboard crosstalk if this input did not originate from this character's dedicated gamepad
-                bool isOwnGamepadActive = false;
-                if (playerType == PlayerType.Poly && Gamepad.all.Count > 0 && Gamepad.all[0] != null)
-                {
-                    if (Gamepad.all[0].leftStick.ReadValue().sqrMagnitude > 0.04f) isOwnGamepadActive = true;
-                }
-                else if (playerType == PlayerType.Olly && Gamepad.all.Count > 1 && Gamepad.all[1] != null)
-                {
-                    if (Gamepad.all[1].leftStick.ReadValue().sqrMagnitude > 0.04f) isOwnGamepadActive = true;
-                }
+                var ownPad = GetEffectiveGamepad();
+                bool isOwnGamepadActive = (ownPad != null && ownPad.leftStick.ReadValue().sqrMagnitude > 0.04f);
 
                 if (!isOwnGamepadActive)
                 {
@@ -887,14 +868,6 @@ namespace PolyAndOlly.Player
                         bool s = (Keyboard.current != null && Keyboard.current.sKey.isPressed);
                         bool a = (Keyboard.current != null && Keyboard.current.aKey.isPressed);
                         bool d = (Keyboard.current != null && Keyboard.current.dKey.isPressed);
-                        try
-                        {
-                            w |= Input.GetKey(KeyCode.W);
-                            s |= Input.GetKey(KeyCode.S);
-                            a |= Input.GetKey(KeyCode.A);
-                            d |= Input.GetKey(KeyCode.D);
-                        }
-                        catch { }
 
                         if (w) kbMove.y += 1f;
                         if (s) kbMove.y -= 1f;
@@ -910,14 +883,6 @@ namespace PolyAndOlly.Player
                         bool down = (Keyboard.current != null && Keyboard.current.downArrowKey.isPressed);
                         bool left = (Keyboard.current != null && Keyboard.current.leftArrowKey.isPressed);
                         bool right = (Keyboard.current != null && Keyboard.current.rightArrowKey.isPressed);
-                        try
-                        {
-                            up |= Input.GetKey(KeyCode.UpArrow);
-                            down |= Input.GetKey(KeyCode.DownArrow);
-                            left |= Input.GetKey(KeyCode.LeftArrow);
-                            right |= Input.GetKey(KeyCode.RightArrow);
-                        }
-                        catch { }
 
                         if (up) kbMove.y += 1f;
                         if (down) kbMove.y -= 1f;
@@ -945,9 +910,8 @@ namespace PolyAndOlly.Player
                 if (playerType == PlayerType.Poly)
                 {
                     bool isPolyShift = (Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed);
-                    try { isPolyShift |= Input.GetKey(KeyCode.LeftShift); } catch { }
 
-                    Gamepad pad = (Gamepad.all.Count > 0) ? Gamepad.all[0] : null;
+                    Gamepad pad = GetEffectiveGamepad();
                     bool isPolyGamepad = (pad != null &&
                                           (pad.leftStickButton.isPressed ||
                                            pad.leftShoulder.isPressed ||
@@ -962,9 +926,8 @@ namespace PolyAndOlly.Player
                 else // Olly
                 {
                     bool isOllyShift = (Keyboard.current != null && Keyboard.current.rightShiftKey.isPressed);
-                    try { isOllyShift |= Input.GetKey(KeyCode.RightShift); } catch { }
 
-                    Gamepad pad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null) ? Gamepad.all[1] : null;
+                    Gamepad pad = GetEffectiveGamepad();
                     bool isOllyGamepad = (pad != null &&
                                           (pad.leftStickButton.isPressed ||
                                            pad.leftShoulder.isPressed ||
@@ -1009,18 +972,11 @@ namespace PolyAndOlly.Player
                     bool isOllyJumpKey = (Keyboard.current != null && (Keyboard.current.rightCtrlKey.isPressed ||
                                                                        Keyboard.current.enterKey.isPressed ||
                                                                        Keyboard.current.numpadEnterKey.isPressed));
-                    try
-                    {
-                        isOllyJumpKey |= Input.GetKey(KeyCode.RightControl) ||
-                                         Input.GetKey(KeyCode.Return) ||
-                                         Input.GetKey(KeyCode.KeypadEnter);
-                    }
-                    catch { }
 
                     bool isPolySpace = (Keyboard.current != null && Keyboard.current.spaceKey.isPressed);
-                    try { isPolySpace |= Input.GetKey(KeyCode.Space); } catch { }
 
-                    bool isPolyGamepad = (Gamepad.all.Count > 0 && Gamepad.all[0] != null && Gamepad.all[0].buttonSouth.wasPressedThisFrame);
+                    var polyPad = GetEffectiveGamepad();
+                    bool isPolyGamepad = (polyPad != null && polyPad.buttonSouth.wasPressedThisFrame);
 
                     if (isOllyJumpKey && !isPolySpace && !isPolyGamepad)
                     {
@@ -1030,20 +986,13 @@ namespace PolyAndOlly.Player
                 else // Olly
                 {
                     bool isPolySpace = (Keyboard.current != null && Keyboard.current.spaceKey.isPressed);
-                    try { isPolySpace |= Input.GetKey(KeyCode.Space); } catch { }
 
                     bool isOllyJumpKey = (Keyboard.current != null && (Keyboard.current.rightCtrlKey.isPressed ||
                                                                        Keyboard.current.enterKey.isPressed ||
                                                                        Keyboard.current.numpadEnterKey.isPressed));
-                    try
-                    {
-                        isOllyJumpKey |= Input.GetKey(KeyCode.RightControl) ||
-                                         Input.GetKey(KeyCode.Return) ||
-                                         Input.GetKey(KeyCode.KeypadEnter);
-                    }
-                    catch { }
 
-                    bool isOllyGamepad = (Gamepad.all.Count > 1 && Gamepad.all[1] != null && Gamepad.all[1].buttonSouth.wasPressedThisFrame);
+                    var ollyPad = GetEffectiveGamepad();
+                    bool isOllyGamepad = (ollyPad != null && ollyPad.buttonSouth.wasPressedThisFrame);
 
                     if (isPolySpace && !isOllyJumpKey && !isOllyGamepad)
                     {

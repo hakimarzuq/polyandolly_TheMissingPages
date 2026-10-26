@@ -196,12 +196,6 @@ namespace Chapter2.PigRide
                 if (p1Pad.dpad.right.wasPressedThisFrame || p1Pad.leftStick.right.wasPressedThisFrame) right = true;
             }
 
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.A)) left = true;
-                if (Input.GetKeyDown(KeyCode.D)) right = true;
-            }
-            catch { }
 
             if (left)
             {
@@ -250,14 +244,7 @@ namespace Chapter2.PigRide
                     }
                 }
 
-                try
-                {
-                    if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-                    {
-                        jumpTriggered = true;
-                    }
-                }
-                catch { }
+
 
                 // Gamepad Player 2 (Olly): Tombol [A] (buttonSouth)
                 if (Gamepad.all.Count > 1)

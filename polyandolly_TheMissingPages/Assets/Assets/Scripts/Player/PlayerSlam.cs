@@ -283,17 +283,9 @@ namespace PolyAndOlly.Player
             }
 
             // 2. Gamepad Button East Check
-            if (!slamPressed && Gamepad.all.Count > 0)
+            if (!slamPressed)
             {
-                Gamepad pad = null;
-                if (playerController != null && playerController.Type == PlayerType.Olly && Gamepad.all.Count > 1)
-                {
-                    pad = Gamepad.all[1];
-                }
-                else
-                {
-                    pad = Gamepad.all[0];
-                }
+                Gamepad pad = (playerController != null) ? playerController.GetEffectiveGamepad() : (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
 
                 if (pad != null && pad.buttonEast.wasPressedThisFrame)
                 {
