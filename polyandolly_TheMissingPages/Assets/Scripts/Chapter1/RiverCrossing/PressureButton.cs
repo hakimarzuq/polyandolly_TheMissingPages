@@ -42,7 +42,6 @@ namespace Chapter1.RiverCrossing
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip pressSound;
         [SerializeField] private AudioClip releaseSound;
-        [SerializeField] private ParticleSystem slamImpactVFX;
 
         [Header("Events")]
         [Tooltip("Dipanggil saat status tombol berubah (true = ditekan/ON, false = dilepas/OFF).")]
@@ -106,11 +105,6 @@ namespace Chapter1.RiverCrossing
             if (audioSource == null)
             {
                 audioSource = GetComponent<AudioSource>();
-            }
-
-            if (slamImpactVFX == null)
-            {
-                slamImpactVFX = GetComponentInChildren<ParticleSystem>();
             }
         }
 
@@ -229,11 +223,6 @@ namespace Chapter1.RiverCrossing
             if (audioSource != null && pressSound != null)
             {
                 audioSource.PlayOneShot(pressSound);
-            }
-
-            if (slamImpactVFX != null)
-            {
-                slamImpactVFX.Play();
             }
 
             OnPressedStateChanged?.Invoke(true);

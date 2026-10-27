@@ -35,10 +35,10 @@ namespace Chapter1.BridgePatching
 
         [Header("Detection Range")]
         [Tooltip("Jarak deteksi horizontal maksimum saat membawa batu geometri (meter).")]
-        [SerializeField] private float horizontalDetectionRadius = 1.2f;
+        [SerializeField] private float horizontalDetectionRadius = 0.65f;
 
         [Tooltip("Jarak deteksi vertikal maksimum saat membawa batu geometri (meter).")]
-        [SerializeField] private float verticalDetectionRange = 3.0f;
+        [SerializeField] private float verticalDetectionRange = 0.55f;
 
         [Header("Events")]
         public UnityEvent<BridgeSocket> OnSocketFilled;
@@ -114,7 +114,7 @@ namespace Chapter1.BridgePatching
             if (telekinesis != null && telekinesis.IsHoldingObject && telekinesis.HeldRigidbody != null)
             {
                 var stone = telekinesis.HeldRigidbody.GetComponent<GeometricStone>() ?? telekinesis.HeldRigidbody.GetComponentInParent<GeometricStone>();
-                if (stone != null && !stone.IsSnapped)
+                if (stone != null && !stone.IsSnapped && stone.ShapeType == expectedShape)
                 {
                     Vector3 targetSnapPos = SnapPoint.position;
                     Vector3 stonePos = stone.transform.position;
@@ -198,30 +198,56 @@ namespace Chapter1.BridgePatching
         private bool CheckSnapInputPressed()
         {
             var olly = Object.FindAnyObjectByType<OllyController>();
-            if (olly != null)
+            Gamepad activePad = olly != null ? olly.GetEffectiveGamepad() : (Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current);
+
+            // 1. Gamepad: Right Shoulder [RB] or Interact [ButtonWest / X]
+            // JANGAN gunakan buttonSouth (A / Cross / Jump) agar melompat tidak memicu snap!
+            if (activePad != null)
             {
-                InputSourceType src = olly.GetEffectiveInputSource();
-                Gamepad pad = olly.GetEffectiveGamepad();
-                if (PlayerActionMapping.IsTelekinesisTogglePressed(src, pad) || PlayerActionMapping.IsInteractPressed(src, pad))
+                if (activePad.rightShoulder.wasPressedThisFrame || activePad.buttonWest.wasPressedThisFrame)
                 {
                     return true;
                 }
             }
 
-            // 1. Gamepad Right Shoulder [RB]
-            Gamepad rawPad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-            if (rawPad != null && rawPad.rightShoulder.wasPressedThisFrame)
+            // 2. Keyboard: E (Interact) or F / Numpad 0 (Release Telekinesis into hole)
+            if (Keyboard.current != null)
             {
-                return true;
-            }
-
-            // 2. Keyboard [E] / [F]
-            if (Keyboard.current != null && (Keyboard.current.eKey.wasPressedThisFrame || Keyboard.current.fKey.wasPressedThisFrame))
-            {
-                return true;
+                if (Keyboard.current.eKey.wasPressedThisFrame ||
+                    Keyboard.current.fKey.wasPressedThisFrame ||
+                    Keyboard.current.numpad0Key.wasPressedThisFrame)
+                {
+                    return true;
+                }
             }
 
             return false;
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            CheckDroppedStone(other);
+        }
+
+        private void OnTriggerStay(Collider other)
+        {
+            CheckDroppedStone(other);
+        }
+
+        private void CheckDroppedStone(Collider other)
+        {
+            if (IsFilled || other == null) return;
+
+            var stone = other.GetComponent<GeometricStone>() ?? other.GetComponentInParent<GeometricStone>();
+            if (stone != null && !stone.IsSnapped && stone.ShapeType == expectedShape)
+            {
+                // Jika batu dijatuhkan / dilepas tepat di dalam trigger lubang jembatan
+                if (!stone.IsHeldByTelekinesis)
+                {
+                    _candidateStone = stone;
+                    ConfirmSnap();
+                }
+            }
         }
 
         /// <summary>
@@ -309,40 +335,7 @@ namespace Chapter1.BridgePatching
             Gizmos.DrawWireCube(pos, Vector3.one * 0.5f);
         }
 
-        #region Multi-Camera Aware OnGUI Badge
-
-        private void OnGUI()
-        {
-            if (!IsReadyToSnap) return;
-
-            Vector3 worldPos = SnapPoint.position + promptOffset;
-
-            // Dukungan Split-Screen: periksa semua kamera aktif (Poly Camera dan Olly Camera)
-            foreach (Camera cam in Camera.allCameras)
-            {
-                if (cam == null || !cam.isActiveAndEnabled) continue;
-
-                Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
-                if (screenPos.z <= 0.1f) continue;
-
-                // Pastikan berada di dalam viewport kamera ini
-                Vector3 vp = cam.WorldToViewportPoint(worldPos);
-                if (vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f) continue;
-
-                InitStylesIfNeeded();
-
-                float guiX = screenPos.x;
-                float guiY = Screen.height - screenPos.y;
-
-                float badgeWidth = 130f;
-                float badgeHeight = 36f;
-                Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
-
-                GUI.Box(badgeRect, GUIContent.none, _promptBoxStyle);
-                GUI.Label(badgeRect, $"🎮 <b>[{GetPromptKeyName()}]</b> SNAP", _promptTextStyle);
-            }
-        }
-
+        #region Camera Prompt Helper
         private Camera GetActiveCameraForPrompt()
         {
             GameObject ollyCam = GameObject.Find("Olly Camera");
@@ -351,33 +344,8 @@ namespace Chapter1.BridgePatching
                 var c = ollyCam.GetComponent<Camera>();
                 if (c != null && c.isActiveAndEnabled) return c;
             }
-
             return Camera.main;
         }
-
-        private void InitStylesIfNeeded()
-        {
-            if (_promptBoxStyle == null)
-            {
-                _promptBoxStyle = new GUIStyle(GUI.skin.box);
-                Texture2D bgTex = new Texture2D(1, 1);
-                bgTex.SetPixel(0, 0, new Color(0.06f, 0.10f, 0.20f, 0.92f));
-                bgTex.Apply();
-                _promptBoxStyle.normal.background = bgTex;
-            }
-
-            if (_promptTextStyle == null)
-            {
-                _promptTextStyle = new GUIStyle(GUI.skin.label)
-                {
-                    alignment = TextAnchor.MiddleCenter,
-                    fontSize = 15,
-                    fontStyle = FontStyle.Bold
-                };
-                _promptTextStyle.normal.textColor = new Color(0.2f, 1.0f, 0.75f);
-            }
-        }
-
         #endregion
     }
 }

@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Chapter1.Common;
 using Chapter1.RiverCrossing;
+using Chapter1.BridgePatching;
 
 namespace PolyAndOlly.EditorTools
 {
@@ -131,9 +132,12 @@ namespace PolyAndOlly.EditorTools
                 // Configure PressureButton structure & solid colliders (Chapter 3 standard)
                 ConfigurePressureButtonStructure(ch1Scene);
 
+                // Configure BridgeSockets with precise detection range
+                ConfigureBridgeSockets(ch1Scene);
+
                 EditorSceneManager.MarkSceneDirty(ch1Scene);
                 EditorSceneManager.SaveScene(ch1Scene);
-                Debug.Log($"<color=green>[Chapter1ProgressionSetupTool]</color> Successfully configured {configuredCount} checkpoints, hazards, PressureButton, and saved '{Chapter1ScenePath}'!");
+                Debug.Log($"<color=green>[Chapter1ProgressionSetupTool]</color> Successfully configured {configuredCount} checkpoints, hazards, PressureButton, BridgeSockets, and saved '{Chapter1ScenePath}'!");
             }
             finally
             {
@@ -215,22 +219,11 @@ namespace PolyAndOlly.EditorTools
                 capRenderer.sharedMaterial = capMat;
             }
 
-            // Child SlamParticles
+            // Remove SlamParticles child if present (no particle effect on button)
             Transform partT = btn.transform.Find("SlamParticles");
-            ParticleSystem ps = null;
-            if (partT == null)
+            if (partT != null)
             {
-                var partGo = new GameObject("SlamParticles");
-                partT = partGo.transform;
-                partT.SetParent(btn.transform, false);
-                partT.localPosition = new Vector3(0f, 0.25f, 0f);
-                ps = partGo.AddComponent<ParticleSystem>();
-                var main = ps.main;
-                main.playOnAwake = false;
-            }
-            else
-            {
-                ps = partT.GetComponent<ParticleSystem>();
+                UnityEngine.Object.DestroyImmediate(partT.gameObject);
             }
 
             // Configure PressureButton component
@@ -244,10 +237,23 @@ namespace PolyAndOlly.EditorTools
             so.FindProperty("boxHoldRadiusXZ").floatValue = 1.45f;
             so.FindProperty("allowStepActivation").boolValue = false;
             so.FindProperty("allowObjectHold").boolValue = true;
-            if (ps != null) so.FindProperty("slamImpactVFX").objectReferenceValue = ps;
             so.ApplyModifiedProperties();
 
-            Debug.Log("[Chapter1ProgressionSetupTool] Configured PressureButton structure with solid colliders & Push-and-Hold.");
+            Debug.Log("[Chapter1ProgressionSetupTool] Configured PressureButton structure with solid colliders & Push-and-Hold (no particles).");
+        }
+
+        public static void ConfigureBridgeSockets(Scene scene)
+        {
+            var sockets = UnityEngine.Object.FindObjectsByType<BridgeSocket>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < sockets.Length; i++)
+            {
+                var s = sockets[i];
+                var so = new SerializedObject(s);
+                so.FindProperty("horizontalDetectionRadius").floatValue = 0.65f;
+                so.FindProperty("verticalDetectionRange").floatValue = 0.55f;
+                so.ApplyModifiedProperties();
+            }
+            Debug.Log($"[Chapter1ProgressionSetupTool] Configured {sockets.Length} BridgeSockets with precise detection range.");
         }
     }
 }

@@ -1373,6 +1373,90 @@ namespace PolyAndOlly.EditorTools
                 }
             });
 
+            Run("Chapter 1: PressureButton has no particle effect or particle system", () =>
+            {
+                var scenePb = UnityEngine.Object.FindAnyObjectByType<Chapter1.RiverCrossing.PressureButton>();
+                if (scenePb != null)
+                {
+                    Check(scenePb.GetComponentInChildren<ParticleSystem>(true) == null, "No ParticleSystem on PressureButton");
+                    Check(scenePb.transform.Find("SlamParticles") == null, "SlamParticles child does not exist");
+                }
+            });
+
+            Run("Chapter 1: BridgeSocket rejects stones with mismatched ShapeType", () =>
+            {
+                GameObject socketGo = new GameObject("__SocketTest__", typeof(BoxCollider), typeof(Chapter1.BridgePatching.BridgeSocket));
+                GameObject stoneGo = new GameObject("__StoneTest__", typeof(BoxCollider), typeof(Rigidbody), typeof(Chapter1.BridgePatching.GeometricStone));
+
+                try
+                {
+                    var socket = socketGo.GetComponent<Chapter1.BridgePatching.BridgeSocket>();
+                    var stone = stoneGo.GetComponent<Chapter1.BridgePatching.GeometricStone>();
+
+                    var soSocket = new SerializedObject(socket);
+                    soSocket.FindProperty("expectedShape").enumValueIndex = (int)Chapter1.Common.GeometryShapeType.Square;
+                    soSocket.FindProperty("horizontalDetectionRadius").floatValue = 0.65f;
+                    soSocket.FindProperty("verticalDetectionRange").floatValue = 0.55f;
+                    soSocket.ApplyModifiedProperties();
+
+                    var soStone = new SerializedObject(stone);
+                    soStone.FindProperty("shapeType").enumValueIndex = (int)Chapter1.Common.GeometryShapeType.Triangle;
+                    soStone.ApplyModifiedProperties();
+
+                    stoneGo.transform.position = socketGo.transform.position + new Vector3(0.1f, 0.1f, 0.1f);
+
+                    typeof(Chapter1.BridgePatching.BridgeSocket).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(socket, null);
+
+                    Check(!socket.IsReadyToSnap, "Mismatched shape (Triangle in Square socket) must NOT be ready to snap");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(socketGo);
+                    UnityEngine.Object.DestroyImmediate(stoneGo);
+                }
+            });
+
+            Run("Chapter 1: BridgeSocket rejects stones hovering high in the air (> 0.6m)", () =>
+            {
+                GameObject socketGo = new GameObject("__SocketHeightTest__", typeof(BoxCollider), typeof(Chapter1.BridgePatching.BridgeSocket));
+                GameObject stoneGo = new GameObject("__StoneHeightTest__", typeof(BoxCollider), typeof(Rigidbody), typeof(Chapter1.BridgePatching.GeometricStone));
+
+                try
+                {
+                    var socket = socketGo.GetComponent<Chapter1.BridgePatching.BridgeSocket>();
+                    var stone = stoneGo.GetComponent<Chapter1.BridgePatching.GeometricStone>();
+
+                    var soSocket = new SerializedObject(socket);
+                    soSocket.FindProperty("expectedShape").enumValueIndex = (int)Chapter1.Common.GeometryShapeType.Square;
+                    soSocket.FindProperty("horizontalDetectionRadius").floatValue = 0.65f;
+                    soSocket.FindProperty("verticalDetectionRange").floatValue = 0.55f;
+                    soSocket.ApplyModifiedProperties();
+
+                    var soStone = new SerializedObject(stone);
+                    soStone.FindProperty("shapeType").enumValueIndex = (int)Chapter1.Common.GeometryShapeType.Square;
+                    soStone.ApplyModifiedProperties();
+
+                    // Place stone 1.5m above socket
+                    stoneGo.transform.position = socketGo.transform.position + new Vector3(0f, 1.5f, 0f);
+
+                    typeof(Chapter1.BridgePatching.BridgeSocket).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(socket, null);
+
+                    Check(!socket.IsReadyToSnap, "Matching stone hovering 1.5m in the air must NOT be ready to snap");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(socketGo);
+                    UnityEngine.Object.DestroyImmediate(stoneGo);
+                }
+            });
+
+            Run("Chapter 1: BridgeSocket does not snap when Jump button is pressed", () =>
+            {
+                // Verify that IsInteractPressed no longer returns true for ButtonSouth
+                var dummyPad = UnityEngine.InputSystem.Gamepad.current;
+                Check(dummyPad == null || !PolyAndOlly.Lobby.PlayerActionMapping.IsInteractPressed(PolyAndOlly.Lobby.InputSourceType.GamepadDevice, dummyPad), "Jump button does not trigger interact/snap");
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
             }

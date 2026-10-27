@@ -416,7 +416,7 @@ namespace PolyAndOlly.Lobby
 
             // Direct Gamepad Click Handler:
             // Mendukung baik Xbox controller (buttonWest = X) maupun PlayStation controller (buttonSouth = Cross / X)
-            if (activePad != null && (activePad.buttonWest.wasPressedThisFrame || activePad.buttonSouth.wasPressedThisFrame))
+            if (activePad != null && activePad.buttonWest.wasPressedThisFrame)
             {
                 return true;
             }
@@ -436,7 +436,7 @@ namespace PolyAndOlly.Lobby
                 case InputSourceType.GamepadDevice:
                     if (activePad == null) return false;
                     // Interact: Button West (X / Square) or Button South (Cross / X)
-                    return activePad.buttonWest.wasPressedThisFrame || activePad.buttonSouth.wasPressedThisFrame;
+                    return activePad.buttonWest.wasPressedThisFrame;
 
                 default:
                     return false;
