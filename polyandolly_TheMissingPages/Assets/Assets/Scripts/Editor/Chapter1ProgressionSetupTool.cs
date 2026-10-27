@@ -135,6 +135,9 @@ namespace PolyAndOlly.EditorTools
                 // Configure BridgeSockets with precise detection range
                 ConfigureBridgeSockets(ch1Scene);
 
+                // Normalize GeometricStone scales
+                FixGeometricStonesScale(ch1Scene);
+
                 EditorSceneManager.MarkSceneDirty(ch1Scene);
                 EditorSceneManager.SaveScene(ch1Scene);
                 Debug.Log($"<color=green>[Chapter1ProgressionSetupTool]</color> Successfully configured {configuredCount} checkpoints, hazards, PressureButton, BridgeSockets, and saved '{Chapter1ScenePath}'!");
@@ -254,6 +257,26 @@ namespace PolyAndOlly.EditorTools
                 so.ApplyModifiedProperties();
             }
             Debug.Log($"[Chapter1ProgressionSetupTool] Configured {sockets.Length} BridgeSockets with precise detection range.");
+        }
+
+        public static void FixGeometricStonesScale(Scene scene)
+        {
+            var stones = UnityEngine.Object.FindObjectsByType<GeometricStone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            int fixedCount = 0;
+            for (int i = 0; i < stones.Length; i++)
+            {
+                var s = stones[i];
+                if (s.transform.parent != null && s.transform.localScale.y < 0.1f)
+                {
+                    Undo.RecordObject(s.transform, "Fix GeometricStone Scale");
+                    s.transform.localScale = new Vector3(0.53125f, 0.625f, 0.53125f);
+                    fixedCount++;
+                }
+            }
+            if (fixedCount > 0)
+            {
+                Debug.Log($"[Chapter1ProgressionSetupTool] Normalized {fixedCount} deformed GeometricStone scale(s).");
+            }
         }
     }
 }

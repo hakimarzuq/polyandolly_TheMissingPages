@@ -1614,6 +1614,45 @@ namespace PolyAndOlly.EditorTools
                 }
             });
 
+            Run("Chapter 1: GeometricStone scale remains invariant across multiple grab and respawn cycles", () =>
+            {
+                // Create pedestal with non-uniform scale (same as RisingStone in Chapter 1: 1.6, 0.4, 1.6)
+                GameObject parentGo = new GameObject("__PedestalScaleTest__");
+                parentGo.transform.localScale = new Vector3(1.6f, 0.4f, 1.6f);
+
+                GameObject stoneGo = new GameObject("__StoneScaleTest__", typeof(BoxCollider), typeof(Rigidbody), typeof(Chapter1.BridgePatching.GeometricStone));
+                stoneGo.transform.SetParent(parentGo.transform, false);
+                stoneGo.transform.localPosition = new Vector3(0f, 1.3125f, 0f);
+                stoneGo.transform.localScale = new Vector3(0.53125f, 0.625f, 0.53125f);
+
+                try
+                {
+                    var stone = stoneGo.GetComponent<Chapter1.BridgePatching.GeometricStone>();
+                    stone.CacheInitialStateIfNeeded(true);
+
+                    Vector3 initialLossy = stone.transform.lossyScale;
+                    Vector3 initialLocal = stone.transform.localScale;
+
+                    // Perform 10 consecutive grab and respawn cycles
+                    for (int cycle = 0; cycle < 10; cycle++)
+                    {
+                        // 1. Grab
+                        stone.OnTelekinesisGrab();
+                        Check(Vector3.Distance(stone.transform.lossyScale, initialLossy) < 0.001f, $"Grab cycle {cycle + 1}: lossyScale matches initial world scale");
+
+                        // 2. Respawn
+                        stone.RespawnToInitialPlace();
+                        Check(Vector3.Distance(stone.transform.lossyScale, initialLossy) < 0.001f, $"Respawn cycle {cycle + 1}: lossyScale matches initial world scale");
+                        Check(Vector3.Distance(stone.transform.localScale, initialLocal) < 0.001f, $"Respawn cycle {cycle + 1}: localScale matches initial local scale");
+                    }
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(stoneGo);
+                    UnityEngine.Object.DestroyImmediate(parentGo);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
             }

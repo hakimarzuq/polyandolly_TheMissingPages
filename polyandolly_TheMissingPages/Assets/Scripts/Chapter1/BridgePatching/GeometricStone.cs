@@ -37,15 +37,19 @@ namespace Chapter1.BridgePatching
         private Transform _initialParent;
         private Vector3 _initialLocalPosition;
         private Quaternion _initialLocalRotation;
+        private Vector3 _initialLocalScale;
         private Vector3 _initialWorldPosition;
         private Quaternion _initialWorldRotation;
+        private Vector3 _initialWorldScale;
         private bool _initialIsKinematic;
         private bool _initialUseGravity;
         private bool _initialStateCached;
 
         public Transform InitialParent => _initialParent;
         public Vector3 InitialLocalPosition => _initialLocalPosition;
+        public Vector3 InitialLocalScale => _initialLocalScale;
         public Vector3 InitialWorldPosition => _initialWorldPosition;
+        public Vector3 InitialWorldScale => _initialWorldScale;
 
         /// <summary>
         /// Mengecek apakah batu saat ini sedang berada di tempat semula (misal saat beristirahat di atas RisingStone).
@@ -93,8 +97,18 @@ namespace Chapter1.BridgePatching
             _initialParent = transform.parent;
             _initialLocalPosition = transform.localPosition;
             _initialLocalRotation = transform.localRotation;
+            _initialLocalScale = transform.localScale;
             _initialWorldPosition = transform.position;
             _initialWorldRotation = transform.rotation;
+            _initialWorldScale = transform.lossyScale;
+
+            // Normalisasi jika skala awal tersimpan cacat / pipih (misal Y < 0.05 pada Shape_Square)
+            if (_initialParent != null && _initialLocalScale.y < 0.05f)
+            {
+                _initialLocalScale = new Vector3(0.53125f, 0.625f, 0.53125f);
+                transform.localScale = _initialLocalScale;
+                _initialWorldScale = transform.lossyScale;
+            }
 
             _initialIsKinematic = (rb != null) ? rb.isKinematic : true;
             _initialUseGravity = (rb != null) ? rb.useGravity : false;
@@ -154,12 +168,14 @@ namespace Chapter1.BridgePatching
                 transform.SetParent(_initialParent, false);
                 transform.localPosition = _initialLocalPosition;
                 transform.localRotation = _initialLocalRotation;
+                transform.localScale = _initialLocalScale;
             }
             else
             {
                 transform.SetParent(null, true);
                 transform.position = _initialWorldPosition;
                 transform.rotation = _initialWorldRotation;
+                transform.localScale = _initialLocalScale;
             }
 
             // 4. Reset physics Rigidbody ke status awal
@@ -196,6 +212,10 @@ namespace Chapter1.BridgePatching
 
             // Lepaskan dari parent (misal batu sungai atau socket jembatan) agar bergerak bebas
             transform.SetParent(null, true);
+            if (_initialWorldScale != Vector3.zero)
+            {
+                transform.localScale = _initialWorldScale;
+            }
 
             if (rb != null)
             {
@@ -250,6 +270,10 @@ namespace Chapter1.BridgePatching
 
             IsSnapped = false;
             transform.SetParent(null, true);
+            if (_initialWorldScale != Vector3.zero)
+            {
+                transform.localScale = _initialWorldScale;
+            }
 
             if (CurrentSocket != null)
             {
@@ -288,6 +312,10 @@ namespace Chapter1.BridgePatching
             transform.position = targetSocket.position;
             transform.rotation = targetSocket.rotation;
             transform.SetParent(targetSocket, true);
+            if (_initialWorldScale != Vector3.zero)
+            {
+                transform.localScale = _initialWorldScale;
+            }
 
             OnSnapped?.Invoke(this);
         }
@@ -339,6 +367,10 @@ namespace Chapter1.BridgePatching
             transform.position = targetPos;
             transform.rotation = targetRot;
             transform.SetParent(targetSocket, true);
+            if (_initialWorldScale != Vector3.zero)
+            {
+                transform.localScale = _initialWorldScale;
+            }
 
             if (GeometricShapeInspectorUI.Instance != null)
             {
