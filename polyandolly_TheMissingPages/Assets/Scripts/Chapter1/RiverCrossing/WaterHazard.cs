@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 using Chapter1.Common;
+using Chapter1.BridgePatching;
 using PolyAndOlly.Player;
 
 namespace Chapter1.RiverCrossing
@@ -53,9 +54,47 @@ namespace Chapter1.RiverCrossing
         private void OnTriggerEnter(Collider other)
         {
             if (PolyAndOlly.Core.DeveloperModeManager.IsGodMode) return;
+
+            // 1. Cek apakah objek yang masuk adalah batu geometri yang jatuh ke air
+            var stone = other.GetComponent<GeometricStone>() ?? other.GetComponentInParent<GeometricStone>();
+            if (stone != null)
+            {
+                HandleGeometricStoneEntry(stone);
+                return;
+            }
+
+            // 2. Cek apakah pemain yang masuk ke air
             if (!IsValidPlayer(other, out GameObject playerObj)) return;
 
             HandlePlayerDeath(playerObj);
+        }
+
+        private void OnTriggerStay(Collider other)
+        {
+            if (PolyAndOlly.Core.DeveloperModeManager.IsGodMode) return;
+
+            var stone = other.GetComponent<GeometricStone>() ?? other.GetComponentInParent<GeometricStone>();
+            if (stone != null)
+            {
+                HandleGeometricStoneEntry(stone);
+            }
+        }
+
+        private void HandleGeometricStoneEntry(GeometricStone stone)
+        {
+            if (stone == null || stone.IsSnapped) return;
+
+            // Jangan proses jika batu memang sedang berada di tempat semula (misal saat RisingStone tenggelam di air)
+            if (stone.IsAtInitialPlace) return;
+
+            Debug.Log($"<color=yellow>[WaterHazard]</color> Batu geometri '{stone.gameObject.name}' ({stone.ShapeType}) jatuh ke dalam air di '{gameObject.name}'! Respawn ke tempat semula.");
+
+            if (audioSource != null && splashSound != null)
+            {
+                audioSource.PlayOneShot(splashSound);
+            }
+
+            stone.RespawnToInitialPlace();
         }
 
         private bool IsValidPlayer(Collider other, out GameObject playerObj)

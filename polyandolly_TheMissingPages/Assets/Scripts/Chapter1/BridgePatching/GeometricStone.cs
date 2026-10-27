@@ -31,6 +31,39 @@ namespace Chapter1.BridgePatching
 
         public event Action<GeometricStone> OnSnapped;
         public event Action<GeometricStone> OnUnsnapped;
+        public event Action<GeometricStone> OnRespawnedToInitialPlace;
+
+        // Cached Initial State (Tempat Semula)
+        private Transform _initialParent;
+        private Vector3 _initialLocalPosition;
+        private Quaternion _initialLocalRotation;
+        private Vector3 _initialWorldPosition;
+        private Quaternion _initialWorldRotation;
+        private bool _initialIsKinematic;
+        private bool _initialUseGravity;
+        private bool _initialStateCached;
+
+        public Transform InitialParent => _initialParent;
+        public Vector3 InitialLocalPosition => _initialLocalPosition;
+        public Vector3 InitialWorldPosition => _initialWorldPosition;
+
+        /// <summary>
+        /// Mengecek apakah batu saat ini sedang berada di tempat semula (misal saat beristirahat di atas RisingStone).
+        /// </summary>
+        public bool IsAtInitialPlace
+        {
+            get
+            {
+                if (IsSnapped) return false;
+                if (IsHeldByTelekinesis) return false;
+                if (_initialParent != null)
+                {
+                    return transform.parent == _initialParent &&
+                           Vector3.Distance(transform.localPosition, _initialLocalPosition) < 0.05f;
+                }
+                return Vector3.Distance(transform.position, _initialWorldPosition) < 0.05f;
+            }
+        }
 
         private void Awake()
         {
@@ -43,6 +76,110 @@ namespace Chapter1.BridgePatching
             {
                 stoneCollider = GetComponent<Collider>();
             }
+
+            CacheInitialStateIfNeeded();
+        }
+
+        /// <summary>
+        /// Menyimpan titik awal batu jika belum tersimpan.
+        /// </summary>
+        public void CacheInitialStateIfNeeded(bool force = false)
+        {
+            if (_initialStateCached && !force) return;
+
+            if (rb == null) rb = GetComponent<Rigidbody>();
+            if (stoneCollider == null) stoneCollider = GetComponent<Collider>();
+
+            _initialParent = transform.parent;
+            _initialLocalPosition = transform.localPosition;
+            _initialLocalRotation = transform.localRotation;
+            _initialWorldPosition = transform.position;
+            _initialWorldRotation = transform.rotation;
+
+            _initialIsKinematic = (rb != null) ? rb.isKinematic : true;
+            _initialUseGravity = (rb != null) ? rb.useGravity : false;
+
+            // Jika batu memiliki parent (seperti RisingStone di Chapter 1), default resting state selalu kinematic
+            if (_initialParent != null)
+            {
+                _initialIsKinematic = true;
+                _initialUseGravity = false;
+            }
+
+            _initialStateCached = true;
+        }
+
+        private void Update()
+        {
+            // Safety Net: Jika batu terjatuh ke jurang tak terbatas di bawah map, kembalikan ke tempat semula
+            if (!IsSnapped && !IsAtInitialPlace && transform.position.y < -15f)
+            {
+                RespawnToInitialPlace();
+            }
+        }
+
+        /// <summary>
+        /// Mengembalikan batu geometri ke posisi dan parent awalnya (tempat semula di atas RisingStone).
+        /// Dipanggil saat batu jatuh ke air sungai atau saat pemain yang membawanya mati.
+        /// </summary>
+        public void RespawnToInitialPlace()
+        {
+            if (IsSnapped) return;
+
+            if (rb == null) rb = GetComponent<Rigidbody>();
+            if (stoneCollider == null) stoneCollider = GetComponent<Collider>();
+
+            // 1. Lepaskan dari telekinesis terlebih dahulu jika sedang dipegang
+            var ollyTele = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+            if (ollyTele != null && ollyTele.HeldRigidbody == rb)
+            {
+                ollyTele.ReleaseObject();
+            }
+            if (IsHeldByTelekinesis)
+            {
+                OnTelekinesisRelease();
+            }
+
+            // 2. Sembunyikan UI overlay jika aktif
+            if (GeometricShapeInspectorUI.Instance != null)
+            {
+                GeometricShapeInspectorUI.Instance.Hide();
+            }
+
+            StopAllCoroutines();
+
+            // 3. Kembalikan ke parent dan posisi semula
+            if (_initialParent != null)
+            {
+                transform.SetParent(_initialParent, false);
+                transform.localPosition = _initialLocalPosition;
+                transform.localRotation = _initialLocalRotation;
+            }
+            else
+            {
+                transform.SetParent(null, true);
+                transform.position = _initialWorldPosition;
+                transform.rotation = _initialWorldRotation;
+            }
+
+            // 4. Reset physics Rigidbody ke status awal
+            if (rb != null)
+            {
+#if UNITY_6000_0_OR_NEWER
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+#else
+                rb.velocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+#endif
+                rb.isKinematic = _initialIsKinematic;
+                rb.useGravity = _initialUseGravity;
+            }
+
+            Physics.SyncTransforms();
+
+            Debug.Log($"<color=cyan>[GeometricStone]</color> Batu '{gameObject.name}' ({shapeType}) di-respawn kembali ke tempat semula.");
+            OnRespawnedToInitialPlace?.Invoke(this);
         }
 
         /// <summary>

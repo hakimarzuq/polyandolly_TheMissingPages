@@ -1457,6 +1457,163 @@ namespace PolyAndOlly.EditorTools
                 Check(dummyPad == null || !PolyAndOlly.Lobby.PlayerActionMapping.IsInteractPressed(PolyAndOlly.Lobby.InputSourceType.GamepadDevice, dummyPad), "Jump button does not trigger interact/snap");
             });
 
+            Run("Chapter 1: GeometricStone.RespawnToInitialPlace restores initial parent, transform, and kinematic state", () =>
+            {
+                GameObject parentGo = new GameObject("__PedestalTest__");
+                parentGo.transform.position = new Vector3(10f, 0f, 10f);
+                GameObject stoneGo = new GameObject("__StoneRespawnTest__", typeof(BoxCollider), typeof(Rigidbody), typeof(Chapter1.BridgePatching.GeometricStone));
+                stoneGo.transform.SetParent(parentGo.transform, false);
+                stoneGo.transform.localPosition = new Vector3(0f, 1.3125f, 0f);
+
+                try
+                {
+                    var stone = stoneGo.GetComponent<Chapter1.BridgePatching.GeometricStone>();
+                    var rb = stoneGo.GetComponent<Rigidbody>();
+                    rb.isKinematic = true;
+                    rb.useGravity = false;
+                    stone.CacheInitialStateIfNeeded(true);
+
+                    Check(stone.IsAtInitialPlace, "Stone initially recognized at initial place");
+
+                    // Simulate picking up and moving stone
+                    stone.transform.SetParent(null, true);
+                    stone.transform.position = new Vector3(50f, 5f, 50f);
+                    rb.isKinematic = false;
+                    rb.useGravity = true;
+
+                    Check(!stone.IsAtInitialPlace, "Stone recognized as NOT at initial place after moving");
+
+                    // Respawn
+                    stone.RespawnToInitialPlace();
+
+                    Check(stone.transform.parent == parentGo.transform, "Stone parent restored to pedestal");
+                    Check(Vector3.Distance(stone.transform.localPosition, new Vector3(0f, 1.3125f, 0f)) < 0.01f, "Stone localPosition restored to (0, 1.3125, 0)");
+                    Check(rb.isKinematic == true, "Stone Rigidbody restored to isKinematic = true");
+                    Check(rb.useGravity == false, "Stone Rigidbody restored to useGravity = false");
+                    Check(stone.IsAtInitialPlace, "Stone recognized as at initial place after respawn");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(stoneGo);
+                    UnityEngine.Object.DestroyImmediate(parentGo);
+                }
+            });
+
+            Run("Chapter 1: WaterHazard triggers GeometricStone.RespawnToInitialPlace but ignores stones at initial place", () =>
+            {
+                GameObject waterGo = new GameObject("__WaterTest__", typeof(BoxCollider), typeof(Chapter1.RiverCrossing.WaterHazard));
+                waterGo.GetComponent<BoxCollider>().isTrigger = true;
+                var water = waterGo.GetComponent<Chapter1.RiverCrossing.WaterHazard>();
+
+                GameObject parentGo = new GameObject("__PedestalWaterTest__");
+                GameObject stoneGo = new GameObject("__StoneWaterTest__", typeof(BoxCollider), typeof(Rigidbody), typeof(Chapter1.BridgePatching.GeometricStone));
+                stoneGo.transform.SetParent(parentGo.transform, false);
+                stoneGo.transform.localPosition = new Vector3(0f, 1.3125f, 0f);
+
+                try
+                {
+                    var stone = stoneGo.GetComponent<Chapter1.BridgePatching.GeometricStone>();
+                    var rb = stoneGo.GetComponent<Rigidbody>();
+                    rb.isKinematic = true;
+                    rb.useGravity = false;
+                    stone.CacheInitialStateIfNeeded(true);
+
+                    // WaterHazard ignores stone if it is already at initial place
+                    typeof(Chapter1.RiverCrossing.WaterHazard).GetMethod("OnTriggerEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(water, new object[] { stone.GetComponent<Collider>() });
+                    Check(stone.IsAtInitialPlace, "Stone at initial place is ignored by WaterHazard");
+
+                    // Move stone into water
+                    stone.transform.SetParent(null, true);
+                    stone.transform.position = waterGo.transform.position;
+                    rb.isKinematic = false;
+                    rb.useGravity = true;
+                    Check(!stone.IsAtInitialPlace, "Stone moved away from initial place");
+
+                    // WaterHazard detects detached stone and respawns it
+                    typeof(Chapter1.RiverCrossing.WaterHazard).GetMethod("OnTriggerEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(water, new object[] { stone.GetComponent<Collider>() });
+                    Check(stone.IsAtInitialPlace, "WaterHazard successfully respawned stone to initial place");
+                    Check(stone.transform.parent == parentGo.transform, "Stone re-parented to pedestal");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(waterGo);
+                    UnityEngine.Object.DestroyImmediate(stoneGo);
+                    UnityEngine.Object.DestroyImmediate(parentGo);
+                }
+            });
+
+            Run("Chapter 1: PlayerRespawnSystem.KillAndRespawn on Olly carrying GeometricStone releases and respawns stone", () =>
+            {
+                GameObject ollyGo = new GameObject("Olly (Player 2)", typeof(CharacterController), typeof(PolyAndOlly.Player.OllyController), typeof(PolyAndOlly.Player.OllyTelekinesis));
+                GameObject parentGo = new GameObject("__PedestalOllyTest__");
+                GameObject stoneGo = new GameObject("__StoneOllyTest__", typeof(BoxCollider), typeof(Rigidbody), typeof(Chapter1.BridgePatching.GeometricStone));
+                stoneGo.transform.SetParent(parentGo.transform, false);
+                stoneGo.transform.localPosition = new Vector3(0f, 1.3125f, 0f);
+
+                try
+                {
+                    var tele = ollyGo.GetComponent<PolyAndOlly.Player.OllyTelekinesis>();
+                    var stone = stoneGo.GetComponent<Chapter1.BridgePatching.GeometricStone>();
+                    var rb = stoneGo.GetComponent<Rigidbody>();
+                    rb.isKinematic = true;
+                    rb.useGravity = false;
+                    stone.CacheInitialStateIfNeeded(true);
+
+                    // Simulate Olly holding stone
+                    stone.OnTelekinesisGrab();
+                    stone.transform.position = new Vector3(25f, 2f, 25f);
+                    typeof(PolyAndOlly.Player.OllyTelekinesis).GetField("isHolding", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(tele, true);
+                    typeof(PolyAndOlly.Player.OllyTelekinesis).GetField("targetedRb", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(tele, rb);
+
+                    Check(tele.IsHoldingObject, "Olly is holding stone before death");
+                    Check(!stone.IsAtInitialPlace, "Stone is away from initial place");
+
+                    // Olly dies
+                    Chapter1.Common.PlayerRespawnSystem.KillAndRespawn(ollyGo, 2);
+
+                    Check(!tele.IsHoldingObject, "Olly telekinesis released held object upon death");
+                    Check(stone.IsAtInitialPlace, "Held stone respawned to initial place upon Olly death");
+                    Check(stone.transform.parent == parentGo.transform, "Stone re-parented to pedestal upon Olly death");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                    UnityEngine.Object.DestroyImmediate(stoneGo);
+                    UnityEngine.Object.DestroyImmediate(parentGo);
+                }
+            });
+
+            Run("Chapter 1: GeometricStone snapped to BridgeSocket is protected from water respawn", () =>
+            {
+                GameObject waterGo = new GameObject("__WaterSnapTest__", typeof(BoxCollider), typeof(Chapter1.RiverCrossing.WaterHazard));
+                waterGo.GetComponent<BoxCollider>().isTrigger = true;
+                var water = waterGo.GetComponent<Chapter1.RiverCrossing.WaterHazard>();
+
+                GameObject socketGo = new GameObject("__SocketSnapTest__", typeof(BoxCollider), typeof(Chapter1.BridgePatching.BridgeSocket));
+                GameObject stoneGo = new GameObject("__StoneSnapTest__", typeof(BoxCollider), typeof(Rigidbody), typeof(Chapter1.BridgePatching.GeometricStone));
+
+                try
+                {
+                    var stone = stoneGo.GetComponent<Chapter1.BridgePatching.GeometricStone>();
+                    stone.CacheInitialStateIfNeeded(true);
+
+                    stone.ForceSnapImmediate(socketGo.transform);
+                    Check(stone.IsSnapped, "Stone is snapped to socket");
+
+                    // Trigger water hazard on snapped stone
+                    typeof(Chapter1.RiverCrossing.WaterHazard).GetMethod("OnTriggerEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(water, new object[] { stone.GetComponent<Collider>() });
+
+                    Check(stone.IsSnapped, "Snapped stone remains snapped");
+                    Check(stone.transform.parent == socketGo.transform, "Snapped stone remains child of socket");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(waterGo);
+                    UnityEngine.Object.DestroyImmediate(socketGo);
+                    UnityEngine.Object.DestroyImmediate(stoneGo);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
             }

@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.Events;
 using PolyAndOlly.Cameras;
+using PolyAndOlly.Player;
+using Chapter1.BridgePatching;
 
 namespace Chapter1.Common
 {
@@ -48,6 +50,27 @@ namespace Chapter1.Common
             }
 
             SimpleCheckpoint targetCheckpoint = (overrideCheckpoint != null) ? overrideCheckpoint : ActiveCheckpoint;
+
+            // Jika pemain yang mati membawa batu geometri atau objek telekinesis, kembalikan ke tempat semula dan lepaskan
+            var playerCtrl = playerObj.GetComponentInParent<BasePlayerController>();
+            bool isOlly = (playerCtrl != null && playerCtrl.Type == PlayerType.Olly) ||
+                          playerObj.name.Contains("Olly") ||
+                          playerNumber == 2;
+
+            if (isOlly)
+            {
+                var ollyTele = playerObj.GetComponentInChildren<OllyTelekinesis>() ?? OllyTelekinesis.Instance;
+                if (ollyTele != null && ollyTele.IsHoldingObject && ollyTele.HeldRigidbody != null)
+                {
+                    var stone = ollyTele.HeldRigidbody.GetComponent<GeometricStone>() ??
+                                ollyTele.HeldRigidbody.GetComponentInParent<GeometricStone>();
+                    if (stone != null)
+                    {
+                        stone.RespawnToInitialPlace();
+                    }
+                    ollyTele.ReleaseObject();
+                }
+            }
 
             Vector3 spawnPos = Vector3.zero;
             Quaternion spawnRot = Quaternion.identity;
