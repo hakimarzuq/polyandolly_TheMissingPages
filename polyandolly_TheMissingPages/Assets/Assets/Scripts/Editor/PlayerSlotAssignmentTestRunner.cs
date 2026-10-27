@@ -1144,6 +1144,123 @@ namespace PolyAndOlly.EditorTools
                 }
             });
 
+            Run("R51: SimpleCheckpoint with requireBothPlayers does not activate when only 1 player enters", () =>
+            {
+                var polyGo = new GameObject("Poly", typeof(CapsuleCollider), typeof(Rigidbody), typeof(PolyController));
+                var ollyGo = new GameObject("Olly", typeof(CapsuleCollider), typeof(Rigidbody), typeof(OllyController));
+                var cpGo = new GameObject("TestCP_Coop", typeof(BoxCollider), typeof(SimpleCheckpoint));
+
+                try
+                {
+                    var cp = cpGo.GetComponent<SimpleCheckpoint>();
+                    cp.RequireBothPlayers = true;
+
+                    var triggerMethod = typeof(SimpleCheckpoint).GetMethod("OnTriggerEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    triggerMethod?.Invoke(cp, new object[] { polyGo.GetComponent<Collider>() });
+
+                    Check(cp.HasPolyReached, "Poly marked as reached");
+                    Check(!cp.HasOllyReached, "Olly not reached yet");
+                    Check(!cp.IsActive, "Checkpoint is NOT active when only 1 player reached");
+                    Check(PlayerRespawnSystem.ActiveCheckpoint != cp, "ActiveCheckpoint is not changed yet");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(polyGo);
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                    UnityEngine.Object.DestroyImmediate(cpGo);
+                }
+            });
+
+            Run("R52: SimpleCheckpoint activates when second player touches checkpoint subsequently", () =>
+            {
+                var polyGo = new GameObject("Poly", typeof(CapsuleCollider), typeof(Rigidbody), typeof(PolyController));
+                var ollyGo = new GameObject("Olly", typeof(CapsuleCollider), typeof(Rigidbody), typeof(OllyController));
+                var cpGo = new GameObject("TestCP_Coop_Full", typeof(BoxCollider), typeof(SimpleCheckpoint));
+
+                try
+                {
+                    var cp = cpGo.GetComponent<SimpleCheckpoint>();
+                    cp.RequireBothPlayers = true;
+                    var triggerMethod = typeof(SimpleCheckpoint).GetMethod("OnTriggerEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+                    // Poly enters first
+                    triggerMethod?.Invoke(cp, new object[] { polyGo.GetComponent<Collider>() });
+                    Check(cp.HasPolyReached && !cp.IsActive, "Poly arrived, CP still inactive");
+
+                    // Olly arrives later (asynchronously)
+                    triggerMethod?.Invoke(cp, new object[] { ollyGo.GetComponent<Collider>() });
+                    Check(cp.HasOllyReached, "Olly marked as reached");
+                    Check(cp.IsActive, "Checkpoint is now officially ACTIVE");
+                    Check(PlayerRespawnSystem.ActiveCheckpoint == cp, "ActiveCheckpoint updated to cp");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(polyGo);
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                    UnityEngine.Object.DestroyImmediate(cpGo);
+                }
+            });
+
+            Run("R53: SimpleCheckpoint resets arrival status if player dies before checkpoint is finalized", () =>
+            {
+                var polyGo = new GameObject("Poly", typeof(CapsuleCollider), typeof(Rigidbody), typeof(PolyController));
+                var ollyGo = new GameObject("Olly", typeof(CapsuleCollider), typeof(Rigidbody), typeof(OllyController));
+                var cpGo = new GameObject("TestCP_DeathReset", typeof(BoxCollider), typeof(SimpleCheckpoint));
+
+                try
+                {
+                    var cp = cpGo.GetComponent<SimpleCheckpoint>();
+                    cp.RequireBothPlayers = true;
+                    typeof(SimpleCheckpoint).GetMethod("OnEnable", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(cp, null);
+                    var triggerMethod = typeof(SimpleCheckpoint).GetMethod("OnTriggerEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+                    // Poly arrives (1/2)
+                    triggerMethod?.Invoke(cp, new object[] { polyGo.GetComponent<Collider>() });
+                    Check(cp.HasPolyReached, "Poly reached checkpoint");
+                    Check(!cp.IsActive, "CP inactive");
+
+                    // Poly dies and respawns before checkpoint finalized
+                    PlayerRespawnSystem.KillAndRespawn(polyGo, 1, null);
+
+                    Check(!cp.HasPolyReached, "Poly arrival status reset to false after death");
+                    Check(!cp.IsActive, "CP remains inactive");
+                }
+                finally
+                {
+                    if (cpGo != null)
+                    {
+                        var cp = cpGo.GetComponent<SimpleCheckpoint>();
+                        typeof(SimpleCheckpoint).GetMethod("OnDisable", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(cp, null);
+                    }
+                    UnityEngine.Object.DestroyImmediate(polyGo);
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                    UnityEngine.Object.DestroyImmediate(cpGo);
+                }
+            });
+
+            Run("R54: SimpleCheckpoint with requireBothPlayers = false activates immediately on single player entry", () =>
+            {
+                var polyGo = new GameObject("Poly", typeof(CapsuleCollider), typeof(Rigidbody), typeof(PolyController));
+                var cpGo = new GameObject("TestCP_Solo", typeof(BoxCollider), typeof(SimpleCheckpoint));
+
+                try
+                {
+                    var cp = cpGo.GetComponent<SimpleCheckpoint>();
+                    cp.RequireBothPlayers = false;
+
+                    var triggerMethod = typeof(SimpleCheckpoint).GetMethod("OnTriggerEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    triggerMethod?.Invoke(cp, new object[] { polyGo.GetComponent<Collider>() });
+
+                    Check(cp.IsActive, "Single player immediately activates checkpoint when requireBothPlayers is false");
+                    Check(PlayerRespawnSystem.ActiveCheckpoint == cp, "ActiveCheckpoint set to cp");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(polyGo);
+                    UnityEngine.Object.DestroyImmediate(cpGo);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
             }

@@ -1262,6 +1262,7 @@ GameObject:
   - component: {fileID: 101125060}
   - component: {fileID: 101125064}
   - component: {fileID: 101125065}
+  - component: {fileID: 101125066}
   m_Layer: 0
   m_Name: Leaf_3_AxisZ
   m_TagString: Untagged
@@ -1389,6 +1390,33 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!54 &101125066
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 101125058}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &117322022
 GameObject:
   m_ObjectHideFlags: 0
@@ -5471,6 +5499,7 @@ GameObject:
   - component: {fileID: 497412037}
   - component: {fileID: 497412041}
   - component: {fileID: 497412042}
+  - component: {fileID: 497412043}
   m_Layer: 0
   m_Name: Leaf_2_AxisX
   m_TagString: Untagged
@@ -5598,6 +5627,33 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!54 &497412043
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 497412035}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &501276163
 GameObject:
   m_ObjectHideFlags: 0
@@ -6257,11 +6313,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1537632402882088173, guid: 368c5104745bdf94eaad938761da27f9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 31.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1537632402882088173, guid: 368c5104745bdf94eaad938761da27f9, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 3.9231308
+      value: 3.4231308
       objectReference: {fileID: 0}
     - target: {fileID: 1537632402882088173, guid: 368c5104745bdf94eaad938761da27f9, type: 3}
       propertyPath: m_LocalPosition.z
@@ -8227,6 +8283,8 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 618813962}
   checkpointIndex: 1
   isInitialCheckpoint: 0
+  requireBothPlayers: 1
+  promptOffset: {x: 0, y: 2.2, z: 0}
   OnCheckpointActivated:
     m_PersistentCalls:
       m_Calls: []
@@ -10185,6 +10243,8 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 1101050101}
   checkpointIndex: 2
   isInitialCheckpoint: 0
+  requireBothPlayers: 1
+  promptOffset: {x: 0, y: 2.2, z: 0}
   OnCheckpointActivated:
     m_PersistentCalls:
       m_Calls: []
@@ -11401,6 +11461,8 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 822524031}
   checkpointIndex: 3
   isInitialCheckpoint: 0
+  requireBothPlayers: 1
+  promptOffset: {x: 0, y: 2.2, z: 0}
   OnCheckpointActivated:
     m_PersistentCalls:
       m_Calls: []
@@ -13312,6 +13374,8 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 268443516}
   checkpointIndex: 0
   isInitialCheckpoint: 1
+  requireBothPlayers: 0
+  promptOffset: {x: 0, y: 2.2, z: 0}
   OnCheckpointActivated:
     m_PersistentCalls:
       m_Calls: []
@@ -14117,7 +14181,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.RiverCrossing.WaterHazard
   playerTag: Player
-  targetCheckpointOverride: {fileID: 0}
+  targetCheckpointOverride: {fileID: 738438677}
   audioSource: {fileID: 0}
   splashSound: {fileID: 0}
   OnPlayerDrowned:
@@ -14638,7 +14702,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.RiverCrossing.WaterHazard
   playerTag: Player
-  targetCheckpointOverride: {fileID: 0}
+  targetCheckpointOverride: {fileID: 954239989}
   audioSource: {fileID: 0}
   splashSound: {fileID: 0}
   OnPlayerDrowned:
@@ -15645,7 +15709,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.RiverCrossing.WaterHazard
   playerTag: Player
-  targetCheckpointOverride: {fileID: 0}
+  targetCheckpointOverride: {fileID: 1302663731}
   audioSource: {fileID: 0}
   splashSound: {fileID: 0}
   OnPlayerDrowned:
@@ -18882,6 +18946,7 @@ GameObject:
   - component: {fileID: 1915766469}
   - component: {fileID: 1915766473}
   - component: {fileID: 1915766474}
+  - component: {fileID: 1915766475}
   m_Layer: 0
   m_Name: Leaf_4_AxisX
   m_TagString: Untagged
@@ -19009,6 +19074,33 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!54 &1915766475
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1915766467}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &1917818940
 GameObject:
   m_ObjectHideFlags: 0
@@ -21002,6 +21094,7 @@ GameObject:
   - component: {fileID: 2132261926}
   - component: {fileID: 2132261930}
   - component: {fileID: 2132261931}
+  - component: {fileID: 2132261932}
   m_Layer: 0
   m_Name: Leaf_1_AxisZ
   m_TagString: Untagged
@@ -21129,6 +21222,33 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!54 &2132261932
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2132261924}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!21 &2146042109
 Material:
   serializedVersion: 8
