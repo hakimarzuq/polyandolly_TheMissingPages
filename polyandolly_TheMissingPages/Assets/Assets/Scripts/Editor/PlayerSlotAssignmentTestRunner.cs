@@ -1261,6 +1261,118 @@ namespace PolyAndOlly.EditorTools
                 }
             });
 
+            Run("Chapter 1: PressureButton Push & Hold (OnSlammed activates and stays pressed)", () =>
+            {
+                GameObject btnGo = new GameObject("__PB_Test__", typeof(BoxCollider), typeof(Chapter1.RiverCrossing.PressureButton));
+                GameObject capGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                capGo.name = "ButtonCap";
+                capGo.transform.SetParent(btnGo.transform, false);
+
+                try
+                {
+                    var pb = btnGo.GetComponent<Chapter1.RiverCrossing.PressureButton>();
+                    var so = new SerializedObject(pb);
+                    so.FindProperty("buttonCap").objectReferenceValue = capGo.transform;
+                    so.FindProperty("pressDepth").floatValue = 0.12f;
+                    so.ApplyModifiedProperties();
+
+                    typeof(Chapter1.RiverCrossing.PressureButton).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(pb, null);
+
+                    Check(!pb.IsPressed, "initially not pressed");
+
+                    bool changedState = false;
+                    pb.OnPressedStateChanged.AddListener((val) => changedState = val);
+
+                    pb.OnSlammed();
+                    Check(pb.IsPressed, "isPressed true after OnSlammed");
+                    Check(changedState, "OnPressedStateChanged received true");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(btnGo);
+                }
+            });
+
+            Run("Chapter 1: PressureButton Auto-Release (releases and turns OFF when player leaves)", () =>
+            {
+                GameObject btnGo = new GameObject("__PB_ReleaseTest__", typeof(BoxCollider), typeof(Chapter1.RiverCrossing.PressureButton));
+                GameObject capGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                capGo.name = "ButtonCap";
+                capGo.transform.SetParent(btnGo.transform, false);
+
+                try
+                {
+                    var pb = btnGo.GetComponent<Chapter1.RiverCrossing.PressureButton>();
+                    var so = new SerializedObject(pb);
+                    so.FindProperty("buttonCap").objectReferenceValue = capGo.transform;
+                    so.ApplyModifiedProperties();
+
+                    typeof(Chapter1.RiverCrossing.PressureButton).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(pb, null);
+
+                    bool lastState = false;
+                    pb.OnPressedStateChanged.AddListener((val) => lastState = val);
+
+                    pb.OnSlammed();
+                    Check(pb.IsPressed, "pressed initially");
+                    Check(lastState == true, "lastState is true");
+
+                    pb.ReleaseButton();
+                    Check(!pb.IsPressed, "not pressed after ReleaseButton");
+                    Check(lastState == false, "OnPressedStateChanged received false on release");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(btnGo);
+                }
+            });
+
+            Run("Chapter 1: RiverPuzzleManager synchronizes RisingStone on button press & release", () =>
+            {
+                GameObject root = new GameObject("__RiverSyncTest__");
+                try
+                {
+                    var river = root.AddComponent<Chapter1.RiverCrossing.RiverPuzzleManager>();
+                    var pbGo = new GameObject("PB", typeof(BoxCollider), typeof(Chapter1.RiverCrossing.PressureButton));
+                    pbGo.transform.SetParent(root.transform);
+                    var pb = pbGo.GetComponent<Chapter1.RiverCrossing.PressureButton>();
+
+                    var soRiver = new SerializedObject(river);
+                    soRiver.FindProperty("pressureButton").objectReferenceValue = pb;
+                    soRiver.ApplyModifiedProperties();
+
+                    var stoneGo = new GameObject("Stone", typeof(BoxCollider), typeof(Chapter1.RiverCrossing.RisingStone));
+                    stoneGo.transform.SetParent(root.transform);
+                    var stone = stoneGo.GetComponent<Chapter1.RiverCrossing.RisingStone>();
+                    river.RegisterRisingStone(stone);
+
+                    typeof(Chapter1.RiverCrossing.RiverPuzzleManager).GetMethod("OnEnable", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(river, null);
+
+                    Check(!stone.IsRaised, "stone initially submerged");
+
+                    pb.OnSlammed();
+                    Check(stone.IsRaised, "stone raised when button slammed");
+
+                    pb.ReleaseButton();
+                    Check(!stone.IsRaised, "stone submerged when button released");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(root);
+                }
+            });
+
+            Run("Chapter 1: PressureButton is 100% free of UI Canvas and TextMeshPro", () =>
+            {
+                var scenePb = UnityEngine.Object.FindAnyObjectByType<Chapter1.RiverCrossing.PressureButton>();
+                if (scenePb != null)
+                {
+                    Check(scenePb.GetComponentInChildren<Canvas>(true) == null, "No Canvas on PressureButton");
+                    Check(scenePb.GetComponentInChildren<TMPro.TMP_Text>(true) == null, "No TMP_Text on PressureButton");
+                    Check(scenePb.transform.Find("ButtonCap") != null, "ButtonCap child exists");
+                    Check(scenePb.transform.Find("Base") != null, "Base child exists");
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
             }

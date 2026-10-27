@@ -128,9 +128,12 @@ namespace PolyAndOlly.EditorTools
                     Debug.Log("<color=green>[Chapter1ProgressionSetupTool]</color> Created 'ProgressRestorer' GameObject in scene.");
                 }
 
+                // Configure PressureButton structure & solid colliders (Chapter 3 standard)
+                ConfigurePressureButtonStructure(ch1Scene);
+
                 EditorSceneManager.MarkSceneDirty(ch1Scene);
                 EditorSceneManager.SaveScene(ch1Scene);
-                Debug.Log($"<color=green>[Chapter1ProgressionSetupTool]</color> Successfully configured {configuredCount} checkpoints, hazards, and saved '{Chapter1ScenePath}'!");
+                Debug.Log($"<color=green>[Chapter1ProgressionSetupTool]</color> Successfully configured {configuredCount} checkpoints, hazards, PressureButton, and saved '{Chapter1ScenePath}'!");
             }
             finally
             {
@@ -140,6 +143,111 @@ namespace PolyAndOlly.EditorTools
                     EditorSceneManager.CloseScene(ch1Scene, true);
                 }
             }
+        }
+
+        public static void ConfigurePressureButtonStructure(Scene scene)
+        {
+            var btn = UnityEngine.GameObject.Find("/Chapter1_Puzzle/RiverCrossing/PressureButton");
+            if (btn == null)
+            {
+                var pbAny = UnityEngine.Object.FindAnyObjectByType<PressureButton>();
+                if (pbAny != null) btn = pbAny.gameObject;
+            }
+
+            if (btn == null) return;
+
+            btn.transform.localScale = Vector3.one;
+
+            // Remove root MeshFilter & MeshRenderer if present (visuals are on Base & ButtonCap)
+            var rootMf = btn.GetComponent<MeshFilter>();
+            var rootMr = btn.GetComponent<MeshRenderer>();
+            Material capMat = rootMr != null && rootMr.sharedMaterial != null ? rootMr.sharedMaterial : null;
+            if (rootMf != null) UnityEngine.Object.DestroyImmediate(rootMf);
+            if (rootMr != null) UnityEngine.Object.DestroyImmediate(rootMr);
+
+            // Remove redundant SlamButton
+            var slamBtn = btn.GetComponent<PolyAndOlly.Puzzle.SlamButton>();
+            if (slamBtn != null) UnityEngine.Object.DestroyImmediate(slamBtn);
+
+            // Remove legacy prompt canvas
+            var canvas = btn.GetComponentInChildren<Canvas>(true);
+            if (canvas != null) UnityEngine.Object.DestroyImmediate(canvas.gameObject);
+
+            // Root trigger collider
+            var rootBc = btn.GetComponent<BoxCollider>();
+            if (rootBc == null) rootBc = btn.AddComponent<BoxCollider>();
+            rootBc.isTrigger = true;
+            rootBc.center = new Vector3(0f, 0.5f, 0f);
+            rootBc.size = new Vector3(2.2f, 1.2f, 2.2f);
+
+            // Child Base
+            Transform baseT = btn.transform.Find("Base");
+            if (baseT == null)
+            {
+                var baseGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                baseGo.name = "Base";
+                baseT = baseGo.transform;
+                baseT.SetParent(btn.transform, false);
+            }
+            baseT.localPosition = new Vector3(0f, 0.05f, 0f);
+            baseT.localScale = new Vector3(1.8f, 0.1f, 1.8f);
+            baseT.localRotation = Quaternion.identity;
+            var baseCol = baseT.GetComponent<BoxCollider>();
+            if (baseCol != null) baseCol.isTrigger = false;
+
+            // Child ButtonCap
+            Transform capT = btn.transform.Find("ButtonCap");
+            if (capT == null)
+            {
+                var capGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                capGo.name = "ButtonCap";
+                capT = capGo.transform;
+                capT.SetParent(btn.transform, false);
+            }
+            capT.localPosition = new Vector3(0f, 0.15f, 0f);
+            capT.localScale = new Vector3(1.4f, 0.15f, 1.4f);
+            capT.localRotation = Quaternion.identity;
+            var capCol = capT.GetComponent<BoxCollider>();
+            if (capCol != null) capCol.isTrigger = false;
+            var capRenderer = capT.GetComponent<MeshRenderer>();
+            if (capRenderer != null && capMat != null)
+            {
+                capRenderer.sharedMaterial = capMat;
+            }
+
+            // Child SlamParticles
+            Transform partT = btn.transform.Find("SlamParticles");
+            ParticleSystem ps = null;
+            if (partT == null)
+            {
+                var partGo = new GameObject("SlamParticles");
+                partT = partGo.transform;
+                partT.SetParent(btn.transform, false);
+                partT.localPosition = new Vector3(0f, 0.25f, 0f);
+                ps = partGo.AddComponent<ParticleSystem>();
+                var main = ps.main;
+                main.playOnAwake = false;
+            }
+            else
+            {
+                ps = partT.GetComponent<ParticleSystem>();
+            }
+
+            // Configure PressureButton component
+            var pb = btn.GetComponent<PressureButton>();
+            if (pb == null) pb = btn.AddComponent<PressureButton>();
+
+            var so = new SerializedObject(pb);
+            so.FindProperty("buttonCap").objectReferenceValue = capT;
+            so.FindProperty("pressDepth").floatValue = 0.12f;
+            so.FindProperty("pressSpeed").floatValue = 12f;
+            so.FindProperty("boxHoldRadiusXZ").floatValue = 1.45f;
+            so.FindProperty("allowStepActivation").boolValue = false;
+            so.FindProperty("allowObjectHold").boolValue = true;
+            if (ps != null) so.FindProperty("slamImpactVFX").objectReferenceValue = ps;
+            so.ApplyModifiedProperties();
+
+            Debug.Log("[Chapter1ProgressionSetupTool] Configured PressureButton structure with solid colliders & Push-and-Hold.");
         }
     }
 }

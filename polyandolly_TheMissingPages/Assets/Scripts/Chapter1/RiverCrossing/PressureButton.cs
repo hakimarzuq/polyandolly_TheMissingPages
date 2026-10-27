@@ -1,301 +1,476 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.Events;
-using TMPro;
 using PolyAndOlly.Player;
-using PolyAndOlly.Lobby;
 
 namespace Chapter1.RiverCrossing
 {
     /// <summary>
     /// Tombol puzzle penyeberangan sungai Chapter 1.
-    /// Didesain khusus untuk diaktifkan HANYA dengan kemampuan Ground Slam:
-    /// Pemain harus LOMPAT (tombol A / Space / Enter) lalu DASH/SLAM KE BAWAH (tombol B / Q / L) membentur tombol ini.
-    /// Tidak dapat diaktifkan hanya dengan berjalan atau lompatan biasa.
-    /// Dilengkapi UI Badge mengambang modern dan adaptif terhadap kontroler pemain.
+    /// Dibuat mengadopsi arsitektur Push & Hold Chapter 3 (ShapePressureButton):
+    /// - Memiliki collider solid (dapat diinjak kokoh) dan trigger presence.
+    /// - 100% bebas dari Canvas / UI TextMeshPro untuk tampilan murni gameplay.
+    /// - Diaktifkan melalui Ground Slam / Dash ke bawah (PlayerSlam.cs).
+    /// - Selama player (atau objek pemberat) masih berada di atas tombol, tombol tetap ON (cap di bawah).
+    /// - Begitu player keluar dari tombol, tombol langsung meluncur naik dan status berubah menjadi OFF.
     /// </summary>
+    [SelectionBase]
+    [DisallowMultipleComponent]
     [RequireComponent(typeof(Collider))]
     public class PressureButton : MonoBehaviour
     {
-        [Header("Visual Feedback")]
-        [Tooltip("Transform bagian tombol yang bergerak turun.")]
+        [Header("Visual & Press Feedback")]
+        [Tooltip("Transform bagian atas tombol yang bergerak turun.")]
         [SerializeField] private Transform buttonCap;
 
-        [Tooltip("Seberapa dalam tombol tertekan ke bawah.")]
-        [SerializeField] private float pressDepth = 0.25f;
+        [Tooltip("Kedalaman gerak turun tombol saat tertekan (meter).")]
+        [SerializeField] private float pressDepth = 0.12f;
 
-        [Tooltip("Kecepatan transisi turun tombol.")]
-        [SerializeField] private float moveSpeed = 10f;
+        [Tooltip("Kecepatan interpolasi gerak turun/naik tombol.")]
+        [SerializeField] private float pressSpeed = 12f;
 
-        [Header("Floating Prompt UI")]
-        [Tooltip("World space offset di atas tombol untuk badge petunjuk.")]
-        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 1.8f, 0f);
+        [Tooltip("Batas radius horizontal (XZ) dari pusat tombol untuk mendeteksi keberadaan player di atas tombol.")]
+        [SerializeField] private float boxHoldRadiusXZ = 1.45f;
 
-        [SerializeField] private Canvas promptCanvas;
-        [SerializeField] private CanvasGroup promptCanvasGroup;
-        [SerializeField] private TMP_Text promptLabelText;
+        [Tooltip("Izinkan aktivasi dengan diinjak biasa (berjalan). Default false (hanya slam/dash).")]
+        [SerializeField] private bool allowStepActivation = false;
+
+        [Tooltip("Jika true, objek fisik (seperti GeometricStone) juga dapat menahan tombol tetap tertekan.")]
+        [SerializeField] private bool allowObjectHold = true;
 
         [Header("Audio & Effects")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip pressSound;
+        [SerializeField] private AudioClip releaseSound;
         [SerializeField] private ParticleSystem slamImpactVFX;
 
         [Header("Events")]
-        [Tooltip("Dipanggil saat tombol berhasil di-slam (true = aktif).")]
-        public UnityEvent<bool> OnPressedStateChanged;
+        [Tooltip("Dipanggil saat status tombol berubah (true = ditekan/ON, false = dilepas/OFF).")]
+        public UnityEvent<bool> OnPressedStateChanged = new UnityEvent<bool>();
 
-        public bool IsPressed { get; private set; }
+        public bool IsPressed => _isPressed;
+        public Transform ButtonCap => buttonCap;
+        public float PressDepth
+        {
+            get => pressDepth;
+            set => pressDepth = value;
+        }
+        public float PressSpeed
+        {
+            get => pressSpeed;
+            set => pressSpeed = value;
+        }
+        public float BoxHoldRadiusXZ
+        {
+            get => boxHoldRadiusXZ;
+            set => boxHoldRadiusXZ = value;
+        }
+        public bool AllowStepActivation
+        {
+            get => allowStepActivation;
+            set => allowStepActivation = value;
+        }
+        public bool AllowObjectHold
+        {
+            get => allowObjectHold;
+            set => allowObjectHold = value;
+        }
 
         private Vector3 _unpressedLocalPos;
         private Vector3 _pressedLocalPos;
-        private string _lastRenderedText = "";
-        private float _fadeTimer = 0f;
+        private bool _isPressed = false;
+        private bool _isCapDown = false;
+        private float _lastSlamTime = -10f;
+
+        // Melacak player dan objek yang berada di dalam trigger box
+        private readonly HashSet<GameObject> _playersInBox = new HashSet<GameObject>();
+        private readonly HashSet<GameObject> _objectsInBox = new HashSet<GameObject>();
+        private GameObject _activePressingPlayer = null;
 
         private void Awake()
         {
+            EnsureTriggerBoxSize();
+
             if (buttonCap == null)
             {
-                buttonCap = transform;
+                Transform cap = transform.Find("ButtonCap") ?? transform.Find("Cap") ?? transform.Find("Visual");
+                buttonCap = cap != null ? cap : transform;
             }
 
-            _unpressedLocalPos = buttonCap.localPosition;
-            _pressedLocalPos = _unpressedLocalPos - new Vector3(0f, pressDepth, 0f);
+            if (buttonCap != null)
+            {
+                _unpressedLocalPos = buttonCap.localPosition;
+                _pressedLocalPos = _unpressedLocalPos - Vector3.up * pressDepth;
+            }
 
             if (audioSource == null)
             {
                 audioSource = GetComponent<AudioSource>();
             }
 
-            // Kunci ketat komponen SlamButton agar TIDAK BISA terinjak biasa!
-            var slamBtn = GetComponent<PolyAndOlly.Puzzle.SlamButton>();
-            if (slamBtn != null)
+            if (slamImpactVFX == null)
             {
-                slamBtn.AllowStepActivation = false;
-                slamBtn.OnButtonPressed.AddListener(OnSlammed);
+                slamImpactVFX = GetComponentInChildren<ParticleSystem>();
             }
-
-            EnsurePromptCanvasCreated();
-            UpdatePromptUIImmediate();
         }
 
         private void Start()
         {
-            EnsurePromptCanvasCreated();
-            UpdatePromptUIImmediate();
+            if (buttonCap != null)
+            {
+                buttonCap.localPosition = _unpressedLocalPos;
+            }
+            _isPressed = false;
+            _isCapDown = false;
         }
 
-        private void EnsurePromptCanvasCreated()
+        private void EnsureTriggerBoxSize()
         {
-            if (promptCanvas == null)
+            BoxCollider bc = GetComponent<BoxCollider>();
+            if (bc != null && bc.isTrigger)
             {
-                promptCanvas = GetComponentInChildren<Canvas>(true);
-            }
-
-            if (promptCanvas == null)
-            {
-                // Buat Canvas World-Space Badge Modern
-                GameObject canvasObj = new GameObject("FloatingButtonPromptCanvas");
-                canvasObj.transform.SetParent(transform, false);
-                canvasObj.layer = LayerMask.NameToLayer("UI") != -1 ? LayerMask.NameToLayer("UI") : 0;
-
-                RectTransform canvasRect = canvasObj.AddComponent<RectTransform>();
-                canvasRect.localPosition = promptOffset;
-                canvasRect.sizeDelta = new Vector2(170f, 48f);
-                canvasRect.localScale = new Vector3(0.01f, 0.01f, 0.01f);
-
-                promptCanvas = canvasObj.AddComponent<Canvas>();
-                promptCanvas.renderMode = RenderMode.WorldSpace;
-
-                CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
-                scaler.dynamicPixelsPerUnit = 10f;
-                scaler.referencePixelsPerUnit = 100f;
-
-                promptCanvasGroup = canvasObj.AddComponent<CanvasGroup>();
-                promptCanvasGroup.alpha = 1f;
-
-                // Pill Badge Background
-                GameObject badgeObj = new GameObject("BadgeBackground");
-                badgeObj.transform.SetParent(canvasObj.transform, false);
-                RectTransform badgeRect = badgeObj.AddComponent<RectTransform>();
-                badgeRect.anchorMin = Vector2.zero;
-                badgeRect.anchorMax = Vector2.one;
-                badgeRect.sizeDelta = Vector2.zero;
-
-                Image badgeImage = badgeObj.AddComponent<Image>();
-                badgeImage.color = new Color(0.06f, 0.09f, 0.16f, 0.90f); // Sleek dark slate
-
-                // Text Display
-                GameObject textObj = new GameObject("PromptText");
-                textObj.transform.SetParent(badgeObj.transform, false);
-                RectTransform textRect = textObj.AddComponent<RectTransform>();
-                textRect.anchorMin = Vector2.zero;
-                textRect.anchorMax = Vector2.one;
-                textRect.sizeDelta = Vector2.zero;
-
-                promptLabelText = textObj.AddComponent<TextMeshProUGUI>();
-                promptLabelText.fontSize = 17f;
-                promptLabelText.fontStyle = FontStyles.Bold;
-                promptLabelText.alignment = TextAlignmentOptions.Center;
-                promptLabelText.color = new Color(1.0f, 0.88f, 0.35f, 1.0f);
-            }
-
-            if (promptCanvasGroup == null && promptCanvas != null)
-            {
-                promptCanvasGroup = promptCanvas.GetComponent<CanvasGroup>() ?? promptCanvas.gameObject.AddComponent<CanvasGroup>();
-            }
-
-            if (promptLabelText == null && promptCanvas != null)
-            {
-                promptLabelText = promptCanvas.GetComponentInChildren<TMP_Text>(true);
+                if (bc.size.y < 1.0f)
+                {
+                    bc.center = new Vector3(bc.center.x, 0.5f, bc.center.z);
+                    bc.size = new Vector3(Mathf.Max(2.0f, bc.size.x), 1.2f, Mathf.Max(2.0f, bc.size.z));
+                }
             }
         }
 
         private void Update()
         {
-            // Animasi posisi fisik tombol
-            Vector3 targetPos = IsPressed ? _pressedLocalPos : _unpressedLocalPos;
-            buttonCap.localPosition = Vector3.MoveTowards(buttonCap.localPosition, targetPos, moveSpeed * Time.deltaTime);
+            // 1. Jika tombol sedang tertekan, periksa apakah penekan (player atau objek) masih berada di atas tombol
+            if (_isPressed)
+            {
+                bool hasPlayer = HasAnyValidPlayerInsideBox();
+                bool hasObject = allowObjectHold && HasAnyValidObjectInsideBox();
 
-            if (!IsPressed)
-            {
-                CheckAndUpdatePromptText();
-            }
-            else
-            {
-                // Smooth fade-out setelah berhasil di-slam
-                _fadeTimer += Time.deltaTime;
-                if (_fadeTimer > 3.0f && promptCanvasGroup != null)
+                if (!hasPlayer && !hasObject)
                 {
-                    promptCanvasGroup.alpha = Mathf.MoveTowards(promptCanvasGroup.alpha, 0f, Time.deltaTime * 3.0f);
-                    if (promptCanvasGroup.alpha <= 0.001f && promptCanvas.gameObject.activeSelf)
-                    {
-                        promptCanvas.gameObject.SetActive(false);
-                    }
+                    ReleaseButton();
+                }
+            }
+
+            // 2. Animasi halus pergerakan buttonCap (turun saat ditekan, naik saat dilepas)
+            if (buttonCap != null)
+            {
+                Vector3 targetPos = _isCapDown ? _pressedLocalPos : _unpressedLocalPos;
+                if (Vector3.Distance(buttonCap.localPosition, targetPos) > 0.0005f)
+                {
+                    buttonCap.localPosition = Vector3.MoveTowards(buttonCap.localPosition, targetPos, pressSpeed * Time.deltaTime);
                 }
             }
         }
 
-        private void LateUpdate()
+        private bool IsPlayerStillInsideBox(GameObject playerObj)
         {
-            // Billboard effect: Badge menghadap kamera aktif dengan sempurna
-            if (promptCanvas != null && promptCanvas.gameObject.activeSelf)
-            {
-                promptCanvas.transform.position = transform.position + promptOffset;
-                Camera cam = GetActiveCamera();
-                if (cam != null)
-                {
-                    promptCanvas.transform.rotation = cam.transform.rotation;
-                }
-            }
+            if (playerObj == null || !playerObj.activeInHierarchy) return false;
+
+            Vector3 btnPos = transform.position;
+            Vector3 pPos = playerObj.transform.position;
+            float dx = Mathf.Abs(pPos.x - btnPos.x);
+            float dz = Mathf.Abs(pPos.z - btnPos.z);
+
+            return dx <= boxHoldRadiusXZ && dz <= boxHoldRadiusXZ;
         }
 
-        private Camera GetActiveCamera()
+        private bool IsObjectStillInsideBox(GameObject obj)
         {
-            PolyController poly = Object.FindAnyObjectByType<PolyController>();
-            if (poly != null)
-            {
-                Camera activeCam = poly.GetActiveCamera();
-                if (activeCam != null && activeCam.isActiveAndEnabled) return activeCam;
-            }
+            if (obj == null || !obj.activeInHierarchy) return false;
 
-            GameObject polyCamObj = GameObject.Find("Poly Camera");
-            if (polyCamObj != null)
-            {
-                Camera c = polyCamObj.GetComponent<Camera>();
-                if (c != null && c.isActiveAndEnabled) return c;
-            }
+            Vector3 btnPos = transform.position;
+            Vector3 oPos = obj.transform.position;
+            float dx = Mathf.Abs(oPos.x - btnPos.x);
+            float dz = Mathf.Abs(oPos.z - btnPos.z);
 
-            return Camera.main;
+            return dx <= boxHoldRadiusXZ && dz <= boxHoldRadiusXZ;
+        }
+
+        private bool HasAnyValidPlayerInsideBox()
+        {
+            _playersInBox.RemoveWhere(p => p == null || !IsPlayerStillInsideBox(p));
+            if (_playersInBox.Count > 0)
+            {
+                foreach (var p in _playersInBox)
+                {
+                    _activePressingPlayer = p;
+                    return true;
+                }
+            }
+            _activePressingPlayer = null;
+            return false;
+        }
+
+        private bool HasAnyValidObjectInsideBox()
+        {
+            _objectsInBox.RemoveWhere(o => o == null || !IsObjectStillInsideBox(o));
+            return _objectsInBox.Count > 0;
         }
 
         /// <summary>
-        /// Dipanggil saat pemain sukses melakukan Ground Slam membentur tombol ini dari udara.
+        /// Dipanggil saat pemain sukses melakukan Ground Slam / Dash ke bawah membentur tombol ini.
         /// </summary>
         public void OnSlammed()
         {
-            if (IsPressed) return;
+            // Debounce singkat mencegah pemicuan ganda
+            if (_isPressed && Time.time - _lastSlamTime < 0.2f) return;
+            _lastSlamTime = Time.time;
 
-            IsPressed = true;
-            _fadeTimer = 0f;
-            Debug.Log("<color=green>[PressureButton]</color> Tombol berhasil terkena Ground Slam! Mengaktifkan batu penyeberangan sungai.");
-
-            if (slamImpactVFX != null)
+            GameObject slammingPlayer = FindNearestPlayerInBox();
+            if (slammingPlayer != null)
             {
-                slamImpactVFX.Play();
+                _activePressingPlayer = slammingPlayer;
+                _playersInBox.Add(slammingPlayer);
             }
+
+            _isPressed = true;
+            _isCapDown = true;
 
             if (audioSource != null && pressSound != null)
             {
                 audioSource.PlayOneShot(pressSound);
             }
 
-            if (promptLabelText != null)
+            if (slamImpactVFX != null)
             {
-                promptLabelText.color = new Color(0.25f, 1.0f, 0.6f, 1.0f); // Emerald green
-                promptLabelText.text = "✔ <b>SUKSES DI-SLAM!</b>\n<size=75%>Batu Sungai Terbuka</size>";
+                slamImpactVFX.Play();
             }
 
             OnPressedStateChanged?.Invoke(true);
+            Debug.Log("<color=green>[PressureButton]</color> Tombol DI-SLAM! Status ON, batu sungai terangkat.");
         }
 
-        private void CheckAndUpdatePromptText()
+        /// <summary>
+        /// Dipanggil otomatis begitu player melangkah / melompat keluar dari tombol ini.
+        /// Tombol langsung meluncur naik dan status berubah menjadi OFF.
+        /// </summary>
+        public void ReleaseButton()
         {
-            if (promptLabelText == null) return;
+            if (!_isPressed && !_isCapDown) return;
 
-            PolyController poly = Object.FindAnyObjectByType<PolyController>();
-            string jumpKey = PlayerActionMapping.GetActionKeyName(ActionPromptType.Jump, poly);
-            string slamKey = PlayerActionMapping.GetActionKeyName(ActionPromptType.GroundSlam, poly);
+            _isPressed = false;
+            _isCapDown = false;
+            _activePressingPlayer = null;
+            _playersInBox.Clear();
+            _objectsInBox.Clear();
 
-            if (string.IsNullOrEmpty(jumpKey)) jumpKey = "A";
-            if (string.IsNullOrEmpty(slamKey)) slamKey = "B";
-
-            string text = $"Lompat <b>[{jumpKey}]</b> + Slam <b>[{slamKey}]</b>\n<size=75%>Tekan Tombol Sungai</size>";
-            if (text != _lastRenderedText)
+            if (audioSource != null && releaseSound != null)
             {
-                _lastRenderedText = text;
-                promptLabelText.text = text;
+                audioSource.PlayOneShot(releaseSound);
+            }
 
-                // Adjust badge width dynamically
-                if (promptCanvas != null)
+            OnPressedStateChanged?.Invoke(false);
+            Debug.Log("<color=yellow>[PressureButton]</color> Player keluar dari tombol! Tombol naik kembali (OFF), batu sungai tenggelam.");
+        }
+
+        /// <summary>
+        /// Kontrol manual untuk pengujian programmatic / unit test.
+        /// </summary>
+        public void SetPressed(bool pressed)
+        {
+            if (pressed)
+            {
+                OnSlammed();
+            }
+            else
+            {
+                ReleaseButton();
+            }
+        }
+
+        private GameObject FindNearestPlayerInBox()
+        {
+            foreach (var p in _playersInBox)
+            {
+                if (p != null && IsPlayerStillInsideBox(p)) return p;
+            }
+
+            BasePlayerController[] controllers = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            GameObject best = null;
+            float bestDist = float.MaxValue;
+            foreach (var c in controllers)
+            {
+                if (c == null) continue;
+                float d = Vector3.Distance(transform.position, c.transform.position);
+                if (d <= 3.0f && d < bestDist)
                 {
-                    RectTransform rt = promptCanvas.GetComponent<RectTransform>();
-                    if (rt != null)
+                    bestDist = d;
+                    best = c.gameObject;
+                }
+            }
+            return best;
+        }
+
+        private static GameObject ResolvePlayerRoot(GameObject obj)
+        {
+            if (obj == null) return null;
+            BasePlayerController ctrl = obj.GetComponentInParent<BasePlayerController>();
+            if (ctrl != null) return ctrl.gameObject;
+            PlayerSlam slam = obj.GetComponentInParent<PlayerSlam>();
+            if (slam != null) return slam.gameObject;
+            CharacterController cc = obj.GetComponentInParent<CharacterController>();
+            if (cc != null) return cc.gameObject;
+            return obj;
+        }
+
+        private static bool IsPlayerObject(GameObject obj)
+        {
+            if (obj == null) return false;
+            if (obj.GetComponentInParent<BasePlayerController>() != null) return true;
+            if (obj.GetComponentInParent<PlayerSlam>() != null) return true;
+            return obj.CompareTag("Player") || obj.name.ToLowerInvariant().Contains("player") || obj.name.ToLowerInvariant().Contains("poly") || obj.name.ToLowerInvariant().Contains("olly");
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (other == null) return;
+
+            if (IsPlayerObject(other.gameObject))
+            {
+                GameObject playerRoot = ResolvePlayerRoot(other.gameObject);
+                if (playerRoot != null)
+                {
+                    _playersInBox.Add(playerRoot);
+                }
+
+                CheckPressInteraction(other.gameObject);
+            }
+            else if (allowObjectHold && other.attachedRigidbody != null)
+            {
+                _objectsInBox.Add(other.attachedRigidbody.gameObject);
+            }
+        }
+
+        private void OnTriggerStay(Collider other)
+        {
+            if (other == null) return;
+
+            if (IsPlayerObject(other.gameObject))
+            {
+                GameObject playerRoot = ResolvePlayerRoot(other.gameObject);
+                if (playerRoot != null)
+                {
+                    _playersInBox.Add(playerRoot);
+                }
+
+                if (!_isPressed)
+                {
+                    CheckPressInteraction(other.gameObject);
+                }
+            }
+            else if (allowObjectHold && other.attachedRigidbody != null)
+            {
+                _objectsInBox.Add(other.attachedRigidbody.gameObject);
+            }
+        }
+
+        private void OnTriggerExit(Collider other)
+        {
+            if (other == null) return;
+
+            if (IsPlayerObject(other.gameObject))
+            {
+                GameObject playerRoot = ResolvePlayerRoot(other.gameObject);
+                if (playerRoot != null)
+                {
+                    _playersInBox.Remove(playerRoot);
+                }
+
+                if (_isPressed && _playersInBox.Count == 0 && (!allowObjectHold || _objectsInBox.Count == 0))
+                {
+                    ReleaseButton();
+                }
+            }
+            else if (allowObjectHold && other.attachedRigidbody != null)
+            {
+                _objectsInBox.Remove(other.attachedRigidbody.gameObject);
+                if (_isPressed && _playersInBox.Count == 0 && _objectsInBox.Count == 0)
+                {
+                    ReleaseButton();
+                }
+            }
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (collision == null) return;
+
+            if (IsPlayerObject(collision.gameObject))
+            {
+                GameObject playerRoot = ResolvePlayerRoot(collision.gameObject);
+                if (playerRoot != null)
+                {
+                    _playersInBox.Add(playerRoot);
+                }
+
+                CheckPressInteraction(collision.gameObject);
+            }
+            else if (allowObjectHold && collision.rigidbody != null)
+            {
+                _objectsInBox.Add(collision.rigidbody.gameObject);
+            }
+        }
+
+        private void OnCollisionExit(Collision collision)
+        {
+            if (collision == null) return;
+
+            if (IsPlayerObject(collision.gameObject))
+            {
+                GameObject playerRoot = ResolvePlayerRoot(collision.gameObject);
+                if (playerRoot != null && !IsPlayerStillInsideBox(playerRoot))
+                {
+                    _playersInBox.Remove(playerRoot);
+                    if (_isPressed && _playersInBox.Count == 0 && (!allowObjectHold || _objectsInBox.Count == 0))
                     {
-                        float preferredW = promptLabelText.preferredWidth + 28f;
-                        rt.sizeDelta = new Vector2(Mathf.Max(160f, preferredW), 48f);
+                        ReleaseButton();
+                    }
+                }
+            }
+            else if (allowObjectHold && collision.rigidbody != null)
+            {
+                if (!IsObjectStillInsideBox(collision.rigidbody.gameObject))
+                {
+                    _objectsInBox.Remove(collision.rigidbody.gameObject);
+                    if (_isPressed && _playersInBox.Count == 0 && _objectsInBox.Count == 0)
+                    {
+                        ReleaseButton();
                     }
                 }
             }
         }
 
-        public void UpdatePromptUIImmediate()
+        private void CheckPressInteraction(GameObject obj)
         {
-            _lastRenderedText = "";
-            CheckAndUpdatePromptText();
-        }
+            if (obj == null || !IsPlayerObject(obj)) return;
 
-        // Strictly check ground slam downward impact
-        private void OnTriggerEnter(Collider other)
-        {
-            CheckSlamInteraction(other.gameObject);
-        }
+            // 1. Cek Ground Slam (PlayerSlam.cs)
+            PlayerSlam slam = obj.GetComponent<PlayerSlam>() ?? obj.GetComponentInParent<PlayerSlam>();
+            if (slam != null && (slam.IsDescending || slam.IsSlamming))
+            {
+                OnSlammed();
+                return;
+            }
 
-        private void OnCollisionEnter(Collision collision)
-        {
-            CheckSlamInteraction(collision.gameObject);
-        }
+            // 2. Cek kecepatan vertikal jatuh tajam (dash/slam ke bawah)
+            CharacterController cc = obj.GetComponent<CharacterController>() ?? obj.GetComponentInParent<CharacterController>();
+            if (cc != null && cc.velocity.y < -3.0f)
+            {
+                OnSlammed();
+                return;
+            }
 
-        private void CheckSlamInteraction(GameObject obj)
-        {
-            if (IsPressed || obj == null) return;
-
-            var slam = obj.GetComponent<PlayerSlam>() ?? obj.GetComponentInParent<PlayerSlam>();
-            // HARUS SEDANG DALAM PROSES SLAM TURUN KE BAWAH
-            if (slam != null && slam.IsDescending)
+            // Injak biasa HANYA jika allowStepActivation diaktifkan (default: false)
+            if (allowStepActivation)
             {
                 OnSlammed();
             }
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = _isPressed ? Color.green : Color.yellow;
+            Gizmos.DrawWireCube(transform.position + Vector3.up * 0.5f, new Vector3(boxHoldRadiusXZ * 2f, 1.2f, boxHoldRadiusXZ * 2f));
         }
     }
 }
