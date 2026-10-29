@@ -45,8 +45,10 @@ namespace Chapter4.Tiles
             IsHeldByTelekinesis = true;
             transform.SetParent(null, true);
 
+            if (rb == null) rb = GetComponent<Rigidbody>();
             if (rb != null)
             {
+                rb.isKinematic = false;
                 rb.useGravity = false;
                 rb.linearVelocity = Vector3.zero;
             }
@@ -57,8 +59,10 @@ namespace Chapter4.Tiles
             if (IsSnapped) return;
             IsHeldByTelekinesis = false;
 
+            if (rb == null) rb = GetComponent<Rigidbody>();
             if (rb != null)
             {
+                rb.isKinematic = false;
                 rb.useGravity = true;
             }
         }
@@ -69,6 +73,7 @@ namespace Chapter4.Tiles
             IsSnapped = true;
             IsHeldByTelekinesis = false;
 
+            if (rb == null) rb = GetComponent<Rigidbody>();
             if (rb != null)
             {
                 rb.linearVelocity = Vector3.zero;

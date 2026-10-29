@@ -1718,7 +1718,8 @@ namespace PolyAndOlly.EditorTools
                     while (enumerator.MoveNext()) { /* tick until finished */ }
 
                     Check(Vector3.Distance(tile.transform.position, exitPt.position) < 0.01f, "Tile arrived at exit pickup position");
-                    Check(!rb.isKinematic, "Rigidbody restored to dynamic for Olly Telekinesis");
+                    Check(rb.isKinematic, "Rigidbody remains kinematic on tray to prevent physics explosions/flying");
+                    Check(!rb.useGravity, "Gravity disabled while resting on conveyor pickup tray");
                     Check(eventFired, "OnShapeDelivered event successfully fired");
                 }
                 finally
@@ -1914,6 +1915,83 @@ namespace PolyAndOlly.EditorTools
                     UnityEngine.Object.DestroyImmediate(managerGo);
                 }
             });
+
+            Run("R74: UfoPrinterUI.SetApproachPromptVisible dynamically updates key glyph and label for Gamepad (X) and Keyboard (E / X)", () =>
+            {
+                var canvasGo = new GameObject("__TestPromptCanvas__", typeof(RectTransform), typeof(Canvas));
+                var ui = canvasGo.AddComponent<UfoPrinterUI>();
+
+                var promptPanel = new GameObject("Approach_Prompt_Panel", typeof(RectTransform));
+                promptPanel.transform.SetParent(canvasGo.transform, false);
+
+                var badgeGo = new GameObject("Badge", typeof(RectTransform));
+                badgeGo.transform.SetParent(promptPanel.transform, false);
+                var badgeTxt = badgeGo.AddComponent<Text>();
+
+                var actionGo = new GameObject("ActionText", typeof(RectTransform));
+                actionGo.transform.SetParent(promptPanel.transform, false);
+                var actionTxt = actionGo.AddComponent<Text>();
+
+                try
+                {
+                    var so = new SerializedObject(ui);
+                    so.FindProperty("approachPromptPanel").objectReferenceValue = promptPanel;
+                    so.FindProperty("promptKeyBadgeLegacy").objectReferenceValue = badgeTxt;
+                    so.FindProperty("promptActionTextLegacy").objectReferenceValue = actionTxt;
+                    so.ApplyModifiedProperties();
+
+                    // Keyboard mode
+                    ui.SetApproachPromptVisible(true, false);
+                    Check(promptPanel.activeSelf, "Approach prompt panel is visible for keyboard");
+                    Check(badgeTxt.text == "E", $"Keyboard badge is 'E', actual: '{badgeTxt.text}'");
+                    Check(actionTxt.text.Contains("[E]") && actionTxt.text.Contains("[X]"), $"Keyboard text shows [E] and [X], actual: '{actionTxt.text}'");
+
+                    // Gamepad mode
+                    ui.SetApproachPromptVisible(true, true);
+                    Check(promptPanel.activeSelf, "Approach prompt panel is visible for gamepad");
+                    Check(badgeTxt.text == "X", $"Gamepad badge is 'X', actual: '{badgeTxt.text}'");
+                    Check(actionTxt.text.Contains("X"), $"Gamepad text shows X, actual: '{actionTxt.text}'");
+
+                    // Hide prompt
+                    ui.SetApproachPromptVisible(false, false);
+                    Check(!promptPanel.activeSelf, "Approach prompt panel hidden when visible is false");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(canvasGo);
+                }
+            });
+
+            Run("R75: UfoFloorTile correctly switches Rigidbody kinematic state on Telekinesis grab and release", () =>
+            {
+                var tileGo = new GameObject("__TestKinematicTile__");
+                var rb = tileGo.AddComponent<Rigidbody>();
+                var col = tileGo.AddComponent<BoxCollider>();
+                var tile = tileGo.AddComponent<UfoFloorTile>();
+                tile.Initialize(GeometryShapeType.Pentagon, 24f);
+
+                try
+                {
+                    // Simulated state on conveyor tray (kinematic to prevent flying)
+                    rb.isKinematic = true;
+                    rb.useGravity = false;
+
+                    // Olly telekinesis grab
+                    tile.OnTelekinesisGrab();
+                    Check(!rb.isKinematic, "Rigidbody becomes dynamic (isKinematic=false) on telekinesis grab");
+                    Check(!rb.useGravity, "Gravity disabled while levitating in telekinesis");
+
+                    // Olly telekinesis release
+                    tile.OnTelekinesisRelease();
+                    Check(!rb.isKinematic, "Rigidbody remains dynamic (isKinematic=false) on telekinesis release");
+                    Check(rb.useGravity, "Gravity enabled on telekinesis release so tile falls to ground");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(tileGo);
+                }
+            });
+
 
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());

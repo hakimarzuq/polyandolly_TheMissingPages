@@ -88,7 +88,7 @@ namespace Chapter4.Printer
         {
             var kb = Keyboard.current;
             var gp = Gamepad.current;
-            bool togglePressed = (kb != null && kb.xKey.wasPressedThisFrame) || (gp != null && gp.buttonWest.wasPressedThisFrame);
+            bool togglePressed = (kb != null && (kb.xKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) || (gp != null && gp.buttonWest.wasPressedThisFrame);
             if (_usingPlayer != null)
             {
                 if (togglePressed) { ExitPrinter(); return; }
@@ -115,7 +115,18 @@ namespace Chapter4.Printer
             }
             else if (_isPlayerNear && _activePrinterUser != null)
             {
-                if (togglePressed) EnterPrinter();
+                if (togglePressed)
+                {
+                    EnterPrinter();
+                    return;
+                }
+
+                if (printerUI != null)
+                {
+                    var pCtrl = _activePrinterUser.GetComponent<BasePlayerController>() ?? _activePrinterUser.GetComponentInParent<BasePlayerController>();
+                    bool isGp = pCtrl != null ? (pCtrl.GetEffectiveInputSource() == PolyAndOlly.Lobby.InputSourceType.GamepadDevice) : (gp != null);
+                    printerUI.SetApproachPromptVisible(true, isGp);
+                }
             }
         }
 
@@ -180,7 +191,12 @@ namespace Chapter4.Printer
                 _playersNear.Add(playerObj);
                 if (_activePrinterUser == null) _activePrinterUser = playerObj;
                 _isPlayerNear = true;
-                if (printerUI != null && _usingPlayer == null) printerUI.SetApproachPromptVisible(true);
+                if (printerUI != null && _usingPlayer == null)
+                {
+                    var pCtrl = _activePrinterUser != null ? (_activePrinterUser.GetComponent<BasePlayerController>() ?? _activePrinterUser.GetComponentInParent<BasePlayerController>()) : null;
+                    bool isGp = pCtrl != null ? (pCtrl.GetEffectiveInputSource() == PolyAndOlly.Lobby.InputSourceType.GamepadDevice) : (Gamepad.current != null);
+                    printerUI.SetApproachPromptVisible(true, isGp);
+                }
             }
         }
 
@@ -197,7 +213,19 @@ namespace Chapter4.Printer
                     foreach (var p in _playersNear) { _activePrinterUser = p; break; }
                 }
                 _isPlayerNear = _playersNear.Count > 0;
-                if (printerUI != null && !_isPlayerNear) printerUI.SetApproachPromptVisible(false);
+                if (printerUI != null)
+                {
+                    if (_isPlayerNear)
+                    {
+                        var pCtrl = _activePrinterUser != null ? (_activePrinterUser.GetComponent<BasePlayerController>() ?? _activePrinterUser.GetComponentInParent<BasePlayerController>()) : null;
+                        bool isGp = pCtrl != null ? (pCtrl.GetEffectiveInputSource() == PolyAndOlly.Lobby.InputSourceType.GamepadDevice) : (Gamepad.current != null);
+                        printerUI.SetApproachPromptVisible(true, isGp);
+                    }
+                    else
+                    {
+                        printerUI.SetApproachPromptVisible(false);
+                    }
+                }
             }
         }
 

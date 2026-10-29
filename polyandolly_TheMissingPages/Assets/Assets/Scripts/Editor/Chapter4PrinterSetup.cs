@@ -74,6 +74,8 @@ namespace Chapter4.Editor
             bedGo.transform.localPosition = new Vector3(0f, 1.2f, 2.0f);
             bedGo.transform.localScale = new Vector3(2.6f, 0.2f, 3.2f);
             if (matSteel != null) bedGo.GetComponent<Renderer>().sharedMaterial = matSteel;
+            var bedCol = bedGo.GetComponent<Collider>();
+            if (bedCol != null) Object.DestroyImmediate(bedCol);
 
             // Belt Surface
             var beltT = conveyorGo.transform.Find("Conveyor_Belt_Surface");
@@ -102,6 +104,10 @@ namespace Chapter4.Editor
             frontRollerGo.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
             frontRollerGo.transform.localScale = new Vector3(0.35f, 1.1f, 0.35f);
             if (matYellow != null) frontRollerGo.GetComponent<Renderer>().sharedMaterial = matYellow;
+            var rearCol = rearRollerGo.GetComponent<Collider>();
+            if (rearCol != null) Object.DestroyImmediate(rearCol);
+            var frontCol = frontRollerGo.GetComponent<Collider>();
+            if (frontCol != null) Object.DestroyImmediate(frontCol);
 
             // Rails
             var leftRailT = conveyorGo.transform.Find("Conveyor_Rail_Left");
@@ -119,6 +125,10 @@ namespace Chapter4.Editor
             rightRailGo.transform.localPosition = new Vector3(1.25f, 1.45f, 2.0f);
             rightRailGo.transform.localScale = new Vector3(0.12f, 0.32f, 3.2f);
             if (matCyan != null) rightRailGo.GetComponent<Renderer>().sharedMaterial = matCyan;
+            var leftRailCol = leftRailGo.GetComponent<Collider>();
+            if (leftRailCol != null) Object.DestroyImmediate(leftRailCol);
+            var rightRailCol = rightRailGo.GetComponent<Collider>();
+            if (rightRailCol != null) Object.DestroyImmediate(rightRailCol);
 
             // Legs
             var leftLegT = conveyorGo.transform.Find("Conveyor_Leg_Left");
@@ -136,6 +146,10 @@ namespace Chapter4.Editor
             rightLegGo.transform.localPosition = new Vector3(1.15f, 0.6f, 3.4f);
             rightLegGo.transform.localScale = new Vector3(0.2f, 1.2f, 0.2f);
             if (matSteel != null) rightLegGo.GetComponent<Renderer>().sharedMaterial = matSteel;
+            var leftLegCol = leftLegGo.GetComponent<Collider>();
+            if (leftLegCol != null) Object.DestroyImmediate(leftLegCol);
+            var rightLegCol = rightLegGo.GetComponent<Collider>();
+            if (rightLegCol != null) Object.DestroyImmediate(rightLegCol);
 
             // Pickup Tray & Anchor
             var trayT = conveyorGo.transform.Find("Conveyor_Pickup_Tray");
@@ -150,7 +164,7 @@ namespace Chapter4.Editor
             GameObject exitAnchorGo = exitAnchorT != null ? exitAnchorT.gameObject : new GameObject("Pickup_Tray_Anchor");
             exitAnchorGo.name = "Pickup_Tray_Anchor";
             exitAnchorGo.transform.SetParent(conveyorGo.transform, false);
-            exitAnchorGo.transform.localPosition = new Vector3(0f, 1.55f, 3.65f);
+            exitAnchorGo.transform.localPosition = new Vector3(0f, 1.52f, 3.65f);
 
             // PrinterConveyorBelt component
             var conveyorBelt = conveyorGo.GetComponent<PrinterConveyorBelt>();
@@ -199,20 +213,41 @@ namespace Chapter4.Editor
             promptRect.anchorMin = new Vector2(0.5f, 0.08f);
             promptRect.anchorMax = new Vector2(0.5f, 0.08f);
             promptRect.pivot = new Vector2(0.5f, 0.5f);
-            promptRect.sizeDelta = new Vector2(400, 50);
+            promptRect.sizeDelta = new Vector2(440, 56);
             promptRect.anchoredPosition = Vector2.zero;
 
             var promptBg = promptGo.GetComponent<Image>() ?? promptGo.AddComponent<Image>();
-            promptBg.color = new Color(0.04f, 0.1f, 0.2f, 0.9f);
+            promptBg.color = new Color(0.04f, 0.1f, 0.2f, 0.92f);
 
+            // Badge Key Icon
+            var keyBadgeGo = CreateUIGameObject("Key_Badge", promptGo.transform);
+            var keyBadgeRect = keyBadgeGo.GetComponent<RectTransform>();
+            keyBadgeRect.anchorMin = new Vector2(0.03f, 0.12f);
+            keyBadgeRect.anchorMax = new Vector2(0.14f, 0.88f);
+            keyBadgeRect.sizeDelta = Vector2.zero;
+            var keyBadgeImg = keyBadgeGo.GetComponent<Image>() ?? keyBadgeGo.AddComponent<Image>();
+            keyBadgeImg.color = new Color(0.05f, 0.45f, 0.85f, 0.95f);
+
+            var keyBadgeTxtGo = CreateUIGameObject("Txt", keyBadgeGo.transform);
+            var keyBadgeTxt = keyBadgeTxtGo.GetComponent<Text>() ?? keyBadgeTxtGo.AddComponent<Text>();
+            keyBadgeTxt.rectTransform.anchorMin = Vector2.zero;
+            keyBadgeTxt.rectTransform.anchorMax = Vector2.one;
+            keyBadgeTxt.rectTransform.sizeDelta = Vector2.zero;
+            keyBadgeTxt.text = "X";
+            keyBadgeTxt.alignment = TextAnchor.MiddleCenter;
+            keyBadgeTxt.fontSize = 24;
+            keyBadgeTxt.fontStyle = FontStyle.Bold;
+            keyBadgeTxt.color = Color.white;
+
+            // Action Text
             var promptTextGo = CreateUIGameObject("Text", promptGo.transform);
             var promptTextRect = promptTextGo.GetComponent<RectTransform>();
-            promptTextRect.anchorMin = Vector2.zero;
-            promptTextRect.anchorMax = Vector2.one;
+            promptTextRect.anchorMin = new Vector2(0.17f, 0f);
+            promptTextRect.anchorMax = new Vector2(0.96f, 1f);
             promptTextRect.sizeDelta = Vector2.zero;
             var promptText = promptTextGo.GetComponent<Text>() ?? promptTextGo.AddComponent<Text>();
-            promptText.text = "<b>[X] / [■]</b> Gunakan Mesin Cetak Lantai 3D";
-            promptText.alignment = TextAnchor.MiddleCenter;
+            promptText.text = "<b>X</b>  Gunakan Mesin Cetak Lantai 3D";
+            promptText.alignment = TextAnchor.MiddleLeft;
             promptText.fontSize = 20;
             promptText.color = new Color(0f, 0.95f, 1f, 1f);
 
@@ -449,6 +484,9 @@ namespace Chapter4.Editor
             soUI.FindProperty("consoleHUDPanel").objectReferenceValue = hudGo;
             soUI.FindProperty("hudRectTransform").objectReferenceValue = hudRect;
             soUI.FindProperty("approachPromptPanel").objectReferenceValue = promptGo;
+            soUI.FindProperty("promptKeyBadgeLegacy").objectReferenceValue = keyBadgeTxt;
+            soUI.FindProperty("promptActionTextLegacy").objectReferenceValue = promptText;
+            soUI.FindProperty("promptBadgeBg").objectReferenceValue = keyBadgeImg;
             soUI.FindProperty("shapeNameLegacy").objectReferenceValue = shapeNameText;
             soUI.FindProperty("shapeFormulaLegacy").objectReferenceValue = shapeFormulaText;
             soUI.FindProperty("shapePrevHighlight").objectReferenceValue = shapePrevHlImg;

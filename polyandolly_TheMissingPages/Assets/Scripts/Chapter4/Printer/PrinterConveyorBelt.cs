@@ -156,7 +156,10 @@ namespace Chapter4.Printer
                 shapeObj.transform.position = endPos;
                 if (rb != null)
                 {
-                    rb.isKinematic = false; // Kembalikan ke non-kinematic agar bisa diangkat Telekinesis Olly
+                    // Tetap pertahankan isKinematic = true agar ubin diam stabil di atas baki penampung
+                    // tanpa resiko letupan fisika/depenetrasi collider. Kinematic dilepas saat diangkat Olly.
+                    rb.isKinematic = true;
+                    rb.useGravity = false;
                     rb.linearVelocity = Vector3.zero;
                     rb.angularVelocity = Vector3.zero;
                 }

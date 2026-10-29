@@ -20,6 +20,13 @@ namespace Chapter4.Printer
         [SerializeField] private GameObject approachPromptPanel;
         [SerializeField] private CanvasGroup hudCanvasGroup;
 
+        [Header("Approach Prompt Visuals")]
+        [SerializeField] private TMP_Text promptKeyBadgeTmp;
+        [SerializeField] private Text promptKeyBadgeLegacy;
+        [SerializeField] private TMP_Text promptActionTextTmp;
+        [SerializeField] private Text promptActionTextLegacy;
+        [SerializeField] private Image promptBadgeBg;
+
         [Header("Shape Display & Controls")]
         [SerializeField] private TMP_Text shapeNameTmp;
         [SerializeField] private Text shapeNameLegacy;
@@ -87,12 +94,27 @@ namespace Chapter4.Printer
 
         /// <summary>
         /// Menampilkan petunjuk melayang saat pemain berada di dekat konsol printer.
+        /// Menyesuaikan badge tombol secara dinamis: [X] untuk Gamepad, [E] / [X] untuk Keyboard.
         /// </summary>
-        public void SetApproachPromptVisible(bool visible)
+        public void SetApproachPromptVisible(bool visible, bool isGamepad = false)
         {
             if (approachPromptPanel != null)
             {
                 approachPromptPanel.SetActive(visible);
+            }
+
+            if (visible)
+            {
+                string keySymbol = isGamepad ? "X" : "E";
+                string actionDesc = isGamepad ? "<b>X</b>  Gunakan Mesin Cetak" : "<b>[E]</b> / <b>[X]</b>  Gunakan Mesin Cetak";
+
+                SetText(promptKeyBadgeTmp, promptKeyBadgeLegacy, keySymbol);
+                SetText(promptActionTextTmp, promptActionTextLegacy, actionDesc);
+
+                if (promptBadgeBg != null)
+                {
+                    promptBadgeBg.color = isGamepad ? new Color(0.05f, 0.45f, 0.85f, 0.95f) : new Color(0.08f, 0.16f, 0.28f, 0.92f);
+                }
             }
         }
 
