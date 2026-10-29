@@ -572,6 +572,7 @@ namespace PolyAndOlly.Player
             }
 
             targetedRb.position = currentPos;
+            targetedRb.transform.position = currentPos;
         }
 
         private void UpdateVisualBeam()
@@ -925,6 +926,7 @@ namespace PolyAndOlly.Player
             // Disable physics gravity and enable kinematic mode for stable airborne control
             targetedRb.isKinematic = true;
             targetedRb.useGravity = false;
+            Physics.SyncTransforms();
 #if UNITY_6000_0_OR_NEWER
             targetedRb.linearVelocity = Vector3.zero;
             targetedRb.angularVelocity = Vector3.zero;

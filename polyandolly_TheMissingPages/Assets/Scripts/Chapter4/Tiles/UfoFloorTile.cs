@@ -48,7 +48,7 @@ namespace Chapter4.Tiles
             if (rb == null) rb = GetComponent<Rigidbody>();
             if (rb != null)
             {
-                rb.isKinematic = false;
+                rb.isKinematic = true;
                 rb.useGravity = false;
                 rb.linearVelocity = Vector3.zero;
             }

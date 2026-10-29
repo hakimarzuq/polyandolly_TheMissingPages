@@ -41,9 +41,9 @@ namespace Chapter1.Common
                 if (playerRb != null && !playerRb.isKinematic)
                 {
 #if UNITY_6000_0_OR_NEWER
-                    playerRb.linearVelocity = new Vector3(playerRb.linearVelocity.x, 7f, playerRb.linearVelocity.z);
+                    playerRb.linearVelocity = new Vector3(playerRb.linearVelocity.x, 0f, playerRb.linearVelocity.z);
 #else
-                    playerRb.velocity = new Vector3(playerRb.velocity.x, 7f, playerRb.velocity.z);
+                    playerRb.velocity = new Vector3(playerRb.velocity.x, 0f, playerRb.velocity.z);
 #endif
                 }
                 return;

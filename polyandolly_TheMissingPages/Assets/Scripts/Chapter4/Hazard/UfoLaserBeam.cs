@@ -1,4 +1,5 @@
 using UnityEngine;
+using Chapter4.Printer;
 using Chapter1.Common;
 
 namespace Chapter4.Hazard
@@ -67,6 +68,8 @@ namespace Chapter4.Hazard
 
             if (other.CompareTag("Player") || other.name.ToLower().Contains("player"))
             {
+                GameObject playerRoot = other.transform.root.gameObject;
+                if (UfoFloorPrinterMachine.ActivePrinterUser != null && (other.gameObject == UfoFloorPrinterMachine.ActivePrinterUser || playerRoot == UfoFloorPrinterMachine.ActivePrinterUser)) return;
                 Debug.LogWarning($"[UfoLaserBeam] Player '{other.name}' terkena sinar laser maut!");
 
                 if (zapParticles != null)

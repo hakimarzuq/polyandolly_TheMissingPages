@@ -26,9 +26,11 @@ namespace Chapter4.Scanner
 
         private readonly HashSet<GameObject> _playersInChamber = new HashSet<GameObject>();
         private bool _isScanning = false;
+        private float _scanProgress = 0f;
 
         public bool IsPlayerInside => _playersInChamber.Count > 0;
         public bool IsScanning => _isScanning;
+        public float ScanProgress => _scanProgress;
 
         private void Awake()
         {
@@ -61,7 +63,7 @@ namespace Chapter4.Scanner
 
             if (_playersInChamber.Count == 0)
             {
-                Debug.LogWarning("[UfoScannerCapsule] Tombol pemindai ditekan, tetapi tidak ada pemain di dalam tabung!");
+                Debug.LogWarning("[UfoScannerCapsule] Tombol pemindai ditekan, tetapi tidak ada pemain di dekat tabung!");
                 StartCoroutine(EmptyChamberFlash());
                 return;
             }
@@ -97,10 +99,12 @@ namespace Chapter4.Scanner
 
             // Laser naik turun scanning animation
             float elapsed = 0f;
+            _scanProgress = 0f;
             Vector3 startLaserPos = scanLaserBeam != null ? scanLaserBeam.localPosition : Vector3.zero;
             while (elapsed < scanDuration)
             {
                 elapsed += Time.deltaTime;
+                _scanProgress = Mathf.Clamp01(elapsed / scanDuration);
                 if (scanLaserBeam != null)
                 {
                     float yOffset = Mathf.Sin(elapsed * Mathf.PI * 2f / scanDuration) * 1.5f;
