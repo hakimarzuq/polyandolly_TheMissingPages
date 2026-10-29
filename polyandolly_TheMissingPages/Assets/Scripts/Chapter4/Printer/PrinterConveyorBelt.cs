@@ -53,6 +53,7 @@ namespace Chapter4.Printer
         public bool IsRunning => isConveyorRunning;
         public float ConveyorSpeed => conveyorSpeed;
         public Transform ExitPickupPoint => exitPickupPoint;
+        public Transform CurrentCarriedObject => currentCarriedObject;
 
         public event Action<GameObject> OnShapeDelivered;
 
@@ -139,9 +140,14 @@ namespace Chapter4.Printer
             float duration = Mathf.Max(0.5f, distance / Mathf.Max(0.5f, conveyorSpeed));
             float elapsed = 0f;
 
+            var ufoTile = shapeObj.GetComponent<Chapter4.Tiles.UfoFloorTile>();
+
             while (elapsed < duration)
             {
                 if (shapeObj == null) break;
+
+                // Jika ubin telah diangkat oleh Olly saat transit, hentikan kontrol posisi conveyor
+                if (ufoTile != null && ufoTile.IsHeldByTelekinesis) break;
 
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
@@ -151,7 +157,7 @@ namespace Chapter4.Printer
                 yield return null;
             }
 
-            if (shapeObj != null)
+            if (shapeObj != null && (ufoTile == null || !ufoTile.IsHeldByTelekinesis))
             {
                 shapeObj.transform.position = endPos;
                 if (rb != null)

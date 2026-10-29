@@ -184,8 +184,7 @@ namespace PolyAndOlly.Player
                 var houseParts = FindObjectsByType<Chapter3.HouseAssembly.HousePart>(FindObjectsSortMode.None);
                 foreach (var hp in houseParts) if (hp != null) InteractableUI.EnsureAttached(hp.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
 
-                var ufoTiles = FindObjectsByType<Chapter4.Tiles.UfoFloorTile>(FindObjectsSortMode.None);
-                foreach (var t in ufoTiles) if (t != null) InteractableUI.EnsureAttached(t.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+                // Catatan: UfoFloorTile Chapter 4 tidak menggunakan InteractableUI agar layar bebas dari tulisan melayang.
 
                 var rocketParts = FindObjectsByType<Chapter5.Rocket.RocketComponentPart>(FindObjectsSortMode.None);
                 foreach (var rp in rocketParts) if (rp != null) InteractableUI.EnsureAttached(rp.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
@@ -730,21 +729,8 @@ namespace PolyAndOlly.Player
                 {
                     if (us != null && !us.IsPatched && us.RequiredShape == heldUfoTile.ShapeType)
                     {
-                        var triggerCol = us.GetComponent<Collider>();
-                        var heldCols = targetedRb.GetComponentsInChildren<Collider>();
-                        bool intersecting = false;
-                        if (triggerCol != null)
-                        {
-                            foreach (var hc in heldCols)
-                            {
-                                if (hc != null && triggerCol.bounds.Intersects(hc.bounds))
-                                {
-                                    intersecting = true;
-                                    break;
-                                }
-                            }
-                        }
-                        if (intersecting || Vector3.Distance(targetedRb.position, us.transform.position) < 3.0f)
+                        float distToSocket = Vector3.Distance(targetedRb.position, us.transform.position);
+                        if (distToSocket < 2.5f)
                         {
                             us.PatchHole(heldUfoTile);
                             NotifyObjectSnapped(targetedRb);
@@ -832,8 +818,12 @@ namespace PolyAndOlly.Player
                     // Strictly ignore Player Rigidbody
                     if (IsPlayerTarget(rb)) continue;
 
-                    // Ensure dynamic InteractableUI prompt is attached to nearby interactive object
-                    InteractableUI.EnsureAttached(rb.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+                    // Ensure dynamic InteractableUI prompt is attached to nearby interactive object (kecuali UfoFloorTile Chapter 4 sesuai preferensi UI bersih)
+                    var ufoTile = rb.GetComponent<Chapter4.Tiles.UfoFloorTile>() ?? rb.GetComponentInParent<Chapter4.Tiles.UfoFloorTile>();
+                    if (ufoTile == null)
+                    {
+                        InteractableUI.EnsureAttached(rb.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+                    }
 
                     // If object is currently snapped, check if grabCooldown is active
                     var gs = rb.GetComponent<Chapter1.BridgePatching.GeometricStone>() ?? rb.GetComponentInParent<Chapter1.BridgePatching.GeometricStone>();
@@ -877,6 +867,18 @@ namespace PolyAndOlly.Player
                     if (housePart != null && housePart.IsSnapped)
                     {
                         continue;
+                    }
+
+                    // Chapter 4: UfoFloorTile (hanya ubin yang belum terpasang dan sudah selesai transit conveyor)
+                    if (ufoTile != null)
+                    {
+                        if (ufoTile.IsSnapped) continue;
+
+                        var conveyor = Object.FindAnyObjectByType<Chapter4.Printer.PrinterConveyorBelt>();
+                        if (conveyor != null && conveyor.IsRunning && conveyor.CurrentCarriedObject == rb.transform)
+                        {
+                            continue;
+                        }
                     }
 
                     float dist = Vector3.Distance(transform.position, rb.position);

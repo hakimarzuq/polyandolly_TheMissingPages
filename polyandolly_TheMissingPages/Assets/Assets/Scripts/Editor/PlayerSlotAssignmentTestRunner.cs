@@ -4046,7 +4046,7 @@ namespace PolyAndOlly.EditorTools
 
                     var interactable = tile.GetComponent<PolyAndOlly.UI.InteractableUI>();
 
-                    Check(interactable != null, "Tile automatically receives InteractableUI prompt for Telekinesis");
+                    Check(interactable == null, "Tile intentionally has NO InteractableUI floating text prompt, keeping screen clean");
 
                     var mr = tile.GetComponent<MeshRenderer>();
 
@@ -4155,6 +4155,95 @@ namespace PolyAndOlly.EditorTools
                 // Verify ActionKeyName returns RB for Gamepad and F / Num 0 for Keyboard
                 Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, InputSourceType.GamepadDevice) == "RB", "Gamepad key is RB");
                 Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, InputSourceType.KeyboardProfile1) == "F", "KB1 key is F");
+            });
+
+            Run("R80: UfoFloorSocket trigger bounds are localized (< 5m) and only auto-snap dropped unheld tiles", () =>
+            {
+                var socketGo = new GameObject("__TestSocket__", typeof(BoxCollider), typeof(UfoFloorSocket));
+                var tileGo = new GameObject("__TestTile__", typeof(BoxCollider), typeof(Rigidbody), typeof(UfoFloorTile));
+
+                try
+                {
+                    var sock = socketGo.GetComponent<UfoFloorSocket>();
+                    var bc = socketGo.GetComponent<BoxCollider>();
+                    bc.size = new Vector3(4.0f, 1.5f, 4.0f);
+                    bc.center = new Vector3(0f, 0.5f, 0f);
+
+                    var tile = tileGo.GetComponent<UfoFloorTile>();
+                    tile.Initialize(GeometryShapeType.Square, 16f);
+
+                    // Test 1: Conveyor tray position (14.5, 1.52, 3.65) is NOT inside socket trigger at (8, 0, 8)
+                    socketGo.transform.position = new Vector3(8f, 0f, 8f);
+                    Vector3 trayPos = new Vector3(14.5f, 1.52f, 3.65f);
+                    Check(!bc.bounds.Contains(trayPos), "Conveyor tray position is NOT inside socket trigger bounds");
+
+                    // Test 2: When held by telekinesis, socket does NOT auto-snap via OnTriggerStay/Enter
+                    tile.OnTelekinesisGrab();
+                    Check(tile.IsHeldByTelekinesis, "Tile is marked as held by telekinesis");
+
+                    var checkMethod = sock.GetType().GetMethod("CheckAndSnapTile", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    checkMethod.Invoke(sock, new object[] { tileGo.GetComponent<Collider>() });
+                    Check(!sock.IsPatched, "Socket did NOT auto-snap while tile is held by telekinesis");
+
+                    // Test 3: When released/dropped, socket auto-snaps
+                    tile.OnTelekinesisRelease();
+                    Check(!tile.IsHeldByTelekinesis, "Tile is released");
+                    checkMethod.Invoke(sock, new object[] { tileGo.GetComponent<Collider>() });
+                    Check(sock.IsPatched, "Socket successfully auto-snaps dropped tile");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(tileGo);
+                    UnityEngine.Object.DestroyImmediate(socketGo);
+                }
+            });
+
+            Run("R81: UfoFloorTile visual readiness and clean telekinesis grab without conveyor stickiness or floating RB text", () =>
+            {
+                var printerGo = new GameObject("__TestPrinterR81__", typeof(UfoFloorPrinterMachine));
+                var ollyGo = new GameObject("__TestOllyR81__", typeof(CharacterController), typeof(OllyController), typeof(OllyTelekinesis));
+                ollyGo.name = "Olly";
+
+                try
+                {
+                    var printer = printerGo.GetComponent<UfoFloorPrinterMachine>();
+                    var olly = ollyGo.GetComponent<OllyTelekinesis>();
+
+                    ollyGo.transform.position = new Vector3(12.0f, 0f, 6.0f);
+
+                    var tile = printer.SpawnTile(GeometryShapeType.Square, 16f);
+                    tile.transform.position = new Vector3(14.5f, 1.52f, 3.65f);
+                    Physics.SyncTransforms();
+
+                    // Check NO floating InteractableUI prompt
+                    Check(tile.GetComponent<PolyAndOlly.UI.InteractableUI>() == null, "Tile has NO floating InteractableUI prompt");
+
+                    // Check proximity detection
+                    var ufoTile = tile.GetComponent<UfoFloorTile>();
+                    Check(ufoTile != null, "UfoFloorTile component present");
+
+                    // Grab with Olly
+                    olly.TryGrabObject();
+                    Check(olly.IsHoldingObject, "Olly grabbed tile cleanly from conveyor pickup tray");
+                    Check(ufoTile.IsHeldByTelekinesis, "Tile marked as held");
+
+                    // SmoothMoveObject moves tile away from conveyor position
+                    var smoothMethod = olly.GetType().GetMethod("SmoothMoveObject", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    smoothMethod.Invoke(olly, null);
+
+                    Check(Vector3.Distance(tile.transform.position, new Vector3(14.5f, 1.52f, 3.65f)) > 0.01f, "Tile moved away smoothly from conveyor tray");
+
+                    olly.ReleaseObject();
+                    Check(!olly.IsHoldingObject, "Olly released tile");
+                    Check(!ufoTile.IsHeldByTelekinesis, "Tile released from telekinesis");
+
+                    UnityEngine.Object.DestroyImmediate(tile);
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                    UnityEngine.Object.DestroyImmediate(printerGo);
+                }
             });
 
 

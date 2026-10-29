@@ -125,6 +125,7 @@ namespace Chapter4.Printer
         private float _currentEnteredArea = 10f;
 
         private bool _isPrinting = false;
+        private GameObject _activePrintedTile = null;
 
         private bool _isPlayerNear = false;
 
@@ -953,6 +954,16 @@ namespace Chapter4.Printer
         public GameObject SpawnTile(GeometryShapeType shape, float area)
 
         {
+            // Bersihkan ubin cetakan sebelumnya jika masih tercecer di conveyor / belum dipasang ke soket
+            if (_activePrintedTile != null)
+            {
+                var prevComp = _activePrintedTile.GetComponent<UfoFloorTile>();
+                if (prevComp != null && !prevComp.IsSnapped && !prevComp.IsHeldByTelekinesis)
+                {
+                    Destroy(_activePrintedTile);
+                }
+            }
+
 
             Vector3 spawnPos = (printBedSpawnPoint != null) ? printBedSpawnPoint.position : transform.position + transform.forward * 2f + Vector3.up * 0.5f;
 
@@ -1054,14 +1065,10 @@ namespace Chapter4.Printer
 
 
 
-            // Pasang petunjuk visual melayang agar Olly langsung melihat tombol Telekinesis [RB] / [F]
-
-            PolyAndOlly.UI.InteractableUI.EnsureAttached(tileObj, PolyAndOlly.Lobby.ActionPromptType.TelekinesisGrab, "Ambil Ubin", 8f);
-
-
+                        // Preferensi UI bersih: Tidak menampilkan teks mengambang [RB] di atas ubin.
+            _activePrintedTile = tileObj;
 
             Debug.Log($"[UfoFloorPrinter] Berhasil mencetak ubin 3D '{shape}' dengan luas {area} m² (Tag: {tileObj.tag})!");
-
             return tileObj;
 
         }

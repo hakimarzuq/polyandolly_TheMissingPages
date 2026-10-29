@@ -21,16 +21,66 @@ namespace Chapter4.Tiles
         [SerializeField] private Rigidbody rb;
         [SerializeField] private float snapDuration = 0.35f;
 
+        private Renderer _renderer;
+        private MaterialPropertyBlock _propBlock;
+        private Transform _ollyTransform;
+        private Color _baseEmission = new Color(0.05f, 0.4f, 0.6f);
+        private Color _highlightEmission = new Color(0.2f, 1.0f, 1.2f) * 2.2f;
+        private bool _inRange = false;
+
         public GeometryShapeType ShapeType => shapeType;
         public float AreaValue => areaValue;
         public bool IsSnapped { get; private set; }
         public bool IsHeldByTelekinesis { get; private set; }
+        public bool IsInTelekinesisRange => _inRange;
 
         public event Action<UfoFloorTile> OnSnapped;
 
         private void Awake()
         {
             if (rb == null) rb = GetComponent<Rigidbody>();
+            _renderer = GetComponent<Renderer>();
+            _propBlock = new MaterialPropertyBlock();
+        }
+
+        private void Update()
+        {
+            if (IsSnapped) return;
+
+            // Cari Olly untuk kalkulasi jarak interaksi
+            if (_ollyTransform == null)
+            {
+                var olly = GameObject.Find("Olly");
+                if (olly != null) _ollyTransform = olly.transform;
+            }
+
+            float distToOlly = (_ollyTransform != null) ? Vector3.Distance(transform.position, _ollyTransform.position) : 999f;
+            _inRange = distToOlly <= 8.0f;
+
+            if (_renderer != null)
+            {
+                _renderer.GetPropertyBlock(_propBlock);
+
+                if (IsHeldByTelekinesis)
+                {
+                    // Saat digenggam telekinesis: cahaya pendar cyan terang stabil
+                    _propBlock.SetColor("_EmissionColor", _highlightEmission);
+                }
+                else if (_inRange)
+                {
+                    // Saat Olly mendekat (< 8m): efek denyut neon halus (breathing glow)
+                    // Memberikan petunjuk visual yang jelas bahwa ubin siap diangkat tanpa teks mengambang
+                    float pulse = (Mathf.Sin(Time.time * 4.5f) + 1f) * 0.5f;
+                    Color curColor = Color.Lerp(_baseEmission, _highlightEmission, pulse);
+                    _propBlock.SetColor("_EmissionColor", curColor);
+                }
+                else
+                {
+                    _propBlock.SetColor("_EmissionColor", _baseEmission);
+                }
+
+                _renderer.SetPropertyBlock(_propBlock);
+            }
         }
 
         public void Initialize(GeometryShapeType type, float area)

@@ -44,11 +44,25 @@ namespace Chapter4.Sockets
 
         private void OnTriggerEnter(Collider other)
         {
-            if (IsPatched) return;
+            CheckAndSnapTile(other);
+        }
 
-            var tile = other.GetComponent<UfoFloorTile>();
+        private void OnTriggerStay(Collider other)
+        {
+            CheckAndSnapTile(other);
+        }
+
+        private void CheckAndSnapTile(Collider other)
+        {
+            if (IsPatched || other == null) return;
+
+            var tile = other.GetComponent<UfoFloorTile>() ?? other.GetComponentInParent<UfoFloorTile>();
             if (tile != null && !tile.IsSnapped)
             {
+                // Jangan auto-snap jika ubin masih digenggam Telekinesis Olly.
+                // Snapping saat digenggam dikonfirmasi melalui OllyTelekinesis.TryConfirmNearbySocketSnap().
+                if (tile.IsHeldByTelekinesis) return;
+
                 if (tile.ShapeType == requiredShape)
                 {
                     PatchHole(tile);
