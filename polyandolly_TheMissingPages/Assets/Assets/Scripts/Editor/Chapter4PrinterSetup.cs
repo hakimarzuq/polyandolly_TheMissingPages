@@ -510,6 +510,7 @@ namespace Chapter4.Editor
             var soMachine = new SerializedObject(printerMachine);
             soMachine.FindProperty("printerUI").objectReferenceValue = printerUI;
             soMachine.FindProperty("conveyorBelt").objectReferenceValue = conveyorBelt;
+            soMachine.FindProperty("tileMaterial").objectReferenceValue = matCyan;
             soMachine.ApplyModifiedProperties();
 
             // Set initial state
