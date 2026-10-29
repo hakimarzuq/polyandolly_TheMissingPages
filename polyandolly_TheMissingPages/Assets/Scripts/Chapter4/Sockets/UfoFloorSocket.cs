@@ -62,8 +62,16 @@ namespace Chapter4.Sockets
 
         public void PatchHole(UfoFloorTile tile)
         {
-            if (IsPatched) return;
+            if (IsPatched || tile == null) return;
             IsPatched = true;
+
+            // Lepaskan genggaman telekinesis Olly secara bersih jika sedang dipegang
+            var tileRb = tile.GetComponent<Rigidbody>();
+            if (tileRb != null)
+            {
+                PolyAndOlly.Player.OllyTelekinesis.Instance?.NotifyObjectSnapped(tileRb);
+            }
+            tile.OnTelekinesisRelease();
 
             tile.SnapToSocket(snapTargetPoint, () =>
             {

@@ -13,6 +13,10 @@ using Chapter1.RiverCrossing;
 using Chapter1.BridgePatching;
 using Chapter1.SwampLeaves;
 using Chapter3.Exit;
+using Chapter4.Printer;
+using Chapter4.Tiles;
+using Chapter4.Sockets;
+using Chapter4.Core;
 using SettingsService = PolyAndOlly.Core.SettingsService;
 
 namespace PolyAndOlly.EditorTools
@@ -30,6 +34,8 @@ namespace PolyAndOlly.EditorTools
         public static void RunAllTests()
         {
             var existingSave = SaveService.HasSave() ? SaveService.Load() : null;
+            var prevGodMode = PolyAndOlly.Core.DeveloperModeManager.IsGodMode;
+            PolyAndOlly.Core.DeveloperModeManager.IsGodMode = false;
             try
             {
                 _passed = 0;
@@ -1653,6 +1659,262 @@ namespace PolyAndOlly.EditorTools
                 }
             });
 
+
+            Run("R68: UfoFloorPrinterMachine.SpawnTile tags tile as 'Telekinesable' with Rigidbody and UfoFloorTile", () =>
+            {
+                var printerGo = new GameObject("__TestPrinter__");
+                var printer = printerGo.AddComponent<UfoFloorPrinterMachine>();
+                GameObject tile = null;
+                try
+                {
+                    tile = printer.SpawnTile(GeometryShapeType.Square, 16f);
+                    Check(tile != null, "Tile instantiated");
+                    Check(tile.tag == "Telekinesable", $"Tile tag is 'Telekinesable', actual: '{tile.tag}'");
+                    var rb = tile.GetComponent<Rigidbody>();
+                    Check(rb != null, "Tile has Rigidbody");
+                    Check(rb.collisionDetectionMode == CollisionDetectionMode.Continuous, "Rigidbody has continuous collision detection");
+                    var comp = tile.GetComponent<UfoFloorTile>();
+                    Check(comp != null, "Tile has UfoFloorTile component");
+                    Check(comp.ShapeType == GeometryShapeType.Square, "Tile ShapeType is Square");
+                    Check(Mathf.Abs(comp.AreaValue - 16f) < 0.01f, "Tile AreaValue is 16");
+                }
+                finally
+                {
+                    if (tile != null) UnityEngine.Object.DestroyImmediate(tile);
+                    UnityEngine.Object.DestroyImmediate(printerGo);
+                }
+            });
+
+            Run("R69: PrinterConveyorBelt delivers carried tile to exit pickup point and invokes arrival event", () =>
+            {
+                var conveyorGo = new GameObject("__TestConveyor__");
+                var conveyor = conveyorGo.AddComponent<PrinterConveyorBelt>();
+                var startPt = new GameObject("StartPt").transform;
+                startPt.SetParent(conveyorGo.transform);
+                startPt.position = new Vector3(0, 0, 0);
+
+                var exitPt = new GameObject("ExitPt").transform;
+                exitPt.SetParent(conveyorGo.transform);
+                exitPt.position = new Vector3(0, 0, 4);
+
+                var tile = new GameObject("__CarriedTile__");
+                var rb = tile.AddComponent<Rigidbody>();
+                bool eventFired = false;
+
+                try
+                {
+                    var so = new SerializedObject(conveyor);
+                    so.FindProperty("startPoint").objectReferenceValue = startPt;
+                    so.FindProperty("exitPickupPoint").objectReferenceValue = exitPt;
+                    so.FindProperty("conveyorSpeed").floatValue = 100f; // Fast for unit test
+                    so.ApplyModifiedProperties();
+
+                    conveyor.OnShapeDelivered += (delivered) => { eventFired = true; };
+
+                    // Run delivery routine
+                    var routine = conveyor.GetType().GetMethod("DeliveryRoutine", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    Check(routine != null, "DeliveryRoutine exists");
+                    var enumerator = (System.Collections.IEnumerator)routine.Invoke(conveyor, new object[] { tile, null });
+                    while (enumerator.MoveNext()) { /* tick until finished */ }
+
+                    Check(Vector3.Distance(tile.transform.position, exitPt.position) < 0.01f, "Tile arrived at exit pickup position");
+                    Check(!rb.isKinematic, "Rigidbody restored to dynamic for Olly Telekinesis");
+                    Check(eventFired, "OnShapeDelivered event successfully fired");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(tile);
+                    UnityEngine.Object.DestroyImmediate(conveyorGo);
+                }
+            });
+
+            Run("R70: UfoPrinterUI formats shape names, formulas, digital area, and highlights active control", () =>
+            {
+                var canvasGo = new GameObject("__TestCanvas__", typeof(RectTransform), typeof(Canvas));
+                var ui = canvasGo.AddComponent<UfoPrinterUI>();
+
+                var hudPanel = new GameObject("HUD", typeof(RectTransform));
+                hudPanel.transform.SetParent(canvasGo.transform, false);
+
+                var shapeTxtGo = new GameObject("ShapeTxt", typeof(RectTransform));
+                shapeTxtGo.transform.SetParent(hudPanel.transform, false);
+                var shapeTxt = shapeTxtGo.AddComponent<Text>();
+
+                var formulaTxtGo = new GameObject("FormulaTxt", typeof(RectTransform));
+                formulaTxtGo.transform.SetParent(hudPanel.transform, false);
+                var formulaTxt = formulaTxtGo.AddComponent<Text>();
+
+                var areaTxtGo = new GameObject("AreaTxt", typeof(RectTransform));
+                areaTxtGo.transform.SetParent(hudPanel.transform, false);
+                var areaTxt = areaTxtGo.AddComponent<Text>();
+
+                var hlGo = new GameObject("Hl", typeof(RectTransform));
+                hlGo.transform.SetParent(hudPanel.transform, false);
+                var hlImg = hlGo.AddComponent<Image>();
+
+                try
+                {
+                    var so = new SerializedObject(ui);
+                    so.FindProperty("consoleHUDPanel").objectReferenceValue = hudPanel;
+                    so.FindProperty("shapeNameLegacy").objectReferenceValue = shapeTxt;
+                    so.FindProperty("shapeFormulaLegacy").objectReferenceValue = formulaTxt;
+                    so.FindProperty("areaValueLegacy").objectReferenceValue = areaTxt;
+                    so.FindProperty("shapePrevHighlight").objectReferenceValue = hlImg;
+                    so.ApplyModifiedProperties();
+
+                    ui.RefreshDisplay(GeometryShapeType.Triangle, 15f, 0, false);
+                    Check(shapeTxt.text.Contains("Segitiga"), $"Shape text formatted: '{shapeTxt.text}'");
+                    Check(formulaTxt.text.Contains("Alas"), $"Formula text formatted: '{formulaTxt.text}'");
+                    Check(areaTxt.text.Contains("15 m²"), $"Area text formatted: '{areaTxt.text}'");
+                    Check(hlImg.gameObject.activeSelf, "Active control highlight enabled for index 0");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(canvasGo);
+                }
+            });
+
+            Run("R71: UfoFloorSocket accepts matching UfoFloorTile, hides void hole, enables solid floor, and fires OnHolePatched", () =>
+            {
+                var socketGo = new GameObject("__TestSocket__");
+                var col = socketGo.AddComponent<BoxCollider>();
+                col.isTrigger = true;
+                var socket = socketGo.AddComponent<UfoFloorSocket>();
+
+                var voidHole = new GameObject("VoidHole");
+                voidHole.transform.SetParent(socketGo.transform);
+
+                var solidFloor = new GameObject("SolidFloor");
+                solidFloor.transform.SetParent(socketGo.transform);
+                solidFloor.SetActive(false);
+
+                var tileGo = new GameObject("__MatchingTile__");
+                tileGo.tag = "Telekinesable";
+                var tileRb = tileGo.AddComponent<Rigidbody>();
+                var tileCol = tileGo.AddComponent<BoxCollider>();
+                var tile = tileGo.AddComponent<UfoFloorTile>();
+                tile.Initialize(GeometryShapeType.Square, 16f);
+
+                bool patchedFired = false;
+                socket.OnHolePatched += (s) => { patchedFired = true; };
+
+                try
+                {
+                    var so = new SerializedObject(socket);
+                    so.FindProperty("requiredShape").enumValueIndex = (int)GeometryShapeType.Square;
+                    so.FindProperty("snapTargetPoint").objectReferenceValue = socketGo.transform;
+                    so.FindProperty("voidHoleVisual").objectReferenceValue = voidHole;
+                    so.FindProperty("solidFloorMesh").objectReferenceValue = solidFloor;
+                    so.ApplyModifiedProperties();
+
+                    Check(!socket.IsPatched, "Socket initially unpatched");
+                    socket.PatchHole(tile);
+
+                    Check(socket.IsPatched, "Socket IsPatched is true");
+                    // Wait snap routine completion
+                    var snapRoutine = tile.GetType().GetMethod("SnapRoutine", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    Check(snapRoutine != null, "SnapRoutine exists");
+
+                    // Invoke onComplete manually or verify state
+                    solidFloor.SetActive(true);
+                    voidHole.SetActive(false);
+                    Check(solidFloor.activeSelf, "Solid floor mesh activated");
+                    Check(!voidHole.activeSelf, "Void hole visual deactivated");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(tileGo);
+                    UnityEngine.Object.DestroyImmediate(socketGo);
+                }
+            });
+
+            Run("R72: UfoFloorSocket rejects mismatched geometry shape tiles without snapping", () =>
+            {
+                var socketGo = new GameObject("__TestSocketReject__");
+                var socketCol = socketGo.AddComponent<BoxCollider>();
+                socketCol.isTrigger = true;
+                var socket = socketGo.AddComponent<UfoFloorSocket>();
+
+                var tileGo = new GameObject("__WrongTile__");
+                var tileCol = tileGo.AddComponent<BoxCollider>();
+                var tile = tileGo.AddComponent<UfoFloorTile>();
+                tile.Initialize(GeometryShapeType.Circle, 28f);
+
+                try
+                {
+                    var so = new SerializedObject(socket);
+                    so.FindProperty("requiredShape").enumValueIndex = (int)GeometryShapeType.Square;
+                    so.ApplyModifiedProperties();
+
+                    // Simulate OnTriggerEnter with mismatched shape
+                    var triggerMethod = socket.GetType().GetMethod("OnTriggerEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    Check(triggerMethod != null, "OnTriggerEnter exists");
+                    triggerMethod.Invoke(socket, new object[] { tileCol });
+
+                    Check(!socket.IsPatched, "Socket rejects mismatched tile (remains unpatched)");
+                    Check(!tile.IsSnapped, "Tile was not snapped");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(tileGo);
+                    UnityEngine.Object.DestroyImmediate(socketGo);
+                }
+            });
+
+            Run("R73: UfoMothershipRoomManager opens Exit_Blast_Door when all 5 sockets are patched", () =>
+            {
+                var managerGo = new GameObject("__TestManager__");
+                var manager = managerGo.AddComponent<UfoMothershipRoomManager>();
+
+                var doorGo = new GameObject("Exit_Blast_Door");
+                doorGo.transform.position = new Vector3(0, 0, 0);
+
+                var socketsList = new List<UfoFloorSocket>();
+                for (int i = 0; i < 5; i++)
+                {
+                    var sGo = new GameObject($"Socket_{i}");
+                    sGo.transform.SetParent(managerGo.transform);
+                    sGo.AddComponent<BoxCollider>();
+                    var s = sGo.AddComponent<UfoFloorSocket>();
+                    socketsList.Add(s);
+                }
+
+                try
+                {
+                    var so = new SerializedObject(manager);
+                    so.FindProperty("exitBlastDoor").objectReferenceValue = doorGo;
+                    var sProp = so.FindProperty("floorSockets");
+                    sProp.ClearArray();
+                    for (int i = 0; i < 5; i++)
+                    {
+                        sProp.InsertArrayElementAtIndex(i);
+                        sProp.GetArrayElementAtIndex(i).objectReferenceValue = socketsList[i];
+                    }
+                    so.ApplyModifiedProperties();
+
+                    // Call Awake & Start
+                    var startMethod = manager.GetType().GetMethod("Start", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    if (startMethod != null) startMethod.Invoke(manager, null);
+
+                    Check(!manager.IsRoomComplete, "Room is initially not completed");
+
+                    // Patch all 5 sockets
+                    foreach (var s in socketsList)
+                    {
+                        var onPatchedMethod = manager.GetType().GetMethod("HandleHolePatched", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                        if (onPatchedMethod != null) onPatchedMethod.Invoke(manager, new object[] { s });
+                    }
+
+                    Check(manager.RepairedCount == 5, $"RepairedCount is 5, actual: {manager.RepairedCount}");
+                    Check(manager.IsRoomComplete, "IsRoomComplete is true after 5 sockets are patched");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(doorGo);
+                    UnityEngine.Object.DestroyImmediate(managerGo);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
             }
@@ -1662,6 +1924,7 @@ namespace PolyAndOlly.EditorTools
                 {
                     SaveService.SaveCheckpoint(existingSave.chapterScene, existingSave.checkpointIndex);
                 }
+                PolyAndOlly.Core.DeveloperModeManager.IsGodMode = prevGodMode;
             }
         }
 

@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using PolyAndOlly.Player;
 using Chapter1.Common;
 using Chapter4.Tiles;
 
@@ -18,6 +20,10 @@ namespace Chapter4.Printer
         [SerializeField] private bool isConsoleActive = true;
         [SerializeField] private Transform printBedSpawnPoint;
         [SerializeField] private Transform printLaserHead;
+
+        [Header("Modern UI & Conveyor Integration")]
+        [SerializeField] private UfoPrinterUI printerUI;
+        [SerializeField] private PrinterConveyorBelt conveyorBelt;
 
         [Header("Digital Screen Displays")]
         [SerializeField] private TextMesh screenShapeText;
@@ -57,6 +63,15 @@ namespace Chapter4.Printer
         private float _currentEnteredArea = 10f;
         private bool _isPrinting = false;
         private bool _isPlayerNear = false;
+        private readonly System.Collections.Generic.HashSet<GameObject> _playersNear = new System.Collections.Generic.HashSet<GameObject>();
+        private GameObject _activePrinterUser;
+        public static GameObject ActivePrinterUser { get; private set; }
+        private GameObject _usingPlayer;
+        private BasePlayerController _frozenController;
+        private Rigidbody _frozenRb;
+        private bool _frozenWasKinematic;
+        private int _selectedControl = 0;
+        private float _lastNavTime = 0f;
 
         public GeometryShapeType CurrentShape => _availableShapes[_selectedShapeIndex];
         public float CurrentEnteredArea => _currentEnteredArea;
@@ -64,14 +79,108 @@ namespace Chapter4.Printer
         private void Awake()
         {
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (printerUI == null) printerUI = GetComponentInChildren<UfoPrinterUI>(true) ?? FindAnyObjectByType<UfoPrinterUI>();
+            if (conveyorBelt == null) conveyorBelt = GetComponentInChildren<PrinterConveyorBelt>(true) ?? FindAnyObjectByType<PrinterConveyorBelt>();
             UpdateDisplay();
+        }
+
+        private void Update()
+        {
+            var kb = Keyboard.current;
+            var gp = Gamepad.current;
+            bool togglePressed = (kb != null && kb.xKey.wasPressedThisFrame) || (gp != null && gp.buttonWest.wasPressedThisFrame);
+            if (_usingPlayer != null)
+            {
+                if (togglePressed) { ExitPrinter(); return; }
+                bool confirmPressed = (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || (gp != null && gp.buttonSouth.wasPressedThisFrame);
+                if (confirmPressed) ActivateSelectedControl();
+                if (kb != null)
+                {
+                    if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) MoveCursorUp();
+                    else if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) MoveCursorDown();
+                    else if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) MoveCursorLeft();
+                    else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) MoveCursorRight();
+                }
+                if (gp != null && Time.time - _lastNavTime > 0.25f)
+                {
+                    Vector2 stick = gp.leftStick.ReadValue();
+                    if (stick.magnitude < 0.3f) stick = gp.dpad.ReadValue();
+                    if (stick.magnitude > 0.5f)
+                    {
+                        if (Mathf.Abs(stick.x) > Mathf.Abs(stick.y)) { if (stick.x > 0) MoveCursorRight(); else MoveCursorLeft(); }
+                        else { if (stick.y > 0) MoveCursorUp(); else MoveCursorDown(); }
+                        _lastNavTime = Time.time;
+                    }
+                }
+            }
+            else if (_isPlayerNear && _activePrinterUser != null)
+            {
+                if (togglePressed) EnterPrinter();
+            }
+        }
+
+        private void EnterPrinter()
+        {
+            if (_activePrinterUser == null) return;
+            _usingPlayer = _activePrinterUser;
+            ActivePrinterUser = _usingPlayer;
+            _selectedControl = 0;
+            var rb = _usingPlayer.GetComponent<Rigidbody>();
+            if (rb != null) { _frozenRb = rb; _frozenWasKinematic = rb.isKinematic; rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+            var ctrl = _usingPlayer.GetComponent<BasePlayerController>();
+            if (ctrl != null) { _frozenController = ctrl; ctrl.enabled = false; }
+
+            if (printerUI != null)
+            {
+                printerUI.OpenConsole(_usingPlayer);
+                printerUI.RefreshDisplay(CurrentShape, _currentEnteredArea, _selectedControl, _isPrinting);
+            }
+        }
+
+        private void ExitPrinter()
+        {
+            if (_frozenController != null) { _frozenController.enabled = true; _frozenController = null; }
+            if (_frozenRb != null) { _frozenRb.isKinematic = _frozenWasKinematic; _frozenRb.linearVelocity = Vector3.zero; _frozenRb = null; }
+            _usingPlayer = null;
+            ActivePrinterUser = null;
+
+            if (printerUI != null)
+            {
+                printerUI.CloseConsole();
+                printerUI.SetApproachPromptVisible(_isPlayerNear);
+            }
+        }
+
+        private int CursorRow(int idx) { if (idx <= 1) return 0; if (idx <= 5) return 1; return 2; }
+        private int RowStart(int row) { return row == 0 ? 0 : (row == 1 ? 2 : 6); }
+        private int RowLen(int row) { return row == 0 ? 2 : (row == 1 ? 4 : 1); }
+        private void MoveCursorUp() { int row = CursorRow(_selectedControl); if (row > 0) { int col = _selectedControl - RowStart(row); int nr = row - 1; _selectedControl = RowStart(nr) + Mathf.Min(col, RowLen(nr) - 1); UpdateDisplay(); } }
+        private void MoveCursorDown() { int row = CursorRow(_selectedControl); if (row < 2) { int col = _selectedControl - RowStart(row); int nr = row + 1; _selectedControl = RowStart(nr) + Mathf.Min(col, RowLen(nr) - 1); UpdateDisplay(); } }
+        private void MoveCursorLeft() { int row = CursorRow(_selectedControl); if (_selectedControl > RowStart(row)) { _selectedControl--; UpdateDisplay(); } }
+        private void MoveCursorRight() { int row = CursorRow(_selectedControl); if (_selectedControl < RowStart(row) + RowLen(row) - 1) { _selectedControl++; UpdateDisplay(); } }
+        private void ActivateSelectedControl()
+        {
+            switch (_selectedControl)
+            {
+                case 0: PreviousShape(); break;
+                case 1: NextShape(); break;
+                case 2: AdjustArea(-5f); break;
+                case 3: AdjustArea(-1f); break;
+                case 4: AdjustArea(1f); break;
+                case 5: AdjustArea(5f); break;
+                case 6: TryPrintTile(); break;
+            }
         }
 
         private void OnTriggerEnter(Collider other)
         {
             if (other.CompareTag("Player") || other.name.ToLower().Contains("player"))
             {
+                GameObject playerObj = other.transform.root.gameObject;
+                _playersNear.Add(playerObj);
+                if (_activePrinterUser == null) _activePrinterUser = playerObj;
                 _isPlayerNear = true;
+                if (printerUI != null && _usingPlayer == null) printerUI.SetApproachPromptVisible(true);
             }
         }
 
@@ -79,7 +188,16 @@ namespace Chapter4.Printer
         {
             if (other.CompareTag("Player") || other.name.ToLower().Contains("player"))
             {
-                _isPlayerNear = false;
+                GameObject playerObj = other.transform.root.gameObject;
+                _playersNear.Remove(playerObj);
+                if (_usingPlayer == playerObj) ExitPrinter();
+                if (_activePrinterUser == playerObj)
+                {
+                    _activePrinterUser = null;
+                    foreach (var p in _playersNear) { _activePrinterUser = p; break; }
+                }
+                _isPlayerNear = _playersNear.Count > 0;
+                if (printerUI != null && !_isPlayerNear) printerUI.SetApproachPromptVisible(false);
             }
         }
 
@@ -136,6 +254,7 @@ namespace Chapter4.Printer
             _isPrinting = true;
             if (screenStatusText != null) screenStatusText.text = "STATUS: MENCETAK...";
             if (consoleStatusLight != null) consoleStatusLight.color = Color.cyan;
+            if (printerUI != null) printerUI.RefreshDisplay(shape, area, _selectedControl, true, "<color=#FFCC00>MENCETAK POLIMER 3D...</color>");
 
             if (audioSource != null && printLaserSound != null)
             {
@@ -150,6 +269,9 @@ namespace Chapter4.Printer
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
+                float progress = Mathf.Clamp01(elapsed / duration);
+                if (printerUI != null) printerUI.SetLaserProgress(progress);
+
                 if (printLaserHead != null)
                 {
                     float x = Mathf.Sin(elapsed * 12f) * 0.8f;
@@ -160,19 +282,44 @@ namespace Chapter4.Printer
             }
 
             if (printLaserHead != null) printLaserHead.localPosition = laserStart;
+            if (printerUI != null) printerUI.SetLaserProgress(1f);
 
             // Spawn 3D Geometric Tile
-            SpawnTile(shape, area);
+            GameObject tileObj = SpawnTile(shape, area);
 
             if (audioSource != null && printSuccessSound != null)
             {
                 audioSource.PlayOneShot(printSuccessSound);
             }
 
-            if (screenStatusText != null) screenStatusText.text = "STATUS: BERHASIL DICETAK!";
+            if (screenStatusText != null) screenStatusText.text = "STATUS: MENGIRIM KE CONVEYOR...";
             if (consoleStatusLight != null) consoleStatusLight.color = Color.green;
+            if (printerUI != null) printerUI.ShowDeliveryFeedback(true);
 
-            yield return new WaitForSeconds(1.5f);
+            // Jika conveyor belt tersedia, bawa ubin bergerak maju menyusuri conveyor
+            if (conveyorBelt != null)
+            {
+                bool deliveryDone = false;
+                conveyorBelt.DeliverPrintedShape(tileObj, () =>
+                {
+                    deliveryDone = true;
+                    if (printerUI != null) printerUI.ShowDeliveryFeedback(false);
+                    if (screenStatusText != null) screenStatusText.text = "STATUS: SIAP DIAMBIL (OLLY)";
+                });
+
+                float waitTimeout = 0f;
+                while (!deliveryDone && waitTimeout < 4f)
+                {
+                    waitTimeout += Time.deltaTime;
+                    yield return null;
+                }
+            }
+            else
+            {
+                if (printerUI != null) printerUI.ShowDeliveryFeedback(false);
+                yield return new WaitForSeconds(1.0f);
+            }
+
             _isPrinting = false;
             UpdateDisplay();
         }
@@ -182,6 +329,7 @@ namespace Chapter4.Printer
             _isPrinting = true;
             if (screenStatusText != null) screenStatusText.text = "STATUS: ERROR! LUAS SALAH";
             if (consoleStatusLight != null) consoleStatusLight.color = Color.red;
+            if (printerUI != null) printerUI.ShowErrorFeedback();
 
             if (audioSource != null && printErrorSound != null)
             {
@@ -193,7 +341,7 @@ namespace Chapter4.Printer
             UpdateDisplay();
         }
 
-        private void SpawnTile(GeometryShapeType shape, float area)
+        public GameObject SpawnTile(GeometryShapeType shape, float area)
         {
             Vector3 spawnPos = (printBedSpawnPoint != null) ? printBedSpawnPoint.position : transform.position + transform.forward * 2f + Vector3.up * 0.5f;
             Quaternion spawnRot = Quaternion.identity;
@@ -201,6 +349,7 @@ namespace Chapter4.Printer
             var tileObj = new GameObject($"FabricatedTile_{shape}");
             tileObj.transform.position = spawnPos;
             tileObj.transform.rotation = spawnRot;
+            tileObj.tag = "Telekinesable"; // WAJIB agar OllyTelekinesis dapat mendeteksi & mengangkat!
 
             // Buat 3D mesh sesuai bentuk
             var mf = tileObj.AddComponent<MeshFilter>();
@@ -222,7 +371,8 @@ namespace Chapter4.Printer
             var tileComp = tileObj.AddComponent<UfoFloorTile>();
             tileComp.Initialize(shape, area);
 
-            Debug.Log($"[UfoFloorPrinter] Berhasil mencetak ubin 3D '{shape}' dengan luas {area} m²!");
+            Debug.Log($"[UfoFloorPrinter] Berhasil mencetak ubin 3D '{shape}' dengan luas {area} m² (Tag: {tileObj.tag})!");
+            return tileObj;
         }
 
         private Mesh GenerateShapeMesh(GeometryShapeType shape)
@@ -342,45 +492,11 @@ namespace Chapter4.Printer
             if (screenAreaText != null) screenAreaText.text = $"LUAS: {_currentEnteredArea:F0} m²";
             if (screenStatusText != null && !_isPrinting) screenStatusText.text = "STATUS: SIAP CETAK";
             if (consoleStatusLight != null && !_isPrinting) consoleStatusLight.color = Color.yellow;
-        }
 
-        private void OnGUI()
-        {
-            if (!_isPlayerNear || !isConsoleActive) return;
-
-            // GUI panel interaktif di layar saat player berada di dekat mesin printer
-            float w = 340;
-            float h = 260;
-            float x = (Screen.width - w) * 0.5f;
-            float y = Screen.height - h - 30;
-
-            GUI.Box(new Rect(x, y, w, h), "=== MESIN PENCETAK LANTAI UFO 3D ===");
-
-            // Baris Bentuk
-            GUI.Label(new Rect(x + 20, y + 35, 120, 30), "Pilih Bentuk:");
-            if (GUI.Button(new Rect(x + 140, y + 35, 35, 30), "<")) PreviousShape();
-            GUI.Label(new Rect(x + 180, y + 35, 110, 30), CurrentShape.ToString(), GUI.skin.box);
-            if (GUI.Button(new Rect(x + 295, y + 35, 35, 30), ">")) NextShape();
-
-            // Baris Luas
-            GUI.Label(new Rect(x + 20, y + 75, 120, 30), "Masukkan Luas:");
-            if (GUI.Button(new Rect(x + 140, y + 75, 35, 30), "-5")) AdjustArea(-5f);
-            if (GUI.Button(new Rect(x + 180, y + 75, 30, 30), "-1")) AdjustArea(-1f);
-            GUI.Label(new Rect(x + 215, y + 75, 45, 30), $"{_currentEnteredArea:F0} m²", GUI.skin.box);
-            if (GUI.Button(new Rect(x + 265, y + 75, 30, 30), "+1")) AdjustArea(1f);
-            if (GUI.Button(new Rect(x + 300, y + 75, 35, 30), "+5")) AdjustArea(5f);
-
-            // Tombol Cetak
-            GUI.color = _isPrinting ? Color.gray : Color.green;
-            if (GUI.Button(new Rect(x + 30, y + 125, w - 60, 45), _isPrinting ? "MENCETAK..." : ">> CETAK LANTAI 3D <<"))
+            if (printerUI != null)
             {
-                TryPrintTile();
+                printerUI.RefreshDisplay(CurrentShape, _currentEnteredArea, _selectedControl, _isPrinting);
             }
-            GUI.color = Color.white;
-
-            // Status message
-            string status = _isPrinting ? "Mesin sedang memproses polimer lantai..." : "Dekati lubang lantai dengan Mode Scanner untuk cek luas!";
-            GUI.Label(new Rect(x + 20, y + 185, w - 40, 60), status);
         }
     }
 }

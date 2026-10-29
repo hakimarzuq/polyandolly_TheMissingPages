@@ -277,6 +277,11 @@ namespace PolyAndOlly.UI
         /// Auto-spawns the PauseMenuCanvas prefab additively in gameplay scenes if missing.
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void OnRuntimeAfterSceneLoad()
+        {
+            EnsurePauseMenuInScene(null);
+        }
+
         public static void EnsurePauseMenuInScene(string sceneName = null)
         {
             if (string.IsNullOrEmpty(sceneName))

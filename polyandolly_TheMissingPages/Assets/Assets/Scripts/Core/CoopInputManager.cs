@@ -401,6 +401,11 @@ namespace PolyAndOlly.Core
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void OnRuntimeAfterSceneLoad()
+        {
+            EnsureManagerInScene(null);
+        }
+
         private static void EnsureManagerInScene(string sceneName = null)
         {
             if (string.IsNullOrEmpty(sceneName))

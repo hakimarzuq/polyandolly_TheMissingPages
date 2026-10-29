@@ -422,6 +422,13 @@ namespace PolyAndOlly.Player
                 return;
             }
 
+            var ufoTile = targetedRb.GetComponent<Chapter4.Tiles.UfoFloorTile>() ?? targetedRb.GetComponentInParent<Chapter4.Tiles.UfoFloorTile>();
+            if (ufoTile != null && ufoTile.IsSnapped)
+            {
+                NotifyObjectSnapped(targetedRb);
+                return;
+            }
+
             if (targetedRb.isKinematic && targetedRb.transform.parent != null)
             {
                 NotifyObjectSnapped(targetedRb);
@@ -710,6 +717,39 @@ namespace PolyAndOlly.Player
                 {
                     hs.ConfirmSnap();
                     return true;
+                }
+            }
+
+            // 6. Cek UfoFloorSocket (Chapter 4 - Ubin Lubang Lantai UFO)
+            var ufoSockets = Object.FindObjectsByType<Chapter4.Sockets.UfoFloorSocket>(FindObjectsInactive.Exclude);
+            var heldUfoTile = targetedRb.GetComponent<Chapter4.Tiles.UfoFloorTile>() ?? targetedRb.GetComponentInParent<Chapter4.Tiles.UfoFloorTile>();
+            if (heldUfoTile != null && !heldUfoTile.IsSnapped)
+            {
+                foreach (var us in ufoSockets)
+                {
+                    if (us != null && !us.IsPatched && us.RequiredShape == heldUfoTile.ShapeType)
+                    {
+                        var triggerCol = us.GetComponent<Collider>();
+                        var heldCols = targetedRb.GetComponentsInChildren<Collider>();
+                        bool intersecting = false;
+                        if (triggerCol != null)
+                        {
+                            foreach (var hc in heldCols)
+                            {
+                                if (hc != null && triggerCol.bounds.Intersects(hc.bounds))
+                                {
+                                    intersecting = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (intersecting || Vector3.Distance(targetedRb.position, us.transform.position) < 3.0f)
+                        {
+                            us.PatchHole(heldUfoTile);
+                            NotifyObjectSnapped(targetedRb);
+                            return true;
+                        }
+                    }
                 }
             }
 
