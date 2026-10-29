@@ -4246,6 +4246,103 @@ namespace PolyAndOlly.EditorTools
                 }
             });
 
+            Run("R82: UfoFloorTile dynamic AMBIL prompt formats flexible keys (Gamepad RB vs Keyboard F) and hides on grab", () =>
+            {
+                var ollyGo = new GameObject("__TestOllyR82__", typeof(CharacterController), typeof(OllyController), typeof(OllyTelekinesis));
+                ollyGo.name = "Olly";
+                var tileGo = new GameObject("__TestTileR82__", typeof(BoxCollider), typeof(Rigidbody), typeof(UfoFloorTile));
+
+                try
+                {
+                    var ollyCtrl = ollyGo.GetComponent<OllyController>();
+                    var ollyTk = ollyGo.GetComponent<OllyTelekinesis>();
+                    var tile = tileGo.GetComponent<UfoFloorTile>();
+                    tile.Initialize(GeometryShapeType.Square, 16f);
+
+                    ollyGo.transform.position = new Vector3(12.0f, 0f, 6.0f);
+                    tileGo.transform.position = new Vector3(14.0f, 0f, 6.0f); // 2 meters away (< 6m)
+
+                    var updateMethod = tile.GetType().GetMethod("Update", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+                    // Test Keyboard Profile
+                    ollyCtrl.SetInputProfile(InputSourceType.KeyboardProfile2, null);
+                    updateMethod.Invoke(tile, null);
+                    Check(tile.IsPickupPromptVisible, "Prompt is visible when Olly is near tile");
+                    Check(tile.PickupPromptText.Contains("[F]") && tile.PickupPromptText.Contains("AMBIL"), "Prompt displays [F] AMBIL for keyboard");
+
+                    // Test Gamepad Profile
+                    ollyCtrl.SetInputProfile(InputSourceType.GamepadDevice, null);
+                    updateMethod.Invoke(tile, null);
+                    Check(tile.IsPickupPromptVisible, "Prompt remains visible on Gamepad");
+                    Check(tile.PickupPromptText.Contains("[RB]") && tile.PickupPromptText.Contains("AMBIL"), "Prompt displays [RB] AMBIL for gamepad");
+
+                    // Test Grab hides prompt
+                    tile.OnTelekinesisGrab();
+                    Check(!tile.IsPickupPromptVisible, "Prompt hides immediately when tile is grabbed");
+
+                    tile.OnTelekinesisRelease();
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(tileGo);
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                }
+            });
+
+            Run("R83: UfoFloorSocket dynamic PASANG prompt displays flexible keys only when matching shape is held in range", () =>
+            {
+                var socketGo = new GameObject("__TestSocketR83__", typeof(BoxCollider), typeof(UfoFloorSocket));
+                var ollyGo = new GameObject("__TestOllyR83__", typeof(CharacterController), typeof(OllyController), typeof(OllyTelekinesis));
+                ollyGo.name = "Olly";
+                var tileGo = new GameObject("__TestTileR83__", typeof(BoxCollider), typeof(Rigidbody), typeof(UfoFloorTile));
+                tileGo.tag = "Telekinesable";
+
+                try
+                {
+                    var sock = socketGo.GetComponent<UfoFloorSocket>();
+                    var ollyCtrl = ollyGo.GetComponent<OllyController>();
+                    var ollyTk = ollyGo.GetComponent<OllyTelekinesis>();
+                    var tile = tileGo.GetComponent<UfoFloorTile>();
+                    tile.Initialize(GeometryShapeType.Square, 16f);
+
+                    socketGo.transform.position = new Vector3(8.0f, 0f, 8.0f);
+                    ollyGo.transform.position = new Vector3(8.0f, 0f, 9.5f); // 1.5 meters away (< 3.5m)
+                    tileGo.transform.position = new Vector3(8.0f, 1f, 8.5f);
+                    Physics.SyncTransforms();
+
+                    var updateSock = sock.GetType().GetMethod("Update", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+                    // Case 1: Olly not holding anything -> Prompt must be hidden
+                    updateSock.Invoke(sock, null);
+                    Check(!sock.IsSnapPromptVisible, "Socket prompt is hidden when Olly is not holding any object");
+
+                    // Case 2: Olly holds matching Square tile -> Prompt becomes visible
+                    ollyTk.TryGrabObject();
+                    Check(ollyTk.IsHoldingObject, "Olly grabbed matching tile");
+
+                    ollyCtrl.SetInputProfile(InputSourceType.GamepadDevice, null);
+                    updateSock.Invoke(sock, null);
+                    Check(sock.IsSnapPromptVisible, "Socket prompt is visible when holding matching tile in range");
+                    Check(sock.SnapPromptText.Contains("[RB]") && sock.SnapPromptText.Contains("PASANG"), "Snap prompt displays [RB] PASANG for gamepad");
+
+                    // Keyboard profile
+                    ollyCtrl.SetInputProfile(InputSourceType.KeyboardProfile1, null);
+                    updateSock.Invoke(sock, null);
+                    Check(sock.SnapPromptText.Contains("[F]") && sock.SnapPromptText.Contains("PASANG"), "Snap prompt displays [F] PASANG for keyboard");
+
+                    // Case 3: Patch hole -> Prompt hides permanently
+                    sock.PatchHole(tile);
+                    Check(!sock.IsSnapPromptVisible, "Socket prompt hidden after hole is patched");
+                    Check(sock.IsPatched, "Socket marked as patched");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(tileGo);
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                    UnityEngine.Object.DestroyImmediate(socketGo);
+                }
+            });
+
 
 
                     Check(UfoFloorPrinterMachine.ActivePrinterUser == polyGo, "Poly is active printer user");

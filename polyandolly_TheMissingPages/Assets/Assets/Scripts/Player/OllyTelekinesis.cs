@@ -730,7 +730,8 @@ namespace PolyAndOlly.Player
                     if (us != null && !us.IsPatched && us.RequiredShape == heldUfoTile.ShapeType)
                     {
                         float distToSocket = Vector3.Distance(targetedRb.position, us.transform.position);
-                        if (distToSocket < 2.5f)
+                        float distToOlly = Vector3.Distance(transform.position, us.transform.position);
+                        if (distToSocket < 3.5f || distToOlly < 3.5f)
                         {
                             us.PatchHole(heldUfoTile);
                             NotifyObjectSnapped(targetedRb);

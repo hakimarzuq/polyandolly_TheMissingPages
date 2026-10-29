@@ -2,6 +2,9 @@ using System;
 using System.Collections;
 using UnityEngine;
 using Chapter1.Common;
+using PolyAndOlly.Player;
+using PolyAndOlly.Lobby;
+using TMPro;
 
 namespace Chapter4.Tiles
 {
@@ -9,6 +12,7 @@ namespace Chapter4.Tiles
     /// Ubin lantai hasil cetak mesin 3D printer di dalam UFO.
     /// Memiliki tipe bentuk geometri dan nilai luas.
     /// Dapat diangkat menggunakan Telekinesis dan dipasang ke UfoFloorSocket.
+    /// Menampilkan UI Ambil mengambang yang fleksibel (Gamepad [RB] vs Keyboard [F]).
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class UfoFloorTile : MonoBehaviour
@@ -20,19 +24,26 @@ namespace Chapter4.Tiles
         [Header("Visual & Physics")]
         [SerializeField] private Rigidbody rb;
         [SerializeField] private float snapDuration = 0.35f;
+        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 0.85f, 0f);
 
         private Renderer _renderer;
         private MaterialPropertyBlock _propBlock;
         private Transform _ollyTransform;
+        private OllyController _ollyController;
         private Color _baseEmission = new Color(0.05f, 0.4f, 0.6f);
         private Color _highlightEmission = new Color(0.2f, 1.0f, 1.2f) * 2.2f;
         private bool _inRange = false;
+
+        private GameObject _pickupPromptObj;
+        private TextMeshPro _pickupPromptTmp;
 
         public GeometryShapeType ShapeType => shapeType;
         public float AreaValue => areaValue;
         public bool IsSnapped { get; private set; }
         public bool IsHeldByTelekinesis { get; private set; }
         public bool IsInTelekinesisRange => _inRange;
+        public bool IsPickupPromptVisible => _pickupPromptObj != null && _pickupPromptObj.activeSelf;
+        public string PickupPromptText => _pickupPromptTmp != null ? _pickupPromptTmp.text : "";
 
         public event Action<UfoFloorTile> OnSnapped;
 
@@ -43,33 +54,104 @@ namespace Chapter4.Tiles
             _propBlock = new MaterialPropertyBlock();
         }
 
+        private void Start()
+        {
+            EnsurePickupPromptCreated();
+        }
+
+        private void EnsurePickupPromptCreated()
+        {
+            if (_pickupPromptObj != null) return;
+
+            Transform existing = transform.Find("Prompt_Pickup");
+            if (existing != null)
+            {
+                _pickupPromptObj = existing.gameObject;
+                _pickupPromptTmp = _pickupPromptObj.GetComponent<TextMeshPro>();
+                return;
+            }
+
+            _pickupPromptObj = new GameObject("Prompt_Pickup");
+            _pickupPromptObj.transform.SetParent(transform, false);
+            _pickupPromptObj.transform.localPosition = promptOffset;
+
+            _pickupPromptTmp = _pickupPromptObj.AddComponent<TextMeshPro>();
+            _pickupPromptTmp.fontSize = 3.6f;
+            _pickupPromptTmp.alignment = TextAlignmentOptions.Center;
+            _pickupPromptTmp.text = "<color=#38B6FF><b>[RB]</b></color> AMBIL";
+            _pickupPromptTmp.rectTransform.sizeDelta = new Vector2(4f, 1.5f);
+
+            _pickupPromptObj.SetActive(false);
+        }
+
         private void Update()
         {
-            if (IsSnapped) return;
+            if (IsSnapped)
+            {
+                if (_pickupPromptObj != null && _pickupPromptObj.activeSelf)
+                {
+                    _pickupPromptObj.SetActive(false);
+                }
+                return;
+            }
+
+            EnsurePickupPromptCreated();
 
             // Cari Olly untuk kalkulasi jarak interaksi
-            if (_ollyTransform == null)
+            if (_ollyTransform == null || _ollyController == null)
             {
-                var olly = GameObject.Find("Olly");
-                if (olly != null) _ollyTransform = olly.transform;
+                _ollyController = UnityEngine.Object.FindAnyObjectByType<OllyController>();
+                if (_ollyController != null) _ollyTransform = _ollyController.transform;
             }
 
             float distToOlly = (_ollyTransform != null) ? Vector3.Distance(transform.position, _ollyTransform.position) : 999f;
-            _inRange = distToOlly <= 8.0f;
+            _inRange = distToOlly <= 6.0f;
 
+            var ollyTk = (_ollyController != null) ? _ollyController.GetComponent<OllyTelekinesis>() : null;
+            bool ollyIsHolding = (ollyTk != null && ollyTk.IsHoldingObject);
+
+            // Kondisi tampilkan UI Ambil: ubin belum dipegang, belum terpasang, Olly dalam range, dan Olly tidak sedang membawa objek lain
+            bool shouldShowPrompt = _inRange && !IsHeldByTelekinesis && !ollyIsHolding;
+
+            if (shouldShowPrompt)
+            {
+                if (_pickupPromptObj != null && !_pickupPromptObj.activeSelf)
+                {
+                    _pickupPromptObj.SetActive(true);
+                }
+
+                Camera cam = ResolveOllyCamera();
+                if (cam != null && _pickupPromptObj != null)
+                {
+                    _pickupPromptObj.transform.rotation = cam.transform.rotation;
+                }
+
+                bool isGamepad = PlayerActionMapping.IsPlayerUsingGamepad(_ollyController);
+                string keyBadge = isGamepad ? "<color=#38B6FF><b>[RB]</b></color>" : "<color=#FFCC00><b>[F]</b></color>";
+                if (_pickupPromptTmp != null)
+                {
+                    _pickupPromptTmp.text = $"{keyBadge} AMBIL";
+                }
+            }
+            else
+            {
+                if (_pickupPromptObj != null && _pickupPromptObj.activeSelf)
+                {
+                    _pickupPromptObj.SetActive(false);
+                }
+            }
+
+            // Visual pulsing emission
             if (_renderer != null)
             {
                 _renderer.GetPropertyBlock(_propBlock);
 
                 if (IsHeldByTelekinesis)
                 {
-                    // Saat digenggam telekinesis: cahaya pendar cyan terang stabil
                     _propBlock.SetColor("_EmissionColor", _highlightEmission);
                 }
                 else if (_inRange)
                 {
-                    // Saat Olly mendekat (< 8m): efek denyut neon halus (breathing glow)
-                    // Memberikan petunjuk visual yang jelas bahwa ubin siap diangkat tanpa teks mengambang
                     float pulse = (Mathf.Sin(Time.time * 4.5f) + 1f) * 0.5f;
                     Color curColor = Color.Lerp(_baseEmission, _highlightEmission, pulse);
                     _propBlock.SetColor("_EmissionColor", curColor);
@@ -83,6 +165,24 @@ namespace Chapter4.Tiles
             }
         }
 
+        private Camera ResolveOllyCamera()
+        {
+            if (_ollyController != null)
+            {
+                Camera activeCam = _ollyController.GetActiveCamera();
+                if (activeCam != null && activeCam.isActiveAndEnabled) return activeCam;
+            }
+
+            GameObject ollyCamObj = GameObject.Find("Olly Camera");
+            if (ollyCamObj != null)
+            {
+                var foundCam = ollyCamObj.GetComponent<Camera>();
+                if (foundCam != null && foundCam.isActiveAndEnabled) return foundCam;
+            }
+
+            return Camera.main;
+        }
+
         public void Initialize(GeometryShapeType type, float area)
         {
             shapeType = type;
@@ -94,6 +194,11 @@ namespace Chapter4.Tiles
             if (IsSnapped) return;
             IsHeldByTelekinesis = true;
             transform.SetParent(null, true);
+
+            if (_pickupPromptObj != null)
+            {
+                _pickupPromptObj.SetActive(false);
+            }
 
             if (rb == null) rb = GetComponent<Rigidbody>();
             if (rb != null)
@@ -122,6 +227,11 @@ namespace Chapter4.Tiles
             if (IsSnapped) return;
             IsSnapped = true;
             IsHeldByTelekinesis = false;
+
+            if (_pickupPromptObj != null)
+            {
+                _pickupPromptObj.SetActive(false);
+            }
 
             if (rb == null) rb = GetComponent<Rigidbody>();
             if (rb != null)
