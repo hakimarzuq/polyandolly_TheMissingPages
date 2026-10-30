@@ -156,6 +156,11 @@ namespace Chapter4.Core
                 laserHazardCore.SetPatchedHolesCount(0);
             }
 
+            if (exitBlastDoor != null)
+            {
+                exitBlastDoor.SetActive(true);
+            }
+
             Debug.Log("[UfoRoomManager] Memulai tantangan lubang UFO 5 menit...");
             ActivateNextRandomHole();
         }
@@ -292,6 +297,73 @@ namespace Chapter4.Core
         {
             _currentTimer = 0f;
             OnChallengeFailed();
+        }
+
+        /// <summary>
+        /// Menyelesaikan seluruh tantangan cetak ubin & penambalan lubang secara instan untuk Developer Mode.
+        /// </summary>
+        public void DevCompletePrinterChallenge()
+        {
+            if (IsRoomComplete)
+            {
+                Debug.Log("[UfoRoomManager] Tantangan Print UFO sudah selesai.");
+                return;
+            }
+
+            if (_restartCoroutine != null)
+            {
+                StopCoroutine(_restartCoroutine);
+                _restartCoroutine = null;
+            }
+
+            _isChallengeActive = false;
+            if (timerHUD != null)
+            {
+                timerHUD.StopTimer();
+            }
+
+            if (_unopenedSockets != null)
+            {
+                _unopenedSockets.Clear();
+            }
+
+            // Hancurkan semua ubin cetakan bebas yang belum terpasang
+            var looseTiles = FindObjectsByType<UfoFloorTile>(FindObjectsSortMode.None);
+            foreach (var tile in looseTiles)
+            {
+                if (tile != null && !tile.IsSnapped)
+                {
+                    if (Application.isPlaying)
+                        Destroy(tile.gameObject);
+                    else
+                        DestroyImmediate(tile.gameObject);
+                }
+            }
+
+            // Tambal seluruh soket secara instan
+            if (floorSockets != null)
+            {
+                foreach (var socket in floorSockets)
+                {
+                    if (socket != null)
+                    {
+                        socket.DevInstantPatch();
+                    }
+                }
+                _repairedCount = floorSockets.Count;
+            }
+            else
+            {
+                _repairedCount = 5;
+            }
+
+            if (laserHazardCore != null)
+            {
+                laserHazardCore.SetPatchedHolesCount(_repairedCount);
+            }
+
+            OnAllHolesRepaired();
+            Debug.Log("<color=green>[UfoRoomManager]</color> Developer Mode: Tantangan Print UFO berhasil diselesaikan secara instan!");
         }
 
         private void OnAllHolesRepaired()

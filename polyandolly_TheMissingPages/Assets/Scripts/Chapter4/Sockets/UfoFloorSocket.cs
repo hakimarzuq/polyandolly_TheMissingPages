@@ -115,6 +115,28 @@ namespace Chapter4.Sockets
             SetSocketDormant();
         }
 
+        /// <summary>
+        /// Menyelesaikan penambalan soket lubang secara instan untuk Developer Mode / Cheats.
+        /// </summary>
+        public void DevInstantPatch()
+        {
+            if (IsPatched) return;
+            IsPatched = true;
+            IsActiveHole = false;
+
+            if (_snapPromptObj != null)
+            {
+                _snapPromptObj.SetActive(false);
+            }
+
+            if (solidFloorMesh != null) solidFloorMesh.SetActive(true);
+            if (voidHoleVisual != null) voidHoleVisual.SetActive(false);
+            if (_socketCollider == null) _socketCollider = GetComponent<Collider>();
+            if (_socketCollider != null) _socketCollider.enabled = false;
+            if (dimensionDisplay != null) dimensionDisplay.SetHolePatched();
+            if (snapParticles != null) snapParticles.Play();
+        }
+
         private void EnsureSnapPromptCreated()
         {
             if (_snapPromptObj != null) return;

@@ -7,6 +7,7 @@ using PolyAndOlly.Player;
 using Chapter1.Common;
 using Chapter2.ScarecrowBoss;
 using Chapter2.Farmland;
+using Chapter4.Core;
 
 namespace PolyAndOlly.Core
 {
@@ -24,7 +25,19 @@ namespace PolyAndOlly.Core
     [DisallowMultipleComponent]
     public class DeveloperModeManager : MonoBehaviour
     {
-        public static DeveloperModeManager Instance { get; private set; }
+        private static DeveloperModeManager _instance;
+        public static DeveloperModeManager Instance
+        {
+            get
+            {
+                if (_instance == null)
+                {
+                    _instance = UnityEngine.Object.FindAnyObjectByType<DeveloperModeManager>();
+                }
+                return _instance;
+            }
+            set => _instance = value;
+        }
 
         public static bool IsDeveloperModeActive { get; private set; } = false;
         public static bool IsGodMode { get; set; } = false;
@@ -66,6 +79,14 @@ namespace PolyAndOlly.Core
                 GameObject devGO = new GameObject("[DEVELOPER_MODE_MANAGER]");
                 DontDestroyOnLoad(devGO);
                 devGO.AddComponent<DeveloperModeManager>();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this)
+            {
+                _instance = null;
             }
         }
 
@@ -238,12 +259,14 @@ namespace PolyAndOlly.Core
             if (kPressed)
             {
                 if (currentActiveScene == "SC_Chapter3") ActivateChapter3Factory();
+                else if (currentActiveScene == "SC_Chapter4") CompleteChapter4PrinterChallenge();
                 else KillScarecrowBosses();
             }
 
             if (f9Pressed)
             {
                 if (currentActiveScene == "SC_Chapter3") CompleteChapter3Nets();
+                else if (currentActiveScene == "SC_Chapter4") TeleportToChapter4ExitCorridor();
                 else CompleteAllFences();
             }
 
@@ -679,6 +702,93 @@ namespace PolyAndOlly.Core
             }
         }
 
+        /// <summary>
+        /// Selesaikan seluruh tantangan cetak ubin & penambalan lubang UFO secara instan di Chapter 4.
+        /// </summary>
+        public void CompleteChapter4PrinterChallenge()
+        {
+            var roomMgr = UnityEngine.Object.FindAnyObjectByType<Chapter4.Core.UfoMothershipRoomManager>();
+            if (roomMgr != null)
+            {
+                roomMgr.DevCompletePrinterChallenge();
+                ShowToast("🛸 PRINT UFO SELESAI! (5 Lubang Tertambal & Blast Door Terbuka)", 3.5f);
+                Debug.Log("<color=green>[DeveloperMode]</color> Tantangan Print UFO selesai via cheat [K]!");
+            }
+            else
+            {
+                ShowToast("⚠️ UfoMothershipRoomManager tidak ditemukan di scene!", 2.5f);
+            }
+        }
+
+        /// <summary>
+        /// Memindahkan kedua pemain langsung ke depan lorong setelah pintu keluar (Checkpoint 1) di Chapter 4.
+        /// </summary>
+        public void TeleportToChapter4ExitCorridor()
+        {
+            var checkpoints = UnityEngine.Object.FindObjectsByType<SimpleCheckpoint>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            SimpleCheckpoint targetCp = null;
+            foreach (var cp in checkpoints)
+            {
+                if (cp != null && (cp.CheckpointIndex == 1 || cp.gameObject.name.Contains("UfoCoreCleared")))
+                {
+                    targetCp = cp;
+                    break;
+                }
+            }
+
+            if (targetCp == null && checkpoints.Length > 1)
+            {
+                targetCp = checkpoints[1];
+            }
+
+            if (targetCp != null)
+            {
+                var poly = GameObject.Find("Poly");
+                var olly = GameObject.Find("Olly");
+
+                Vector3 spawnP1 = targetCp.GetSpawnPosition(1) + Vector3.up * 0.2f;
+                Vector3 spawnP2 = targetCp.GetSpawnPosition(2) + Vector3.up * 0.2f;
+
+                if (poly != null)
+                {
+                    poly.transform.position = spawnP1;
+                    var rb = poly.GetComponent<Rigidbody>();
+                    if (rb != null)
+                    {
+#if UNITY_6000_0_OR_NEWER
+                        rb.linearVelocity = Vector3.zero;
+#else
+                        rb.velocity = Vector3.zero;
+#endif
+                        rb.angularVelocity = Vector3.zero;
+                    }
+                }
+
+                if (olly != null)
+                {
+                    olly.transform.position = spawnP2;
+                    var rb = olly.GetComponent<Rigidbody>();
+                    if (rb != null)
+                    {
+#if UNITY_6000_0_OR_NEWER
+                        rb.linearVelocity = Vector3.zero;
+#else
+                        rb.velocity = Vector3.zero;
+#endif
+                        rb.angularVelocity = Vector3.zero;
+                    }
+                }
+
+                targetCp.Activate();
+                ShowToast("🚪 Diteleport ke Lorong Keluar (Checkpoint 1)!", 3.0f);
+                Debug.Log("<color=green>[DeveloperMode]</color> Poly & Olly diteleport ke Checkpoint 1 via cheat [F9]!");
+            }
+            else
+            {
+                ShowToast("⚠️ Checkpoint 1 (Lorong Keluar) tidak ditemukan!", 2.5f);
+            }
+        }
+
         #endregion
 
         #endregion
@@ -787,8 +897,23 @@ namespace PolyAndOlly.Core
 
             GUILayout.Space(2);
 
-            // Tombol Khusus Chapter 3 vs Chapter 2
-            if (currentSceneName == "SC_Chapter3")
+            // Tombol Khusus Chapter 4 vs Chapter 3 vs Chapter 2
+            if (currentSceneName == "SC_Chapter4")
+            {
+                GUI.backgroundColor = new Color(0.1f, 0.8f, 0.95f, 0.95f);
+                if (GUILayout.Button("🛸 [K] Auto Selesaikan Print UFO", GUILayout.Height(28)))
+                {
+                    CompleteChapter4PrinterChallenge();
+                }
+
+                GUI.backgroundColor = new Color(0.2f, 0.75f, 0.4f, 0.95f);
+                if (GUILayout.Button("🚪 [F9] Teleport ke Lorong Keluar (CP 1)", GUILayout.Height(26)))
+                {
+                    TeleportToChapter4ExitCorridor();
+                }
+                GUI.backgroundColor = new Color(0.08f, 0.1f, 0.15f, 0.94f);
+            }
+            else if (currentSceneName == "SC_Chapter3")
             {
                 GUI.backgroundColor = new Color(0.9f, 0.45f, 0.1f, 0.95f);
                 if (GUILayout.Button("🏭 [K] Aktifkan Pabrik & Derek", GUILayout.Height(26)))
@@ -883,7 +1008,12 @@ namespace PolyAndOlly.Core
             guideStyle.normal.textColor = new Color(0.82f, 0.82f, 0.82f);
 
             GUILayout.Label("<b>SHORTCUT KEYBOARD & CONTROLLER:</b>", guideStyle);
-            if (currentSceneName == "SC_Chapter3")
+            if (currentSceneName == "SC_Chapter4")
+            {
+                GUILayout.Label("• <b>[K]</b>          : Auto Selesaikan Print UFO (Tambal 5 Lubang & Buka Pintu)", guideStyle);
+                GUILayout.Label("• <b>[F9]</b>         : Teleport ke Lorong Keluar (Checkpoint 1)", guideStyle);
+            }
+            else if (currentSceneName == "SC_Chapter3")
             {
                 GUILayout.Label("• <b>[K]</b>          : Aktifkan Pabrik & Derek Raksasa", guideStyle);
                 GUILayout.Label("• <b>[F9]</b>         : Selesaikan Pelipatan Jaring (Kubus + Prisma)", guideStyle);

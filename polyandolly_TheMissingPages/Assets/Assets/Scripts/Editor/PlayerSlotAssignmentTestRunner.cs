@@ -4540,6 +4540,156 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
             });
 
+            Run("R86: DeveloperModeManager Chapter 4 Print UFO Auto-Complete Cheat", () =>
+            {
+                GameObject sockGo1 = null, sockGo2 = null;
+                GameObject hudGo = null, mgrGo = null, doorGo = null, cpGo = null;
+                GameObject looseTileGo = null;
+
+                try
+                {
+                    sockGo1 = new GameObject("__TestDevSock1__", typeof(BoxCollider), typeof(UfoFloorSocket));
+                    sockGo2 = new GameObject("__TestDevSock2__", typeof(BoxCollider), typeof(UfoFloorSocket));
+                    var sock1 = sockGo1.GetComponent<UfoFloorSocket>();
+                    var sock2 = sockGo2.GetComponent<UfoFloorSocket>();
+
+                    var solidMesh1 = new GameObject("SolidMesh1"); solidMesh1.transform.SetParent(sockGo1.transform);
+                    var voidVis1 = new GameObject("VoidVis1"); voidVis1.transform.SetParent(sockGo1.transform);
+                    var so1 = new SerializedObject(sock1);
+                    so1.FindProperty("solidFloorMesh").objectReferenceValue = solidMesh1;
+                    so1.FindProperty("voidHoleVisual").objectReferenceValue = voidVis1;
+                    so1.FindProperty("requiredShape").enumValueIndex = (int)GeometryShapeType.Square;
+                    so1.ApplyModifiedProperties();
+
+                    doorGo = new GameObject("__TestExitBlastDoor__");
+                    doorGo.SetActive(true);
+
+                    cpGo = new GameObject("Checkpoint_1_UfoCoreCleared", typeof(BoxCollider), typeof(SimpleCheckpoint));
+                    var clearedCp = cpGo.GetComponent<SimpleCheckpoint>();
+                    var soCp = new SerializedObject(clearedCp);
+                    soCp.FindProperty("checkpointIndex").intValue = 1;
+                    soCp.ApplyModifiedProperties();
+
+                    hudGo = new GameObject("__TestHUD__", typeof(UfoChallengeTimerHUD));
+                    var hud = hudGo.GetComponent<UfoChallengeTimerHUD>();
+
+                    mgrGo = new GameObject("__TestRoomMgr__", typeof(UfoMothershipRoomManager));
+                    var mgr = mgrGo.GetComponent<UfoMothershipRoomManager>();
+
+                    var soMgr = new SerializedObject(mgr);
+                    soMgr.FindProperty("timeLimitPerHole").floatValue = 300f;
+                    soMgr.FindProperty("timerHUD").objectReferenceValue = hud;
+                    soMgr.FindProperty("exitBlastDoor").objectReferenceValue = doorGo;
+                    soMgr.FindProperty("clearedCheckpoint").objectReferenceValue = clearedCp;
+                    var listProp = soMgr.FindProperty("floorSockets");
+                    listProp.ClearArray();
+                    listProp.InsertArrayElementAtIndex(0); listProp.GetArrayElementAtIndex(0).objectReferenceValue = sock1;
+                    listProp.InsertArrayElementAtIndex(1); listProp.GetArrayElementAtIndex(1).objectReferenceValue = sock2;
+                    soMgr.ApplyModifiedProperties();
+
+                    looseTileGo = new GameObject("__TestLooseTile__", typeof(BoxCollider), typeof(Rigidbody), typeof(UfoFloorTile));
+                    var looseTile = looseTileGo.GetComponent<UfoFloorTile>();
+                    looseTile.Initialize(GeometryShapeType.Triangle, 10f);
+
+                    // Test 1: Start challenge, door starts closed (active), challenge active
+                    mgr.StartChallenge();
+                    Check(mgr.IsChallengeActive, "Challenge is active initially");
+                    Check(doorGo.activeSelf, "Exit blast door is active (closed) initially");
+
+                    // Test 2: Execute DevCompletePrinterChallenge
+                    mgr.DevCompletePrinterChallenge();
+
+                    Check(!mgr.IsChallengeActive, "Challenge is no longer active after dev complete");
+                    Check(mgr.IsRoomComplete, "Room is marked complete (IsRoomComplete = true)");
+                    Check(mgr.RepairedCount == 2, "All sockets repaired count reached total (2/2)");
+                    Check(sock1.IsPatched, "Socket 1 is patched");
+                    Check(sock2.IsPatched, "Socket 2 is patched");
+                    Check(!sock1.IsActiveHole, "Socket 1 is no longer active hole");
+                    Check(solidMesh1.activeSelf, "Socket 1 solid floor mesh is enabled");
+                    Check(!voidVis1.activeSelf, "Socket 1 void hole visual is disabled");
+                    Check(!doorGo.activeSelf, "Exit blast door is deactivated (opened) on dev complete");
+                    Check(PlayerRespawnSystem.ActiveCheckpoint == clearedCp, "Cleared checkpoint is activated");
+                    Check(looseTileGo == null || !looseTileGo.activeInHierarchy, "Loose unplaced tile destroyed on dev complete");
+                }
+                finally
+                {
+                    if (looseTileGo != null) UnityEngine.Object.DestroyImmediate(looseTileGo);
+                    if (sockGo1 != null) UnityEngine.Object.DestroyImmediate(sockGo1);
+                    if (sockGo2 != null) UnityEngine.Object.DestroyImmediate(sockGo2);
+                    if (doorGo != null) UnityEngine.Object.DestroyImmediate(doorGo);
+                    if (cpGo != null) UnityEngine.Object.DestroyImmediate(cpGo);
+                    if (hudGo != null) UnityEngine.Object.DestroyImmediate(hudGo);
+                    if (mgrGo != null) UnityEngine.Object.DestroyImmediate(mgrGo);
+                }
+            });
+
+            Run("R87: DeveloperModeManager Chapter 4 Exit Corridor Teleportation", () =>
+            {
+                GameObject cpGo = null, polyGo = null, ollyGo = null, devGo = null;
+                try
+                {
+                    cpGo = new GameObject("Checkpoint_1_UfoCoreCleared", typeof(BoxCollider), typeof(SimpleCheckpoint));
+                    cpGo.transform.position = new Vector3(0f, 0.5f, 18.5f);
+                    var cp = cpGo.GetComponent<SimpleCheckpoint>();
+                    var soCp = new SerializedObject(cp);
+                    soCp.FindProperty("checkpointIndex").intValue = 1;
+                    soCp.FindProperty("spawnPointPlayer1").objectReferenceValue = cpGo.transform;
+                    soCp.FindProperty("spawnPointPlayer2").objectReferenceValue = cpGo.transform;
+                    soCp.ApplyModifiedProperties();
+
+                    polyGo = GameObject.Find("Poly");
+                    bool createdPoly = false;
+                    if (polyGo == null)
+                    {
+                        polyGo = new GameObject("Poly", typeof(BoxCollider), typeof(Rigidbody));
+                        createdPoly = true;
+                    }
+                    polyGo.transform.position = Vector3.zero;
+
+                    ollyGo = GameObject.Find("Olly");
+                    bool createdOlly = false;
+                    if (ollyGo == null)
+                    {
+                        ollyGo = new GameObject("Olly", typeof(BoxCollider), typeof(Rigidbody));
+                        createdOlly = true;
+                    }
+                    ollyGo.transform.position = Vector3.zero;
+
+                    // Ensure DeveloperModeManager instance exists
+                    if (DeveloperModeManager.Instance == null)
+                    {
+                        devGo = new GameObject("[DEVELOPER_MODE_MANAGER]");
+                        devGo.AddComponent<DeveloperModeManager>();
+                    }
+
+                    // Execute TeleportToChapter4ExitCorridor
+                    DeveloperModeManager.Instance.TeleportToChapter4ExitCorridor();
+
+                    Check(Mathf.Abs(polyGo.transform.position.z - 18.5f) < 2.0f, "Poly teleported near Checkpoint 1 Z position (18.5m)");
+                    Check(Mathf.Abs(ollyGo.transform.position.z - 18.5f) < 2.0f, "Olly teleported near Checkpoint 1 Z position (18.5m)");
+
+                    var rbPoly = polyGo.GetComponent<Rigidbody>();
+                    if (rbPoly != null)
+                    {
+                        Check(rbPoly.linearVelocity.sqrMagnitude < 0.01f, "Poly linear velocity reset to zero");
+                    }
+
+                    var rbOlly = ollyGo.GetComponent<Rigidbody>();
+                    if (rbOlly != null)
+                    {
+                        Check(rbOlly.linearVelocity.sqrMagnitude < 0.01f, "Olly linear velocity reset to zero");
+                    }
+
+                    if (createdPoly && polyGo != null) UnityEngine.Object.DestroyImmediate(polyGo);
+                    if (createdOlly && ollyGo != null) UnityEngine.Object.DestroyImmediate(ollyGo);
+                }
+                finally
+                {
+                    if (devGo != null) UnityEngine.Object.DestroyImmediate(devGo);
+                    if (cpGo != null) UnityEngine.Object.DestroyImmediate(cpGo);
+                }
+            });
+
                         _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
