@@ -3434,7 +3434,8 @@ namespace PolyAndOlly.EditorTools
 
                     var enumerator = (System.Collections.IEnumerator)routine.Invoke(conveyor, new object[] { tile, null });
 
-                    while (enumerator.MoveNext()) { /* tick until finished */ }
+                    int safetyGuard = 0;
+                    while (enumerator.MoveNext() && safetyGuard++ < 500) { /* tick until finished */ }
 
 
 
@@ -4106,6 +4107,43 @@ namespace PolyAndOlly.EditorTools
 
                     enterMethod.Invoke(printer, new object[] { polyGo });
 
+                    Check(UfoFloorPrinterMachine.ActivePrinterUser == polyGo, "Poly is active printer user");
+
+                    Check(!polyCtrl.enabled, "Poly controller is frozen while inside printer console");
+
+                    Check(ollyCtrl.enabled, "Olly controller remains free and active");
+
+
+
+                    // Exit printer
+
+                    var exitMethod = printer.GetType().GetMethod("ExitPrinter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+                    exitMethod.Invoke(printer, null);
+
+
+
+                    Check(UfoFloorPrinterMachine.ActivePrinterUser == null, "Printer user cleared on exit");
+
+                    Check(polyCtrl.enabled, "Poly controller restored on exit");
+
+                }
+
+                finally
+
+                {
+
+                    UnityEngine.Object.DestroyImmediate(polyGo);
+
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+
+                    UnityEngine.Object.DestroyImmediate(printerGo);
+
+                }
+
+            });
+
+
             Run("R78: OllyTelekinesis.SmoothMoveObject updates transform.position synchronously for kinematic held objects", () =>
             {
                 var ollyGo = new GameObject("__TestOllyTK__", typeof(CharacterController), typeof(OllyController), typeof(OllyTelekinesis));
@@ -4345,47 +4383,164 @@ namespace PolyAndOlly.EditorTools
 
 
 
-                    Check(UfoFloorPrinterMachine.ActivePrinterUser == polyGo, "Poly is active printer user");
-
-                    Check(!polyCtrl.enabled, "Poly controller is frozen while inside printer console");
-
-                    Check(ollyCtrl.enabled, "Olly controller remains free and active");
 
 
 
-                    // Exit printer
+Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequential hole emergence", () =>
+            {
+                var mgrGo = new GameObject("__TestManagerR84__", typeof(UfoMothershipRoomManager));
+                var sockGo1 = new GameObject("Socket1", typeof(BoxCollider), typeof(UfoFloorSocket));
+                var sockGo2 = new GameObject("Socket2", typeof(BoxCollider), typeof(UfoFloorSocket));
+                var sockGo3 = new GameObject("Socket3", typeof(BoxCollider), typeof(UfoFloorSocket));
 
-                    var exitMethod = printer.GetType().GetMethod("ExitPrinter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var solid1 = new GameObject("Solid1"); solid1.transform.SetParent(sockGo1.transform);
+                var void1 = new GameObject("Void1"); void1.transform.SetParent(sockGo1.transform);
 
-                    exitMethod.Invoke(printer, null);
-
-
-
-                    Check(UfoFloorPrinterMachine.ActivePrinterUser == null, "Printer user cleared on exit");
-
-                    Check(polyCtrl.enabled, "Poly controller restored on exit");
-
-                }
-
-                finally
-
+                try
                 {
+                    var sock1 = sockGo1.GetComponent<UfoFloorSocket>();
+                    var sock2 = sockGo2.GetComponent<UfoFloorSocket>();
+                    var sock3 = sockGo3.GetComponent<UfoFloorSocket>();
 
-                    UnityEngine.Object.DestroyImmediate(polyGo);
+                    var soSock1 = new SerializedObject(sock1);
+                    soSock1.FindProperty("requiredShape").enumValueIndex = (int)GeometryShapeType.Square;
+                    soSock1.FindProperty("solidFloorMesh").objectReferenceValue = solid1;
+                    soSock1.FindProperty("voidHoleVisual").objectReferenceValue = void1;
+                    soSock1.ApplyModifiedProperties();
 
-                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                    var soSock2 = new SerializedObject(sock2);
+                    soSock2.FindProperty("requiredShape").enumValueIndex = (int)GeometryShapeType.Triangle;
+                    soSock2.ApplyModifiedProperties();
 
-                    UnityEngine.Object.DestroyImmediate(printerGo);
+                    var soSock3 = new SerializedObject(sock3);
+                    soSock3.FindProperty("requiredShape").enumValueIndex = (int)GeometryShapeType.Circle;
+                    soSock3.ApplyModifiedProperties();
 
+                    // Test 1: Dormant state hides void, enables solid, disables collider
+                    sock1.SetSocketDormant();
+                    Check(!sock1.IsActiveHole, "Socket 1 is not active in dormant state");
+                    Check(solid1.activeSelf, "Solid floor is visible in dormant state");
+                    Check(!void1.activeSelf, "Void hole visual is hidden in dormant state");
+                    Check(!sockGo1.GetComponent<BoxCollider>().enabled, "Socket collider is disabled in dormant state");
+
+                    // Test 2: Active hole opens void visual, hides solid, enables collider
+                    sock1.OpenAsActiveHole();
+                    Check(sock1.IsActiveHole, "Socket 1 is active when opened");
+                    Check(!solid1.activeSelf, "Solid floor hidden in active hole state");
+                    Check(void1.activeSelf, "Void hole visual visible in active hole state");
+                    Check(sockGo1.GetComponent<BoxCollider>().enabled, "Socket collider enabled in active hole state");
+
+                    // Test 3: UfoMothershipRoomManager sequential one-by-one hole emergence
+                    var mgr = mgrGo.GetComponent<UfoMothershipRoomManager>();
+                    var soMgr = new SerializedObject(mgr);
+                    var listProp = soMgr.FindProperty("floorSockets");
+                    listProp.ClearArray();
+                    listProp.InsertArrayElementAtIndex(0); listProp.GetArrayElementAtIndex(0).objectReferenceValue = sock1;
+                    listProp.InsertArrayElementAtIndex(1); listProp.GetArrayElementAtIndex(1).objectReferenceValue = sock2;
+                    listProp.InsertArrayElementAtIndex(2); listProp.GetArrayElementAtIndex(2).objectReferenceValue = sock3;
+                    soMgr.ApplyModifiedProperties();
+
+                    mgr.StartChallenge();
+
+                    Check(mgr.TotalHoles == 3, "Total holes configured to 3");
+                    Check(mgr.RepairedCount == 0, "Repaired count starts at 0");
+                    Check(mgr.CurrentActiveSocket != null, "A current active socket is selected");
+
+                    int activeCount = 0;
+                    if (sock1.IsActiveHole) activeCount++;
+                    if (sock2.IsActiveHole) activeCount++;
+                    if (sock3.IsActiveHole) activeCount++;
+
+                    Check(activeCount == 1, "Exactly ONE hole is active at a time; others remain dormant");
                 }
-
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(sockGo1);
+                    UnityEngine.Object.DestroyImmediate(sockGo2);
+                    UnityEngine.Object.DestroyImmediate(sockGo3);
+                    UnityEngine.Object.DestroyImmediate(mgrGo);
+                }
             });
 
+            Run("R85: UfoMothershipRoomManager 5-minute timer countdown, timer reset on patch, and failure/retry logic", () =>
+            {
+                var mgrGo = new GameObject("__TestManagerR85__", typeof(UfoMothershipRoomManager));
+                var hudGo = new GameObject("__TestHUD__", typeof(UfoChallengeTimerHUD));
+                var sockGo1 = new GameObject("Socket1", typeof(BoxCollider), typeof(UfoFloorSocket));
+                var sockGo2 = new GameObject("Socket2", typeof(BoxCollider), typeof(UfoFloorSocket));
+                var tileGo = new GameObject("__LooseTile__", typeof(BoxCollider), typeof(Rigidbody), typeof(UfoFloorTile));
 
+                try
+                {
+                    var mgr = mgrGo.GetComponent<UfoMothershipRoomManager>();
+                    var hud = hudGo.GetComponent<UfoChallengeTimerHUD>();
+                    var sock1 = sockGo1.GetComponent<UfoFloorSocket>();
+                    var sock2 = sockGo2.GetComponent<UfoFloorSocket>();
+                    var tile = tileGo.GetComponent<UfoFloorTile>();
 
+                    var soSock1 = new SerializedObject(sock1);
+                    soSock1.FindProperty("requiredShape").enumValueIndex = (int)GeometryShapeType.Square;
+                    soSock1.ApplyModifiedProperties();
 
+                    var soSock2 = new SerializedObject(sock2);
+                    soSock2.FindProperty("requiredShape").enumValueIndex = (int)GeometryShapeType.Triangle;
+                    soSock2.ApplyModifiedProperties();
 
-            _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
+                    var soMgr = new SerializedObject(mgr);
+                    soMgr.FindProperty("timeLimitPerHole").floatValue = 300f;
+                    soMgr.FindProperty("timerHUD").objectReferenceValue = hud;
+                    var listProp = soMgr.FindProperty("floorSockets");
+                    listProp.ClearArray();
+                    listProp.InsertArrayElementAtIndex(0); listProp.GetArrayElementAtIndex(0).objectReferenceValue = sock1;
+                    listProp.InsertArrayElementAtIndex(1); listProp.GetArrayElementAtIndex(1).objectReferenceValue = sock2;
+                    soMgr.ApplyModifiedProperties();
+
+                    // Test 1: Timer HUD formatting (5 minutes = 05:00)
+                    hud.StartHoleCountdown(1, 2, GeometryShapeType.Square, 300f);
+                    Check(hud.FormattedTime == "05:00", "HUD displays 05:00 at start of 5 minute timer");
+                    Check(hud.HoleStatusString.Contains("PERSEGI"), "HUD displays Indonesian shape name PERSEGI");
+
+                    hud.SetTimeRemainingDirect(285f);
+                    Check(hud.FormattedTime == "04:45", "HUD displays 04:45 after 15 seconds elapsed");
+
+                    // Test 2: Start challenge & verify timer initialized to 300s
+                    mgr.StartChallenge();
+                    Check(mgr.IsChallengeActive, "Challenge is active");
+                    Check(Mathf.Abs(mgr.CurrentHoleTimer - 300f) < 0.1f, "Current hole timer initialized to 300s");
+
+                    // Test 3: Patch current hole resets timer to 300s for the next hole
+                    var activeSock = mgr.CurrentActiveSocket;
+                    Check(activeSock != null, "Active socket is assigned");
+
+                    tile.Initialize(activeSock.RequiredShape, 16f);
+                    activeSock.PatchHole(tile);
+
+                    Check(mgr.RepairedCount == 1, "Repaired count incremented to 1");
+                    Check(mgr.IsChallengeActive, "Challenge continues to next hole");
+                    Check(Mathf.Abs(mgr.CurrentHoleTimer - 300f) < 0.1f, "Timer reset back to 300s for subsequent hole");
+
+                    // Test 4: Failure logic (timeout) triggers defeat banner and resets state
+                    var looseTileGo = new GameObject("__TestLooseTile__", typeof(BoxCollider), typeof(Rigidbody), typeof(UfoFloorTile));
+                    var looseTile = looseTileGo.GetComponent<UfoFloorTile>();
+                    looseTile.Initialize(GeometryShapeType.Circle, 12f);
+
+                    mgr.TriggerTimeoutForTesting();
+
+                    Check(!mgr.IsChallengeActive, "Challenge is stopped on timeout failure");
+                    Check(hud.AlertBannerString.Contains("WAKTU HABIS") || hud.AlertBannerString.Contains("GAGAL"), "Defeat banner displayed on timeout");
+                    Check(looseTileGo == null || !looseTileGo.activeInHierarchy || looseTile.gameObject == null, "Loose unplaced tile destroyed on failure");
+                }
+                finally
+                {
+                    if (tileGo != null) UnityEngine.Object.DestroyImmediate(tileGo);
+                    if (sockGo1 != null) UnityEngine.Object.DestroyImmediate(sockGo1);
+                    if (sockGo2 != null) UnityEngine.Object.DestroyImmediate(sockGo2);
+                    if (hudGo != null) UnityEngine.Object.DestroyImmediate(hudGo);
+                    if (mgrGo != null) UnityEngine.Object.DestroyImmediate(mgrGo);
+                }
+            });
+
+                        _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
 

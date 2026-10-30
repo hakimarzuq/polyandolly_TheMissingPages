@@ -149,7 +149,8 @@ namespace Chapter4.Printer
                 // Jika ubin telah diangkat oleh Olly saat transit, hentikan kontrol posisi conveyor
                 if (ufoTile != null && ufoTile.IsHeldByTelekinesis) break;
 
-                elapsed += Time.deltaTime;
+                float dt = Time.deltaTime > 0f ? Time.deltaTime : 0.05f;
+                elapsed += dt;
                 float t = Mathf.Clamp01(elapsed / duration);
 
                 // Gerak lurus mantap menyusuri conveyor

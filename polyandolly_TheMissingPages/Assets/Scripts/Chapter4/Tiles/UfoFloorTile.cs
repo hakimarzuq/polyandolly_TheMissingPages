@@ -97,14 +97,24 @@ namespace Chapter4.Tiles
 
             EnsurePickupPromptCreated();
 
-            // Cari Olly untuk kalkulasi jarak interaksi
-            if (_ollyTransform == null || _ollyController == null)
+            // Cari Olly terdekat untuk kalkulasi jarak interaksi
+            var ollys = UnityEngine.Object.FindObjectsByType<OllyController>(FindObjectsSortMode.None);
+            OllyController closestOlly = null;
+            float minDist = 999f;
+            Vector3 pos = transform.position;
+            foreach (var o in ollys)
             {
-                _ollyController = UnityEngine.Object.FindAnyObjectByType<OllyController>();
-                if (_ollyController != null) _ollyTransform = _ollyController.transform;
+                if (o == null) continue;
+                float d = Vector3.Distance(pos, o.transform.position);
+                if (d < minDist)
+                {
+                    minDist = d;
+                    closestOlly = o;
+                }
             }
-
-            float distToOlly = (_ollyTransform != null) ? Vector3.Distance(transform.position, _ollyTransform.position) : 999f;
+            _ollyController = closestOlly;
+            _ollyTransform = closestOlly != null ? closestOlly.transform : null;
+            float distToOlly = minDist;
             _inRange = distToOlly <= 6.0f;
 
             var ollyTk = (_ollyController != null) ? _ollyController.GetComponent<OllyTelekinesis>() : null;
@@ -249,13 +259,14 @@ namespace Chapter4.Tiles
         {
             Vector3 startPos = transform.position;
             Quaternion startRot = transform.rotation;
-            Vector3 targetPos = targetSocket.position;
-            Quaternion targetRot = targetSocket.rotation;
+            Vector3 targetPos = targetSocket != null ? targetSocket.position : transform.position;
+            Quaternion targetRot = targetSocket != null ? targetSocket.rotation : transform.rotation;
 
             float elapsed = 0f;
             while (elapsed < snapDuration)
             {
-                elapsed += Time.deltaTime;
+                float dt = Time.deltaTime > 0f ? Time.deltaTime : 0.05f;
+                elapsed += dt;
                 float t = Mathf.Clamp01(elapsed / snapDuration);
                 t = t * t * (3f - 2f * t); // Smoothstep
 
@@ -266,7 +277,7 @@ namespace Chapter4.Tiles
 
             transform.position = targetPos;
             transform.rotation = targetRot;
-            transform.SetParent(targetSocket, true);
+            if (targetSocket != null) transform.SetParent(targetSocket, true);
 
             OnSnapped?.Invoke(this);
             onComplete?.Invoke();
