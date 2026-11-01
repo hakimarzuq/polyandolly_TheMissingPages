@@ -1,3 +1,4 @@
+using PolyAndOlly.Player;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -135,6 +136,7 @@ namespace Chapter4.Floor2
             if (dt <= 0f) return;
 
             Vector3 oldPos = transform.position;
+            Quaternion oldRot = transform.rotation;
 
             // 1. Logika Translasi Sumbu X
             UpdateTranslation(dt);
@@ -157,10 +159,8 @@ namespace Chapter4.Floor2
                 _rb.MoveRotation(newRot);
             }
 
-            Vector3 deltaPos = newPos - oldPos;
-
-            // 4. Deteksi & Injeksi Delta Posisi ke Rider (Platform Carriage)
-            UpdateRiders(deltaPos);
+            // 4. Deteksi & Injeksi Delta Posisi + Rotasi ke Rider (Platform Carriage)
+            UpdateRiders(dt, oldPos, oldRot, newPos, newRot);
         }
 
         private void UpdateTranslation(float dt)
@@ -259,7 +259,7 @@ namespace Chapter4.Floor2
             }
         }
 
-        private void UpdateRiders(Vector3 deltaPos)
+        private void UpdateRiders(float dt, Vector3 oldPos, Quaternion oldRot, Vector3 newPos, Quaternion newRot)
         {
             // Deteksi proaktif pemain di atas kubus
             Vector3 scale = transform.lossyScale;
@@ -267,10 +267,10 @@ namespace Chapter4.Floor2
             float halfY = scale.y * 0.55f;
             float halfZ = scale.z * 0.55f;
 
-            Vector3 checkCenter = transform.position + Vector3.up * (halfY + 0.35f);
+            Vector3 checkCenter = newPos + Vector3.up * (halfY + 0.35f);
             Vector3 checkHalfExtents = new Vector3(halfX, 0.5f, halfZ);
 
-            Collider[] hits = Physics.OverlapBox(checkCenter, checkHalfExtents, transform.rotation);
+            Collider[] hits = Physics.OverlapBox(checkCenter, checkHalfExtents, Quaternion.identity);
             for (int i = 0; i < hits.Length; i++)
             {
                 var hit = hits[i];
@@ -289,6 +289,8 @@ namespace Chapter4.Floor2
             if (_riders.Count == 0) return;
 
             _ridersToRemove.Clear();
+            Quaternion deltaRot = newRot * Quaternion.Inverse(oldRot);
+
             foreach (var rider in _riders)
             {
                 if (rider == null || rider.isKinematic)
@@ -298,18 +300,39 @@ namespace Chapter4.Floor2
                 }
 
                 // Cek apakah rider masih berada dalam jangkauan kubus
-                Vector3 diff = rider.transform.position - transform.position;
-                if (Mathf.Abs(diff.x) > halfX * 1.5f || Mathf.Abs(diff.z) > halfZ * 1.5f || diff.y < -0.5f || diff.y > halfY + 3.0f)
+                Vector3 diff = rider.transform.position - newPos;
+                if (Mathf.Abs(diff.x) > halfX * 1.8f || Mathf.Abs(diff.z) > halfZ * 1.8f || diff.y < -0.5f || diff.y > halfY + 3.0f)
                 {
                     _ridersToRemove.Add(rider);
                     continue;
                 }
 
-                // Terapkan translasi platform X/Z secara langsung ke karakter
-                if (deltaPos.sqrMagnitude > 0f)
+                // Hitung perpindahan gabungan (translasi + perputaran permukaan kubus)
+                Vector3 localOffset = Quaternion.Inverse(oldRot) * (rider.transform.position - oldPos);
+                Vector3 targetPos = newPos + (newRot * localOffset);
+                Vector3 riderDelta = targetPos - rider.transform.position;
+
+                if (riderDelta.sqrMagnitude > 0f)
                 {
-                    rider.transform.position += deltaPos;
-                    rider.position += deltaPos;
+                    rider.transform.position += riderDelta;
+                    rider.position += riderDelta;
+                }
+
+                // Terapkan rotasi yaw (arah hadap pemain) jika kubus berputar
+                Vector3 fwd = deltaRot * rider.transform.forward;
+                fwd.y = 0f;
+                if (fwd.sqrMagnitude > 0.001f)
+                {
+                    Quaternion yawRot = Quaternion.LookRotation(fwd.normalized, Vector3.up);
+                    rider.transform.rotation = yawRot;
+                    rider.rotation = yawRot;
+                }
+
+                // Hubungkan kecepatan platform ke BasePlayerController
+                var bpc = rider.GetComponent<BasePlayerController>();
+                if (bpc != null && dt > 0.0001f)
+                {
+                    bpc.SetActivePlatformVelocity(riderDelta / dt);
                 }
             }
 

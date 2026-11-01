@@ -4784,7 +4784,87 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
             });
 
-                        _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
+                        Run("R90: Floor2TowerController rotational platform carriage carries idle rider tangential to central column without control slip", () =>
+            {
+                GameObject towerGo = null, unitGo = null, blockGo = null, riderGo = null;
+                try
+                {
+                    towerGo = new GameObject("__TestTowerR90__", typeof(Floor2TowerController));
+                    var ctrl = towerGo.GetComponent<Floor2TowerController>();
+
+                    unitGo = new GameObject("__TestTowerUnit__");
+                    unitGo.transform.SetParent(towerGo.transform);
+                    unitGo.transform.position = Vector3.zero;
+
+                    blockGo = new GameObject("__TestStepBlock__", typeof(BoxCollider));
+                    blockGo.transform.SetParent(unitGo.transform);
+                    blockGo.transform.position = new Vector3(0f, 0.5f, 0f);
+                    blockGo.transform.localScale = new Vector3(9f, 1f, 4f);
+
+                    ctrl.towerUnits = new Transform[] { unitGo.transform };
+                    ctrl.unitSpeeds = new float[] { 30f };
+                    ctrl.towerBlocks = new Transform[] { blockGo.transform };
+
+                    riderGo = new GameObject("__TestTowerRider__", typeof(CapsuleCollider), typeof(Rigidbody), typeof(BasePlayerController));
+                    riderGo.tag = "Player";
+                    riderGo.transform.position = new Vector3(3.5f, 1.5f, 0f);
+                    var rbRider = riderGo.GetComponent<Rigidbody>();
+                    rbRider.isKinematic = false;
+                    rbRider.useGravity = false;
+                    var bpc = riderGo.GetComponent<BasePlayerController>();
+
+                    ctrl.AddRiderDirectForTesting(rbRider);
+                    ctrl.StepSimulation(0.1f);
+
+                    Vector3 riderPos = riderGo.transform.position;
+                    Check(Mathf.Abs(riderPos.x - 3.5f) < 0.1f, "Rider maintains radial distance (~3.5m) around central column");
+                    Check(Mathf.Abs(riderPos.z) > 0.05f, "Rider was carried tangentially along Z by tower unit rotation");
+                    Check(bpc.ActivePlatformVelocity.sqrMagnitude > 0.1f, "BasePlayerController received activePlatformVelocity from tower step");
+                }
+                finally
+                {
+                    if (riderGo != null) UnityEngine.Object.DestroyImmediate(riderGo);
+                    if (blockGo != null) UnityEngine.Object.DestroyImmediate(blockGo);
+                    if (unitGo != null) UnityEngine.Object.DestroyImmediate(unitGo);
+                    if (towerGo != null) UnityEngine.Object.DestroyImmediate(towerGo);
+                }
+            });
+
+            Run("R91: BasePlayerController incorporates activePlatformVelocity for idle carriage and relative movement without control interference", () =>
+            {
+                GameObject playerGo = null;
+                try
+                {
+                    playerGo = new GameObject("__TestPlayerR91__", typeof(CapsuleCollider), typeof(Rigidbody), typeof(BasePlayerController));
+                    var bpc = playerGo.GetComponent<BasePlayerController>();
+                    var rb = playerGo.GetComponent<Rigidbody>();
+                    rb.isKinematic = false;
+                    rb.useGravity = false;
+
+                    Vector3 testPlatformVel = new Vector3(3.0f, 0f, 1.0f);
+                    bpc.SetActivePlatformVelocity(testPlatformVel);
+                    Check(Vector3.Distance(bpc.ActivePlatformVelocity, testPlatformVel) < 0.01f, "ActivePlatformVelocity is properly assigned");
+
+                    bpc.SetMoveInputForTesting(Vector2.zero, Vector3.zero);
+                    bpc.StepMovementForTesting();
+                    Vector3 idleVel = bpc.GetLinearVelocity();
+                    Check(idleVel.sqrMagnitude > 0.01f, "Player in idle accelerates toward platform velocity instead of freezing at 0");
+
+                    bpc.SetMoveInputForTesting(new Vector2(0f, 1f), Vector3.forward);
+                    bpc.StepMovementForTesting();
+                    Vector3 walkVel = bpc.GetLinearVelocity();
+                    Check(walkVel.z > idleVel.z, "Input move direction is additive relative to moving platform without interference");
+
+                    bpc.ClearPlatformVelocity();
+                    Check(bpc.ActivePlatformVelocity == Vector3.zero, "ActivePlatformVelocity cleared cleanly on platform dismount");
+                }
+                finally
+                {
+                    if (playerGo != null) UnityEngine.Object.DestroyImmediate(playerGo);
+                }
+            });
+
+            _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
 

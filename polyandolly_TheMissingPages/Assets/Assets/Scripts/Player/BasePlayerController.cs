@@ -183,6 +183,43 @@ namespace PolyAndOlly.Player
 
         public Rigidbody RigidbodyComponent => rb;
 
+        [Header("Moving Platform Carriage")]
+        [Tooltip("Horizontal linear velocity applied by a moving or rotating platform carrying this player.")]
+        [SerializeField] protected Vector3 activePlatformVelocity = Vector3.zero;
+        protected float platformVelocityTimer = 0f;
+
+        public Vector3 ActivePlatformVelocity => activePlatformVelocity;
+
+        /// <summary>
+        /// Registers the horizontal velocity of the moving/rotating platform currently carrying this player.
+        /// Persists for a brief timeout (0.15s) so carriage remains smooth across physics ticks.
+        /// </summary>
+        public virtual void SetActivePlatformVelocity(Vector3 platformVel)
+        {
+            activePlatformVelocity = platformVel;
+            platformVelocityTimer = 0.15f;
+        }
+
+        public virtual void ClearPlatformVelocity()
+        {
+            activePlatformVelocity = Vector3.zero;
+            platformVelocityTimer = 0f;
+        }
+
+        /// <summary>
+        /// Injects movement input directly for controlled automated testing.
+        /// </summary>
+        public void SetMoveInputForTesting(Vector2 input, Vector3 desiredDir)
+        {
+            rawMoveInput = input;
+            desiredMoveDirection = desiredDir;
+        }
+
+        public void StepMovementForTesting()
+        {
+            HandleMovement();
+        }
+
         [Header("Explicit Co-op Input Profile")]
         [SerializeField] protected bool hasExplicitInputProfile = false;
         [SerializeField] protected PolyAndOlly.Lobby.InputSourceType assignedInputSource = PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1;
@@ -451,6 +488,15 @@ namespace PolyAndOlly.Player
 
         protected virtual void FixedUpdate()
         {
+            if (platformVelocityTimer > 0f)
+            {
+                platformVelocityTimer -= Time.fixedDeltaTime;
+                if (platformVelocityTimer <= 0f)
+                {
+                    activePlatformVelocity = Vector3.zero;
+                }
+            }
+
             HandleMovement();
             HandleRotation();
         }
@@ -1179,19 +1225,21 @@ namespace PolyAndOlly.Player
             }
 
             Vector3 currentVelocity = GetLinearVelocity();
+            Vector3 platformHoriz = new Vector3(activePlatformVelocity.x, 0f, activePlatformVelocity.z);
 
             // When player provides no movement input (idle):
             if (rawMoveInput.sqrMagnitude < 0.001f && desiredMoveDirection.sqrMagnitude < 0.001f)
             {
-                // Smoothly decelerate horizontal velocity to zero without freezing Rigidbody position constraints
+                // Smoothly decelerate horizontal velocity toward active platform velocity (or zero if on static ground)
                 Vector3 currentHoriz = new Vector3(currentVelocity.x, 0f, currentVelocity.z);
-                Vector3 stoppedHoriz = Vector3.MoveTowards(currentHoriz, Vector3.zero, deceleration * Time.fixedDeltaTime);
+                Vector3 stoppedHoriz = Vector3.MoveTowards(currentHoriz, platformHoriz, deceleration * Time.fixedDeltaTime);
                 SetLinearVelocity(new Vector3(stoppedHoriz.x, currentVelocity.y, stoppedHoriz.z));
                 return;
             }
 
             float targetSpeed = isSprinting ? sprintSpeed : walkSpeed;
-            Vector3 targetVelocity = desiredMoveDirection * targetSpeed;
+            // Player movement direction is additive relative to the moving platform
+            Vector3 targetVelocity = platformHoriz + (desiredMoveDirection * targetSpeed);
 
             Vector3 currentHorizontal = new Vector3(currentVelocity.x, 0f, currentVelocity.z);
             Vector3 newHorizontal = Vector3.MoveTowards(currentHorizontal, targetVelocity, acceleration * Time.fixedDeltaTime);
