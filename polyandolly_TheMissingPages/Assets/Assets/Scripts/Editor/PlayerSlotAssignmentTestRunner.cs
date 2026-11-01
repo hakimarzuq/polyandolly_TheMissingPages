@@ -4864,6 +4864,106 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
             });
 
+            Run("R92: RingChamberManager co-op entrance lock & unlock, barrier toggle, and chain link invocation", () =>
+            {
+                GameObject chamberGo = null, gateGo = null, chainGo = null;
+                try
+                {
+                    gateGo = new GameObject("__TestGateR92__", typeof(BoxCollider), typeof(MeshRenderer));
+                    var gateCol = gateGo.GetComponent<BoxCollider>();
+
+                    chainGo = new GameObject("__TestChainR92__", typeof(LineRenderer), typeof(CoopChainController));
+                    var chainCtrl = chainGo.GetComponent<CoopChainController>();
+
+                    chamberGo = new GameObject("__TestChamberR92__", typeof(BoxCollider), typeof(RingChamberManager));
+                    var chamberMgr = chamberGo.GetComponent<RingChamberManager>();
+                    chamberMgr.ConfigureReferencesForTesting(gateGo, chainCtrl);
+
+                    // Initial state: gate locked, chain inactive
+                    Check(!chamberMgr.IsGateOpen, "Gate is locked initially");
+                    Check(gateCol.enabled, "Gate collider is solid and blocking initially");
+                    Check(!chainCtrl.IsChainActive, "Co-op chain is not active initially");
+
+                    // 1 player enters: gate remains locked
+                    chamberMgr.SetPlayerPresenceForTesting(true, false);
+                    Check(chamberMgr.IsPolyInside && !chamberMgr.IsOllyInside, "Poly is inside alone");
+                    Check(!chamberMgr.BothPlayersInside, "Both players are NOT inside yet (1/2)");
+                    Check(!chamberMgr.IsGateOpen, "Gate remains locked when only 1 player enters");
+                    Check(gateCol.enabled, "Gate collider continues blocking passage to Ring");
+                    Check(!chainCtrl.IsChainActive, "Co-op chain remains inactive for solo player");
+
+                    // 2nd player enters: both inside -> gate unlocks, chain activates
+                    chamberMgr.SetPlayerPresenceForTesting(true, true);
+                    Check(chamberMgr.BothPlayersInside, "Both players are registered inside chamber (2/2)");
+                    Check(chamberMgr.IsGateOpen, "Gate unlocks and opens when both players enter");
+                    Check(!gateCol.enabled, "Gate collider disabled allowing co-op passage to Ring");
+                    Check(chainCtrl.IsChainActive, "Co-op chain automatically activated for Ring challenge");
+                }
+                finally
+                {
+                    if (chamberGo != null) UnityEngine.Object.DestroyImmediate(chamberGo);
+                    if (chainGo != null) UnityEngine.Object.DestroyImmediate(chainGo);
+                    if (gateGo != null) UnityEngine.Object.DestroyImmediate(gateGo);
+                }
+            });
+
+            Run("R93: CoopChainController Chained Together physics constraint, catenary curve sag, and tension damping", () =>
+            {
+                GameObject chainGo = null, polyGo = null, ollyGo = null;
+                try
+                {
+                    polyGo = new GameObject("__TestPolyR93__", typeof(CapsuleCollider), typeof(Rigidbody));
+                    var rbPoly = polyGo.GetComponent<Rigidbody>();
+                    rbPoly.isKinematic = false;
+                    rbPoly.useGravity = false;
+                    polyGo.transform.position = Vector3.zero;
+
+                    ollyGo = new GameObject("__TestOllyR93__", typeof(CapsuleCollider), typeof(Rigidbody));
+                    var rbOlly = ollyGo.GetComponent<Rigidbody>();
+                    rbOlly.isKinematic = false;
+                    rbOlly.useGravity = false;
+                    ollyGo.transform.position = new Vector3(2.0f, 0f, 0f);
+
+                    chainGo = new GameObject("__TestChainR93__", typeof(LineRenderer), typeof(CoopChainController));
+                    var chainCtrl = chainGo.GetComponent<CoopChainController>();
+                    var lr = chainGo.GetComponent<LineRenderer>();
+
+                    chainCtrl.ConfigureTargets(rbPoly, rbOlly);
+                    chainCtrl.ConfigureParameters(5.0f, 3.8f, 350.0f, 25.0f, 600.0f);
+                    chainCtrl.ActivateChain();
+                    Check(chainCtrl.IsChainActive, "Chain is successfully activated");
+
+                    // 1. Slack Regime (d = 2.0m <= 3.8m slackLength): zero tension
+                    chainCtrl.StepPhysics(0.02f);
+                    Check(chainCtrl.CurrentDistance < 2.5f, "Distance is ~2.0m (slack)");
+                    Check(chainCtrl.CurrentTension == 0f, "Zero tension force applied in slack regime");
+
+                    // Test Catenary Sag Visuals
+                    chainCtrl.UpdateVisuals();
+                    Vector3 midPoint = lr.GetPosition(9);
+                    Check(midPoint.y < 0.60f, "LineRenderer exhibits catenary parabolic sag when slack");
+
+                    // 2. Taut Regime (d = 6.0m > 5.0m maxChainLength): tension force generated
+                    ollyGo.transform.position = new Vector3(6.0f, 0f, 0f);
+                    rbOlly.position = new Vector3(6.0f, 0f, 0f);
+                    chainCtrl.StepPhysics(0.02f);
+                    Check(chainCtrl.CurrentDistance >= 5.9f, "Distance is ~6.0m (taut limit exceeded)");
+                    Check(chainCtrl.CurrentTension > 50f, "Tension force generated when distance exceeds max chain length");
+                    Check(chainCtrl.CurrentTension <= 600f, "Tension force is clamped safely within maxTensionForce");
+
+                    // 3. Deactivation
+                    chainCtrl.DeactivateChain();
+                    Check(!chainCtrl.IsChainActive, "Chain deactivated successfully");
+                    Check(!lr.enabled, "LineRenderer disabled on chain deactivation");
+                }
+                finally
+                {
+                    if (chainGo != null) UnityEngine.Object.DestroyImmediate(chainGo);
+                    if (ollyGo != null) UnityEngine.Object.DestroyImmediate(ollyGo);
+                    if (polyGo != null) UnityEngine.Object.DestroyImmediate(polyGo);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
