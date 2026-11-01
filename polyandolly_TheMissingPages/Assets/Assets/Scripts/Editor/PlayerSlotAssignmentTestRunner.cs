@@ -4964,6 +4964,72 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
             });
 
+            Run("R94: DeveloperModeManager TeleportToChapter4Challenge teleports Poly & Olly to Challenge A, B, C without altering checkpoint", () =>
+            {
+                GameObject polyGo = null, ollyGo = null;
+                GameObject platAGo = null, platBGo = null, platCGo = null;
+                GameObject devMgrGo = null;
+                try
+                {
+                    polyGo = new GameObject("Poly", typeof(CapsuleCollider), typeof(Rigidbody));
+                    ollyGo = new GameObject("Olly", typeof(CapsuleCollider), typeof(Rigidbody));
+                    var rbPoly = polyGo.GetComponent<Rigidbody>();
+                    var rbOlly = ollyGo.GetComponent<Rigidbody>();
+                    rbPoly.isKinematic = false;
+                    rbOlly.isKinematic = false;
+
+                    platAGo = new GameObject("Platform_Challenge_A_West");
+                    platAGo.transform.position = new Vector3(-50.0f, 16.0f, 0.0f);
+
+                    platBGo = new GameObject("Platform_Challenge_B_North");
+                    platBGo.transform.position = new Vector3(0.0f, 16.0f, 47.75f);
+
+                    platCGo = new GameObject("Platform_Challenge_C_East");
+                    platCGo.transform.position = new Vector3(50.0f, 16.0f, 0.0f);
+
+                    devMgrGo = new GameObject("__DevMgrTestR94__", typeof(PolyAndOlly.Core.DeveloperModeManager));
+                    var devMgr = devMgrGo.GetComponent<PolyAndOlly.Core.DeveloperModeManager>();
+
+                    // Check initial save/checkpoint state
+                    var initialSave = SaveService.Load();
+                    int initialCpIndex = initialSave != null ? initialSave.checkpointIndex : -1;
+                    string initialChapter = initialSave != null ? initialSave.chapterScene : "";
+
+                    // 1. Test Teleport to Challenge A
+                    devMgr.TeleportToChapter4Challenge("A", polyGo, ollyGo);
+                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(-50.0f, 16.8f, -1.2f)) < 0.05f, "Poly teleported to Challenge A (West)");
+                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(-50.0f, 16.8f, 1.2f)) < 0.05f, "Olly teleported to Challenge A (West)");
+                    Check(Mathf.Abs(Quaternion.Angle(polyGo.transform.rotation, Quaternion.Euler(0f, -90f, 0f))) < 1.0f, "Poly facing West at Challenge A");
+
+                    // 2. Test Teleport to Challenge B
+                    devMgr.TeleportToChapter4Challenge("B", polyGo, ollyGo);
+                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(-1.2f, 16.8f, 47.75f)) < 0.05f, "Poly teleported to Challenge B (North)");
+                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(1.2f, 16.8f, 47.75f)) < 0.05f, "Olly teleported to Challenge B (North)");
+                    Check(Mathf.Abs(Quaternion.Angle(polyGo.transform.rotation, Quaternion.Euler(0f, 0f, 0f))) < 1.0f, "Poly facing North at Challenge B");
+
+                    // 3. Test Teleport to Challenge C
+                    devMgr.TeleportToChapter4Challenge("C", polyGo, ollyGo);
+                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(50.0f, 16.8f, 1.2f)) < 0.05f, "Poly teleported to Challenge C (East)");
+                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(50.0f, 16.8f, -1.2f)) < 0.05f, "Olly teleported to Challenge C (East)");
+                    Check(Mathf.Abs(Quaternion.Angle(polyGo.transform.rotation, Quaternion.Euler(0f, 90f, 0f))) < 1.0f, "Poly facing East at Challenge C");
+
+                    // 4. Non-checkpoint guarantee
+                    var currentSave = SaveService.Load();
+                    int currentCpIndex = currentSave != null ? currentSave.checkpointIndex : -1;
+                    string currentChapter = currentSave != null ? currentSave.chapterScene : "";
+                    Check(currentCpIndex == initialCpIndex && currentChapter == initialChapter, "SaveService checkpoint data remains strictly unchanged (NON-CHECKPOINT verified)");
+                }
+                finally
+                {
+                    if (devMgrGo != null) UnityEngine.Object.DestroyImmediate(devMgrGo);
+                    if (platCGo != null) UnityEngine.Object.DestroyImmediate(platCGo);
+                    if (platBGo != null) UnityEngine.Object.DestroyImmediate(platBGo);
+                    if (platAGo != null) UnityEngine.Object.DestroyImmediate(platAGo);
+                    if (ollyGo != null) UnityEngine.Object.DestroyImmediate(ollyGo);
+                    if (polyGo != null) UnityEngine.Object.DestroyImmediate(polyGo);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());

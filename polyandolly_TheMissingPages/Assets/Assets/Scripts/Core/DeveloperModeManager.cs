@@ -273,17 +273,20 @@ namespace PolyAndOlly.Core
             if (f10Pressed)
             {
                 if (currentActiveScene == "SC_Chapter3") CompleteChapter3House();
+                else if (currentActiveScene == "SC_Chapter4") TeleportToChapter4Challenge("A");
                 else CompleteAllGrass();
             }
 
-            if (f11Pressed && currentActiveScene == "SC_Chapter3")
+            if (f11Pressed)
             {
-                CompleteChapter3CapsuleRide();
+                if (currentActiveScene == "SC_Chapter3") CompleteChapter3CapsuleRide();
+                else if (currentActiveScene == "SC_Chapter4") TeleportToChapter4Challenge("B");
             }
 
-            if (f12Pressed && currentActiveScene == "SC_Chapter3")
+            if (f12Pressed)
             {
-                CompleteChapter3VolumeSlider();
+                if (currentActiveScene == "SC_Chapter3") CompleteChapter3VolumeSlider();
+                else if (currentActiveScene == "SC_Chapter4") TeleportToChapter4Challenge("C");
             }
 
 
@@ -789,6 +792,80 @@ namespace PolyAndOlly.Core
             }
         }
 
+        /// <summary>
+        /// Teleport Poly & Olly langsung ke lokasi Challenge A, B, atau C di Lantai 2 Chapter 4
+        /// TANPA mengubah atau mengaktifkan Checkpoint (murni developer navigation cheat).
+        /// </summary>
+        public void TeleportToChapter4Challenge(string challengeLetter, GameObject polyOverride = null, GameObject ollyOverride = null)
+        {
+            var poly = polyOverride != null ? polyOverride : GameObject.Find("Poly");
+            var olly = ollyOverride != null ? ollyOverride : GameObject.Find("Olly");
+
+            if (poly == null && olly == null)
+            {
+                ShowToast("⚠️ Karakter Poly dan Olly tidak ditemukan di scene!", 2.5f);
+                return;
+            }
+
+            Vector3 basePos;
+            Quaternion targetRot = Quaternion.identity;
+            string challengeName = "";
+
+            string letter = string.IsNullOrEmpty(challengeLetter) ? "A" : challengeLetter.Trim().ToUpper();
+            switch (letter)
+            {
+                case "A":
+                    challengeName = "Challenge A (West)";
+                    var platA = GameObject.Find("Platform_Challenge_A_West");
+                    basePos = platA != null ? platA.transform.position + Vector3.up * 0.8f : new Vector3(-48.5f, 16.8f, 0.0f);
+                    targetRot = Quaternion.Euler(0f, -90f, 0f);
+                    break;
+                case "B":
+                    challengeName = "Challenge B (North)";
+                    var platB = GameObject.Find("Platform_Challenge_B_North");
+                    basePos = platB != null ? platB.transform.position + Vector3.up * 0.8f : new Vector3(0.0f, 16.8f, 46.0f);
+                    targetRot = Quaternion.Euler(0f, 0f, 0f);
+                    break;
+                case "C":
+                    challengeName = "Challenge C (East)";
+                    var platC = GameObject.Find("Platform_Challenge_C_East");
+                    basePos = platC != null ? platC.transform.position + Vector3.up * 0.8f : new Vector3(48.5f, 16.8f, 0.0f);
+                    targetRot = Quaternion.Euler(0f, 90f, 0f);
+                    break;
+                default:
+                    ShowToast($"⚠️ Challenge '{challengeLetter}' tidak dikenal!", 2.5f);
+                    return;
+            }
+
+            Vector3 posPoly = basePos + (targetRot * Vector3.left) * 1.2f;
+            Vector3 posOlly = basePos + (targetRot * Vector3.right) * 1.2f;
+
+            TeleportEntity(poly, posPoly, targetRot);
+            TeleportEntity(olly, posOlly, targetRot);
+
+            // PENTING: Sesuai permintaan pengguna, fitur ini BUKAN CHECKPOINT!
+            // Jangan memanggil SimpleCheckpoint.Activate() atau SaveService.SaveCheckpoint().
+            ShowToast($"🚩 Diteleport ke {challengeName}!\n(Non-Checkpoint: Progress & Save tidak diubah)", 3.0f);
+            Debug.Log($"<color=cyan>[DeveloperMode]</color> Poly & Olly diteleport ke {challengeName} tanpa mengubah Checkpoint.");
+        }
+
+        private void TeleportEntity(GameObject go, Vector3 pos, Quaternion rot)
+        {
+            if (go == null) return;
+            go.transform.position = pos;
+            go.transform.rotation = rot;
+            var rb = go.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+#if UNITY_6000_0_OR_NEWER
+                rb.linearVelocity = Vector3.zero;
+#else
+                rb.velocity = Vector3.zero;
+#endif
+                rb.angularVelocity = Vector3.zero;
+            }
+        }
+
         #endregion
 
         #endregion
@@ -825,7 +902,7 @@ namespace PolyAndOlly.Core
 
             // 2. Developer HUD Box (Pojok Kiri Atas - Tampilan Komprehensif)
             GUI.backgroundColor = new Color(0.08f, 0.1f, 0.15f, 0.94f);
-            Rect hudRect = new Rect(20, 20, 440, 580);
+            Rect hudRect = new Rect(20, 20, 440, 620);
             GUILayout.BeginArea(hudRect, GUI.skin.box);
 
             GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
@@ -911,6 +988,31 @@ namespace PolyAndOlly.Core
                 {
                     TeleportToChapter4ExitCorridor();
                 }
+
+                GUILayout.Space(2);
+                GUIStyle subHeaderStyle = new GUIStyle(GUI.skin.label);
+                subHeaderStyle.fontSize = 10;
+                subHeaderStyle.fontStyle = FontStyle.Bold;
+                subHeaderStyle.normal.textColor = new Color(1f, 0.85f, 0.3f);
+                GUILayout.Label("TELEPORT CHALLENGE (NON-CHECKPOINT):", subHeaderStyle);
+
+                GUILayout.BeginHorizontal();
+                GUI.backgroundColor = new Color(0.95f, 0.55f, 0.2f, 0.95f);
+                if (GUILayout.Button("🅰️ Ch A [F10]", GUILayout.Height(26)))
+                {
+                    TeleportToChapter4Challenge("A");
+                }
+                GUI.backgroundColor = new Color(0.3f, 0.85f, 0.4f, 0.95f);
+                if (GUILayout.Button("🅱️ Ch B [F11]", GUILayout.Height(26)))
+                {
+                    TeleportToChapter4Challenge("B");
+                }
+                GUI.backgroundColor = new Color(0.4f, 0.65f, 0.95f, 0.95f);
+                if (GUILayout.Button("🅲 Ch C [F12]", GUILayout.Height(26)))
+                {
+                    TeleportToChapter4Challenge("C");
+                }
+                GUILayout.EndHorizontal();
                 GUI.backgroundColor = new Color(0.08f, 0.1f, 0.15f, 0.94f);
             }
             else if (currentSceneName == "SC_Chapter3")
@@ -1012,6 +1114,9 @@ namespace PolyAndOlly.Core
             {
                 GUILayout.Label("• <b>[K]</b>          : Auto Selesaikan Print UFO (Tambal 5 Lubang & Buka Pintu)", guideStyle);
                 GUILayout.Label("• <b>[F9]</b>         : Teleport ke Lorong Keluar (Checkpoint 1)", guideStyle);
+                GUILayout.Label("• <b>[F10]</b>        : Teleport ke Challenge A (West - Non-CP)", guideStyle);
+                GUILayout.Label("• <b>[F11]</b>        : Teleport ke Challenge B (North - Non-CP)", guideStyle);
+                GUILayout.Label("• <b>[F12]</b>        : Teleport ke Challenge C (East - Non-CP)", guideStyle);
             }
             else if (currentSceneName == "SC_Chapter3")
             {
