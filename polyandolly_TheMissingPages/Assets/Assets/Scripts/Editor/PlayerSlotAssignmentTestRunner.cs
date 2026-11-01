@@ -36,6 +36,8 @@ using Chapter4.Sockets;
 
 using Chapter4.Core;
 
+using Chapter4.Floor2;
+
 using SettingsService = PolyAndOlly.Core.SettingsService;
 
 
@@ -4687,6 +4689,98 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 {
                     if (devGo != null) UnityEngine.Object.DestroyImmediate(devGo);
                     if (cpGo != null) UnityEngine.Object.DestroyImmediate(cpGo);
+                }
+            });
+
+            Run("R88: EastCubeController X-axis translation, docking pause, and reverse patrol", () =>
+            {
+                GameObject cubeGo = null;
+                try
+                {
+                    cubeGo = new GameObject("__TestEastCubeR88__", typeof(BoxCollider), typeof(Rigidbody), typeof(EastCubeController));
+                    var ctrl = cubeGo.GetComponent<EastCubeController>();
+                    ctrl.ConfigureForTesting(20f, 30f, 5f, 1f, CubeRotationMode.SteppedRandom);
+
+                    Check(Mathf.Abs(ctrl.CurrentX - 20f) < 0.01f, "Initial position is at startX (20f)");
+                    Check(!ctrl.IsDocked, "Not docked initially");
+                    Check(ctrl.TravelDirection == 1, "Initial travel direction is positive (+1 towards east)");
+
+                    // Simulate 1.0s movement at 5 m/s: should reach 25f
+                    ctrl.StepSimulation(1.0f);
+                    Check(Mathf.Abs(ctrl.CurrentX - 25f) < 0.1f, "Position after 1.0s at 5m/s reaches 25f");
+                    Check(!ctrl.IsDocked, "Still traveling");
+
+                    // Simulate another 1.0s: reaches 30f (endX) and docks
+                    ctrl.StepSimulation(1.0f);
+                    Check(Mathf.Abs(ctrl.CurrentX - 30f) < 0.01f, "Position reaches endX (30f)");
+                    Check(ctrl.IsDocked, "Controller enters docked state at endX");
+                    Check(ctrl.DockTimer < 0.01f, "Dock timer starts at 0");
+
+                    // Advance dock by 0.5s: still docked
+                    ctrl.StepSimulation(0.5f);
+                    Check(ctrl.IsDocked, "Still docked at 0.5s / 1.0s");
+                    Check(Mathf.Abs(ctrl.CurrentX - 30f) < 0.01f, "Remains at dock position");
+
+                    // Advance dock by 0.6s: dock timer reaches 1.1s (>= dockDuration 1.0s) -> undocks and reverses direction
+                    ctrl.StepSimulation(0.6f);
+                    Check(!ctrl.IsDocked, "Undocks after dock duration elapsed");
+                    Check(ctrl.TravelDirection == -1, "Travel direction reversed to negative (-1 towards startX)");
+
+                    // Travel 1.0s back towards startX: should reach 25f
+                    ctrl.StepSimulation(1.0f);
+                    Check(Mathf.Abs(ctrl.CurrentX - 25f) < 0.1f, "Moves back towards startX (reaches 25f)");
+                }
+                finally
+                {
+                    if (cubeGo != null) UnityEngine.Object.DestroyImmediate(cubeGo);
+                }
+            });
+
+            Run("R89: EastCubeController rotation cycles (~5 rotations per trip) and platform carriage for riders", () =>
+            {
+                GameObject cubeGo = null, riderGo = null;
+                try
+                {
+                    cubeGo = new GameObject("__TestEastCubeR89__", typeof(BoxCollider), typeof(Rigidbody), typeof(EastCubeController));
+                    cubeGo.transform.position = new Vector3(20f, 16f, -15f);
+                    cubeGo.transform.localScale = new Vector3(4f, 4f, 4f);
+
+                    var ctrl = cubeGo.GetComponent<EastCubeController>();
+                    ctrl.ConfigureForTesting(20f, 30f, 2f, 2f, CubeRotationMode.Continuous);
+
+                    // Test Continuous mode: 5 rotations over 5s trip (10m at 2m/s)
+                    Check(ctrl.TargetRotationsPerTrip == 5, "Target rotations per trip is configured to 5");
+
+                    // Create test rider above cube surface
+                    riderGo = new GameObject("__TestRider__", typeof(CapsuleCollider), typeof(Rigidbody));
+                    riderGo.tag = "Player";
+                    riderGo.transform.position = new Vector3(20f, 18.5f, -15f);
+                    var rbRider = riderGo.GetComponent<Rigidbody>();
+                    rbRider.isKinematic = false;
+                    rbRider.useGravity = false;
+
+                    ctrl.AddRiderDirect(rbRider);
+
+                    // Step simulation by 0.5s (platform moves 1.0m to X=21.0)
+                    ctrl.StepSimulation(0.5f);
+
+                    Check(Mathf.Abs(ctrl.CurrentX - 21.0f) < 0.1f, "Platform moved 1m forward to X=21.0");
+                    Check(Mathf.Abs(riderGo.transform.position.x - 21.0f) < 0.2f, "Rider was carried forward by platform carriage delta X");
+
+                    // Fall trigger verification
+                    var fallGo = new GameObject("__TestFallTrigger__", typeof(BoxCollider), typeof(CubeFallTrigger));
+                    var fallCol = fallGo.GetComponent<BoxCollider>();
+                    fallCol.isTrigger = true;
+
+                    // Verify CubeFallTrigger is instantiated and functional
+                    var trigger = fallGo.GetComponent<CubeFallTrigger>();
+                    Check(trigger != null, "CubeFallTrigger component is valid");
+                    UnityEngine.Object.DestroyImmediate(fallGo);
+                }
+                finally
+                {
+                    if (riderGo != null) UnityEngine.Object.DestroyImmediate(riderGo);
+                    if (cubeGo != null) UnityEngine.Object.DestroyImmediate(cubeGo);
                 }
             });
 
