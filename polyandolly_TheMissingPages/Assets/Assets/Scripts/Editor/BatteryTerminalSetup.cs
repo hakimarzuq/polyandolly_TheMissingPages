@@ -22,11 +22,31 @@ namespace Chapter4.Editor
             var b1 = b1Go.GetComponent<BatteryVolumeChallenge>();
             var b2 = b2Go.GetComponent<BatteryVolumeChallenge>();
 
-            // Cari atau buat BatteryTerminalUI GameObject
+            // 1. Update Target Nilai Baterai Tabung Bilangan Bulat (r=5, t=4, V=314)
+            if (b1 != null)
+            {
+                b1.correctRadius = 5f;
+                b1.correctHeight = 4f;
+                b1.correctVolume = 314f;
+                EditorUtility.SetDirty(b1);
+            }
+
+            // 2. Update Papan Petunjuk Battery1_Sign
+            var b1Sign = GameObject.Find("Battery1_Sign");
+            if (b1Sign != null)
+            {
+                var tm = b1Sign.GetComponentInChildren<TextMesh>();
+                if (tm != null)
+                {
+                    tm.text = "BATERAI 1: TABUNG\nr = 5 m, t = 4 m\nV = phi x r^2 x t = 3.14 x 25 x 4 = 314 m³";
+                    EditorUtility.SetDirty(tm);
+                }
+            }
+
+            // 3. Cari atau buat BatteryTerminalUI GameObject
             var terminalGo = GameObject.Find("BatteryTerminalUI");
             if (terminalGo != null)
             {
-                // Bersihkan UI lama agar struktur baru dibangun segar tanpa meteran baterai
                 Object.DestroyImmediate(terminalGo);
                 terminalGo = null;
             }
@@ -38,7 +58,6 @@ namespace Chapter4.Editor
                 terminalGo.transform.SetParent(canvasGo.transform, false);
             }
             BatteryTerminalUI terminalUI = terminalGo.GetComponent<BatteryTerminalUI>();
-
             terminalUI.EnsureUIBuilt();
 
             // Pasang referensi ke b1 dan b2
@@ -56,8 +75,21 @@ namespace Chapter4.Editor
                 so2.ApplyModifiedProperties();
             }
 
+            // 4. Setup Hamster Treadmill Station (Containment Colliders & 3D Progress Slider)
+            var hamsterGo = GameObject.Find("Hamster_Treadmill_Station");
+            if (hamsterGo != null)
+            {
+                var treadmill = hamsterGo.GetComponent<HamsterTreadmill>();
+                if (treadmill != null)
+                {
+                    treadmill.EnsureContainmentColliders();
+                    treadmill.EnsureSliderBuilt();
+                    EditorUtility.SetDirty(treadmill);
+                }
+            }
+
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-            Debug.Log("<color=green>[BatteryTerminalSetup]</color> Sukses setup BatteryTerminalUI dan wired ke Battery1 & Battery2!");
+            Debug.Log("<color=green>[BatteryTerminalSetup]</color> Sukses setup BatteryTerminalUI TMP, Baterai Tabung Bilangan Bulat 314 m³, serta Hamster Treadmill Colliders & Slider!");
         }
     }
 }

@@ -2,16 +2,19 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using TMPro;
 using PolyAndOlly.Player;
 
 namespace Chapter4.Floor2
 {
     /// <summary>
-    /// Antarmuka Sci-Fi Terminal HUD modern (Unity uGUI) untuk tantangan Baterai Tabung (Cylinder)
-    /// dan Baterai Prisma (Balok). Menggantikan OnGUI lama dengan visual holografis,
-    /// blueprint diagram geometri, kontrol stepper digital ramah gamepad/keyboard,
-    /// navigasi bersama Player 1 & 2, tombol keluar Gamepad [X], serta kunci gerak pemain total saat beroperasi.
+    /// Antarmuka Sci-Fi Terminal HUD modern (Unity uGUI + TextMeshPro) untuk tantangan Baterai Tabung (Cylinder)
+    /// dan Baterai Prisma (Balok). Menggunakan TMP SDF untuk teks tajam tanpa buram, warna hover/click interaktif
+    /// pada tombol, blueprint diagram geometri, kontrol stepper digital ramah gamepad/keyboard, navigasi bersama
+    /// Player 1 & 2, tombol keluar Gamepad [X], serta kunci gerak pemain total saat beroperasi.
+    /// Hasil volume tabung berformat bilangan bulat murni (314 m³) tanpa koma.
     /// </summary>
     public class BatteryTerminalUI : MonoBehaviour
     {
@@ -26,34 +29,34 @@ namespace Chapter4.Floor2
         [SerializeField] private Image modalBackground;
         [SerializeField] private Image modalBorder;
 
-        [Header("Header Text")]
-        [SerializeField] private Text titleText;
-        [SerializeField] private Text subtitleText;
+        [Header("Header Text (TMP Sharp)")]
+        [SerializeField] private TextMeshProUGUI titleText;
+        [SerializeField] private TextMeshProUGUI subtitleText;
 
-        [Header("Blueprint & Formula")]
+        [Header("Blueprint & Formula (TMP Sharp)")]
         [SerializeField] private GameObject blueprintContainer;
-        [SerializeField] private Text shapeSymbolText;
-        [SerializeField] private Text formulaText;
-        [SerializeField] private Text clueText;
+        [SerializeField] private TextMeshProUGUI shapeSymbolText;
+        [SerializeField] private TextMeshProUGUI formulaText;
+        [SerializeField] private TextMeshProUGUI clueText;
 
-        [Header("Cylinder Input Controls")]
+        [Header("Cylinder Input Controls (TMP Sharp)")]
         [SerializeField] private GameObject cylinderControls;
-        [SerializeField] private Text radiusDisplay;
-        [SerializeField] private Text heightDisplay;
+        [SerializeField] private TextMeshProUGUI radiusDisplay;
+        [SerializeField] private TextMeshProUGUI heightDisplay;
 
-        [Header("Prism Input Controls")]
+        [Header("Prism Input Controls (TMP Sharp)")]
         [SerializeField] private GameObject prismControls;
-        [SerializeField] private Text lengthDisplay;
-        [SerializeField] private Text widthDisplay;
-        [SerializeField] private Text prismHeightDisplay;
+        [SerializeField] private TextMeshProUGUI lengthDisplay;
+        [SerializeField] private TextMeshProUGUI widthDisplay;
+        [SerializeField] private TextMeshProUGUI prismHeightDisplay;
 
-        [Header("Volume Control")]
+        [Header("Volume Control (TMP Sharp)")]
         [SerializeField] private GameObject volumeRowContainer;
-        [SerializeField] private Text volumeDisplay;
+        [SerializeField] private TextMeshProUGUI volumeDisplay;
 
-        [Header("Feedback & Status")]
-        [SerializeField] private Text feedbackText;
-        [SerializeField] private Text footerHintText;
+        [Header("Feedback & Status (TMP Sharp)")]
+        [SerializeField] private TextMeshProUGUI feedbackText;
+        [SerializeField] private TextMeshProUGUI footerHintText;
 
         [Header("Buttons")]
         [SerializeField] private Button submitButton;
@@ -89,6 +92,12 @@ namespace Chapter4.Floor2
         public float CurrentPrismHeight => _curPrismHeight;
         public float CurrentVolume => _curVolume;
 
+        // Public getters for tests
+        public TextMeshProUGUI TitleText => titleText;
+        public TextMeshProUGUI VolumeDisplay => volumeDisplay;
+        public Button SubmitButton => submitButton;
+        public Button CloseButton => closeButton;
+
         private void Awake()
         {
             Instance = this;
@@ -122,10 +131,21 @@ namespace Chapter4.Floor2
                 if (!p.IsMovementLocked) p.IsMovementLocked = true;
 
                 var rb = p.GetComponent<Rigidbody>();
-                if (rb != null && (rb.linearVelocity.sqrMagnitude > 0.001f || rb.angularVelocity.sqrMagnitude > 0.001f))
+                if (rb != null)
                 {
-                    rb.linearVelocity = Vector3.zero;
-                    rb.angularVelocity = Vector3.zero;
+#if UNITY_6000_0_OR_NEWER
+                    if (rb.linearVelocity.sqrMagnitude > 0.001f || rb.angularVelocity.sqrMagnitude > 0.001f)
+                    {
+                        rb.linearVelocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                    }
+#else
+                    if (rb.velocity.sqrMagnitude > 0.001f || rb.angularVelocity.sqrMagnitude > 0.001f)
+                    {
+                        rb.velocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                    }
+#endif
                 }
             }
         }
@@ -164,7 +184,7 @@ namespace Chapter4.Floor2
 
             if (feedbackText != null)
             {
-                feedbackText.text = "Masukkan parameter geometri alas, tinggi, dan tentukan volume baterai.";
+                feedbackText.text = "Masukkan parameter geometri alas, tinggi, dan tentukan volume baterai bulat.";
                 feedbackText.color = new Color(0.7f, 0.9f, 1f, 1f);
             }
         }
@@ -196,8 +216,13 @@ namespace Chapter4.Floor2
                 var rb = p.GetComponent<Rigidbody>();
                 if (rb != null)
                 {
+#if UNITY_6000_0_OR_NEWER
                     rb.linearVelocity = Vector3.zero;
                     rb.angularVelocity = Vector3.zero;
+#else
+                    rb.velocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+#endif
                 }
             }
 
@@ -423,7 +448,6 @@ namespace Chapter4.Floor2
         {
             int maxRows = GetMaxRows();
             int closeRowIndex = maxRows - 1;
-            int submitRowIndex = maxRows - 2;
 
             if (_selectedRowIndex == closeRowIndex)
             {
@@ -431,7 +455,6 @@ namespace Chapter4.Floor2
             }
             else
             {
-                // Menekan Confirm pada stepper atau tombol Submit akan langsung menguji jawaban
                 Submit();
             }
         }
@@ -514,7 +537,7 @@ namespace Chapter4.Floor2
             if (subtitleText != null)
             {
                 subtitleText.text = isCylinder
-                    ? "Pembangkit Daya Reaktor Alpha • Formula Silinder Berporos"
+                    ? "Pembangkit Daya Reaktor Alpha • Formula Silinder Berporos (Bilangan Bulat)"
                     : "Pembangkit Daya Reaktor Beta • Formula Prisma Segiempat / Balok";
             }
 
@@ -525,7 +548,7 @@ namespace Chapter4.Floor2
 
             if (shapeSymbolText != null)
             {
-                shapeSymbolText.text = isCylinder ? "⌸ TABUNG" : "⬢ PRISMA";
+                shapeSymbolText.text = isCylinder ? "TABUNG" : "PRISMA";
                 shapeSymbolText.color = themeColor;
             }
 
@@ -539,8 +562,8 @@ namespace Chapter4.Floor2
             if (clueText != null)
             {
                 clueText.text = isCylinder
-                    ? "<i>Petunjuk: Amati papan data 'Battery1_Sign' di samping stasiun!</i>"
-                    : "<i>Petunjuk: Amati papan data 'Battery2_Sign' di samping stasiun!</i>";
+                    ? "<i>Petunjuk: r = 5 m, t = 4 m  •  V = 3.14 × 25 × 4 = 314 m³ (Amati papan Battery1_Sign!)</i>"
+                    : "<i>Petunjuk: Amati dimensi pada papan data 'Battery2_Sign' di samping stasiun!</i>";
             }
 
             if (cylinderControls != null) cylinderControls.SetActive(isCylinder);
@@ -569,7 +592,8 @@ namespace Chapter4.Floor2
             if (widthDisplay != null) widthDisplay.text = _curWidth.ToString("F1") + " m";
             if (prismHeightDisplay != null) prismHeightDisplay.text = _curPrismHeight.ToString("F1") + " m";
 
-            if (volumeDisplay != null) volumeDisplay.text = _curVolume.ToString("F1") + " m³";
+            // Format volume selalu bilangan bulat murni tanpa koma
+            if (volumeDisplay != null) volumeDisplay.text = Mathf.RoundToInt(_curVolume).ToString() + " m³";
         }
 
         public void ModifyRadius(float delta)
@@ -604,9 +628,7 @@ namespace Chapter4.Floor2
 
         public void ModifyVolume(float delta)
         {
-            _curVolume = Mathf.Clamp(_curVolume + delta, 0f, 500f);
-            // Bulatkan ke 1 tempat desimal
-            _curVolume = Mathf.Round(_curVolume * 10f) / 10f;
+            _curVolume = Mathf.Clamp(Mathf.Round(_curVolume + delta), 0f, 1000f);
             UpdateDisplayValues();
         }
 
@@ -616,14 +638,14 @@ namespace Chapter4.Floor2
             {
                 _curRadius = v1;
                 _curHeight = v2;
-                _curVolume = vol;
+                _curVolume = Mathf.Round(vol);
             }
             else
             {
                 _curLength = v1;
                 _curWidth = v2;
                 _curPrismHeight = v3;
-                _curVolume = vol;
+                _curVolume = Mathf.Round(vol);
             }
             UpdateDisplayValues();
         }
@@ -666,8 +688,8 @@ namespace Chapter4.Floor2
         #region Procedural UI Builder
 
         /// <summary>
-        /// Membangun struktur Canvas uGUI lengkap secara prosedural jika belum dibuat via Inspector/Prefab.
-        /// Menghapus sepenuhnya meteran persentase baterai lama dan menyiapkan layout kompak bernavigasi.
+        /// Membangun struktur Canvas uGUI + TextMeshPro lengkap secara prosedural.
+        /// Menggunakan SDF TextMeshPro untuk tampilan tajam tanpa buram dan ColorBlock hover pada tombol.
         /// </summary>
         public void EnsureUIBuilt()
         {
@@ -690,9 +712,11 @@ namespace Chapter4.Floor2
                 transform.SetParent(canvasGo.transform, false);
             }
 
-            // Default Font
-            Font defFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (defFont == null) defFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            // Ensure EventSystem exists for UI button hovering and clicking
+            if (UnityEngine.Object.FindAnyObjectByType<EventSystem>() == null)
+            {
+                new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            }
 
             // 2. Panel Dim Overlay
             var dimGo = new GameObject("DimOverlay", typeof(RectTransform), typeof(Image));
@@ -706,11 +730,11 @@ namespace Chapter4.Floor2
             dimImg.raycastTarget = true;
             panelRoot = dimGo;
 
-            // 3. Modal Dialog Window (Tinggi lebih ramping tanpa persentase baterai)
+            // 3. Modal Dialog Window
             var modalGo = new GameObject("ModalDialog", typeof(RectTransform), typeof(Image), typeof(Outline));
             modalGo.transform.SetParent(dimGo.transform, false);
             var modalRt = modalGo.GetComponent<RectTransform>();
-            modalRt.sizeDelta = new Vector2(680f, 540f);
+            modalRt.sizeDelta = new Vector2(700f, 550f);
             modalRt.anchoredPosition = Vector2.zero;
 
             modalBackground = modalGo.GetComponent<Image>();
@@ -721,36 +745,36 @@ namespace Chapter4.Floor2
             outline.effectDistance = new Vector2(3f, -3f);
             modalBorder = modalBackground;
 
-            // Header Title
-            var titleGo = new GameObject("TitleText", typeof(RectTransform), typeof(Text));
+            // Header Title (TMP Sharp)
+            var titleGo = new GameObject("TitleText", typeof(RectTransform), typeof(TextMeshProUGUI));
             titleGo.transform.SetParent(modalGo.transform, false);
             var titleRt = titleGo.GetComponent<RectTransform>();
             titleRt.anchorMin = new Vector2(0f, 1f);
             titleRt.anchorMax = new Vector2(1f, 1f);
             titleRt.pivot = new Vector2(0.5f, 1f);
-            titleRt.anchoredPosition = new Vector2(0f, -18f);
-            titleRt.sizeDelta = new Vector2(-40f, 36f);
-            titleText = titleGo.GetComponent<Text>();
-            titleText.font = defFont;
-            titleText.fontSize = 21;
-            titleText.fontStyle = FontStyle.Bold;
-            titleText.alignment = TextAnchor.MiddleCenter;
+            titleRt.anchoredPosition = new Vector2(0f, -16f);
+            titleRt.sizeDelta = new Vector2(-40f, 38f);
+            titleText = titleGo.GetComponent<TextMeshProUGUI>();
+            titleText.fontSize = 22;
+            titleText.fontStyle = FontStyles.Bold;
+            titleText.alignment = TextAlignmentOptions.Center;
+            titleText.textWrappingMode = TextWrappingModes.NoWrap;
             titleText.text = "TERMINAL DAYA: BATERAI GEOMETRI";
 
-            // Subtitle
-            var subGo = new GameObject("SubtitleText", typeof(RectTransform), typeof(Text));
+            // Subtitle (TMP Sharp)
+            var subGo = new GameObject("SubtitleText", typeof(RectTransform), typeof(TextMeshProUGUI));
             subGo.transform.SetParent(modalGo.transform, false);
             var subRt = subGo.GetComponent<RectTransform>();
             subRt.anchorMin = new Vector2(0f, 1f);
             subRt.anchorMax = new Vector2(1f, 1f);
             subRt.pivot = new Vector2(0.5f, 1f);
             subRt.anchoredPosition = new Vector2(0f, -54f);
-            subRt.sizeDelta = new Vector2(-40f, 24f);
-            subtitleText = subGo.GetComponent<Text>();
-            subtitleText.font = defFont;
-            subtitleText.fontSize = 13;
+            subRt.sizeDelta = new Vector2(-40f, 26f);
+            subtitleText = subGo.GetComponent<TextMeshProUGUI>();
+            subtitleText.fontSize = 13.5f;
             subtitleText.color = new Color(0.75f, 0.85f, 0.95f, 0.85f);
-            subtitleText.alignment = TextAnchor.MiddleCenter;
+            subtitleText.alignment = TextAlignmentOptions.Center;
+            subtitleText.textWrappingMode = TextWrappingModes.NoWrap;
             subtitleText.text = "Sistem Pengisian Daya Reaktor • Masukkan Parameter Geometri";
 
             // Blueprint Box
@@ -761,15 +785,15 @@ namespace Chapter4.Floor2
             bpRt.anchorMax = new Vector2(0.5f, 1f);
             bpRt.pivot = new Vector2(0.5f, 1f);
             bpRt.anchoredPosition = new Vector2(0f, -82f);
-            bpRt.sizeDelta = new Vector2(630f, 100f);
+            bpRt.sizeDelta = new Vector2(650f, 100f);
             var bpImg = bpGo.GetComponent<Image>();
             bpImg.color = new Color(0.02f, 0.12f, 0.22f, 0.85f);
             var bpOutline = bpGo.GetComponent<Outline>();
             bpOutline.effectColor = new Color(0f, 0.7f, 0.9f, 0.5f);
             blueprintContainer = bpGo;
 
-            // Shape Symbol
-            var symGo = new GameObject("ShapeSymbol", typeof(RectTransform), typeof(Text));
+            // Shape Symbol (TMP Sharp)
+            var symGo = new GameObject("ShapeSymbol", typeof(RectTransform), typeof(TextMeshProUGUI));
             symGo.transform.SetParent(bpGo.transform, false);
             var symRt = symGo.GetComponent<RectTransform>();
             symRt.anchorMin = new Vector2(0f, 0.5f);
@@ -777,15 +801,14 @@ namespace Chapter4.Floor2
             symRt.pivot = new Vector2(0f, 0.5f);
             symRt.anchoredPosition = new Vector2(15f, 0f);
             symRt.sizeDelta = new Vector2(110f, 70f);
-            shapeSymbolText = symGo.GetComponent<Text>();
-            shapeSymbolText.font = defFont;
+            shapeSymbolText = symGo.GetComponent<TextMeshProUGUI>();
             shapeSymbolText.fontSize = 20;
-            shapeSymbolText.fontStyle = FontStyle.Bold;
-            shapeSymbolText.alignment = TextAnchor.MiddleCenter;
-            shapeSymbolText.text = "⌸ TABUNG";
+            shapeSymbolText.fontStyle = FontStyles.Bold;
+            shapeSymbolText.alignment = TextAlignmentOptions.Center;
+            shapeSymbolText.text = "TABUNG";
 
-            // Formula Text
-            var fGo = new GameObject("FormulaText", typeof(RectTransform), typeof(Text));
+            // Formula Text (TMP Sharp)
+            var fGo = new GameObject("FormulaText", typeof(RectTransform), typeof(TextMeshProUGUI));
             fGo.transform.SetParent(bpGo.transform, false);
             var fRt = fGo.GetComponent<RectTransform>();
             fRt.anchorMin = new Vector2(0f, 1f);
@@ -793,15 +816,14 @@ namespace Chapter4.Floor2
             fRt.pivot = new Vector2(0.5f, 1f);
             fRt.anchoredPosition = new Vector2(40f, -12f);
             fRt.sizeDelta = new Vector2(-140f, 38f);
-            formulaText = fGo.GetComponent<Text>();
-            formulaText.font = defFont;
+            formulaText = fGo.GetComponent<TextMeshProUGUI>();
             formulaText.fontSize = 15;
             formulaText.color = Color.white;
-            formulaText.alignment = TextAnchor.MiddleLeft;
+            formulaText.alignment = TextAlignmentOptions.MidlineLeft;
             formulaText.text = "Rumus Volume: V = π × r² × t (π ≈ 3.14)";
 
-            // Clue Text
-            var clueGo = new GameObject("ClueText", typeof(RectTransform), typeof(Text));
+            // Clue Text (TMP Sharp)
+            var clueGo = new GameObject("ClueText", typeof(RectTransform), typeof(TextMeshProUGUI));
             clueGo.transform.SetParent(bpGo.transform, false);
             var clueRt = clueGo.GetComponent<RectTransform>();
             clueRt.anchorMin = new Vector2(0f, 0f);
@@ -809,11 +831,10 @@ namespace Chapter4.Floor2
             clueRt.pivot = new Vector2(0.5f, 0f);
             clueRt.anchoredPosition = new Vector2(40f, 12f);
             clueRt.sizeDelta = new Vector2(-140f, 28f);
-            clueText = clueGo.GetComponent<Text>();
-            clueText.font = defFont;
+            clueText = clueGo.GetComponent<TextMeshProUGUI>();
             clueText.fontSize = 13;
             clueText.color = new Color(1f, 0.85f, 0.4f, 0.9f);
-            clueText.alignment = TextAnchor.MiddleLeft;
+            clueText.alignment = TextAlignmentOptions.MidlineLeft;
             clueText.text = "Petunjuk: Periksa papan stasiun di sebelah baterai!";
 
             // 4. Cylinder Controls Container
@@ -824,11 +845,11 @@ namespace Chapter4.Floor2
             cylRt.anchorMax = new Vector2(0.5f, 1f);
             cylRt.pivot = new Vector2(0.5f, 1f);
             cylRt.anchoredPosition = new Vector2(0f, -195f);
-            cylRt.sizeDelta = new Vector2(630f, 95f);
+            cylRt.sizeDelta = new Vector2(650f, 95f);
 
             _cylRowOutlines = new Outline[2];
-            radiusDisplay = CreateStepperRow("RowRadius", cylinderControls.transform, 0f, 0, "Jari-jari Alas (r):", defFont, () => ModifyRadius(-0.5f), () => ModifyRadius(0.5f), out _cylRowOutlines[0]);
-            heightDisplay = CreateStepperRow("RowHeight", cylinderControls.transform, -48f, 1, "Tinggi Tabung (t):", defFont, () => ModifyHeight(-0.5f), () => ModifyHeight(0.5f), out _cylRowOutlines[1]);
+            radiusDisplay = CreateStepperRow("RowRadius", cylinderControls.transform, 0f, 0, "Jari-jari Alas (r):", () => ModifyRadius(-0.5f), () => ModifyRadius(0.5f), out _cylRowOutlines[0]);
+            heightDisplay = CreateStepperRow("RowHeight", cylinderControls.transform, -48f, 1, "Tinggi Tabung (t):", () => ModifyHeight(-0.5f), () => ModifyHeight(0.5f), out _cylRowOutlines[1]);
 
             // 5. Prism Controls Container
             prismControls = new GameObject("PrismControls", typeof(RectTransform));
@@ -838,14 +859,14 @@ namespace Chapter4.Floor2
             prismRt.anchorMax = new Vector2(0.5f, 1f);
             prismRt.pivot = new Vector2(0.5f, 1f);
             prismRt.anchoredPosition = new Vector2(0f, -195f);
-            prismRt.sizeDelta = new Vector2(630f, 135f);
+            prismRt.sizeDelta = new Vector2(650f, 135f);
 
             _prismRowOutlines = new Outline[3];
-            lengthDisplay = CreateStepperRow("RowLength", prismControls.transform, 0f, 0, "Panjang Balok (p):", defFont, () => ModifyLength(-0.5f), () => ModifyLength(0.5f), out _prismRowOutlines[0]);
-            widthDisplay = CreateStepperRow("RowWidth", prismControls.transform, -44f, 1, "Lebar Balok (l):", defFont, () => ModifyWidth(-0.5f), () => ModifyWidth(0.5f), out _prismRowOutlines[1]);
-            prismHeightDisplay = CreateStepperRow("RowPrismHeight", prismControls.transform, -88f, 2, "Tinggi Balok (t):", defFont, () => ModifyPrismHeight(-0.5f), () => ModifyPrismHeight(0.5f), out _prismRowOutlines[2]);
+            lengthDisplay = CreateStepperRow("RowLength", prismControls.transform, 0f, 0, "Panjang Balok (p):", () => ModifyLength(-0.5f), () => ModifyLength(0.5f), out _prismRowOutlines[0]);
+            widthDisplay = CreateStepperRow("RowWidth", prismControls.transform, -44f, 1, "Lebar Balok (l):", () => ModifyWidth(-0.5f), () => ModifyWidth(0.5f), out _prismRowOutlines[1]);
+            prismHeightDisplay = CreateStepperRow("RowPrismHeight", prismControls.transform, -88f, 2, "Tinggi Balok (t):", () => ModifyPrismHeight(-0.5f), () => ModifyPrismHeight(0.5f), out _prismRowOutlines[2]);
 
-            // 6. Volume Stepper Row (Universal)
+            // 6. Volume Stepper Row (Universal with quick step buttons: -50, -10, -1, +1, +10, +50)
             volumeRowContainer = new GameObject("RowVolume", typeof(RectTransform), typeof(Image), typeof(Outline));
             volumeRowContainer.transform.SetParent(modalGo.transform, false);
             var volRt = volumeRowContainer.GetComponent<RectTransform>();
@@ -853,81 +874,88 @@ namespace Chapter4.Floor2
             volRt.anchorMax = new Vector2(0.5f, 1f);
             volRt.pivot = new Vector2(0.5f, 1f);
             volRt.anchoredPosition = new Vector2(0f, -305f);
-            volRt.sizeDelta = new Vector2(630f, 44f);
+            volRt.sizeDelta = new Vector2(650f, 44f);
             volumeRowContainer.GetComponent<Image>().color = new Color(0.03f, 0.08f, 0.15f, 0.6f);
             _volRowOutline = volumeRowContainer.GetComponent<Outline>();
             _volRowOutline.effectColor = new Color(0.12f, 0.38f, 0.58f, 0.45f);
             _volRowOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
-            var volLbl = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            var volLbl = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
             volLbl.transform.SetParent(volumeRowContainer.transform, false);
             var vLblRt = volLbl.GetComponent<RectTransform>();
             vLblRt.anchorMin = new Vector2(0f, 0.5f);
             vLblRt.anchorMax = new Vector2(0f, 0.5f);
             vLblRt.pivot = new Vector2(0f, 0.5f);
             vLblRt.anchoredPosition = new Vector2(12f, 0f);
-            vLblRt.sizeDelta = new Vector2(200f, 32f);
-            var vTxt = volLbl.GetComponent<Text>();
-            vTxt.font = defFont;
+            vLblRt.sizeDelta = new Vector2(160f, 32f);
+            var vTxt = volLbl.GetComponent<TextMeshProUGUI>();
             vTxt.fontSize = 15;
-            vTxt.fontStyle = FontStyle.Bold;
-            vTxt.alignment = TextAnchor.MiddleLeft;
+            vTxt.fontStyle = FontStyles.Bold;
+            vTxt.alignment = TextAlignmentOptions.MidlineLeft;
             vTxt.color = Color.white;
             vTxt.text = "Hasil Volume (V):";
 
-            CreateSmallButton("Sub10", volumeRowContainer.transform, new Vector2(235f, 0f), "-10", defFont, () => { SelectRow(currentChallenge != null && currentChallenge.shape == BatteryShape.Cylinder ? 2 : 3); ModifyVolume(-10f); });
-            CreateSmallButton("Sub1", volumeRowContainer.transform, new Vector2(295f, 0f), "-1", defFont, () => { SelectRow(currentChallenge != null && currentChallenge.shape == BatteryShape.Cylinder ? 2 : 3); ModifyVolume(-1f); });
+            // Quick Step Buttons Left (-50, -10, -1)
+            CreateSmallButton("Sub50", volumeRowContainer.transform, new Vector2(195f, 0f), new Vector2(38f, 32f), "-50", () => { SelectRow(currentChallenge != null && currentChallenge.shape == BatteryShape.Cylinder ? 2 : 3); ModifyVolume(-50f); });
+            CreateSmallButton("Sub10", volumeRowContainer.transform, new Vector2(240f, 0f), new Vector2(38f, 32f), "-10", () => { SelectRow(currentChallenge != null && currentChallenge.shape == BatteryShape.Cylinder ? 2 : 3); ModifyVolume(-10f); });
+            CreateSmallButton("Sub1", volumeRowContainer.transform, new Vector2(285f, 0f), new Vector2(36f, 32f), "-1", () => { SelectRow(currentChallenge != null && currentChallenge.shape == BatteryShape.Cylinder ? 2 : 3); ModifyVolume(-1f); });
 
+            // Value Display Box
             var valBox = new GameObject("ValBox", typeof(RectTransform), typeof(Image), typeof(Outline));
             valBox.transform.SetParent(volumeRowContainer.transform, false);
             var vbRt = valBox.GetComponent<RectTransform>();
             vbRt.anchorMin = new Vector2(0f, 0.5f);
             vbRt.anchorMax = new Vector2(0f, 0.5f);
             vbRt.pivot = new Vector2(0.5f, 0.5f);
-            vbRt.anchoredPosition = new Vector2(405f, 0f);
-            vbRt.sizeDelta = new Vector2(140f, 36f);
+            vbRt.anchoredPosition = new Vector2(385f, 0f);
+            vbRt.sizeDelta = new Vector2(130f, 36f);
             valBox.GetComponent<Image>().color = new Color(0.08f, 0.16f, 0.28f, 0.95f);
             valBox.GetComponent<Outline>().effectColor = new Color(0f, 0.85f, 1f, 0.6f);
 
-            var valTextGo = new GameObject("Text", typeof(RectTransform), typeof(Text));
+            var valTextGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
             valTextGo.transform.SetParent(valBox.transform, false);
             var vtRt = valTextGo.GetComponent<RectTransform>();
             vtRt.anchorMin = Vector2.zero;
             vtRt.anchorMax = Vector2.one;
             vtRt.sizeDelta = Vector2.zero;
-            volumeDisplay = valTextGo.GetComponent<Text>();
-            volumeDisplay.font = defFont;
-            volumeDisplay.fontSize = 17;
-            volumeDisplay.fontStyle = FontStyle.Bold;
-            volumeDisplay.alignment = TextAnchor.MiddleCenter;
+            volumeDisplay = valTextGo.GetComponent<TextMeshProUGUI>();
+            volumeDisplay.fontSize = 17.5f;
+            volumeDisplay.fontStyle = FontStyles.Bold;
+            volumeDisplay.alignment = TextAlignmentOptions.Center;
             volumeDisplay.color = new Color(0.3f, 1f, 0.6f, 1f);
-            volumeDisplay.text = "0.0 m³";
+            volumeDisplay.text = "0 m³";
 
-            CreateSmallButton("Add1", volumeRowContainer.transform, new Vector2(515f, 0f), "+1", defFont, () => { SelectRow(currentChallenge != null && currentChallenge.shape == BatteryShape.Cylinder ? 2 : 3); ModifyVolume(1f); });
-            CreateSmallButton("Add10", volumeRowContainer.transform, new Vector2(575f, 0f), "+10", defFont, () => { SelectRow(currentChallenge != null && currentChallenge.shape == BatteryShape.Cylinder ? 2 : 3); ModifyVolume(10f); });
+            // Quick Step Buttons Right (+1, +10, +50)
+            CreateSmallButton("Add1", volumeRowContainer.transform, new Vector2(485f, 0f), new Vector2(36f, 32f), "+1", () => { SelectRow(currentChallenge != null && currentChallenge.shape == BatteryShape.Cylinder ? 2 : 3); ModifyVolume(1f); });
+            CreateSmallButton("Add10", volumeRowContainer.transform, new Vector2(530f, 0f), new Vector2(38f, 32f), "+10", () => { SelectRow(currentChallenge != null && currentChallenge.shape == BatteryShape.Cylinder ? 2 : 3); ModifyVolume(10f); });
+            CreateSmallButton("Add50", volumeRowContainer.transform, new Vector2(575f, 0f), new Vector2(38f, 32f), "+50", () => { SelectRow(currentChallenge != null && currentChallenge.shape == BatteryShape.Cylinder ? 2 : 3); ModifyVolume(50f); });
 
-            // 7. Feedback Alert Text
-            var fbGo = new GameObject("FeedbackText", typeof(RectTransform), typeof(Text));
+            // 7. Feedback Alert Text (TMP Sharp)
+            var fbGo = new GameObject("FeedbackText", typeof(RectTransform), typeof(TextMeshProUGUI));
             fbGo.transform.SetParent(modalGo.transform, false);
             var fbRt = fbGo.GetComponent<RectTransform>();
             fbRt.anchorMin = new Vector2(0.5f, 1f);
             fbRt.anchorMax = new Vector2(0.5f, 1f);
             fbRt.pivot = new Vector2(0.5f, 1f);
             fbRt.anchoredPosition = new Vector2(0f, -360f);
-            fbRt.sizeDelta = new Vector2(630f, 42f);
-            feedbackText = fbGo.GetComponent<Text>();
-            feedbackText.font = defFont;
+            fbRt.sizeDelta = new Vector2(650f, 42f);
+            feedbackText = fbGo.GetComponent<TextMeshProUGUI>();
             feedbackText.fontSize = 14;
-            feedbackText.alignment = TextAnchor.MiddleCenter;
+            feedbackText.alignment = TextAlignmentOptions.Center;
             feedbackText.color = Color.white;
-            feedbackText.text = "Masukkan parameter geometri alas, tinggi, dan tentukan volume baterai.";
+            feedbackText.text = "Masukkan parameter geometri alas, tinggi, dan tentukan volume baterai bulat.";
 
-            // 8. Action Buttons Row (Submit & Close)
-            submitButton = CreateActionButton("BtnSubmit", modalGo.transform, new Vector2(-110f, 52f), "⚡ ISI DAYA BATERAI", new Color(0f, 0.7f, 0.4f, 0.95f), defFont, Submit, out _submitOutline);
-            closeButton = CreateActionButton("BtnClose", modalGo.transform, new Vector2(170f, 52f), "✕ BATAL / KELUAR", new Color(0.25f, 0.3f, 0.4f, 0.9f), defFont, Close, out _closeOutline);
+            // 8. Action Buttons Row (Submit & Close) with Glowing Hover Colors
+            submitButton = CreateActionButton("BtnSubmit", modalGo.transform, new Vector2(-115f, 52f), "⚡ ISI DAYA BATERAI",
+                new Color(0f, 0.65f, 0.35f, 0.95f), new Color(0.1f, 1f, 0.55f, 1f), new Color(1f, 0.9f, 0f, 1f),
+                Submit, out _submitOutline);
 
-            // 9. Navigation Footer Hints
-            var footerGo = new GameObject("FooterHintText", typeof(RectTransform), typeof(Text));
+            closeButton = CreateActionButton("BtnClose", modalGo.transform, new Vector2(165f, 52f), "✕ BATAL / KELUAR",
+                new Color(0.22f, 0.28f, 0.38f, 0.9f), new Color(0.9f, 0.3f, 0.3f, 1f), new Color(1f, 0.85f, 0f, 1f),
+                Close, out _closeOutline);
+
+            // 9. Navigation Footer Hints (TMP Sharp)
+            var footerGo = new GameObject("FooterHintText", typeof(RectTransform), typeof(TextMeshProUGUI));
             footerGo.transform.SetParent(modalGo.transform, false);
             var footerRt = footerGo.GetComponent<RectTransform>();
             footerRt.anchorMin = new Vector2(0f, 0f);
@@ -935,15 +963,14 @@ namespace Chapter4.Floor2
             footerRt.pivot = new Vector2(0.5f, 0f);
             footerRt.anchoredPosition = new Vector2(0f, 12f);
             footerRt.sizeDelta = new Vector2(-30f, 26f);
-            footerHintText = footerGo.GetComponent<Text>();
-            footerHintText.font = defFont;
+            footerHintText = footerGo.GetComponent<TextMeshProUGUI>();
             footerHintText.fontSize = 12;
-            footerHintText.alignment = TextAnchor.MiddleCenter;
+            footerHintText.alignment = TextAlignmentOptions.Center;
             footerHintText.color = new Color(0.65f, 0.8f, 0.95f, 0.85f);
             footerHintText.text = "P1/P2: [W/S / Panah / D-Pad] Pilih Baris  •  [A/D / ◄ ►] Ubah Nilai  •  [ENTER / A] Submit  •  [X] Gamepad / [ESC / X] Keyboard Keluar";
         }
 
-        private Text CreateStepperRow(string name, Transform parent, float yOffset, int rowIndex, string label, Font font, Action onSub, Action onAdd, out Outline rowOutline)
+        private TextMeshProUGUI CreateStepperRow(string name, Transform parent, float yOffset, int rowIndex, string label, Action onSub, Action onAdd, out Outline rowOutline)
         {
             var row = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Outline));
             row.transform.SetParent(parent, false);
@@ -952,14 +979,14 @@ namespace Chapter4.Floor2
             rRt.anchorMax = new Vector2(0.5f, 1f);
             rRt.pivot = new Vector2(0.5f, 1f);
             rRt.anchoredPosition = new Vector2(0f, yOffset);
-            rRt.sizeDelta = new Vector2(630f, 40f);
+            rRt.sizeDelta = new Vector2(650f, 40f);
 
             row.GetComponent<Image>().color = new Color(0.03f, 0.08f, 0.15f, 0.55f);
             rowOutline = row.GetComponent<Outline>();
             rowOutline.effectColor = new Color(0.12f, 0.38f, 0.58f, 0.45f);
             rowOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
-            var lblGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            var lblGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
             lblGo.transform.SetParent(row.transform, false);
             var lRt = lblGo.GetComponent<RectTransform>();
             lRt.anchorMin = new Vector2(0f, 0.5f);
@@ -967,14 +994,13 @@ namespace Chapter4.Floor2
             lRt.pivot = new Vector2(0f, 0.5f);
             lRt.anchoredPosition = new Vector2(12f, 0f);
             lRt.sizeDelta = new Vector2(250f, 30f);
-            var t = lblGo.GetComponent<Text>();
-            t.font = font;
+            var t = lblGo.GetComponent<TextMeshProUGUI>();
             t.fontSize = 15;
             t.color = Color.white;
-            t.alignment = TextAnchor.MiddleLeft;
+            t.alignment = TextAlignmentOptions.MidlineLeft;
             t.text = label;
 
-            CreateSmallButton("Sub", row.transform, new Vector2(295f, 0f), "-", font, () => { SelectRow(rowIndex); onSub?.Invoke(); });
+            CreateSmallButton("Sub", row.transform, new Vector2(285f, 0f), new Vector2(40f, 32f), "-", () => { SelectRow(rowIndex); onSub?.Invoke(); });
 
             var valBox = new GameObject("ValBox", typeof(RectTransform), typeof(Image), typeof(Outline));
             valBox.transform.SetParent(row.transform, false);
@@ -982,30 +1008,29 @@ namespace Chapter4.Floor2
             vbRt.anchorMin = new Vector2(0f, 0.5f);
             vbRt.anchorMax = new Vector2(0f, 0.5f);
             vbRt.pivot = new Vector2(0.5f, 0.5f);
-            vbRt.anchoredPosition = new Vector2(405f, 0f);
-            vbRt.sizeDelta = new Vector2(140f, 32f);
+            vbRt.anchoredPosition = new Vector2(385f, 0f);
+            vbRt.sizeDelta = new Vector2(130f, 32f);
             valBox.GetComponent<Image>().color = new Color(0.08f, 0.16f, 0.28f, 0.95f);
             valBox.GetComponent<Outline>().effectColor = new Color(0f, 0.85f, 1f, 0.5f);
 
-            var valTxt = new GameObject("Text", typeof(RectTransform), typeof(Text));
+            var valTxt = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
             valTxt.transform.SetParent(valBox.transform, false);
             var vtRt = valTxt.GetComponent<RectTransform>();
             vtRt.anchorMin = Vector2.zero;
             vtRt.anchorMax = Vector2.one;
             vtRt.sizeDelta = Vector2.zero;
-            var vt = valTxt.GetComponent<Text>();
-            vt.font = font;
+            var vt = valTxt.GetComponent<TextMeshProUGUI>();
             vt.fontSize = 16;
-            vt.fontStyle = FontStyle.Bold;
-            vt.alignment = TextAnchor.MiddleCenter;
+            vt.fontStyle = FontStyles.Bold;
+            vt.alignment = TextAlignmentOptions.Center;
             vt.color = Color.white;
             vt.text = "1.0 m";
 
-            CreateSmallButton("Add", row.transform, new Vector2(515f, 0f), "+", font, () => { SelectRow(rowIndex); onAdd?.Invoke(); });
+            CreateSmallButton("Add", row.transform, new Vector2(485f, 0f), new Vector2(40f, 32f), "+", () => { SelectRow(rowIndex); onAdd?.Invoke(); });
             return vt;
         }
 
-        private Button CreateSmallButton(string name, Transform parent, Vector2 pos, string text, Font font, Action onClick)
+        private Button CreateSmallButton(string name, Transform parent, Vector2 pos, Vector2 size, string text, Action onClick)
         {
             var btnGo = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
             btnGo.transform.SetParent(parent, false);
@@ -1014,32 +1039,49 @@ namespace Chapter4.Floor2
             bRt.anchorMax = new Vector2(0f, 0.5f);
             bRt.pivot = new Vector2(0.5f, 0.5f);
             bRt.anchoredPosition = pos;
-            bRt.sizeDelta = new Vector2(48f, 32f);
+            bRt.sizeDelta = size;
 
-            btnGo.GetComponent<Image>().color = new Color(0.12f, 0.28f, 0.48f, 0.95f);
-            btnGo.GetComponent<Outline>().effectColor = new Color(0f, 0.85f, 1f, 0.7f);
+            var img = btnGo.GetComponent<Image>();
+            img.color = new Color(0.08f, 0.22f, 0.38f, 0.95f);
 
             var btn = btnGo.GetComponent<Button>();
+            btn.transition = Selectable.Transition.ColorTint;
+            btn.targetGraphic = img;
+
+            // Interactive ColorBlock: Cyan Hover, Gold Click, Electric Blue Selected
+            ColorBlock cb = btn.colors;
+            cb.normalColor = new Color(0.08f, 0.22f, 0.38f, 0.95f);
+            cb.highlightedColor = new Color(0f, 0.9f, 1f, 1f); // Neon Cyan Hover
+            cb.pressedColor = new Color(1f, 0.9f, 0.1f, 1f);   // Bright Gold Click
+            cb.selectedColor = new Color(0f, 0.7f, 1f, 1f);
+            cb.disabledColor = new Color(0.2f, 0.25f, 0.3f, 0.5f);
+            cb.colorMultiplier = 1.15f;
+            cb.fadeDuration = 0.08f;
+            btn.colors = cb;
+
             btn.onClick.AddListener(() => onClick?.Invoke());
 
-            var tGo = new GameObject("Text", typeof(RectTransform), typeof(Text));
+            var outl = btnGo.GetComponent<Outline>();
+            outl.effectColor = new Color(0f, 0.85f, 1f, 0.7f);
+            outl.effectDistance = new Vector2(1f, -1f);
+
+            var tGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
             tGo.transform.SetParent(btnGo.transform, false);
             var tRt = tGo.GetComponent<RectTransform>();
             tRt.anchorMin = Vector2.zero;
             tRt.anchorMax = Vector2.one;
             tRt.sizeDelta = Vector2.zero;
-            var t = tGo.GetComponent<Text>();
-            t.font = font;
-            t.fontSize = 16;
-            t.fontStyle = FontStyle.Bold;
-            t.alignment = TextAnchor.MiddleCenter;
+            var t = tGo.GetComponent<TextMeshProUGUI>();
+            t.fontSize = 15;
+            t.fontStyle = FontStyles.Bold;
+            t.alignment = TextAlignmentOptions.Center;
             t.color = Color.white;
             t.text = text;
 
             return btn;
         }
 
-        private Button CreateActionButton(string name, Transform parent, Vector2 pos, string text, Color color, Font font, Action onClick, out Outline buttonOutline)
+        private Button CreateActionButton(string name, Transform parent, Vector2 pos, string text, Color normalColor, Color hoverColor, Color clickColor, Action onClick, out Outline buttonOutline)
         {
             var btnGo = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
             btnGo.transform.SetParent(parent, false);
@@ -1048,27 +1090,40 @@ namespace Chapter4.Floor2
             bRt.anchorMax = new Vector2(0.5f, 0f);
             bRt.pivot = new Vector2(0.5f, 0f);
             bRt.anchoredPosition = pos;
-            bRt.sizeDelta = new Vector2(230f, 42f);
+            bRt.sizeDelta = new Vector2(240f, 44f);
 
-            btnGo.GetComponent<Image>().color = color;
+            var img = btnGo.GetComponent<Image>();
+            img.color = normalColor;
+
             buttonOutline = btnGo.GetComponent<Outline>();
             buttonOutline.effectColor = Color.white * 0.8f;
             buttonOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
             var btn = btnGo.GetComponent<Button>();
+            btn.transition = Selectable.Transition.ColorTint;
+            btn.targetGraphic = img;
+
+            ColorBlock cb = btn.colors;
+            cb.normalColor = normalColor;
+            cb.highlightedColor = hoverColor;
+            cb.pressedColor = clickColor;
+            cb.selectedColor = hoverColor * 0.9f;
+            cb.colorMultiplier = 1.15f;
+            cb.fadeDuration = 0.08f;
+            btn.colors = cb;
+
             btn.onClick.AddListener(() => onClick?.Invoke());
 
-            var tGo = new GameObject("Text", typeof(RectTransform), typeof(Text));
+            var tGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
             tGo.transform.SetParent(btnGo.transform, false);
             var tRt = tGo.GetComponent<RectTransform>();
             tRt.anchorMin = Vector2.zero;
             tRt.anchorMax = Vector2.one;
             tRt.sizeDelta = Vector2.zero;
-            var t = tGo.GetComponent<Text>();
-            t.font = font;
-            t.fontSize = 15;
-            t.fontStyle = FontStyle.Bold;
-            t.alignment = TextAnchor.MiddleCenter;
+            var t = tGo.GetComponent<TextMeshProUGUI>();
+            t.fontSize = 15.5f;
+            t.fontStyle = FontStyles.Bold;
+            t.alignment = TextAlignmentOptions.Center;
             t.color = Color.white;
             t.text = text;
 

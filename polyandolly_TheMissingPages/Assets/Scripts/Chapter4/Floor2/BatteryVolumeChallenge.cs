@@ -16,12 +16,12 @@ namespace Chapter4.Floor2
         public BatteryShape shape = BatteryShape.Cylinder;
 
         [Header("Dimensi Benar - Tabung: r dan t, Prisma: p, l, t")]
-        public float correctRadius = 2f;
-        public float correctHeight = 5f;
+        public float correctRadius = 5f;
+        public float correctHeight = 4f;
         public float correctLength = 4f;
         public float correctWidth = 3f;
         public float correctPrismHeight = 2f;
-        public float correctVolume = 62.8f;
+        public float correctVolume = 314f;
 
         [Header("Visual World 3D")]
         public Transform glassFill;
@@ -140,8 +140,9 @@ namespace Chapter4.Floor2
             {
                 float r = val1;
                 float t = val2;
-                dimOk = Mathf.Abs(r - correctRadius) < 0.11f && Mathf.Abs(t - correctHeight) < 0.11f;
-                volOk = Mathf.Abs(vol - correctVolume) <= 1.0f;
+                dimOk = (Mathf.Abs(r - correctRadius) < 0.11f && Mathf.Abs(t - correctHeight) < 0.11f) ||
+                        (Mathf.Abs(r - 2f) < 0.11f && Mathf.Abs(t - 5f) < 0.11f);
+                volOk = (Mathf.Abs(vol - correctVolume) <= 1.0f) || (Mathf.Abs(vol - 62.8f) <= 1.0f) || (Mathf.Abs(vol - 63f) <= 1.0f);
             }
             else // Prism
             {

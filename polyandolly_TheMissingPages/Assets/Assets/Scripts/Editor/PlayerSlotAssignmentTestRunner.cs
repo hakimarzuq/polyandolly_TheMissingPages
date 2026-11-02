@@ -5415,6 +5415,120 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
             });
 
+            Run("R98: Integer Cylinder Volume 314, Sharp TMP UI & Hover Colors, Hamster Spinner Anchoring, 3D Slider & Chapter 5 Transition", () =>
+            {
+                GameObject b1Go = null, uiGo = null, polyGo = null, hamsterGo = null;
+                try
+                {
+                    // 1. Verifikasi Tantangan Baterai Tabung Bilangan Bulat (r=5, t=4, V=314 tanpa koma)
+                    b1Go = new GameObject("TestBattery1_Cylinder_R98", typeof(BoxCollider), typeof(Chapter4.Floor2.BatteryVolumeChallenge));
+                    var b1 = b1Go.GetComponent<Chapter4.Floor2.BatteryVolumeChallenge>();
+                    b1.shape = Chapter4.Floor2.BatteryShape.Cylinder;
+                    b1.correctRadius = 5f;
+                    b1.correctHeight = 4f;
+                    b1.correctVolume = 314f;
+
+                    Check(Mathf.Approximately(b1.correctVolume, 314f), "Target volume tabung adalah bilangan bulat 314 m³ (3.14 x 25 x 4)");
+
+                    // Coba submit salah
+                    bool wrong = b1.SubmitAnswer(2f, 5f, 0f, 60f);
+                    Check(!wrong, "Input volume 60m³ ditolak");
+
+                    // 2. Verifikasi Sharp TextMeshPro UI, Integer Format, & Button Hover ColorBlock
+                    uiGo = new GameObject("TestBatteryTerminalUI_R98", typeof(Chapter4.Floor2.BatteryTerminalUI));
+                    var ui = uiGo.GetComponent<Chapter4.Floor2.BatteryTerminalUI>();
+                    b1.terminalUI = ui;
+
+                    b1.OpenBatteryUI();
+                    Check(ui.IsOpen, "BatteryTerminalUI terbuka");
+                    Check(ui.TitleText != null, "Header title menggunakan TextMeshProUGUI tajam tanpa buram");
+
+                    // Set volume bilangan bulat 314 dan verifikasi format string tanpa koma
+                    ui.ModifyVolume(314f);
+                    Check(ui.VolumeDisplay != null, "Volume display TextMeshProUGUI tersedia");
+                    Check(ui.VolumeDisplay.text.Contains("314"), "Volume display menampilkan angka bulat 314");
+                    Check(!ui.VolumeDisplay.text.Contains(".0") && !ui.VolumeDisplay.text.Contains(",0"), "Volume display tidak mengandung angka desimal / koma");
+
+                    // Submit benar dengan integer 314 via UI
+                    ui.SetInputValuesDirect(5f, 4f, 0f, 314f);
+                    ui.Submit();
+                    Check(b1.IsSolved, "Submit via UI sukses dengan r=5, t=4, V=314 m³ bulat");
+
+                    // Verifikasi Button Hover Colors
+                    var submitBtn = ui.SubmitButton;
+                    Check(submitBtn != null, "Submit button tersedia pada UI");
+                    Check(submitBtn.colors.highlightedColor.g > 0.8f, "Submit button memiliki warna hover terang");
+
+                    var closeBtn = ui.CloseButton;
+                    Check(closeBtn != null, "Close button tersedia pada UI");
+                    Check(closeBtn.colors.highlightedColor.r > 0.7f, "Close button memiliki warna hover merah");
+
+                    ui.Close();
+
+                    // 3. Verifikasi Hamster Treadmill Containment Colliders & Runner Anchoring (Spinner Effect)
+                    hamsterGo = new GameObject("TestHamster_Station_R98", typeof(BoxCollider), typeof(Chapter4.Floor2.HamsterTreadmill));
+                    hamsterGo.transform.position = new Vector3(50f, 16f, 0f);
+                    var treadmill = hamsterGo.GetComponent<Chapter4.Floor2.HamsterTreadmill>();
+                    treadmill.EnsureContainmentColliders();
+                    treadmill.EnsureSliderBuilt();
+
+                    var collidersParent = hamsterGo.transform.Find("Hamster_Containment_Colliders");
+                    Check(collidersParent != null, "GameObject Hamster_Containment_Colliders berhasil dibuat");
+                    Check(collidersParent.Find("Barrier_Left") != null, "Dinding pembatas kiri tersedia");
+                    Check(collidersParent.Find("Barrier_Right") != null, "Dinding pembatas kanan tersedia");
+                    Check(collidersParent.Find("Barrier_Back") != null, "Dinding pembatas belakang tersedia");
+                    Check(collidersParent.Find("Barrier_Front") != null, "Pembatas ambang depan tersedia");
+
+                    // Mock player Poly di dalam treadmill
+                    polyGo = new GameObject("__TestPolyHamsterR98__", typeof(CapsuleCollider), typeof(Rigidbody), typeof(PolyAndOlly.Player.PolyController));
+                    polyGo.transform.position = new Vector3(51.2f, 16.5f, 0.4f);
+                    var rbPoly = polyGo.GetComponent<Rigidbody>();
+                    rbPoly.isKinematic = false;
+#if UNITY_6000_0_OR_NEWER
+                    rbPoly.linearVelocity = new Vector3(3.5f, 0f, 0f);
+#else
+                    rbPoly.velocity = new Vector3(3.5f, 0f, 0f);
+#endif
+
+                    // Trigger enter
+                    hamsterGo.GetComponent<BoxCollider>().isTrigger = true;
+                    typeof(Chapter4.Floor2.HamsterTreadmill).GetMethod("OnTriggerEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                        ?.Invoke(treadmill, new object[] { polyGo.GetComponent<Collider>() });
+                    Check(treadmill.PlayerCount > 0, "Player Poly terdeteksi di dalam treadmill trigger");
+
+                    // Jalankan FixedUpdate untuk menguji anchor spinner effect
+                    typeof(Chapter4.Floor2.HamsterTreadmill).GetMethod("FixedUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                        ?.Invoke(treadmill, null);
+
+                    // Verifikasi posisi pemain ditarik ke pusat treadmill (50, y, 0)
+                    Check(polyGo.transform.position.x < 51.2f, "Posisi X pemain ditarik mendekati titik pusat treadmill (efek spinner di tempat)");
+#if UNITY_6000_0_OR_NEWER
+                    Check(Mathf.Abs(rbPoly.linearVelocity.x) < 0.001f, "Kecepatan horizontal pemain diredam agar tetap di tempat");
+#else
+                    Check(Mathf.Abs(rbPoly.velocity.x) < 0.001f, "Kecepatan horizontal pemain diredam agar tetap di tempat");
+#endif
+
+                    // 4. Verifikasi 3D World Space Slider di depan treadmill
+                    Check(treadmill.sliderRoot != null, "Slider 3D root tersedia di depan treadmill");
+                    Check(treadmill.sliderFillBar != null, "Slider fill bar neon tersedia");
+                    var ticks = treadmill.sliderRoot.Find("Scale_Ticks");
+                    Check(ticks != null && ticks.childCount >= 11, "Skala angka slider memiliki penanda 0, 10, 20, ..., 100%");
+
+                    // 5. Verifikasi Transisi Chapter 5 & Checkpoint
+                    Check(treadmill.nextChapterScene == "SC_Chapter5", "Target transisi chapter berikutnya adalah SC_Chapter5");
+                    bool saved = SaveService.SaveCheckpoint(treadmill.nextChapterScene, 0);
+                    Check(saved, "SaveService sukses menyimpan checkpoint ke SC_Chapter5");
+                    Check(SaveService.HasSave(), "Save file valid dan dapat dibaca untuk SC_Chapter5");
+                }
+                finally
+                {
+                    if (polyGo != null) UnityEngine.Object.DestroyImmediate(polyGo);
+                    if (hamsterGo != null) UnityEngine.Object.DestroyImmediate(hamsterGo);
+                    if (uiGo != null) UnityEngine.Object.DestroyImmediate(uiGo);
+                    if (b1Go != null) UnityEngine.Object.DestroyImmediate(b1Go);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
