@@ -228,8 +228,55 @@ namespace Chapter4.Floor2
                 if (d >= maxChainLength && vRel > 0f)
                 {
                     Vector3 cancelVel = u * (vRel * 0.5f);
-                    SetVelocity(polyRb, v1 + cancelVel);
-                    SetVelocity(ollyRb, v2 - cancelVel);
+
+                    // Jika Poly berada di atas dan bergerak naik (misal terangkat balok/platform),
+                    // jangan batalkan kecepatan naik Poly (polyCancel.y = 0), melainkan biarkan Olly di bawah tertarik ke atas.
+                    Vector3 polyCancel = cancelVel;
+                    if (a1.y > a2.y + 0.3f && v1.y > 0.1f)
+                    {
+                        polyCancel.y = 0f;
+                    }
+                    SetVelocity(polyRb, v1 + polyCancel);
+
+                    // Begitu pula sebaliknya jika Olly berada di atas dan bergerak naik:
+                    Vector3 ollyCancel = cancelVel;
+                    if (a2.y > a1.y + 0.3f && v2.y > 0.1f)
+                    {
+                        ollyCancel.y = 0f;
+                    }
+                    SetVelocity(ollyRb, v2 - ollyCancel);
+                }
+
+                // Mekanik Derek Bergelantungan (Airborne Dangling):
+                // Jika salah satu pemain diangkat tinggi di atas pasangannya melampaui maxChainLength,
+                // angkat pemain di bawah agar ikut bergelantungan di udara tanpa tertahan di lantai.
+                if (d > maxChainLength)
+                {
+                    float excess = d - maxChainLength;
+                    if (a1.y > a2.y + 0.4f)
+                    {
+                        // Poly di atas, Olly bergelantungan di bawah Poly
+                        float liftAmount = Mathf.Min(excess, 30f * dt);
+                        ollyRb.position += Vector3.up * liftAmount;
+                        ollyRb.transform.position = ollyRb.position;
+                        Vector3 curOllyV = GetVelocity(ollyRb);
+                        if (curOllyV.y < 0f || v1.y > 0f)
+                        {
+                            SetVelocity(ollyRb, new Vector3(curOllyV.x, Mathf.Max(curOllyV.y, Mathf.Min(v1.y, 12f)), curOllyV.z));
+                        }
+                    }
+                    else if (a2.y > a1.y + 0.4f)
+                    {
+                        // Olly di atas, Poly bergelantungan di bawah Olly
+                        float liftAmount = Mathf.Min(excess, 30f * dt);
+                        polyRb.position += Vector3.up * liftAmount;
+                        polyRb.transform.position = polyRb.position;
+                        Vector3 curPolyV = GetVelocity(polyRb);
+                        if (curPolyV.y < 0f || v2.y > 0f)
+                        {
+                            SetVelocity(polyRb, new Vector3(curPolyV.x, Mathf.Max(curPolyV.y, Mathf.Min(v2.y, 12f)), curPolyV.z));
+                        }
+                    }
                 }
 
                 // Audio tegangan rantai

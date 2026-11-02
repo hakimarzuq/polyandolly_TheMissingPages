@@ -5047,6 +5047,121 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
             });
 
+            Run("R95: Chapter 4 RisingGrid 2x2 pillars, scaleSpeed 28f, solid LiftRiders, airborne dangling, and synchronized co-op wipe", () =>
+            {
+                GameObject blockGo = null, polyGo = null, ollyGo = null, chainGo = null;
+                GameObject cpGo = null, sp1Go = null, sp2Go = null;
+                SimpleCheckpoint prevActiveCp = PlayerRespawnSystem.ActiveCheckpoint;
+                try
+                {
+                    // 1. Verifikasi Konfigurasi Dasar RisingGridBlock
+                    blockGo = new GameObject("__TestRisingBlockR95__", typeof(BoxCollider), typeof(Chapter4.Floor2.RisingGridBlock));
+                    var block = blockGo.GetComponent<Chapter4.Floor2.RisingGridBlock>();
+                    blockGo.transform.position = new Vector3(10f, 16f, 10f);
+                    blockGo.transform.localScale = new Vector3(1f, 1f, 1f);
+                    block.InitializeBottomY();
+
+                    Check(Mathf.Approximately(block.scaleSpeed, 28f), $"RisingGridBlock default scaleSpeed should be 28f, got {block.scaleSpeed}");
+                    Check(Mathf.Approximately(block.killScale, 7f), $"RisingGridBlock default killScale should be 7f, got {block.killScale}");
+
+                    // 2. Setup Pemain Poly dan Olly
+                    polyGo = new GameObject("Poly", typeof(CapsuleCollider), typeof(Rigidbody));
+                    var rbPoly = polyGo.GetComponent<Rigidbody>();
+                    rbPoly.isKinematic = false;
+                    rbPoly.useGravity = false;
+                    polyGo.transform.position = new Vector3(10f, 16.5f, 10f); // Tepat di atas balok (startY 16 + 0.5)
+
+                    ollyGo = new GameObject("Olly", typeof(CapsuleCollider), typeof(Rigidbody));
+                    var rbOlly = ollyGo.GetComponent<Rigidbody>();
+                    rbOlly.isKinematic = false;
+                    rbOlly.useGravity = false;
+                    ollyGo.transform.position = new Vector3(12f, 16.0f, 10f); // Di lantai sebelah balok (di luar area balok)
+
+                    block.ConfigureTargets(polyGo.transform, ollyGo.transform);
+
+                    // 3. Verifikasi LiftRiders: Pemain diangkat solid tanpa amblas & mendapat kecepatan vertikal
+                    float deltaY = 3.0f;
+                    float newTop = 19.5f;
+                    block.LiftRiders(deltaY, newTop);
+
+                    Check(Mathf.Abs(polyGo.transform.position.y - newTop) < 0.05f, $"Poly diangkat solid ke puncak balok (target {newTop}, aktual {polyGo.transform.position.y})");
+#if UNITY_6000_0_OR_NEWER
+                    Check(rbPoly.linearVelocity.y > 0f, $"Poly mendapat kecepatan naik ke atas, aktual {rbPoly.linearVelocity.y}");
+#else
+                    Check(rbPoly.velocity.y > 0f, $"Poly mendapat kecepatan naik ke atas, aktual {rbPoly.velocity.y}");
+#endif
+
+                    // 4. Verifikasi Mekanik Derek Bergelantungan (Airborne Dangling) via CoopChainController
+                    chainGo = new GameObject("__TestChainR95__", typeof(LineRenderer), typeof(Chapter4.Floor2.CoopChainController));
+                    var chainCtrl = chainGo.GetComponent<Chapter4.Floor2.CoopChainController>();
+                    chainCtrl.ConfigureTargets(rbPoly, rbOlly);
+                    chainCtrl.ConfigureParameters(2.4f, 1.6f, 380f, 30f, 650f);
+                    chainCtrl.ActivateChain();
+
+                    // Kondisi: Poly naik ke Y=19.5, Olly masih di Y=16.0 (selisih 3.5m > 2.4m maxChainLength)
+#if UNITY_6000_0_OR_NEWER
+                    rbPoly.linearVelocity = new Vector3(0f, 10f, 0f);
+                    rbOlly.linearVelocity = Vector3.zero;
+#else
+                    rbPoly.velocity = new Vector3(0f, 10f, 0f);
+                    rbOlly.velocity = Vector3.zero;
+#endif
+                    rbPoly.position = polyGo.transform.position;
+                    rbOlly.position = ollyGo.transform.position;
+
+                    float dt = 0.02f;
+                    chainCtrl.StepPhysics(dt);
+
+                    // Verifikasi Poly kecepatan naiknya tidak dibatalkan / tertahan
+#if UNITY_6000_0_OR_NEWER
+                    Check(rbPoly.linearVelocity.y > 5f, $"Kecepatan naik Poly dipertahankan (tidak dibatalkan tali), aktual {rbPoly.linearVelocity.y}");
+                    Check(rbOlly.position.y > 16.0f, $"Olly terangkat dari lantai (airborne dangling), aktual {rbOlly.position.y}");
+                    Check(rbOlly.linearVelocity.y > 0f, $"Olly menerima kecepatan naik ke atas, aktual {rbOlly.linearVelocity.y}");
+#else
+                    Check(rbPoly.velocity.y > 5f, $"Kecepatan naik Poly dipertahankan (tidak dibatalkan tali), aktual {rbPoly.velocity.y}");
+                    Check(rbOlly.position.y > 16.0f, $"Olly terangkat dari lantai (airborne dangling), aktual {rbOlly.position.y}");
+                    Check(rbOlly.velocity.y > 0f, $"Olly menerima kecepatan naik ke atas, aktual {rbOlly.velocity.y}");
+#endif
+
+                    // 5. Verifikasi Kematian Bersama (Co-op Wipe) saat Terjepit di Atap
+                    cpGo = new GameObject("TestCheckpoint_R95", typeof(BoxCollider), typeof(SimpleCheckpoint));
+                    var cp = cpGo.GetComponent<SimpleCheckpoint>();
+                    sp1Go = new GameObject("SP1");
+                    sp1Go.transform.position = new Vector3(-20f, 16f, -20f);
+                    sp2Go = new GameObject("SP2");
+                    sp2Go.transform.position = new Vector3(-20f, 16f, -18f);
+                    var f1 = typeof(SimpleCheckpoint).GetField("spawnPointPlayer1", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var f2 = typeof(SimpleCheckpoint).GetField("spawnPointPlayer2", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    f1?.SetValue(cp, sp1Go.transform);
+                    f2?.SetValue(cp, sp2Go.transform);
+                    PlayerRespawnSystem.SetActiveCheckpoint(cp);
+
+                    // Balok mencapai killScale (top >= 22.5), Poly berada di atas balok
+                    blockGo.transform.localScale = new Vector3(1f, 8f, 1f); // bottomY (15.5) + 8 = 23.5m
+                    polyGo.transform.position = new Vector3(10f, 23.5f, 10f); // Terjepit di dekat atap
+                    ollyGo.transform.position = new Vector3(12f, 21.0f, 10f); // Bergelantungan di bawah
+
+                    block.CheckKill();
+
+                    // Kedua pemain harus ter-respawn ke checkpoint secara tersinkronisasi
+                    Check(Vector3.Distance(polyGo.transform.position, sp1Go.transform.position) < 0.1f, 
+                        $"Poly ter-respawn ke checkpoint saat terjepit atap ({sp1Go.transform.position}), aktual: {polyGo.transform.position}");
+                    Check(Vector3.Distance(ollyGo.transform.position, sp2Go.transform.position) < 0.1f, 
+                        $"Olly ikut mati dan ter-respawn co-op bersama Poly ({sp2Go.transform.position}), aktual: {ollyGo.transform.position}");
+                }
+                finally
+                {
+                    PlayerRespawnSystem.SetActiveCheckpoint(prevActiveCp);
+                    if (sp2Go != null) UnityEngine.Object.DestroyImmediate(sp2Go);
+                    if (sp1Go != null) UnityEngine.Object.DestroyImmediate(sp1Go);
+                    if (cpGo != null) UnityEngine.Object.DestroyImmediate(cpGo);
+                    if (chainGo != null) UnityEngine.Object.DestroyImmediate(chainGo);
+                    if (ollyGo != null) UnityEngine.Object.DestroyImmediate(ollyGo);
+                    if (polyGo != null) UnityEngine.Object.DestroyImmediate(polyGo);
+                    if (blockGo != null) UnityEngine.Object.DestroyImmediate(blockGo);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
