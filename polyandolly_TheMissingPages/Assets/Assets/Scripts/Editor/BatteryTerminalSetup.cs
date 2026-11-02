@@ -10,6 +10,40 @@ namespace Chapter4.Editor
         [MenuItem("Tools/Poly & Olly/Chapter 4/Setup Battery Terminal Sci-Fi UI")]
         public static void SetupScene()
         {
+            var activeScene = EditorSceneManager.GetActiveScene();
+            if (activeScene.name != "SC_Chapter4")
+            {
+                activeScene = EditorSceneManager.OpenScene("Assets/Scenes/SC_Chapter4.unity");
+            }
+
+            // 0. Bersihkan SEMUA BatteryTerminalCanvas, BatteryTerminalUI, dan orphan DimOverlay dari scene
+            var allCanvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include);
+            for (int i = allCanvases.Length - 1; i >= 0; i--)
+            {
+                var c = allCanvases[i];
+                if (c != null && (c.name == "BatteryTerminalCanvas" || c.name == "Canvas_Floor2_UI"))
+                {
+                    Object.DestroyImmediate(c.gameObject);
+                }
+            }
+
+            var allUIs = Object.FindObjectsByType<BatteryTerminalUI>(FindObjectsInactive.Include);
+            for (int i = allUIs.Length - 1; i >= 0; i--)
+            {
+                var u = allUIs[i];
+                if (u != null) Object.DestroyImmediate(u.gameObject);
+            }
+
+            var allTransforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include);
+            for (int i = allTransforms.Length - 1; i >= 0; i--)
+            {
+                var t = allTransforms[i];
+                if (t != null && (t.name == "DimOverlay" || t.name == "ModalDialog") && t.GetComponentInParent<BatteryTerminalUI>() == null)
+                {
+                    Object.DestroyImmediate(t.gameObject);
+                }
+            }
+
             var b1Go = GameObject.Find("Battery1_Cylinder_Station");
             var b2Go = GameObject.Find("Battery2_Prism_Station");
 
@@ -43,22 +77,11 @@ namespace Chapter4.Editor
                 }
             }
 
-            // 3. Cari atau buat BatteryTerminalUI GameObject
-            var terminalGo = GameObject.Find("BatteryTerminalUI");
-            if (terminalGo != null)
-            {
-                Object.DestroyImmediate(terminalGo);
-                terminalGo = null;
-            }
-
-            var canvasGo = GameObject.Find("Canvas_Floor2_UI") ?? GameObject.Find("Canvas_Chapter4_HUD");
-            terminalGo = new GameObject("BatteryTerminalUI", typeof(BatteryTerminalUI));
-            if (canvasGo != null)
-            {
-                terminalGo.transform.SetParent(canvasGo.transform, false);
-            }
+            // 3. Buat 1 GameObject tunggal mandiri BatteryTerminalCanvas dengan komponen BatteryTerminalUI
+            var terminalGo = new GameObject("BatteryTerminalCanvas", typeof(RectTransform), typeof(BatteryTerminalUI));
             BatteryTerminalUI terminalUI = terminalGo.GetComponent<BatteryTerminalUI>();
             terminalUI.EnsureUIBuilt();
+            if (terminalUI.PanelRoot != null) terminalUI.PanelRoot.SetActive(false);
 
             // Pasang referensi ke b1 dan b2
             if (b1 != null)
@@ -93,8 +116,9 @@ namespace Chapter4.Editor
                 }
             }
 
-            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-            Debug.Log("<color=green>[BatteryTerminalSetup]</color> Sukses setup BatteryTerminalUI TMP, Baterai Tabung Bilangan Bulat 314 m³, serta Hamster Treadmill Colliders & Slider!");
+            EditorSceneManager.MarkSceneDirty(activeScene);
+            EditorSceneManager.SaveScene(activeScene);
+            Debug.Log("<color=green>[BatteryTerminalSetup]</color> Sukses membersihkan orphan canvas & setup BatteryTerminalUI TMP mandiri, Baterai Tabung Bilangan Bulat 314 m³, serta Hamster Treadmill Colliders & Slider!");
         }
     }
 }

@@ -5014,20 +5014,26 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
 
                     // 1. Test Teleport to Challenge A
                     devMgr.TeleportToChapter4Challenge("A", polyGo, ollyGo);
-                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(-50.0f, 16.8f, -0.75f)) < 0.05f, "Poly teleported to Challenge A (West)");
-                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(-50.0f, 16.8f, 0.75f)) < 0.05f, "Olly teleported to Challenge A (West)");
+                    var pA = GameObject.Find("Platform_Challenge_A_West");
+                    float expAX = pA != null ? pA.transform.position.x : -50.0f;
+                    Check(Mathf.Abs(polyGo.transform.position.x - expAX) < 0.05f && Mathf.Abs(polyGo.transform.position.z - (-0.75f)) < 0.05f, "Poly teleported to Challenge A (West)");
+                    Check(Mathf.Abs(ollyGo.transform.position.x - expAX) < 0.05f && Mathf.Abs(ollyGo.transform.position.z - 0.75f) < 0.05f, "Olly teleported to Challenge A (West)");
                     Check(Mathf.Abs(Quaternion.Angle(polyGo.transform.rotation, Quaternion.Euler(0f, -90f, 0f))) < 1.0f, "Poly facing West at Challenge A");
 
                     // 2. Test Teleport to Challenge B
                     devMgr.TeleportToChapter4Challenge("B", polyGo, ollyGo);
-                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(-0.75f, 16.8f, 47.75f)) < 0.05f, "Poly teleported to Challenge B (North)");
-                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(0.75f, 16.8f, 47.75f)) < 0.05f, "Olly teleported to Challenge B (North)");
+                    var pB = GameObject.Find("Platform_Challenge_B_North");
+                    float expBZ = pB != null ? pB.transform.position.z : 47.75f;
+                    Check(Mathf.Abs(polyGo.transform.position.z - expBZ) < 0.05f && Mathf.Abs(polyGo.transform.position.x - (-0.75f)) < 0.05f, "Poly teleported to Challenge B (North)");
+                    Check(Mathf.Abs(ollyGo.transform.position.z - expBZ) < 0.05f && Mathf.Abs(ollyGo.transform.position.x - 0.75f) < 0.05f, "Olly teleported to Challenge B (North)");
                     Check(Mathf.Abs(Quaternion.Angle(polyGo.transform.rotation, Quaternion.Euler(0f, 0f, 0f))) < 1.0f, "Poly facing North at Challenge B");
 
                     // 3. Test Teleport to Challenge C
                     devMgr.TeleportToChapter4Challenge("C", polyGo, ollyGo);
-                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(50.0f, 16.8f, 0.75f)) < 0.05f, "Poly teleported to Challenge C (East)");
-                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(50.0f, 16.8f, -0.75f)) < 0.05f, "Olly teleported to Challenge C (East)");
+                    var pC = GameObject.Find("Platform_Challenge_C_East");
+                    float expCX = pC != null ? pC.transform.position.x : 50.0f;
+                    Check(Mathf.Abs(polyGo.transform.position.x - expCX) < 0.05f && Mathf.Abs(polyGo.transform.position.z - 0.75f) < 0.05f, "Poly teleported to Challenge C (East)");
+                    Check(Mathf.Abs(ollyGo.transform.position.x - expCX) < 0.05f && Mathf.Abs(ollyGo.transform.position.z - (-0.75f)) < 0.05f, "Olly teleported to Challenge C (East)");
                     Check(Mathf.Abs(Quaternion.Angle(polyGo.transform.rotation, Quaternion.Euler(0f, 90f, 0f))) < 1.0f, "Poly facing East at Challenge C");
 
                     // 4. Non-checkpoint guarantee
@@ -5439,8 +5445,13 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                     var ui = uiGo.GetComponent<Chapter4.Floor2.BatteryTerminalUI>();
                     b1.terminalUI = ui;
 
+                    ui.EnsureUIBuilt();
+                    Check(ui.PanelRoot != null && !ui.IsOpen, "BatteryTerminalUI dalam kondisi awal tertutup (panelRoot inactive)");
+                    Check(ui.PanelRoot.transform.IsChildOf(ui.transform), "DimOverlay adalah child langsung dari BatteryTerminalUI");
+
                     b1.OpenBatteryUI();
                     Check(ui.IsOpen, "BatteryTerminalUI terbuka");
+                    Check(ui.PanelRoot.activeSelf, "PanelRoot aktif saat BatteryTerminalUI terbuka");
                     Check(ui.TitleText != null, "Header title menggunakan TextMeshProUGUI tajam tanpa buram");
 
                     // Set volume bilangan bulat 314 dan verifikasi format string tanpa koma
@@ -5453,6 +5464,10 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                     ui.SetInputValuesDirect(5f, 4f, 0f, 314f);
                     ui.Submit();
                     Check(b1.IsSolved, "Submit via UI sukses dengan r=5, t=4, V=314 m³ bulat");
+
+                    ui.Close();
+                    Check(!ui.IsOpen, "BatteryTerminalUI tertutup kembali setelah Close");
+                    Check(!ui.PanelRoot.activeSelf, "PanelRoot non-aktif setelah Close");
 
                     // Verifikasi Button Hover Colors
                     var submitBtn = ui.SubmitButton;

@@ -83,11 +83,12 @@ namespace Chapter4.Floor2
         {
             if (terminalUI == null)
             {
-                terminalUI = UnityEngine.Object.FindAnyObjectByType<BatteryTerminalUI>();
+                terminalUI = UnityEngine.Object.FindAnyObjectByType<BatteryTerminalUI>(FindObjectsInactive.Include);
                 if (terminalUI == null)
                 {
-                    var uiGo = new GameObject("BatteryTerminalUI", typeof(BatteryTerminalUI));
+                    var uiGo = new GameObject("BatteryTerminalCanvas", typeof(RectTransform), typeof(BatteryTerminalUI));
                     terminalUI = uiGo.GetComponent<BatteryTerminalUI>();
+                    terminalUI.EnsureUIBuilt();
                 }
             }
         }

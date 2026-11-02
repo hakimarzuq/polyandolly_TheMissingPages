@@ -93,6 +93,7 @@ namespace Chapter4.Floor2
         public float CurrentVolume => _curVolume;
 
         // Public getters for tests
+        public GameObject PanelRoot => panelRoot;
         public TextMeshProUGUI TitleText => titleText;
         public TextMeshProUGUI VolumeDisplay => volumeDisplay;
         public Button SubmitButton => submitButton;
@@ -100,9 +101,15 @@ namespace Chapter4.Floor2
 
         private void Awake()
         {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
             Instance = this;
             EnsureUIBuilt();
             if (panelRoot != null) panelRoot.SetActive(false);
+            _isOpen = false;
         }
 
         private void OnDestroy()
@@ -695,21 +702,20 @@ namespace Chapter4.Floor2
         {
             if (panelRoot != null) return;
 
-            // 1. Buat / Ambil Canvas
-            Canvas canvas = GetComponentInParent<Canvas>();
+            // 1. Buat / Ambil Canvas langsung pada GameObject ini atau induknya
+            Canvas canvas = GetComponent<Canvas>() ?? GetComponentInParent<Canvas>();
             if (canvas == null)
             {
-                var canvasGo = new GameObject("BatteryTerminalCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-                canvas = canvasGo.GetComponent<Canvas>();
+                canvas = gameObject.AddComponent<Canvas>();
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 canvas.sortingOrder = 95;
 
-                var scaler = canvasGo.GetComponent<CanvasScaler>();
+                var scaler = gameObject.AddComponent<CanvasScaler>();
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.matchWidthOrHeight = 0.5f;
 
-                transform.SetParent(canvasGo.transform, false);
+                gameObject.AddComponent<GraphicRaycaster>();
             }
 
             // Ensure EventSystem exists for UI button hovering and clicking
@@ -718,9 +724,9 @@ namespace Chapter4.Floor2
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             }
 
-            // 2. Panel Dim Overlay
+            // 2. Panel Dim Overlay (child langsung dari transform BatteryTerminalUI)
             var dimGo = new GameObject("DimOverlay", typeof(RectTransform), typeof(Image));
-            dimGo.transform.SetParent(canvas.transform, false);
+            dimGo.transform.SetParent(transform, false);
             var dimRt = dimGo.GetComponent<RectTransform>();
             dimRt.anchorMin = Vector2.zero;
             dimRt.anchorMax = Vector2.one;
@@ -968,6 +974,12 @@ namespace Chapter4.Floor2
             footerHintText.alignment = TextAlignmentOptions.Center;
             footerHintText.color = new Color(0.65f, 0.8f, 0.95f, 0.85f);
             footerHintText.text = "P1/P2: [W/S / Panah / D-Pad] Pilih Baris  •  [A/D / ◄ ►] Ubah Nilai  •  [ENTER / A] Submit  •  [X] Gamepad / [ESC / X] Keyboard Keluar";
+
+            // Pastikan kondisi awal selalu non-aktif / tertutup
+            if (cylinderControls != null) cylinderControls.SetActive(false);
+            if (prismControls != null) prismControls.SetActive(false);
+            if (panelRoot != null) panelRoot.SetActive(false);
+            _isOpen = false;
         }
 
         private TextMeshProUGUI CreateStepperRow(string name, Transform parent, float yOffset, int rowIndex, string label, Action onSub, Action onAdd, out Outline rowOutline)
