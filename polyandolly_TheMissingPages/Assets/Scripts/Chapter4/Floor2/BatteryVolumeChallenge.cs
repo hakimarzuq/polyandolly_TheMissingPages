@@ -43,6 +43,42 @@ namespace Chapter4.Floor2
             EnsureTerminalUI();
         }
 
+        private void Update()
+        {
+            if (_isSolved || _uiOpen) return;
+
+            if (_isPlayerNear)
+            {
+                bool interact = false;
+                if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.F)) interact = true;
+
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (kb != null && (kb.eKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame)) interact = true;
+
+                foreach (var pad in UnityEngine.InputSystem.Gamepad.all)
+                {
+                    if (pad != null && pad.buttonWest.wasPressedThisFrame)
+                    {
+                        interact = true;
+                        break;
+                    }
+                }
+
+                if (interact)
+                {
+                    OpenBatteryUI();
+                }
+            }
+        }
+
+        private void OnMouseDown()
+        {
+            if (_isPlayerNear && !_uiOpen && !_isSolved)
+            {
+                OpenBatteryUI();
+            }
+        }
+
         private void EnsureTerminalUI()
         {
             if (terminalUI == null)

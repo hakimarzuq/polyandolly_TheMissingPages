@@ -267,6 +267,12 @@ namespace PolyAndOlly.Cameras
         {
             if (target == null) return Vector2.zero;
 
+            // Freeze camera look/orbit if BatteryTerminalUI is open
+            if (Chapter4.Floor2.BatteryTerminalUI.IsAnyTerminalOpen)
+            {
+                return Vector2.zero;
+            }
+
             // 1. Check if the target character has been deactivated (e.g., solo mode unselected character).
             // If the player has their movement locked or is mounted on a vehicle (Pig / Catapult),
             // camera look input (Right Stick / Mouse) remains FULLY OPERATIONAL.

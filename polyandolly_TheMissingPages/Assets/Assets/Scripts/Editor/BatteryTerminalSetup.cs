@@ -24,22 +24,20 @@ namespace Chapter4.Editor
 
             // Cari atau buat BatteryTerminalUI GameObject
             var terminalGo = GameObject.Find("BatteryTerminalUI");
-            BatteryTerminalUI terminalUI = null;
             if (terminalGo != null)
             {
-                terminalUI = terminalGo.GetComponent<BatteryTerminalUI>();
+                // Bersihkan UI lama agar struktur baru dibangun segar tanpa meteran baterai
+                Object.DestroyImmediate(terminalGo);
+                terminalGo = null;
             }
 
-            if (terminalUI == null)
+            var canvasGo = GameObject.Find("Canvas_Floor2_UI") ?? GameObject.Find("Canvas_Chapter4_HUD");
+            terminalGo = new GameObject("BatteryTerminalUI", typeof(BatteryTerminalUI));
+            if (canvasGo != null)
             {
-                var canvasGo = GameObject.Find("Canvas_Floor2_UI") ?? GameObject.Find("Canvas_Chapter4_HUD");
-                terminalGo = new GameObject("BatteryTerminalUI", typeof(BatteryTerminalUI));
-                if (canvasGo != null)
-                {
-                    terminalGo.transform.SetParent(canvasGo.transform, false);
-                }
-                terminalUI = terminalGo.GetComponent<BatteryTerminalUI>();
+                terminalGo.transform.SetParent(canvasGo.transform, false);
             }
+            BatteryTerminalUI terminalUI = terminalGo.GetComponent<BatteryTerminalUI>();
 
             terminalUI.EnsureUIBuilt();
 

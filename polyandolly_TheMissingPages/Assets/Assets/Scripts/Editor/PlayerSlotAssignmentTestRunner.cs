@@ -5301,6 +5301,120 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
             });
 
+            Run("R97: Battery Terminal UI Dual-Player Control, Gamepad X Exit, Total Player Lock & No Battery Percent", () =>
+            {
+                GameObject polyGo = null, ollyGo = null;
+                GameObject b1Go = null, b2Go = null, uiGo = null;
+                try
+                {
+                    // 1. Siapkan mock player Poly dan Olly
+                    polyGo = new GameObject("__TestPolyR97__", typeof(CapsuleCollider), typeof(Rigidbody), typeof(PolyAndOlly.Player.PolyController));
+                    ollyGo = new GameObject("__TestOllyR97__", typeof(CapsuleCollider), typeof(Rigidbody), typeof(PolyAndOlly.Player.OllyController));
+                    var p1Ctrl = polyGo.GetComponent<PolyAndOlly.Player.PolyController>();
+                    var p2Ctrl = ollyGo.GetComponent<PolyAndOlly.Player.OllyController>();
+                    var rbP1 = polyGo.GetComponent<Rigidbody>();
+                    var rbP2 = ollyGo.GetComponent<Rigidbody>();
+                    rbP1.isKinematic = false;
+                    rbP2.isKinematic = false;
+#if UNITY_6000_0_OR_NEWER
+                    rbP1.linearVelocity = new Vector3(3f, 0f, 0f);
+                    rbP2.linearVelocity = new Vector3(0f, 0f, 2f);
+#else
+                    rbP1.velocity = new Vector3(3f, 0f, 0f);
+                    rbP2.velocity = new Vector3(0f, 0f, 2f);
+#endif
+                    Check(!p1Ctrl.IsMovementLocked, "Poly awal tidak terkunci gerakannya");
+                    Check(!p2Ctrl.IsMovementLocked, "Olly awal tidak terkunci gerakannya");
+
+                    // 2. Siapkan BatteryTerminalUI dan BatteryVolumeChallenge
+                    b1Go = new GameObject("TestBattery1_Cyl_R97", typeof(BoxCollider), typeof(Chapter4.Floor2.BatteryVolumeChallenge));
+                    var b1 = b1Go.GetComponent<Chapter4.Floor2.BatteryVolumeChallenge>();
+                    b1.shape = Chapter4.Floor2.BatteryShape.Cylinder;
+                    b1.correctRadius = 2f;
+                    b1.correctHeight = 5f;
+                    b1.correctVolume = 62.8f;
+
+                    uiGo = new GameObject("TestBatteryTerminalUI_R97", typeof(Chapter4.Floor2.BatteryTerminalUI));
+                    var ui = uiGo.GetComponent<Chapter4.Floor2.BatteryTerminalUI>();
+                    b1.terminalUI = ui;
+
+                    // 3. Verifikasi UI dibuka: Player Lock & Cursor
+                    b1.OpenBatteryUI();
+                    Check(ui.IsOpen, "BatteryTerminalUI terbuka");
+                    Check(Chapter4.Floor2.BatteryTerminalUI.IsAnyTerminalOpen, "IsAnyTerminalOpen bernilai true saat terminal aktif");
+                    Check(p1Ctrl.IsMovementLocked, "Poly terkunci pergerakannya saat terminal terbuka");
+                    Check(p2Ctrl.IsMovementLocked, "Olly terkunci pergerakannya saat terminal terbuka");
+#if UNITY_6000_0_OR_NEWER
+                    Check(rbP1.linearVelocity.sqrMagnitude < 0.001f, "Kecepatan linier Poly dinolkan saat UI terbuka");
+                    Check(rbP2.linearVelocity.sqrMagnitude < 0.001f, "Kecepatan linier Olly dinolkan saat UI terbuka");
+#else
+                    Check(rbP1.velocity.sqrMagnitude < 0.001f, "Kecepatan linier Poly dinolkan saat UI terbuka");
+                    Check(rbP2.velocity.sqrMagnitude < 0.001f, "Kecepatan linier Olly dinolkan saat UI terbuka");
+#endif
+                    Check(Cursor.visible, "Kursor mouse ditampilkan bebas saat UI terbuka");
+
+                    // 4. Verifikasi Navigasi Baris Tabung (Cylinder: 5 rows)
+                    Check(ui.SelectedRowIndex == 0, "Baris awal yang terpilih adalah 0 (Jari-jari Alas r)");
+                    ui.NavigateHorizontal(1, false); // r bertambah 0.5 (dari 1 ke 1.5)
+                    Check(Mathf.Approximately(ui.CurrentRadius, 1.5f), "Navigasi horizontal kanan menambah radius ke 1.5m");
+
+                    ui.NavigateVertical(1); // pindah ke baris 1 (Tinggi t)
+                    Check(ui.SelectedRowIndex == 1, "Baris terpilih berpindah ke baris 1 (Tinggi t)");
+                    ui.NavigateHorizontal(1, false); // t bertambah 0.5 (dari 1 ke 1.5)
+                    Check(Mathf.Approximately(ui.CurrentHeight, 1.5f), "Navigasi horizontal kanan menambah tinggi ke 1.5m");
+
+                    ui.NavigateVertical(1); // pindah ke baris 2 (Volume V)
+                    Check(ui.SelectedRowIndex == 2, "Baris terpilih berpindah ke baris 2 (Volume V)");
+                    ui.NavigateHorizontal(1, false); // V bertambah 1.0 (ke 1.0)
+                    Check(Mathf.Approximately(ui.CurrentVolume, 1.0f), "Navigasi horizontal step biasa menambah volume +1.0m³");
+                    ui.NavigateHorizontal(1, true); // V fast step bertambah 10.0 (ke 11.0)
+                    Check(Mathf.Approximately(ui.CurrentVolume, 11.0f), "Navigasi horizontal fast step (Shift/Trigger) menambah volume +10.0m³");
+
+                    ui.NavigateVertical(1); // pindah ke baris 3 (Tombol Submit)
+                    Check(ui.SelectedRowIndex == 3, "Baris terpilih berpindah ke baris 3 (Tombol Submit)");
+
+                    ui.NavigateVertical(1); // pindah ke baris 4 (Tombol Close)
+                    Check(ui.SelectedRowIndex == 4, "Baris terpilih berpindah ke baris 4 (Tombol Close)");
+
+                    ui.NavigateVertical(1); // wrap kembali ke baris 0
+                    Check(ui.SelectedRowIndex == 0, "Navigasi vertikal wrap kembali ke baris awal (0)");
+
+                    // 5. Verifikasi Keluar dari UI (Gamepad X / Keyboard Esc/X): Player Unlock
+                    ui.Close();
+                    Check(!ui.IsOpen, "BatteryTerminalUI berhasil ditutup");
+                    Check(!Chapter4.Floor2.BatteryTerminalUI.IsAnyTerminalOpen, "IsAnyTerminalOpen bernilai false setelah UI ditutup");
+                    Check(!p1Ctrl.IsMovementLocked, "Kunci gerak Poly dilepas setelah UI ditutup");
+                    Check(!p2Ctrl.IsMovementLocked, "Kunci gerak Olly dilepas setelah UI ditutup");
+                    Check(!Cursor.visible, "Kursor mouse dikembalikan terkunci untuk gameplay");
+
+                    // 6. Verifikasi Navigasi Baris Prisma (Balok: 6 rows)
+                    b2Go = new GameObject("TestBattery2_Prism_R97", typeof(BoxCollider), typeof(Chapter4.Floor2.BatteryVolumeChallenge));
+                    var b2 = b2Go.GetComponent<Chapter4.Floor2.BatteryVolumeChallenge>();
+                    b2.shape = Chapter4.Floor2.BatteryShape.Prism;
+                    b2.terminalUI = ui;
+
+                    b2.OpenBatteryUI();
+                    Check(ui.IsOpen, "BatteryTerminalUI terbuka untuk Prisma");
+                    Check(ui.SelectedRowIndex == 0, "Baris awal prisma adalah 0 (Panjang p)");
+                    ui.NavigateVertical(2); // ke baris 2 (Tinggi Balok t)
+                    Check(ui.SelectedRowIndex == 2, "Navigasi vertikal langsung ke baris 2 (Tinggi Balok)");
+                    ui.NavigateVertical(3); // ke baris 5 (Tombol Close)
+                    Check(ui.SelectedRowIndex == 5, "Baris terpilih adalah 5 (Tombol Close Prisma)");
+
+                    // Eksekusi pemilihan pada tombol close
+                    ui.ExecuteCurrentSelection();
+                    Check(!ui.IsOpen, "ExecuteCurrentSelection pada tombol Close berhasil menutup UI");
+                }
+                finally
+                {
+                    if (b2Go != null) UnityEngine.Object.DestroyImmediate(b2Go);
+                    if (b1Go != null) UnityEngine.Object.DestroyImmediate(b1Go);
+                    if (uiGo != null) UnityEngine.Object.DestroyImmediate(uiGo);
+                    if (ollyGo != null) UnityEngine.Object.DestroyImmediate(ollyGo);
+                    if (polyGo != null) UnityEngine.Object.DestroyImmediate(polyGo);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());
