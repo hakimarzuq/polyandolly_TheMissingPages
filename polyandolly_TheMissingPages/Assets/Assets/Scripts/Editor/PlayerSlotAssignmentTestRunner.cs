@@ -5162,6 +5162,145 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
             });
 
+            Run("R96: Co-op Chain Anti-Jump Chaining & Redesigned Sci-Fi Battery Terminal UI (Cylinder & Prism)", () =>
+            {
+                GameObject polyGo = null, ollyGo = null, chainGo = null;
+                GameObject b1Go = null, b2Go = null, uiGo = null, gateGo = null;
+                GameObject hamsterGo = null, gateBlock = null;
+                try
+                {
+                    // 1. Verifikasi Anti-Lompat Paksa: Saat Poly melompat, Olly yang di tanah TIDAK ikut melompat
+                    polyGo = new GameObject("__TestPolyR96__", typeof(CapsuleCollider), typeof(Rigidbody));
+                    ollyGo = new GameObject("__TestOllyR96__", typeof(CapsuleCollider), typeof(Rigidbody));
+                    var rbPoly = polyGo.GetComponent<Rigidbody>();
+                    var rbOlly = ollyGo.GetComponent<Rigidbody>();
+                    rbPoly.isKinematic = false;
+                    rbOlly.isKinematic = false;
+
+                    // Posisi berdiri berdampingan di tanah (Y=16.0m, jarak 2.0m)
+                    polyGo.transform.position = new Vector3(0f, 16.0f, 0f);
+                    ollyGo.transform.position = new Vector3(2.0f, 16.0f, 0f);
+                    rbPoly.position = polyGo.transform.position;
+                    rbOlly.position = ollyGo.transform.position;
+
+                    chainGo = new GameObject("__TestChainR96__", typeof(LineRenderer), typeof(Chapter4.Floor2.CoopChainController));
+                    var chainCtrl = chainGo.GetComponent<Chapter4.Floor2.CoopChainController>();
+                    chainCtrl.ConfigureTargets(rbPoly, rbOlly);
+                    chainCtrl.ConfigureParameters(2.4f, 1.6f, 380f, 30f, 650f);
+                    chainCtrl.ActivateChain();
+
+                    // Poly melompat (tinggi apex 1.5m, kecepatan naik 6m/s)
+                    polyGo.transform.position = new Vector3(0f, 17.5f, 0f);
+                    rbPoly.position = polyGo.transform.position;
+#if UNITY_6000_0_OR_NEWER
+                    rbPoly.linearVelocity = new Vector3(0f, 6.0f, 0f);
+                    rbOlly.linearVelocity = Vector3.zero;
+#else
+                    rbPoly.velocity = new Vector3(0f, 6.0f, 0f);
+                    rbOlly.velocity = Vector3.zero;
+#endif
+
+                    // Eksekusi tick fisika rantai
+                    chainCtrl.StepPhysics(0.02f);
+
+                    // Olly harus tetap di tanah (posisi Y tidak naik dan kecepatan vertikal tidak melompat)
+                    Check(Mathf.Abs(rbOlly.position.y - 16.0f) < 0.05f, $"Olly tetap di tanah saat Poly melompat (target 16.0m, aktual {rbOlly.position.y})");
+#if UNITY_6000_0_OR_NEWER
+                    Check(rbOlly.linearVelocity.y <= 0.01f, $"Olly tidak menerima kecepatan lompat naik, aktual {rbOlly.linearVelocity.y}");
+                    Check(rbPoly.linearVelocity.y < 6.0f, $"Kecepatan lompat Poly tertahan/diredam oleh tali, aktual {rbPoly.linearVelocity.y}");
+#else
+                    Check(rbOlly.velocity.y <= 0.01f, $"Olly tidak menerima kecepatan lompat naik, aktual {rbOlly.velocity.y}");
+                    Check(rbPoly.velocity.y < 6.0f, $"Kecepatan lompat Poly tertahan/diredam oleh tali, aktual {rbPoly.velocity.y}");
+#endif
+
+                    // 2. Verifikasi Redesain Terminal Baterai Tabung (Cylinder)
+                    b1Go = new GameObject("TestBattery1_Cylinder", typeof(BoxCollider), typeof(Chapter4.Floor2.BatteryVolumeChallenge));
+                    var b1 = b1Go.GetComponent<Chapter4.Floor2.BatteryVolumeChallenge>();
+                    b1.shape = Chapter4.Floor2.BatteryShape.Cylinder;
+                    b1.correctRadius = 2f;
+                    b1.correctHeight = 5f;
+                    b1.correctVolume = 62.8f;
+
+                    uiGo = new GameObject("TestBatteryTerminalUI", typeof(Chapter4.Floor2.BatteryTerminalUI));
+                    var ui = uiGo.GetComponent<Chapter4.Floor2.BatteryTerminalUI>();
+                    b1.terminalUI = ui;
+
+                    // Buka terminal UI
+                    b1.OpenBatteryUI();
+                    Check(ui.IsOpen, "BatteryTerminalUI terbuka untuk Baterai Tabung");
+
+                    // Coba input salah
+                    bool wrongRes = b1.SubmitAnswer(3.0f, 4.0f, 0f, 100f);
+                    Check(!wrongRes, "Input salah pada tabung ditolak");
+                    Check(!b1.IsSolved, "Baterai 1 belum terpecahkan dengan input salah");
+
+                    // Set input benar: r=2, t=5, V=62.8
+                    ui.SetInputValuesDirect(2.0f, 5.0f, 0f, 62.8f);
+                    ui.Submit();
+                    Check(b1.IsSolved, "Baterai 1 (Tabung) berhasil terpecahkan dengan input r=2, t=5, V=62.8");
+                    ui.Close();
+                    Check(!ui.IsOpen, "BatteryTerminalUI ditutup setelah selesai");
+
+                    // 3. Verifikasi Redesain Terminal Baterai Prisma (Balok)
+                    b2Go = new GameObject("TestBattery2_Prism", typeof(BoxCollider), typeof(Chapter4.Floor2.BatteryVolumeChallenge));
+                    var b2 = b2Go.GetComponent<Chapter4.Floor2.BatteryVolumeChallenge>();
+                    b2.shape = Chapter4.Floor2.BatteryShape.Prism;
+                    b2.correctLength = 4f;
+                    b2.correctWidth = 3f;
+                    b2.correctPrismHeight = 2f;
+                    b2.correctVolume = 24.0f;
+                    b2.terminalUI = ui;
+
+                    b2.OpenBatteryUI();
+                    Check(ui.IsOpen, "BatteryTerminalUI terbuka untuk Baterai Prisma");
+
+                    // Stepper modify test
+                    ui.ModifyLength(3.0f); // dari 1 ke 4
+                    ui.ModifyWidth(2.0f);  // dari 1 ke 3
+                    ui.ModifyPrismHeight(1.0f); // dari 1 ke 2
+                    ui.ModifyVolume(24.0f); // ke 24.0
+                    Check(Mathf.Approximately(ui.CurrentLength, 4.0f), "Panjang prisma via stepper diatur ke 4.0");
+                    Check(Mathf.Approximately(ui.CurrentWidth, 3.0f), "Lebar prisma via stepper diatur ke 3.0");
+                    Check(Mathf.Approximately(ui.CurrentPrismHeight, 2.0f), "Tinggi prisma via stepper diatur ke 2.0");
+                    Check(Mathf.Approximately(ui.CurrentVolume, 24.0f), "Volume prisma via stepper diatur ke 24.0");
+
+                    ui.Submit();
+                    Check(b2.IsSolved, "Baterai 2 (Prisma) berhasil terpecahkan dengan input p=4, l=3, t=2, V=24");
+                    ui.Close();
+
+                    // 4. Verifikasi Integrasi dengan Floor2GateManager
+                    gateGo = new GameObject("TestGateManager", typeof(Chapter4.Floor2.Floor2GateManager));
+                    var gateMgr = gateGo.GetComponent<Chapter4.Floor2.Floor2GateManager>();
+                    gateMgr.battery1 = b1;
+                    gateMgr.battery2 = b2;
+                    gateBlock = new GameObject("TreadmillGate");
+                    gateMgr.treadmillGate = gateBlock;
+
+                    // Simulasikan hamster selesai
+                    hamsterGo = new GameObject("TestHamster", typeof(Chapter4.Floor2.HamsterTreadmill));
+                    var hamster = hamsterGo.GetComponent<Chapter4.Floor2.HamsterTreadmill>();
+                    typeof(Chapter4.Floor2.HamsterTreadmill).GetField("_isComplete", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(hamster, true);
+                    gateMgr.hamster = hamster;
+
+                    // Trigger Update pada gate manager lewat method reflection atau invoke
+                    typeof(Chapter4.Floor2.Floor2GateManager).GetMethod("Update", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(gateMgr, null);
+                    Check(gateMgr.IsOpened, "Floor2GateManager membuka treadmill gate saat kedua baterai dan hamster selesai");
+                    Check(!gateBlock.activeSelf, "Treadmill gate GameObject dinonaktifkan (terbuka)");
+                }
+                finally
+                {
+                    if (hamsterGo != null) UnityEngine.Object.DestroyImmediate(hamsterGo);
+                    if (gateBlock != null) UnityEngine.Object.DestroyImmediate(gateBlock);
+                    if (gateGo != null) UnityEngine.Object.DestroyImmediate(gateGo);
+                    if (uiGo != null) UnityEngine.Object.DestroyImmediate(uiGo);
+                    if (b2Go != null) UnityEngine.Object.DestroyImmediate(b2Go);
+                    if (b1Go != null) UnityEngine.Object.DestroyImmediate(b1Go);
+                    if (chainGo != null) UnityEngine.Object.DestroyImmediate(chainGo);
+                    if (ollyGo != null) UnityEngine.Object.DestroyImmediate(ollyGo);
+                    if (polyGo != null) UnityEngine.Object.DestroyImmediate(polyGo);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());

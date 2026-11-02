@@ -152,6 +152,7 @@ namespace Chapter4.Floor2
                             rb.position = targetPos;
                             float desiredUpVel = deltaY / Mathf.Max(Time.deltaTime, 0.001f);
                             SetUpwardVelocity(rb, desiredUpVel);
+                            NotifyChainLifter(rb);
                         }
                     }
                 }
@@ -168,6 +169,20 @@ namespace Chapter4.Floor2
             Vector3 v = rb.velocity;
             rb.velocity = new Vector3(v.x, Mathf.Max(v.y, upVel), v.z);
 #endif
+        }
+
+        private CoopChainController _cachedChainCtrl;
+        private void NotifyChainLifter(Rigidbody rb)
+        {
+            if (rb == null) return;
+            if (_cachedChainCtrl == null)
+            {
+                _cachedChainCtrl = Object.FindAnyObjectByType<CoopChainController>();
+            }
+            if (_cachedChainCtrl != null)
+            {
+                _cachedChainCtrl.NotifyExternalLift(rb, 0.35f);
+            }
         }
 
         public void CheckKill()

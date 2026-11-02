@@ -52,6 +52,10 @@ namespace Chapter4.Floor2
         private float _currentTension = 0f;
         private float _lastRattleTime = 0f;
         private float _lastStrainTime = 0f;
+        private float _polyExternalLiftTimer = 0f;
+        private float _ollyExternalLiftTimer = 0f;
+        private BasePlayerController _polyCtrl;
+        private BasePlayerController _ollyCtrl;
 
         public bool IsChainActive => _isChainActive;
         public float CurrentDistance => _currentDistance;
@@ -64,6 +68,16 @@ namespace Chapter4.Floor2
         public Transform OllyAnchorTransform => ollyAnchorTransform;
         public Vector3 PolyOffset => polyOffset;
         public Vector3 OllyOffset => ollyOffset;
+
+        /// <summary>
+        /// Mendaftarkan bahwa pemain sedang diangkat oleh pengangkat eksternal (misal: RisingGrid platform)
+        /// sehingga mode derek bergelantungan (airborne dangling) diperbolehkan aktif.
+        /// </summary>
+        public void NotifyExternalLift(Rigidbody rb, float duration = 0.35f)
+        {
+            if (rb == polyRb) _polyExternalLiftTimer = Mathf.Max(_polyExternalLiftTimer, duration);
+            else if (rb == ollyRb) _ollyExternalLiftTimer = Mathf.Max(_ollyExternalLiftTimer, duration);
+        }
 
         public Vector3 GetPolyAnchorPosition()
         {
@@ -184,8 +198,19 @@ namespace Chapter4.Floor2
                 if (polyRb == null || ollyRb == null) return;
             }
 
+            if (_polyExternalLiftTimer > 0f) _polyExternalLiftTimer -= dt;
+            if (_ollyExternalLiftTimer > 0f) _ollyExternalLiftTimer -= dt;
+
+            EnsurePlayerControllers();
+            bool isPolyGrounded = (_polyCtrl != null) ? _polyCtrl.IsGrounded : (polyRb.position.y <= 16.15f);
+            bool isOllyGrounded = (_ollyCtrl != null) ? _ollyCtrl.IsGrounded : (ollyRb.position.y <= 16.15f);
+
             Vector3 a1 = GetPolyAnchorPosition();
             Vector3 a2 = GetOllyAnchorPosition();
+
+            // Seseorang dianggap diangkat pilar eksternal jika timer pengangkat aktif ATAU selisih tinggi melebihi lompatan (> 2.5m)
+            bool isPolyPlatformLifted = _polyExternalLiftTimer > 0f || (a1.y - a2.y > 2.5f);
+            bool isOllyPlatformLifted = _ollyExternalLiftTimer > 0f || (a2.y - a1.y > 2.5f);
 
             Vector3 delta = a2 - a1;
             float d = delta.magnitude;
@@ -220,27 +245,52 @@ namespace Chapter4.Floor2
 
             if (tension > 0.01f)
             {
+                Vector3 forcePoly = u * tension;
+                Vector3 forceOlly = -u * tension;
+
+                // Anti-Lompat Paksa: Jika pemain berada di tanah dan rekannya melompat biasa (bukan pilar lifter),
+                // jangan biarkan gaya tali mengangkat pemain dari tanah.
+                if (isPolyGrounded && !isOllyPlatformLifted)
+                {
+                    if (forcePoly.y > 0f) forcePoly.y = 0f;
+                }
+                if (isOllyGrounded && !isPolyPlatformLifted)
+                {
+                    if (forceOlly.y > 0f) forceOlly.y = 0f;
+                }
+
                 // Terapkan gaya berlawanan: Poly ditarik ke arah Olly, Olly ditarik ke arah Poly
-                polyRb.AddForce(u * tension, ForceMode.Force);
-                ollyRb.AddForce(-u * tension, ForceMode.Force);
+                polyRb.AddForce(forcePoly, ForceMode.Force);
+                ollyRb.AddForce(forceOlly, ForceMode.Force);
 
                 // Jika jarak melebihi maxChainLength dan pemain saling menjauh, redam kecepatan pemisahan
                 if (d >= maxChainLength && vRel > 0f)
                 {
                     Vector3 cancelVel = u * (vRel * 0.5f);
 
-                    // Jika Poly berada di atas dan bergerak naik (misal terangkat balok/platform),
-                    // jangan batalkan kecepatan naik Poly (polyCancel.y = 0), melainkan biarkan Olly di bawah tertarik ke atas.
+                    // Poly:
                     Vector3 polyCancel = cancelVel;
-                    if (a1.y > a2.y + 0.3f && v1.y > 0.1f)
+                    // Jika Poly di atas diangkat oleh pilar, pertahankan kecepatan naik Poly:
+                    if (isPolyPlatformLifted && a1.y > a2.y + 0.3f && v1.y > 0.1f)
+                    {
+                        polyCancel.y = 0f;
+                    }
+                    // Jika Poly di tanah dan Olly melompat, jangan tambahkan kecepatan naik ke Poly:
+                    if (isPolyGrounded && !isOllyPlatformLifted && polyCancel.y > 0f)
                     {
                         polyCancel.y = 0f;
                     }
                     SetVelocity(polyRb, v1 + polyCancel);
 
-                    // Begitu pula sebaliknya jika Olly berada di atas dan bergerak naik:
+                    // Olly:
                     Vector3 ollyCancel = cancelVel;
-                    if (a2.y > a1.y + 0.3f && v2.y > 0.1f)
+                    // Jika Olly di atas diangkat oleh pilar, pertahankan kecepatan naik Olly:
+                    if (isOllyPlatformLifted && a2.y > a1.y + 0.3f && v2.y > 0.1f)
+                    {
+                        ollyCancel.y = 0f;
+                    }
+                    // Jika Olly di tanah dan Poly melompat, jangan tambahkan kecepatan naik ke Olly:
+                    if (isOllyGrounded && !isPolyPlatformLifted && ollyCancel.y < 0f)
                     {
                         ollyCancel.y = 0f;
                     }
@@ -248,33 +298,40 @@ namespace Chapter4.Floor2
                 }
 
                 // Mekanik Derek Bergelantungan (Airborne Dangling):
-                // Jika salah satu pemain diangkat tinggi di atas pasangannya melampaui maxChainLength,
-                // angkat pemain di bawah agar ikut bergelantungan di udara tanpa tertahan di lantai.
+                // Hanya aktif jika pemain atas terkonfirmasi diangkat pilar eksternal (RisingGrid)
+                // ATAU jika pemain bawah memang sudah melayang / tidak berada di tanah (!isGrounded).
+                // Jika pemain bawah berdiri di tanah dan pemain atas HANYA melompat biasa, pemain bawah TIDAK IKUT MELOMPAT!
                 if (d > maxChainLength)
                 {
                     float excess = d - maxChainLength;
                     if (a1.y > a2.y + 0.4f)
                     {
-                        // Poly di atas, Olly bergelantungan di bawah Poly
-                        float liftAmount = Mathf.Min(excess, 30f * dt);
-                        ollyRb.position += Vector3.up * liftAmount;
-                        ollyRb.transform.position = ollyRb.position;
-                        Vector3 curOllyV = GetVelocity(ollyRb);
-                        if (curOllyV.y < 0f || v1.y > 0f)
+                        // Poly di atas, Olly di bawah:
+                        if (isPolyPlatformLifted || !isOllyGrounded)
                         {
-                            SetVelocity(ollyRb, new Vector3(curOllyV.x, Mathf.Max(curOllyV.y, Mathf.Min(v1.y, 12f)), curOllyV.z));
+                            float liftAmount = Mathf.Min(excess, 30f * dt);
+                            ollyRb.position += Vector3.up * liftAmount;
+                            ollyRb.transform.position = ollyRb.position;
+                            Vector3 curOllyV = GetVelocity(ollyRb);
+                            if (curOllyV.y < 0f || v1.y > 0f)
+                            {
+                                SetVelocity(ollyRb, new Vector3(curOllyV.x, Mathf.Max(curOllyV.y, Mathf.Min(v1.y, 12f)), curOllyV.z));
+                            }
                         }
                     }
                     else if (a2.y > a1.y + 0.4f)
                     {
-                        // Olly di atas, Poly bergelantungan di bawah Olly
-                        float liftAmount = Mathf.Min(excess, 30f * dt);
-                        polyRb.position += Vector3.up * liftAmount;
-                        polyRb.transform.position = polyRb.position;
-                        Vector3 curPolyV = GetVelocity(polyRb);
-                        if (curPolyV.y < 0f || v2.y > 0f)
+                        // Olly di atas, Poly di bawah:
+                        if (isOllyPlatformLifted || !isPolyGrounded)
                         {
-                            SetVelocity(polyRb, new Vector3(curPolyV.x, Mathf.Max(curPolyV.y, Mathf.Min(v2.y, 12f)), curPolyV.z));
+                            float liftAmount = Mathf.Min(excess, 30f * dt);
+                            polyRb.position += Vector3.up * liftAmount;
+                            polyRb.transform.position = polyRb.position;
+                            Vector3 curPolyV = GetVelocity(polyRb);
+                            if (curPolyV.y < 0f || v2.y > 0f)
+                            {
+                                SetVelocity(polyRb, new Vector3(curPolyV.x, Mathf.Max(curPolyV.y, Mathf.Min(v2.y, 12f)), curPolyV.z));
+                            }
                         }
                     }
                 }
@@ -366,6 +423,14 @@ namespace Chapter4.Floor2
             ollyRb = p2;
             polyAnchorTransform = anchor1;
             ollyAnchorTransform = anchor2;
+            _polyCtrl = (p1 != null) ? p1.GetComponent<BasePlayerController>() : null;
+            _ollyCtrl = (p2 != null) ? p2.GetComponent<BasePlayerController>() : null;
+        }
+
+        private void EnsurePlayerControllers()
+        {
+            if (_polyCtrl == null && polyRb != null) _polyCtrl = polyRb.GetComponent<BasePlayerController>();
+            if (_ollyCtrl == null && ollyRb != null) _ollyCtrl = ollyRb.GetComponent<BasePlayerController>();
         }
 
         public void ConfigureParameters(float maxLen, float slackLen, float stiffness, float damping, float maxForce)
