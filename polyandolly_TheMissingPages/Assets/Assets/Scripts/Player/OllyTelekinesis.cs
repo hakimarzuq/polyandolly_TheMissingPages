@@ -468,10 +468,11 @@ namespace PolyAndOlly.Player
             }
 
             // Calculate next interpolated position
+            float dt = Time.deltaTime > 0f ? Time.deltaTime : 0.02f;
             Vector3 nextPos = Vector3.Lerp(
                 targetedRb.position,
                 desiredTargetPosition,
-                Time.deltaTime * followSmoothSpeed
+                dt * followSmoothSpeed
             );
 
             // Sweep test collision check: prevent moving through walls, obstacles, or environment

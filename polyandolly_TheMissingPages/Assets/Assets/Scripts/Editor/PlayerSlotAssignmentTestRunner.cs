@@ -4910,6 +4910,7 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
             Run("R93: CoopChainController Chained Together physics constraint, catenary curve sag, and tension damping", () =>
             {
                 GameObject chainGo = null, polyGo = null, ollyGo = null;
+                GameObject spinePolyGo = null, spineOllyGo = null;
                 try
                 {
                     polyGo = new GameObject("__TestPolyR93__", typeof(CapsuleCollider), typeof(Rigidbody));
@@ -4918,38 +4919,52 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                     rbPoly.useGravity = false;
                     polyGo.transform.position = Vector3.zero;
 
+                    spinePolyGo = new GameObject("mixamorig:Spine");
+                    spinePolyGo.transform.SetParent(polyGo.transform, false);
+                    spinePolyGo.transform.localPosition = new Vector3(0f, 0.52f, 0f);
+
                     ollyGo = new GameObject("__TestOllyR93__", typeof(CapsuleCollider), typeof(Rigidbody));
                     var rbOlly = ollyGo.GetComponent<Rigidbody>();
                     rbOlly.isKinematic = false;
                     rbOlly.useGravity = false;
-                    ollyGo.transform.position = new Vector3(2.0f, 0f, 0f);
+                    ollyGo.transform.position = new Vector3(1.2f, 0f, 0f);
+
+                    spineOllyGo = new GameObject("mixamorig:Spine");
+                    spineOllyGo.transform.SetParent(ollyGo.transform, false);
+                    spineOllyGo.transform.localPosition = new Vector3(0f, 0.46f, 0f);
 
                     chainGo = new GameObject("__TestChainR93__", typeof(LineRenderer), typeof(CoopChainController));
                     var chainCtrl = chainGo.GetComponent<CoopChainController>();
                     var lr = chainGo.GetComponent<LineRenderer>();
 
                     chainCtrl.ConfigureTargets(rbPoly, rbOlly);
-                    chainCtrl.ConfigureParameters(5.0f, 3.8f, 350.0f, 25.0f, 600.0f);
+                    chainCtrl.ConfigureParameters(2.4f, 1.6f, 380.0f, 30.0f, 650.0f);
                     chainCtrl.ActivateChain();
                     Check(chainCtrl.IsChainActive, "Chain is successfully activated");
 
-                    // 1. Slack Regime (d = 2.0m <= 3.8m slackLength): zero tension
+                    // Verify dynamic body bone anchor binding
+                    Check(chainCtrl.PolyAnchorTransform == spinePolyGo.transform, "Poly anchor bound to mixamorig:Spine");
+                    Check(chainCtrl.OllyAnchorTransform == spineOllyGo.transform, "Olly anchor bound to mixamorig:Spine");
+                    Check(Vector3.Distance(chainCtrl.GetPolyAnchorPosition(), new Vector3(0f, 0.52f, 0f)) < 0.01f, "Poly anchor pos at body height");
+                    Check(Vector3.Distance(chainCtrl.GetOllyAnchorPosition(), new Vector3(1.2f, 0.46f, 0f)) < 0.01f, "Olly anchor pos at body height");
+
+                    // 1. Slack Regime (d = 1.2m <= 1.6m slackLength): zero tension
                     chainCtrl.StepPhysics(0.02f);
-                    Check(chainCtrl.CurrentDistance < 2.5f, "Distance is ~2.0m (slack)");
+                    Check(chainCtrl.CurrentDistance < 1.6f, "Distance is ~1.2m (slack)");
                     Check(chainCtrl.CurrentTension == 0f, "Zero tension force applied in slack regime");
 
                     // Test Catenary Sag Visuals
                     chainCtrl.UpdateVisuals();
                     Vector3 midPoint = lr.GetPosition(9);
-                    Check(midPoint.y < 0.60f, "LineRenderer exhibits catenary parabolic sag when slack");
+                    Check(midPoint.y < 0.49f, "LineRenderer exhibits catenary parabolic sag when slack");
 
-                    // 2. Taut Regime (d = 6.0m > 5.0m maxChainLength): tension force generated
-                    ollyGo.transform.position = new Vector3(6.0f, 0f, 0f);
-                    rbOlly.position = new Vector3(6.0f, 0f, 0f);
+                    // 2. Taut Regime (d = 3.0m > 2.4m maxChainLength): tension force generated
+                    ollyGo.transform.position = new Vector3(3.0f, 0f, 0f);
+                    rbOlly.position = new Vector3(3.0f, 0f, 0f);
                     chainCtrl.StepPhysics(0.02f);
-                    Check(chainCtrl.CurrentDistance >= 5.9f, "Distance is ~6.0m (taut limit exceeded)");
+                    Check(chainCtrl.CurrentDistance >= 2.9f, "Distance is ~3.0m (taut limit exceeded)");
                     Check(chainCtrl.CurrentTension > 50f, "Tension force generated when distance exceeds max chain length");
-                    Check(chainCtrl.CurrentTension <= 600f, "Tension force is clamped safely within maxTensionForce");
+                    Check(chainCtrl.CurrentTension <= 650f, "Tension force is clamped safely within maxTensionForce");
 
                     // 3. Deactivation
                     chainCtrl.DeactivateChain();
@@ -4959,7 +4974,9 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 finally
                 {
                     if (chainGo != null) UnityEngine.Object.DestroyImmediate(chainGo);
+                    if (spineOllyGo != null) UnityEngine.Object.DestroyImmediate(spineOllyGo);
                     if (ollyGo != null) UnityEngine.Object.DestroyImmediate(ollyGo);
+                    if (spinePolyGo != null) UnityEngine.Object.DestroyImmediate(spinePolyGo);
                     if (polyGo != null) UnityEngine.Object.DestroyImmediate(polyGo);
                 }
             });
@@ -4997,20 +5014,20 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
 
                     // 1. Test Teleport to Challenge A
                     devMgr.TeleportToChapter4Challenge("A", polyGo, ollyGo);
-                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(-50.0f, 16.8f, -1.2f)) < 0.05f, "Poly teleported to Challenge A (West)");
-                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(-50.0f, 16.8f, 1.2f)) < 0.05f, "Olly teleported to Challenge A (West)");
+                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(-50.0f, 16.8f, -0.75f)) < 0.05f, "Poly teleported to Challenge A (West)");
+                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(-50.0f, 16.8f, 0.75f)) < 0.05f, "Olly teleported to Challenge A (West)");
                     Check(Mathf.Abs(Quaternion.Angle(polyGo.transform.rotation, Quaternion.Euler(0f, -90f, 0f))) < 1.0f, "Poly facing West at Challenge A");
 
                     // 2. Test Teleport to Challenge B
                     devMgr.TeleportToChapter4Challenge("B", polyGo, ollyGo);
-                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(-1.2f, 16.8f, 47.75f)) < 0.05f, "Poly teleported to Challenge B (North)");
-                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(1.2f, 16.8f, 47.75f)) < 0.05f, "Olly teleported to Challenge B (North)");
+                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(-0.75f, 16.8f, 47.75f)) < 0.05f, "Poly teleported to Challenge B (North)");
+                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(0.75f, 16.8f, 47.75f)) < 0.05f, "Olly teleported to Challenge B (North)");
                     Check(Mathf.Abs(Quaternion.Angle(polyGo.transform.rotation, Quaternion.Euler(0f, 0f, 0f))) < 1.0f, "Poly facing North at Challenge B");
 
                     // 3. Test Teleport to Challenge C
                     devMgr.TeleportToChapter4Challenge("C", polyGo, ollyGo);
-                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(50.0f, 16.8f, 1.2f)) < 0.05f, "Poly teleported to Challenge C (East)");
-                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(50.0f, 16.8f, -1.2f)) < 0.05f, "Olly teleported to Challenge C (East)");
+                    Check(Vector3.Distance(polyGo.transform.position, new Vector3(50.0f, 16.8f, 0.75f)) < 0.05f, "Poly teleported to Challenge C (East)");
+                    Check(Vector3.Distance(ollyGo.transform.position, new Vector3(50.0f, 16.8f, -0.75f)) < 0.05f, "Olly teleported to Challenge C (East)");
                     Check(Mathf.Abs(Quaternion.Angle(polyGo.transform.rotation, Quaternion.Euler(0f, 90f, 0f))) < 1.0f, "Poly facing East at Challenge C");
 
                     // 4. Non-checkpoint guarantee

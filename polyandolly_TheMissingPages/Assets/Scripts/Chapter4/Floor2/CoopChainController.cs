@@ -11,32 +11,34 @@ namespace Chapter4.Floor2
     [RequireComponent(typeof(LineRenderer))]
     public class CoopChainController : MonoBehaviour
     {
-        [Header("Target Pemain")]
+        [Header("Target Pemain & Titik Kait")]
         [SerializeField] private Rigidbody polyRb;
         [SerializeField] private Rigidbody ollyRb;
-        [SerializeField] private Vector3 polyOffset = new Vector3(0f, 0.65f, 0f);
-        [SerializeField] private Vector3 ollyOffset = new Vector3(0f, 0.65f, 0f);
+        [SerializeField] private Transform polyAnchorTransform;
+        [SerializeField] private Transform ollyAnchorTransform;
+        [SerializeField] private Vector3 polyOffset = new Vector3(0f, 0.48f, 0f);
+        [SerializeField] private Vector3 ollyOffset = new Vector3(0f, 0.44f, 0f);
 
         [Header("Pengaturan Rantai Fisika")]
         [Tooltip("Panjang maksimum rantai sebelum tegangan penuh menarik kedua pemain (meter).")]
-        [SerializeField] private float maxChainLength = 5.0f;
+        [SerializeField] private float maxChainLength = 2.4f;
 
         [Tooltip("Batas panjang saat rantai mulai tegang dan menghasilkan hambatan elastis.")]
-        [SerializeField] private float slackLength = 3.8f;
+        [SerializeField] private float slackLength = 1.6f;
 
         [Tooltip("Konstanta kekakuan tegangan pegas saat rantai tegang (N/m).")]
-        [SerializeField] private float tensionStiffness = 350.0f;
+        [SerializeField] private float tensionStiffness = 380.0f;
 
         [Tooltip("Koefisien peredam getaran tegangan.")]
-        [SerializeField] private float dampingCoefficient = 25.0f;
+        [SerializeField] private float dampingCoefficient = 30.0f;
 
         [Tooltip("Gaya maksimum yang boleh diterapkan (N) untuk mencegah instabilitas fisika.")]
-        [SerializeField] private float maxTensionForce = 600.0f;
+        [SerializeField] private float maxTensionForce = 650.0f;
 
         [Header("Visualisasi Rantai")]
         [SerializeField] private LineRenderer lineRenderer;
         [SerializeField] private int segmentCount = 18;
-        [SerializeField] private float maxSagAmount = 1.2f;
+        [SerializeField] private float maxSagAmount = 0.45f;
         [SerializeField] private float chainWidth = 0.08f;
 
         [Header("Efek Suara")]
@@ -58,6 +60,24 @@ namespace Chapter4.Floor2
         public float SlackLength => slackLength;
         public Rigidbody PolyRb => polyRb;
         public Rigidbody OllyRb => ollyRb;
+        public Transform PolyAnchorTransform => polyAnchorTransform;
+        public Transform OllyAnchorTransform => ollyAnchorTransform;
+        public Vector3 PolyOffset => polyOffset;
+        public Vector3 OllyOffset => ollyOffset;
+
+        public Vector3 GetPolyAnchorPosition()
+        {
+            if (polyAnchorTransform != null) return polyAnchorTransform.position;
+            if (polyRb != null) return polyRb.position + polyOffset;
+            return Vector3.zero;
+        }
+
+        public Vector3 GetOllyAnchorPosition()
+        {
+            if (ollyAnchorTransform != null) return ollyAnchorTransform.position;
+            if (ollyRb != null) return ollyRb.position + ollyOffset;
+            return Vector3.zero;
+        }
 
         private void Awake()
         {
@@ -103,13 +123,41 @@ namespace Chapter4.Floor2
             if (polyRb == null)
             {
                 var polyGo = GameObject.Find("Poly");
-                if (polyGo != null) polyRb = polyGo.GetComponent<Rigidbody>();
+                if (polyGo != null)
+                {
+                    polyRb = polyGo.GetComponent<Rigidbody>();
+                    if (polyAnchorTransform == null) polyAnchorTransform = FindBodyBone(polyGo.transform);
+                }
             }
+            else if (polyAnchorTransform == null)
+            {
+                polyAnchorTransform = FindBodyBone(polyRb.transform);
+            }
+
             if (ollyRb == null)
             {
                 var ollyGo = GameObject.Find("Olly");
-                if (ollyGo != null) ollyRb = ollyGo.GetComponent<Rigidbody>();
+                if (ollyGo != null)
+                {
+                    ollyRb = ollyGo.GetComponent<Rigidbody>();
+                    if (ollyAnchorTransform == null) ollyAnchorTransform = FindBodyBone(ollyGo.transform);
+                }
             }
+            else if (ollyAnchorTransform == null)
+            {
+                ollyAnchorTransform = FindBodyBone(ollyRb.transform);
+            }
+        }
+
+        private Transform FindBodyBone(Transform root)
+        {
+            if (root == null) return null;
+            foreach (var t in root.GetComponentsInChildren<Transform>())
+            {
+                if (t.name == "mixamorig:Spine" || t.name == "mixamorig:Hips")
+                    return t;
+            }
+            return null;
         }
 
         private void FixedUpdate()
@@ -136,8 +184,8 @@ namespace Chapter4.Floor2
                 if (polyRb == null || ollyRb == null) return;
             }
 
-            Vector3 a1 = polyRb.position + polyOffset;
-            Vector3 a2 = ollyRb.position + ollyOffset;
+            Vector3 a1 = GetPolyAnchorPosition();
+            Vector3 a2 = GetOllyAnchorPosition();
 
             Vector3 delta = a2 - a1;
             float d = delta.magnitude;
@@ -204,8 +252,8 @@ namespace Chapter4.Floor2
             if (lineRenderer == null) lineRenderer = GetComponent<LineRenderer>();
             if (lineRenderer == null || polyRb == null || ollyRb == null) return;
 
-            Vector3 a1 = polyRb.position + polyOffset;
-            Vector3 a2 = ollyRb.position + ollyOffset;
+            Vector3 a1 = GetPolyAnchorPosition();
+            Vector3 a2 = GetOllyAnchorPosition();
 
             Vector3 delta = a2 - a1;
             float d = delta.magnitude;
@@ -265,10 +313,12 @@ namespace Chapter4.Floor2
             Debug.Log("<color=cyan>[CoopChainController] Rantai Chained Together dinonaktifkan.</color>");
         }
 
-        public void ConfigureTargets(Rigidbody p1, Rigidbody p2)
+        public void ConfigureTargets(Rigidbody p1, Rigidbody p2, Transform anchor1 = null, Transform anchor2 = null)
         {
             polyRb = p1;
             ollyRb = p2;
+            polyAnchorTransform = anchor1;
+            ollyAnchorTransform = anchor2;
         }
 
         public void ConfigureParameters(float maxLen, float slackLen, float stiffness, float damping, float maxForce)

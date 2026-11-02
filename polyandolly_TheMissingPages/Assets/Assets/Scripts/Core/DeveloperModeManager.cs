@@ -837,8 +837,8 @@ namespace PolyAndOlly.Core
                     return;
             }
 
-            Vector3 posPoly = basePos + (targetRot * Vector3.left) * 1.2f;
-            Vector3 posOlly = basePos + (targetRot * Vector3.right) * 1.2f;
+            Vector3 posPoly = basePos + (targetRot * Vector3.left) * 0.75f;
+            Vector3 posOlly = basePos + (targetRot * Vector3.right) * 0.75f;
 
             TeleportEntity(poly, posPoly, targetRot);
             TeleportEntity(olly, posOlly, targetRot);
