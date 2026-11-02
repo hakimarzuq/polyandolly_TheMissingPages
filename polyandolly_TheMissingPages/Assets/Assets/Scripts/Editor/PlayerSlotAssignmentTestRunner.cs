@@ -5508,11 +5508,20 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                     Check(Mathf.Abs(rbPoly.velocity.x) < 0.001f, "Kecepatan horizontal pemain diredam agar tetap di tempat");
 #endif
 
-                    // 4. Verifikasi 3D World Space Slider di depan treadmill
+                    // 4. Verifikasi 3D World Space Physical Slider di depan treadmill (0% UI Canvas)
                     Check(treadmill.sliderRoot != null, "Slider 3D root tersedia di depan treadmill");
+                    Check(treadmill.sliderRoot.GetComponentInChildren<Canvas>() == null, "Slider 3D murni GameObject fisik tanpa UI Canvas");
+                    Check(treadmill.sliderRoot.Find("Stand_Left_Pillar") != null, "Tiang penyangga fisik berdiri di atas lantai");
+                    Check(treadmill.sliderKnobHandle != null, "Kenop tuas geser 3D fisik tersedia");
                     Check(treadmill.sliderFillBar != null, "Slider fill bar neon tersedia");
-                    var ticks = treadmill.sliderRoot.Find("Scale_Ticks");
+                    var ticks = treadmill.sliderRoot.Find("Console_Head/Scale_Ticks");
                     Check(ticks != null && ticks.childCount >= 11, "Skala angka slider memiliki penanda 0, 10, 20, ..., 100%");
+
+                    // Uji pergeseran kenop tuas geser 3D fisik secara dinamis seiring bertambahnya daya
+                    float startKnobX = treadmill.sliderKnobHandle.localPosition.x;
+                    typeof(Chapter4.Floor2.HamsterTreadmill).GetField("_charge", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(treadmill, 100f);
+                    typeof(Chapter4.Floor2.HamsterTreadmill).GetMethod("UpdateTextsAndSlider", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(treadmill, null);
+                    Check(treadmill.sliderKnobHandle.localPosition.x > startKnobX, "Kenop geser 3D fisik bergeser maju ke kanan saat daya terisi");
 
                     // 5. Verifikasi Transisi Chapter 5 & Checkpoint
                     Check(treadmill.nextChapterScene == "SC_Chapter5", "Target transisi chapter berikutnya adalah SC_Chapter5");

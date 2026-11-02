@@ -15,7 +15,9 @@ namespace Chapter4.Floor2
     /// 2. Efek Spinner Hamster: saat pemain berjalan/berlari maju, roda berputar sebanding
     ///    dengan kecepatan lari pemain, sementara posisi pemain ditahan tetap di tempat
     ///    (di bagian bawah roda treadmill) dengan animasi lari tetap aktif.
-    /// 3. Slider visual 3D di depan roda dengan skala angka 0, 10, 20, ..., 100% dan bilah neon aktif.
+    /// 3. Objek Mesin Konsol Slider 3D Fisik di depan roda (murni 3D GameObject, BUKAN UI Canvas)
+    ///    berdiri di atas lantai dengan tiang penyangga, rel alur, bilah energi neon, skala angka 0, 10, ..., 100%,
+    ///    serta kenop tuas geser 3D (sliderKnobHandle) yang meluncur secara fisik seiring bertambahnya daya.
     /// 4. Saat charge mencapai 100%, layar meredup hitam (fade to black) secara mulus
     ///    dan berpindah ke Chapter 5 (SC_Chapter5) dengan checkpoint otomatis tersimpan.
     /// </summary>
@@ -37,9 +39,10 @@ namespace Chapter4.Floor2
         public bool autoBuildColliders = true;
         public float anchorStiffness = 15f;
 
-        [Header("3D Slider In Front")]
+        [Header("3D Physical Slider Apparatus (No UI Canvas)")]
         public Transform sliderRoot;
         public Transform sliderFillBar;
+        public Transform sliderKnobHandle;
         public TextMesh sliderPercentText;
         public float sliderMaxWidth = 5.2f;
 
@@ -205,14 +208,25 @@ namespace Chapter4.Floor2
 
             if (sliderPercentText != null)
             {
-                sliderPercentText.text = "DAYA BATERAI: " + _charge.ToString("F0") + "%";
+                sliderPercentText.text = "[ REAKTOR: " + _charge.ToString("F0") + "% ]";
             }
 
+            float frac = Mathf.Clamp01(_charge / 100f);
+
+            // Perbarui bilah pengisi energi neon
             if (sliderFillBar != null)
             {
-                float frac = Mathf.Clamp01(_charge / 100f);
-                sliderFillBar.localScale = new Vector3(sliderMaxWidth * frac, 0.28f, 0.08f);
+                sliderFillBar.localScale = new Vector3(sliderMaxWidth * frac, 0.22f, 0.08f);
                 sliderFillBar.localPosition = new Vector3(-sliderMaxWidth * 0.5f + (sliderMaxWidth * frac * 0.5f), 0f, -0.05f);
+            }
+
+            // Perbarui posisi kenop tuas geser 3D fisik secara presisi
+            if (sliderKnobHandle != null)
+            {
+                float knobX = -sliderMaxWidth * 0.5f + (sliderMaxWidth * frac);
+                Vector3 kp = sliderKnobHandle.localPosition;
+                kp.x = knobX;
+                sliderKnobHandle.localPosition = kp;
             }
         }
 
@@ -312,111 +326,228 @@ namespace Chapter4.Floor2
         }
 
         /// <summary>
-        /// Membangun 3D World Space Slider di depan roda treadmill dengan skala angka 0, 10, 20, ..., 100%.
+        /// Membangun mesin konsol pengukur daya 3D fisik nyata di depan roda treadmill
+        /// (murni 3D GameObject berpenyangga lantai, BUKAN UI Canvas).
         /// </summary>
         public void EnsureSliderBuilt()
         {
-            if (sliderRoot != null) return;
-
             Transform existing = transform.Find("Hamster_Progress_Slider");
             if (existing != null)
             {
-                sliderRoot = existing;
-                sliderFillBar = existing.Find("Track/FillBar");
-                var txtComp = existing.Find("Header_Text")?.GetComponent<TextMesh>();
-                if (txtComp != null) sliderPercentText = txtComp;
-                return;
+                // Jika objek lama belum memiliki tiang penyangga fisik Stand_Left_Pillar atau kenop slider,
+                // bersihkan agar struktur mesin konsol 3D baru terpasang sempurna.
+                if (existing.Find("Stand_Left_Pillar") == null || existing.Find("Console_Head/Slider_Knob_Handle") == null)
+                {
+                    if (Application.isPlaying) Destroy(existing.gameObject);
+                    else DestroyImmediate(existing.gameObject);
+                    existing = null;
+                    sliderRoot = null;
+                }
+                else
+                {
+                    sliderRoot = existing;
+                    sliderFillBar = existing.Find("Console_Head/Track_Assembly/FillBar");
+                    sliderKnobHandle = existing.Find("Console_Head/Slider_Knob_Handle");
+                    var txtComp = existing.Find("Console_Head/Header_Screen/Header_Text")?.GetComponent<TextMesh>();
+                    if (txtComp != null) sliderPercentText = txtComp;
+                    return;
+                }
             }
 
-            // Letakkan di depan treadmill menghadap kamera
-            var rootGo = new GameObject("Hamster_Progress_Slider");
-            rootGo.transform.SetParent(transform, false);
-            rootGo.transform.localPosition = new Vector3(0f, 2.8f, -3.2f);
-            rootGo.transform.localRotation = Quaternion.Euler(0f, 0f, 0f); // Menghadap kamera (Z negatif)
-            sliderRoot = rootGo.transform;
-
+            // Material Loader Pembantu
+            Material darkSteelMat = LoadURPMaterial("Assets/Materials/Mat_Industrial_DarkSteel.mat", new Color(0.08f, 0.12f, 0.18f, 1f));
+            Material yellowMat = LoadURPMaterial("Assets/Materials/Mat_Industrial_Yellow.mat", new Color(1f, 0.85f, 0.1f, 1f));
+            Material cyanMat = LoadURPMaterial("Assets/Materials/Chapter4/Mat_CH4_Scanner_Cyan.mat", new Color(0f, 1f, 0.85f, 1f), new Color(0f, 0.9f, 0.8f, 1f) * 1.8f);
+            Material rubberMat = LoadURPMaterial("Assets/Materials/Mat_Industrial_RubberGrip.mat", new Color(0.15f, 0.18f, 0.22f, 1f));
             Font defFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
 
-            // 1. Backplate
-            var plateGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            plateGo.name = "Backplate";
-            plateGo.transform.SetParent(rootGo.transform, false);
-            plateGo.transform.localPosition = new Vector3(0f, 0f, 0.08f);
-            plateGo.transform.localScale = new Vector3(6.4f, 1.5f, 0.1f);
-            var plateRend = plateGo.GetComponent<Renderer>();
-            plateRend.sharedMaterial = new Material(Shader.Find("Standard")) { color = new Color(0.04f, 0.08f, 0.15f, 1f) };
+            // 1. Root Objek Mesin Konsol 3D (Berdiri tepat di atas lantai arena Y=0 relatif stasiun)
+            var rootGo = new GameObject("Hamster_Progress_Slider");
+            rootGo.transform.SetParent(transform, false);
+            rootGo.transform.localPosition = new Vector3(0f, 0f, -3.2f);
+            rootGo.transform.localRotation = Quaternion.identity;
+            sliderRoot = rootGo.transform;
 
-            // 2. Header Text
-            var hdrGo = new GameObject("Header_Text", typeof(TextMesh));
-            hdrGo.transform.SetParent(rootGo.transform, false);
-            hdrGo.transform.localPosition = new Vector3(0f, 0.45f, -0.05f);
-            hdrGo.transform.localScale = Vector3.one * 0.18f;
-            sliderPercentText = hdrGo.GetComponent<TextMesh>();
+            // 2. Tiang Penyangga dan Pelat Kaki Fisik (Grounded Pedestal Stands)
+            CreateStandMesh("Stand_Left_Foot", rootGo.transform, new Vector3(-2.1f, 0.06f, 0f), new Vector3(0.7f, 0.12f, 0.7f), darkSteelMat);
+            CreateStandMesh("Stand_Right_Foot", rootGo.transform, new Vector3(2.1f, 0.06f, 0f), new Vector3(0.7f, 0.12f, 0.7f), darkSteelMat);
+            CreateStandMesh("Stand_Left_Pillar", rootGo.transform, new Vector3(-2.1f, 0.9f, 0f), new Vector3(0.26f, 1.6f, 0.26f), darkSteelMat);
+            CreateStandMesh("Stand_Right_Pillar", rootGo.transform, new Vector3(2.1f, 0.9f, 0f), new Vector3(0.26f, 1.6f, 0.26f), darkSteelMat);
+            CreateStandMesh("Stand_Crossbeam", rootGo.transform, new Vector3(0f, 0.7f, 0f), new Vector3(4.2f, 0.15f, 0.15f), darkSteelMat);
+            CreateStandMesh("Stand_Conduit_Tube", rootGo.transform, new Vector3(0f, 0.08f, 0.8f), new Vector3(0.2f, 0.16f, 1.6f), yellowMat);
+
+            // 3. Kepala Konsol 3D Miring (Console Head - Ergonomis menghadap pemain)
+            var headGo = new GameObject("Console_Head");
+            headGo.transform.SetParent(rootGo.transform, false);
+            headGo.transform.localPosition = new Vector3(0f, 1.8f, 0f);
+            headGo.transform.localRotation = Quaternion.Euler(-12f, 0f, 0f); // Miring 12 derajat menghadap kamera
+
+            // Sasis Utama Konsol Logam
+            var chassisGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            chassisGo.name = "Console_Chassis";
+            chassisGo.transform.SetParent(headGo.transform, false);
+            chassisGo.transform.localPosition = new Vector3(0f, 0f, 0.1f);
+            chassisGo.transform.localScale = new Vector3(6.4f, 1.25f, 0.35f);
+            chassisGo.GetComponent<Renderer>().sharedMaterial = darkSteelMat;
+
+            // Bingkai Aksen Kuning Industri Hazard Trim
+            var trimTop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            trimTop.name = "Trim_Top";
+            trimTop.transform.SetParent(headGo.transform, false);
+            trimTop.transform.localPosition = new Vector3(0f, 0.58f, 0.08f);
+            trimTop.transform.localScale = new Vector3(6.45f, 0.08f, 0.38f);
+            trimTop.GetComponent<Renderer>().sharedMaterial = yellowMat;
+
+            var trimBottom = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            trimBottom.name = "Trim_Bottom";
+            trimBottom.transform.SetParent(headGo.transform, false);
+            trimBottom.transform.localPosition = new Vector3(0f, -0.58f, 0.08f);
+            trimBottom.transform.localScale = new Vector3(6.45f, 0.08f, 0.38f);
+            trimBottom.GetComponent<Renderer>().sharedMaterial = yellowMat;
+
+            // 4. Layar LED Status Digital 3D di Atas Rel
+            var scrGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            scrGo.name = "Header_Screen";
+            scrGo.transform.SetParent(headGo.transform, false);
+            scrGo.transform.localPosition = new Vector3(0f, 0.38f, -0.06f);
+            scrGo.transform.localScale = new Vector3(4.0f, 0.28f, 0.05f);
+            scrGo.GetComponent<Renderer>().sharedMaterial = darkSteelMat;
+
+            var hdrTxtGo = new GameObject("Header_Text", typeof(TextMesh));
+            hdrTxtGo.transform.SetParent(scrGo.transform, false);
+            hdrTxtGo.transform.localPosition = new Vector3(0f, 0f, -0.6f);
+            hdrTxtGo.transform.localScale = Vector3.one * 0.18f;
+            sliderPercentText = hdrTxtGo.GetComponent<TextMesh>();
             sliderPercentText.font = defFont;
-            sliderPercentText.fontSize = 32;
+            sliderPercentText.fontSize = 28;
             sliderPercentText.characterSize = 0.5f;
             sliderPercentText.anchor = TextAnchor.MiddleCenter;
             sliderPercentText.alignment = TextAlignment.Center;
             sliderPercentText.color = new Color(0f, 1f, 0.85f, 1f);
-            sliderPercentText.text = "DAYA BATERAI: 0%";
+            sliderPercentText.text = "[ REAKTOR: 0% ]";
 
-            // 3. Track Slot
-            var trackGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            trackGo.name = "Track";
-            trackGo.transform.SetParent(rootGo.transform, false);
-            trackGo.transform.localPosition = new Vector3(0f, 0f, 0.02f);
-            trackGo.transform.localScale = new Vector3(sliderMaxWidth, 0.32f, 0.08f);
-            var trackRend = trackGo.GetComponent<Renderer>();
-            trackRend.sharedMaterial = new Material(Shader.Find("Standard")) { color = new Color(0.02f, 0.04f, 0.08f, 1f) };
+            // 5. Rakitan Rel Alur Geser (Track Assembly)
+            var trackAsmGo = new GameObject("Track_Assembly");
+            trackAsmGo.transform.SetParent(headGo.transform, false);
+            trackAsmGo.transform.localPosition = new Vector3(0f, -0.05f, 0f);
 
-            // 4. Fill Bar (Neon Green/Cyan)
+            // Alur Rel Cekung
+            var railBezel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            railBezel.name = "Rail_Bezel";
+            railBezel.transform.SetParent(trackAsmGo.transform, false);
+            railBezel.transform.localPosition = new Vector3(0f, 0f, -0.02f);
+            railBezel.transform.localScale = new Vector3(sliderMaxWidth + 0.3f, 0.34f, 0.06f);
+            railBezel.GetComponent<Renderer>().sharedMaterial = darkSteelMat;
+
+            var railSlot = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            railSlot.name = "Rail_Slot";
+            railSlot.transform.SetParent(trackAsmGo.transform, false);
+            railSlot.transform.localPosition = new Vector3(0f, 0f, -0.04f);
+            railSlot.transform.localScale = new Vector3(sliderMaxWidth, 0.22f, 0.06f);
+            railSlot.GetComponent<Renderer>().sharedMaterial = rubberMat;
+
+            // Bilah Neon Pengisi Energi
             var fillGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
             fillGo.name = "FillBar";
-            fillGo.transform.SetParent(rootGo.transform, false);
-            fillGo.transform.localScale = new Vector3(0.01f, 0.28f, 0.08f);
+            fillGo.transform.SetParent(trackAsmGo.transform, false);
+            fillGo.transform.localScale = new Vector3(0.01f, 0.20f, 0.08f);
             fillGo.transform.localPosition = new Vector3(-sliderMaxWidth * 0.5f, 0f, -0.05f);
-            var fillRend = fillGo.GetComponent<Renderer>();
-            var fillMat = new Material(Shader.Find("Standard"));
-            fillMat.color = new Color(0f, 1f, 0.6f, 1f);
-            fillMat.EnableKeyword("_EMISSION");
-            fillMat.SetColor("_EmissionColor", new Color(0f, 0.8f, 0.4f, 1f) * 1.5f);
-            fillRend.sharedMaterial = fillMat;
+            fillGo.GetComponent<Renderer>().sharedMaterial = cyanMat;
             sliderFillBar = fillGo.transform;
 
-            // 5. Scale Markings (0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100%)
+            // 6. Kenop Tuas Geser 3D Fisik Nyata (Slider_Knob_Handle)
+            var knobRoot = new GameObject("Slider_Knob_Handle");
+            knobRoot.transform.SetParent(headGo.transform, false);
+            knobRoot.transform.localPosition = new Vector3(-sliderMaxWidth * 0.5f, -0.05f, -0.10f);
+            sliderKnobHandle = knobRoot.transform;
+
+            // Bodi Kenop 3D
+            var knobBody = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            knobBody.name = "Knob_Body";
+            knobBody.transform.SetParent(knobRoot.transform, false);
+            knobBody.transform.localScale = new Vector3(0.28f, 0.42f, 0.20f);
+            knobBody.GetComponent<Renderer>().sharedMaterial = yellowMat;
+
+            // Pegangan Karet Grip di Tengah Kenop
+            var knobGrip = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            knobGrip.name = "Knob_Grip";
+            knobGrip.transform.SetParent(knobRoot.transform, false);
+            knobGrip.transform.localPosition = new Vector3(0f, 0f, -0.08f);
+            knobGrip.transform.localScale = new Vector3(0.24f, 0.32f, 0.08f);
+            knobGrip.GetComponent<Renderer>().sharedMaterial = rubberMat;
+
+            // Jarum Penunjuk Neon Emisi Aktif (Pointer Arrow)
+            var knobPointer = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            knobPointer.name = "Knob_Pointer";
+            knobPointer.transform.SetParent(knobRoot.transform, false);
+            knobPointer.transform.localPosition = new Vector3(0f, 0.26f, -0.02f);
+            knobPointer.transform.localScale = new Vector3(0.06f, 0.14f, 0.16f);
+            knobPointer.GetComponent<Renderer>().sharedMaterial = cyanMat;
+
+            // 7. Takik Fisik 3D & Skala Angka Terukir (0, 10, 20, ..., 100%)
             string[] scaleTicks = new string[] { "0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100%" };
             float leftX = -sliderMaxWidth * 0.5f;
             float stepX = sliderMaxWidth / (scaleTicks.Length - 1);
 
             var ticksParent = new GameObject("Scale_Ticks");
-            ticksParent.transform.SetParent(rootGo.transform, false);
+            ticksParent.transform.SetParent(headGo.transform, false);
+            ticksParent.transform.localPosition = new Vector3(0f, -0.05f, 0f);
 
             for (int i = 0; i < scaleTicks.Length; i++)
             {
                 float tickX = leftX + (i * stepX);
 
-                // Small tick marker line
+                // Takik Fisik 3D Logam Menonjol
                 var tickLine = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 tickLine.name = $"Tick_{scaleTicks[i]}";
                 tickLine.transform.SetParent(ticksParent.transform, false);
-                tickLine.transform.localPosition = new Vector3(tickX, -0.22f, -0.02f);
-                tickLine.transform.localScale = new Vector3(0.04f, 0.12f, 0.05f);
-                tickLine.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Standard")) { color = new Color(0f, 0.9f, 1f, 0.8f) };
+                tickLine.transform.localPosition = new Vector3(tickX, -0.22f, -0.05f);
+                tickLine.transform.localScale = new Vector3(0.04f, 0.12f, 0.06f);
+                tickLine.GetComponent<Renderer>().sharedMaterial = (i == 0 || i == scaleTicks.Length - 1) ? yellowMat : cyanMat;
 
-                // Scale number text
+                // Teks Angka 3D Dunia (Bukan UI Canvas)
                 var numGo = new GameObject($"Text_{scaleTicks[i]}", typeof(TextMesh));
                 numGo.transform.SetParent(ticksParent.transform, false);
-                numGo.transform.localPosition = new Vector3(tickX, -0.42f, -0.05f);
-                numGo.transform.localScale = Vector3.one * 0.12f;
+                numGo.transform.localPosition = new Vector3(tickX, -0.38f, -0.06f);
+                numGo.transform.localScale = Vector3.one * 0.11f;
                 var tm = numGo.GetComponent<TextMesh>();
                 tm.font = defFont;
-                tm.fontSize = 24;
+                tm.fontSize = 26;
                 tm.characterSize = 0.5f;
                 tm.anchor = TextAnchor.MiddleCenter;
                 tm.alignment = TextAlignment.Center;
-                tm.color = (i == 0 || i == scaleTicks.Length - 1) ? new Color(1f, 0.85f, 0.2f, 1f) : new Color(0.8f, 0.9f, 1f, 0.9f);
+                tm.color = (i == 0 || i == scaleTicks.Length - 1) ? new Color(1f, 0.85f, 0.2f, 1f) : new Color(0.85f, 0.95f, 1f, 0.95f);
                 tm.text = scaleTicks[i];
             }
+        }
+
+        private void CreateStandMesh(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+            if (mat != null) go.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+
+        private Material LoadURPMaterial(string path, Color fallbackColor, Color? emissionColor = null)
+        {
+            Material mat = null;
+#if UNITY_EDITOR
+            mat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(path);
+#endif
+            if (mat == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                mat = new Material(shader) { color = fallbackColor };
+                if (emissionColor.HasValue)
+                {
+                    mat.EnableKeyword("_EMISSION");
+                    mat.SetColor("_EmissionColor", emissionColor.Value);
+                }
+            }
+            return mat;
         }
     }
 }

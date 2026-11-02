@@ -82,6 +82,11 @@ namespace Chapter4.Editor
                 var treadmill = hamsterGo.GetComponent<HamsterTreadmill>();
                 if (treadmill != null)
                 {
+                    var oldSlider = hamsterGo.transform.Find("Hamster_Progress_Slider");
+                    if (oldSlider != null && (oldSlider.Find("Stand_Left_Pillar") == null || oldSlider.GetComponentInChildren<Canvas>() != null))
+                    {
+                        Object.DestroyImmediate(oldSlider.gameObject);
+                    }
                     treadmill.EnsureContainmentColliders();
                     treadmill.EnsureSliderBuilt();
                     EditorUtility.SetDirty(treadmill);
