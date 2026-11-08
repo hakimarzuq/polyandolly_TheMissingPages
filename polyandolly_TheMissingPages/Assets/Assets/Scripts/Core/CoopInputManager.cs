@@ -466,7 +466,8 @@ namespace PolyAndOlly.Core
                     {
                         GameObject camGO = Object.Instantiate(camPrefab);
                         camGO.name = "CoopSplitScreen_System";
-                        Debug.Log("<color=cyan>[CoopInputManager]</color> Auto-bootstrapped CoopSplitScreen_System in " + sceneName);
+                        SettingsService.ApplyAllCameraSettings();
+                        Debug.Log("<color=cyan>[CoopInputManager]</color> Auto-bootstrapped CoopSplitScreen_System with HD camera settings in " + sceneName);
                     }
                 }
 

@@ -23,7 +23,7 @@ namespace PolyAndOlly.Lobby
             GameObject root = new GameObject("DeviceChip", typeof(RectTransform));
             root.transform.SetParent(parent, false);
             RectTransform rt = root.GetComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(440f, 88f);
+            rt.sizeDelta = new Vector2(440f, 80f);
 
             // Background Image
             Image bg = root.AddComponent<Image>();
@@ -60,10 +60,11 @@ namespace PolyAndOlly.Lobby
             nameRt.anchoredPosition = new Vector2(110f, -8f);
             nameRt.sizeDelta = new Vector2(-160f, 26f);
             TMP_Text nameTmp = nameObj.AddComponent<TextMeshProUGUI>();
-            nameTmp.fontSize = 18f;
+            nameTmp.fontSize = 20f;
             nameTmp.fontStyle = FontStyles.Bold;
             nameTmp.alignment = TextAlignmentOptions.Left;
             nameTmp.color = Color.white;
+            nameTmp.extraPadding = true;
 
             // Controls Hint Text (Middle)
             GameObject hintObj = new GameObject("ControlsHintText", typeof(RectTransform));
@@ -75,9 +76,10 @@ namespace PolyAndOlly.Lobby
             hintRt.anchoredPosition = new Vector2(110f, -3f);
             hintRt.sizeDelta = new Vector2(-160f, 22f);
             TMP_Text hintTmp = hintObj.AddComponent<TextMeshProUGUI>();
-            hintTmp.fontSize = 13f;
+            hintTmp.fontSize = 15f;
             hintTmp.alignment = TextAlignmentOptions.Left;
             hintTmp.color = new Color(0.85f, 0.90f, 0.95f, 0.95f);
+            hintTmp.extraPadding = true;
 
             // Status Badge Text (Bottom)
             GameObject statusObj = new GameObject("StatusBadgeText", typeof(RectTransform));
@@ -89,10 +91,11 @@ namespace PolyAndOlly.Lobby
             statusRt.anchoredPosition = new Vector2(110f, 8f);
             statusRt.sizeDelta = new Vector2(-160f, 22f);
             TMP_Text statusTmp = statusObj.AddComponent<TextMeshProUGUI>();
-            statusTmp.fontSize = 13f;
+            statusTmp.fontSize = 15f;
             statusTmp.fontStyle = FontStyles.Bold;
             statusTmp.alignment = TextAlignmentOptions.Left;
             statusTmp.color = new Color(1f, 0.85f, 0.2f, 1f);
+            statusTmp.extraPadding = true;
 
             // Move Left Button (<)
             GameObject leftBtnObj = new GameObject("Btn_MoveLeft", typeof(RectTransform));
@@ -114,6 +117,7 @@ namespace PolyAndOlly.Lobby
             leftTxt.fontSize = 24f;
             leftTxt.fontStyle = FontStyles.Bold;
             leftTxt.alignment = TextAlignmentOptions.Center;
+            leftTxt.extraPadding = true;
 
             // Move Right Button (>)
             GameObject rightBtnObj = new GameObject("Btn_MoveRight", typeof(RectTransform));
@@ -135,6 +139,7 @@ namespace PolyAndOlly.Lobby
             rightTxt.fontSize = 24f;
             rightTxt.fontStyle = FontStyles.Bold;
             rightTxt.alignment = TextAlignmentOptions.Center;
+            rightTxt.extraPadding = true;
 
             // Ready Button for Mouse (shown in Poly/Olly slot)
             GameObject readyBtnObj = new GameObject("Btn_Ready", typeof(RectTransform));
@@ -153,9 +158,10 @@ namespace PolyAndOlly.Lobby
             SetFullStretch(readyTxtObj.GetComponent<RectTransform>());
             TMP_Text readyTxt = readyTxtObj.AddComponent<TextMeshProUGUI>();
             readyTxt.text = "READY";
-            readyTxt.fontSize = 15f;
+            readyTxt.fontSize = 17f;
             readyTxt.fontStyle = FontStyles.Bold;
             readyTxt.alignment = TextAlignmentOptions.Center;
+            readyTxt.extraPadding = true;
             readyBtnObj.SetActive(false);
 
             // Wire into DeviceChipView component

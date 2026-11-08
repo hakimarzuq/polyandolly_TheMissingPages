@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using PolyAndOlly.Player;
 using PolyAndOlly.Core;
+using Chapter1.Common;
 
 namespace Chapter4.Floor2
 {
@@ -281,10 +282,11 @@ namespace Chapter4.Floor2
             yield return new WaitForSecondsRealtime(0.5f);
 
             // 3. Simpan Checkpoint ke Chapter 5 secara persisten
-            SaveService.SaveCheckpoint(nextChapterScene, 0);
+            string targetScene = SceneTransitionTrigger.ResolveNextSceneName(nextChapterScene);
+            SaveService.SaveCheckpoint(targetScene, 0);
 
             // 4. Muat Scene Chapter 5
-            SceneManager.LoadScene(nextChapterScene);
+            SceneManager.LoadScene(targetScene);
         }
 
         /// <summary>

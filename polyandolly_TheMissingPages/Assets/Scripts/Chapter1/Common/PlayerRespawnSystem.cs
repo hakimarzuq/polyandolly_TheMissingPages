@@ -18,9 +18,19 @@ namespace Chapter1.Common
         public static event System.Action<SimpleCheckpoint> OnActiveCheckpointChanged;
         public static event System.Action<GameObject> OnPlayerRespawned;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            ActiveCheckpoint = null;
+            OnActiveCheckpointChanged = null;
+            OnPlayerRespawned = null;
+        }
+
         public static void SetActiveCheckpoint(SimpleCheckpoint cp)
         {
-            if (cp == null || ActiveCheckpoint == cp) return;
+            if (cp == null) return;
+            // Gunakan reference equality murni untuk menghindari perbandingan Unity operator== yang terjebak pada referensi destroyed
+            if (ActiveCheckpoint != null && (object)ActiveCheckpoint == (object)cp) return;
 
             ActiveCheckpoint = cp;
             OnActiveCheckpointChanged?.Invoke(ActiveCheckpoint);
@@ -50,6 +60,28 @@ namespace Chapter1.Common
             }
 
             SimpleCheckpoint targetCheckpoint = (overrideCheckpoint != null) ? overrideCheckpoint : ActiveCheckpoint;
+
+            // Safe fallback: jika checkpoint aktif null atau referensi rusak, cari otomatis di scene
+            if (targetCheckpoint == null)
+            {
+                var allCps = Object.FindObjectsByType<SimpleCheckpoint>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                for (int i = 0; i < allCps.Length; i++)
+                {
+                    var cp = allCps[i];
+                    if (cp != null && (cp.CheckpointIndex == 0 || cp.name.Contains("Start") || cp.name.Contains("0")))
+                    {
+                        targetCheckpoint = cp;
+                        SetActiveCheckpoint(targetCheckpoint);
+                        break;
+                    }
+                }
+
+                if (targetCheckpoint == null && allCps.Length > 0)
+                {
+                    targetCheckpoint = allCps[0];
+                    SetActiveCheckpoint(targetCheckpoint);
+                }
+            }
 
             // Jika pemain yang mati membawa batu geometri atau objek telekinesis, kembalikan ke tempat semula dan lepaskan
             var playerCtrl = playerObj.GetComponentInParent<BasePlayerController>();
@@ -82,13 +114,27 @@ namespace Chapter1.Common
             }
             else
             {
-                Debug.LogWarning("[PlayerRespawnSystem] Belum ada Checkpoint yang terdaftar! Respawn ke (0,0,0).");
+                // Fallback darurat ke atas platform stasiun awal, JANGAN PERNAH ke (0,0,0) jurang/air
+                var platform = GameObject.Find("Start_Station_Platform");
+                if (platform != null)
+                {
+                    Vector3 platPos = platform.transform.position;
+                    float xOffset = (playerNumber == 2) ? 2.5f : -2.5f;
+                    spawnPos = new Vector3(platPos.x + xOffset, platPos.y + 0.5f, platPos.z - 2.5f);
+                    spawnRot = platform.transform.rotation;
+                }
+                else
+                {
+                    spawnPos = playerObj.transform.position + Vector3.up * 0.2f;
+                    spawnRot = playerObj.transform.rotation;
+                }
+                Debug.LogWarning($"[PlayerRespawnSystem] Checkpoint tidak ditemukan, fallback ke posisi aman platform: {spawnPos}");
             }
 
             // Eksekusi teleportasi karakter dengan sinkronisasi fisika dan kamera yang bersih
             TeleportCharacter(playerObj, spawnPos, spawnRot);
 
-            Debug.Log($"[PlayerRespawnSystem] Player '{playerObj.name}' (P{playerNumber}) di-respawn ke checkpoint: {(targetCheckpoint != null ? targetCheckpoint.gameObject.name : "Origin")}");
+            Debug.Log($"[PlayerRespawnSystem] Player '{playerObj.name}' (P{playerNumber}) di-respawn ke checkpoint: {(targetCheckpoint != null ? targetCheckpoint.gameObject.name : "Fallback Platform")}");
             OnPlayerRespawned?.Invoke(playerObj);
         }
 
@@ -103,10 +149,19 @@ namespace Chapter1.Common
             // Lepaskan parent jika player sedang menumpang platform bergerak / kendaraan
             playerGo.transform.SetParent(null, true);
 
+            var cc = playerGo.GetComponent<CharacterController>() ?? playerGo.GetComponentInChildren<CharacterController>();
+            bool hadCc = false;
+            if (cc != null)
+            {
+                hadCc = cc.enabled;
+                cc.enabled = false;
+            }
+
             var rb = playerGo.GetComponent<Rigidbody>();
+            RigidbodyInterpolation prevInterpolation = RigidbodyInterpolation.None;
             if (rb != null)
             {
-                var prevInterpolation = rb.interpolation;
+                prevInterpolation = rb.interpolation;
                 // Nonaktifkan interpolasi sementara agar buffer interpolasi tidak mengembalikan posisi
                 rb.interpolation = RigidbodyInterpolation.None;
 
@@ -119,29 +174,21 @@ namespace Chapter1.Common
 #endif
                 rb.position = targetPos;
                 rb.rotation = targetRot;
-                playerGo.transform.position = targetPos;
-                playerGo.transform.rotation = targetRot;
+            }
 
-                Physics.SyncTransforms();
+            playerGo.transform.position = targetPos;
+            playerGo.transform.rotation = targetRot;
 
+            Physics.SyncTransforms();
+
+            if (rb != null)
+            {
                 rb.interpolation = prevInterpolation;
             }
-            else
+
+            if (cc != null && hadCc)
             {
-                var cc = playerGo.GetComponent<CharacterController>();
-                if (cc != null)
-                {
-                    cc.enabled = false;
-                    playerGo.transform.position = targetPos;
-                    playerGo.transform.rotation = targetRot;
-                    cc.enabled = true;
-                }
-                else
-                {
-                    playerGo.transform.position = targetPos;
-                    playerGo.transform.rotation = targetRot;
-                }
-                Physics.SyncTransforms();
+                cc.enabled = true;
             }
 
             // Kunci kamera pelacak agar seketika membidik posisi baru tanpa delay/lagging

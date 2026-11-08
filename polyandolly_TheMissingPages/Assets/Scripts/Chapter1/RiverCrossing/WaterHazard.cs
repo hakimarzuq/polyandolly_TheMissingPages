@@ -141,6 +141,15 @@ namespace Chapter1.RiverCrossing
                 playerNumber = 2;
             }
 
+            // Jika berada di arena Chapter 1 Revisi Glass Bridge, delegasikan ke GlassBridgeManager
+            // agar KEDUA pemain di-restart bersamaan ke pulau checkpoint dan seluruh soal fase diacak ulang
+            var bridgeMgr = Object.FindAnyObjectByType<Chapter1.GlassBridge.GlassBridgeManager>();
+            if (bridgeMgr != null)
+            {
+                bridgeMgr.HandlePlayerAbyssFall(playerCtrl);
+                return;
+            }
+
             // Murni menyuruh mati dan respawn ke checkpoint override atau checkpoint aktif
             PlayerRespawnSystem.KillAndRespawn(playerObj, playerNumber, targetCheckpointOverride);
         }

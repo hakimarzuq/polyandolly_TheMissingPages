@@ -10,6 +10,7 @@ namespace Chapter3.CapsuleRide
     /// - Panjang total rel (TotalLength) dihitung otomatis secara arc-length dan di-cache saat Awake/OnEnable.
     /// - Interpolasi posisi menggunakan tabel arc-length agar kecepatan dunia kapsul selalu konstan == speed.
     /// </summary>
+    [ExecuteAlways]
     public class CurvedPathTrack : MonoBehaviour
     {
         [Header("Spline Waypoints")]
@@ -63,10 +64,36 @@ namespace Chapter3.CapsuleRide
             EnsureVisualTrackLines();
         }
 
-        private void OnEnable()
+        public List<Transform> Waypoints => waypoints;
+
+        private void OnValidate()
         {
             BakePath();
             EnsureVisualTrackLines();
+        }
+
+        private void Update()
+        {
+            if (!Application.isPlaying)
+            {
+                bool changed = false;
+                if (waypoints != null)
+                {
+                    for (int i = 0; i < waypoints.Count; i++)
+                    {
+                        if (waypoints[i] != null && waypoints[i].hasChanged)
+                        {
+                            waypoints[i].hasChanged = false;
+                            changed = true;
+                        }
+                    }
+                }
+                if (changed)
+                {
+                    BakePath();
+                    EnsureVisualTrackLines();
+                }
+            }
         }
 
         /// <summary>

@@ -26,6 +26,10 @@ using Chapter1.BridgePatching;
 
 using Chapter1.SwampLeaves;
 
+using Chapter1.GlassBridge;
+
+using Chapter1.StudyMonument;
+
 using Chapter3.Exit;
 
 using Chapter4.Printer;
@@ -5551,6 +5555,310 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                     if (uiGo != null) UnityEngine.Object.DestroyImmediate(uiGo);
                     if (b1Go != null) UnityEngine.Object.DestroyImmediate(b1Go);
                 }
+            });
+
+            Run("R99: Poly 3-State Size Shifting (Small/Normal/Large), Olly Double Jump, & SC_Chapter1-Revisi..5-Revisi Integration", () =>
+            {
+                GameObject polyGo = null;
+                GameObject ollyGo = null;
+                GameObject mmGo = null;
+                GameObject jmGo = null;
+                try
+                {
+                    // 1. Verifikasi Kemampuan Poly: Size Shifting 3 Kondisi (Normal, Large, Small)
+                    polyGo = new GameObject("__TestPolySize__", typeof(Rigidbody), typeof(CapsuleCollider), typeof(PolyController));
+                    var poly = polyGo.GetComponent<PolyController>();
+                    typeof(PolyController).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(poly, null);
+
+                    Check(poly.CurrentSizeState == PolySizeState.Normal, "Poly starts in Normal size state");
+                    Check(Mathf.Approximately(polyGo.transform.localScale.x, 1.0f), "Poly initial scale is 1.0x");
+
+                    // Cycle: Normal -> Large -> Small -> Normal
+                    poly.CycleSizeState(true);
+                    Check(poly.CurrentSizeState == PolySizeState.Large, "First cycle transitions Poly from Normal to Large");
+                    Check(Mathf.Approximately(polyGo.transform.localScale.x, poly.LargeScaleMultiplier), "Poly scale updated to Large multiplier (1.6x)");
+
+                    poly.CycleSizeState(true);
+                    Check(poly.CurrentSizeState == PolySizeState.Small, "Second cycle transitions Poly from Large to Small");
+                    Check(Mathf.Approximately(polyGo.transform.localScale.x, poly.SmallScaleMultiplier), "Poly scale updated to Small multiplier (0.5x)");
+
+                    poly.CycleSizeState(true);
+                    Check(poly.CurrentSizeState == PolySizeState.Normal, "Third cycle transitions Poly from Small back to Normal");
+                    Check(Mathf.Approximately(polyGo.transform.localScale.x, poly.NormalScaleMultiplier), "Poly scale restored to Normal multiplier (1.0x)");
+
+                    // Stepwise Shrink & Grow (LB / RB)
+                    Check(poly.ShrinkSize(true) && poly.CurrentSizeState == PolySizeState.Small, "ShrinkSize transitions Normal -> Small");
+                    Check(!poly.ShrinkSize(true) && poly.CurrentSizeState == PolySizeState.Small, "ShrinkSize clamps at Small");
+                    Check(poly.GrowSize(true) && poly.CurrentSizeState == PolySizeState.Normal, "GrowSize transitions Small -> Normal");
+                    Check(poly.GrowSize(true) && poly.CurrentSizeState == PolySizeState.Large, "GrowSize transitions Normal -> Large");
+                    Check(!poly.GrowSize(true) && poly.CurrentSizeState == PolySizeState.Large, "GrowSize clamps at Large");
+                    Check(poly.ShrinkSize(true) && poly.CurrentSizeState == PolySizeState.Normal, "ShrinkSize transitions Large -> Normal");
+
+                    // 2. Verifikasi Kemampuan Olly: Double Jump (maxJumps == 2)
+                    ollyGo = new GameObject("__TestOllyDoubleJump__", typeof(Rigidbody), typeof(CapsuleCollider), typeof(OllyController));
+                    var olly = ollyGo.GetComponent<OllyController>();
+                    var ollyRb = ollyGo.GetComponent<Rigidbody>();
+                    typeof(OllyController).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(olly, null);
+
+                    Check(olly.MaxJumps == 2, "Olly maxJumps is configured to 2 (Double Jump)");
+                    olly.isGrounded = true;
+                    olly.ResetJumps();
+                    typeof(BasePlayerController).GetField("lastJumpTime", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(olly, -10f);
+                    Check(olly.CanJump(), "Olly can perform 1st jump when grounded");
+                    olly.ExecuteJump();
+                    Check(olly.JumpCount == 1 && !olly.IsGrounded, "Olly JumpCount is 1 after ground jump");
+
+                    typeof(BasePlayerController).GetField("lastJumpTime", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(olly, -10f);
+                    Check(olly.CanJump(), "Olly can perform 2nd jump (Double Jump) in mid-air");
+                    olly.ExecuteJump();
+                    Check(olly.JumpCount == 2, "Olly JumpCount is 2 after Double Jump");
+                    typeof(BasePlayerController).GetField("lastJumpTime", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(olly, -10f);
+                    Check(!olly.CanJump(), "Olly cannot perform a 3rd jump while still airborne");
+
+                    // 3. Verifikasi Scene SC_Chapter1-Revisi..SC_Chapter5-Revisi & SC_Chapter1..5 tetap utuh
+                    string[] revisiScenes = new string[]
+                    {
+                        "Assets/Scenes/SC_Chapter1-Revisi.unity",
+                        "Assets/Scenes/SC_Chapter2-Revisi.unity",
+                        "Assets/Scenes/SC_Chapter3-Revisi.unity",
+                        "Assets/Scenes/SC_Chapter4-Revisi.unity",
+                        "Assets/Scenes/SC_Chapter5-Revisi.unity"
+                    };
+                    foreach (string sPath in revisiScenes)
+                    {
+                        Check(System.IO.File.Exists(sPath), $"Revisi scene file exists: {sPath}");
+                        bool inBuild = System.Array.Exists(UnityEditor.EditorBuildSettings.scenes, s => s.path == sPath && s.enabled);
+                        Check(inBuild, $"Revisi scene enabled in EditorBuildSettings: {sPath}");
+                    }
+
+                    // Pastikan scene asli SC_Chapter1..5 tidak terhapus
+                    for (int c = 1; c <= 5; c++)
+                    {
+                        string origPath = $"Assets/Scenes/SC_Chapter{c}.unity";
+                        Check(System.IO.File.Exists(origPath), $"Original scene preserved: {origPath}");
+                    }
+
+                    // 4. Verifikasi MainMenuController & JoinManagerController mengarah ke SC_Chapter1-Revisi
+                    mmGo = new GameObject("__TestMMC__", typeof(PolyAndOlly.UI.MainMenuController));
+                    jmGo = new GameObject("__TestJMC__", typeof(JoinManagerController));
+                    var mmc = mmGo.GetComponent<PolyAndOlly.UI.MainMenuController>();
+                    var jmc = jmGo.GetComponent<JoinManagerController>();
+                    Check(mmc.Chapter1SceneName == "SC_Chapter1-Revisi", "MainMenuController default target is SC_Chapter1-Revisi");
+                    Check(jmc.TargetChapterScene == "SC_Chapter1-Revisi", "JoinManagerController default target is SC_Chapter1-Revisi");
+                }
+                finally
+                {
+                    if (polyGo != null) UnityEngine.Object.DestroyImmediate(polyGo);
+                    if (ollyGo != null) UnityEngine.Object.DestroyImmediate(ollyGo);
+                    if (mmGo != null) UnityEngine.Object.DestroyImmediate(mmGo);
+                    if (jmGo != null) UnityEngine.Object.DestroyImmediate(jmGo);
+                }
+            });
+
+            Run("R100: Chapter 1 Revisi Glass Bridge Squid Game (32 Steps, 4 Phases, 17 2D Shapes, Alternating Turns & Study Monument)", () =>
+            {
+                // 1. Verifikasi Database 17 Bangun Datar 2D (termasuk Segi Lima / Pentagon menggantikan Segitiga Reuleaux)
+                var allShapes = (Geometry2DShapeType[])System.Enum.GetValues(typeof(Geometry2DShapeType));
+                Check(allShapes.Length == 17, $"Total 17 bangun datar terdaftar (ditemukan: {allShapes.Length})");
+                Check(System.Array.Exists(allShapes, s => s == Geometry2DShapeType.Pentagon), "Segi Lima (Pentagon) terdaftar menggantikan Segitiga Reuleaux");
+
+                foreach (var s in allShapes)
+                {
+                    var data = Geometry2DDatabase.GetData(s);
+                    Check(!string.IsNullOrEmpty(data.displayName), $"Nama display valid untuk {s}");
+                    Check(!string.IsNullOrEmpty(data.mathematicalProperties), $"Sifat matematis valid untuk {s}");
+                    var pts = Geometry2DDatabase.Generate2DOutlinePoints(s, 0.85f);
+                    Check(pts != null && pts.Length >= 4, $"Titik siluet neon 2D valid untuk {s} (count: {pts.Length})");
+                }
+
+                // 2. Verifikasi Pembagian 4 Keluarga Bangun Datar
+                var curves = Geometry2DDatabase.GetShapesByFamily(ShapeFamily2D.CircleAndCurves);
+                var tris = Geometry2DDatabase.GetShapesByFamily(ShapeFamily2D.Triangle);
+                var quads = Geometry2DDatabase.GetShapesByFamily(ShapeFamily2D.Quadrilateral);
+                var mix = Geometry2DDatabase.GetShapesByFamily(ShapeFamily2D.Mix);
+
+                Check(curves.Count == 5 && curves.Contains(Geometry2DShapeType.Pentagon), "Fase 1: 5 Bangun Lengkung & Segi Lima");
+                Check(tris.Count == 6, "Fase 2: 6 Bangun Segitiga");
+                Check(quads.Count == 6, "Fase 3: 6 Bangun Segi Empat");
+                Check(mix.Count == 17, "Fase 4: Mix seluruh 17 Bangun Datar");
+
+                // 3. Verifikasi Logika 32 Langkah & Giliran Bergantian (Poly <-> Olly)
+                GameObject bridgeMgrGO = new GameObject("__TestBridgeMgr__", typeof(GlassBridgeManager));
+                var mgr = bridgeMgrGO.GetComponent<GlassBridgeManager>();
+                try
+                {
+                    mgr.InitializeAllPhases();
+                    Check(GlassBridgeManager.TotalSteps == 32, "Total 32 langkah jembatan");
+                    Check(GlassBridgeManager.StepsPerPhase == 8, "8 langkah per fase");
+
+                    for (int step = 0; step < 32; step++)
+                    {
+                        var data = mgr.GetStepData(step);
+                        int expectedJumper = (step % 2 == 0) ? 0 : 1;
+                        Check(data.jumperBridgeId == expectedJumper, $"Langkah {step}: jumper adalah {(expectedJumper == 0 ? "Poly" : "Olly")}");
+                        Check(data.correctLane >= 0 && data.correctLane <= 2, $"Langkah {step}: correctLane antara 0 dan 2");
+                        Check(data.laneShapes != null && data.laneShapes.Length == 3, $"Langkah {step}: 3 ubin jalur tersedia");
+                        Check(data.laneShapes[data.correctLane] == data.targetShape, $"Langkah {step}: ubin di correctLane adalah targetShape");
+
+                        // Pastikan kedua distractor tidak sama dengan target
+                        for (int l = 0; l < 3; l++)
+                        {
+                            if (l != data.correctLane)
+                            {
+                                Check(data.laneShapes[l] != data.targetShape, $"Langkah {step}: jalur pengecoh {l} tidak sama dengan target");
+                            }
+                        }
+                    }
+
+                    GameObject clearTileGO = null;
+                    GameObject futureWrongGO = null;
+                    GameObject tileCorrectGO = null;
+                    GameObject tileWrongGO = null;
+                    GameObject playerPolyGO = null;
+
+                    try
+                    {
+                        // 4. Verifikasi Injakan Ubin: Benar (Maju) vs Salah (Pecah & Respawn)
+                        tileCorrectGO = new GameObject("__TileCorrect__", typeof(BoxCollider), typeof(ShapeTileVisual), typeof(GlassBridgeTile));
+                        tileWrongGO = new GameObject("__TileWrong__", typeof(BoxCollider), typeof(ShapeTileVisual), typeof(GlassBridgeTile));
+                        playerPolyGO = new GameObject("__PolyPlayer__", typeof(Rigidbody), typeof(CapsuleCollider), typeof(PolyController));
+
+                        var tileCorrect = tileCorrectGO.GetComponent<GlassBridgeTile>();
+                        var tileWrong = tileWrongGO.GetComponent<GlassBridgeTile>();
+                        var polyCtrl = playerPolyGO.GetComponent<PolyController>();
+
+                        tileCorrect.SetupTile(0, 0, 1, Geometry2DShapeType.Square, true, mgr);
+                        tileWrong.SetupTile(0, 0, 0, Geometry2DShapeType.EquilateralTriangle, false, mgr);
+
+                        tileCorrect.ConfirmSafe();
+                        Check(tileCorrect.IsSafeLanded && !tileCorrect.IsShattered, "Ubin benar berstatus aman dan tidak pecah");
+
+                        tileWrong.ShatterAndDrop();
+                        Check(tileWrong.IsShattered && !tileWrongGO.GetComponent<BoxCollider>().enabled, "Ubin salah hancur dan collider nonaktif");
+
+                        // 4b. Verifikasi Mode Hint Teks di Ubin Pasangan
+                        GameObject hintTextChild = new GameObject("HintText", typeof(TMPro.TextMeshPro));
+                        hintTextChild.transform.SetParent(tileCorrectGO.transform, false);
+                        tileCorrect.SetupAsHintTile(1, 0, 1, "Persegi", Color.cyan, mgr);
+                        Check(tileCorrect.HintTileText != null && tileCorrect.HintTileText.text == "PERSEGI", "Teks hint 'PERSEGI' tampil langsung di atas ubin");
+
+                        // 4c. Verifikasi Pemetaan 17 Nama Model FBX
+                        foreach (var sh in allShapes)
+                        {
+                            string fbxName = GlassBridgeManager.GetFbxNameForShape(sh);
+                            Check(!string.IsNullOrEmpty(fbxName), $"FBX Name mapping valid untuk {sh} -> {fbxName}");
+                        }
+
+                        // 4d. Verifikasi Ubin Bagian Jawaban Tidak Bisa Pecah & Ubin Salah Tetap Selalu Pecah
+                        // Test 4d-1: Ketiga ubin pada bagian jawaban (Lane 0, 1, 2) harus IsAnswerHintRow = true, IsCorrect = true, dan TIDAK BISA PECAH
+                        clearTileGO = new GameObject("__ClearTile__", typeof(BoxCollider), typeof(ShapeTileVisual), typeof(GlassBridgeTile));
+                        var clearTile = clearTileGO.GetComponent<GlassBridgeTile>();
+                        clearTile.SetupAsClearTile(1, 0, 0, mgr);
+                        Check(clearTile.IsAnswerHintRow && clearTile.IsCorrect, "Clear tile di bagian jawaban partner harus IsAnswerHintRow = true dan IsCorrect = true");
+
+                        mgr.OnPlayerStepTile(clearTile, polyCtrl);
+                        Check(!clearTile.IsShattered, "Menginjak clear tile di bagian jawaban partner TIDAK PECAH");
+
+                        tileCorrect.SetupAsHintTile(1, 0, 1, "Lingkaran", Color.green, mgr);
+                        Check(tileCorrect.IsAnswerHintRow && tileCorrect.IsCorrect, "Hint tile di bagian jawaban partner harus IsAnswerHintRow = true dan IsCorrect = true");
+
+                        mgr.OnPlayerStepTile(tileCorrect, polyCtrl);
+                        Check(!tileCorrect.IsShattered, "Menginjak hint tile di bagian jawaban partner TIDAK PECAH");
+
+                        // Test 4d-2: Injak ubin benar pada bagian pertanyaan -> maju ke langkah 1
+                        tileCorrect.SetupTile(0, 0, 1, Geometry2DShapeType.Square, true, mgr);
+                        mgr.OnPlayerStepTile(tileCorrect, polyCtrl);
+                        Check(mgr.CurrentGlobalStep == 1, "Injak ubin benar membuat langkah aktif maju ke langkah 1");
+                        Check(tileCorrect.IsSafeLanded, "Ubin benar terkonfirmasi aman");
+
+                        // Test 4d-3: Injak ubin salah di samping ubin benar pada langkah lama (Step 0) -> HARUS PECAH!
+                        tileWrong.SetupTile(0, 0, 0, Geometry2DShapeType.EquilateralTriangle, false, mgr);
+                        mgr.OnPlayerStepTile(tileWrong, polyCtrl);
+                        Check(tileWrong.IsShattered, "Ubin salah di samping ubin benar pada langkah yang sudah lewat HARUS PECAH!");
+
+                        // Test 4d-4: Injak ubin salah di langkah depan (Step 5) -> HARUS PECAH!
+                        futureWrongGO = new GameObject("__FutureWrong__", typeof(BoxCollider), typeof(ShapeTileVisual), typeof(GlassBridgeTile));
+                        var futureWrong = futureWrongGO.GetComponent<GlassBridgeTile>();
+                        futureWrong.SetupTile(0, 5, 0, Geometry2DShapeType.Circle, false, mgr);
+                        mgr.OnPlayerStepTile(futureWrong, polyCtrl);
+                        Check(futureWrong.IsShattered, "Ubin salah di langkah depan HARUS PECAH!");
+
+                        // Test 4e. Verifikasi Pengacakan Spesifik per Fase Saat Mati
+                        // Simpan data Fase 1 dan Fase 2 sebelum reset
+                        var p1_step0_before = mgr.GetStepData(0);
+                        var p2_step8_before = mgr.GetStepData(8);
+
+                        // Simulasi mati di Fase 1 -> hanya Fase 1 yang diacak, Fase 2 tetap utuh
+                        mgr.RespawnBothPlayersAndReset(0);
+                        Check(mgr.CurrentPhaseIndex == 0, "Mati di Fase 1 mereset CurrentPhaseIndex ke 0");
+                        Check(mgr.CurrentGlobalStep == 0, "Mati di Fase 1 mengembalikan langkah aktif ke 0");
+                        var p2_step8_after_p1_death = mgr.GetStepData(8);
+                        Check(p2_step8_after_p1_death.targetShape == p2_step8_before.targetShape &&
+                              p2_step8_after_p1_death.correctLane == p2_step8_before.correctLane,
+                              "Mati di Fase 1 TIDAK MENGUBAH Fase 2 (Fase 2 tetap utuh)");
+
+                        // Simulasi mati di Fase 2 -> hanya Fase 2 yang diacak, Fase 1 tetap utuh
+                        var p1_step0_before_p2_death = mgr.GetStepData(0);
+                        mgr.RespawnBothPlayersAndReset(1);
+                        Check(mgr.CurrentPhaseIndex == 1, "Mati di Fase 2 mereset CurrentPhaseIndex ke 1");
+                        Check(mgr.CurrentGlobalStep == 8, "Mati di Fase 2 mengembalikan langkah aktif ke 8");
+                        var p1_step0_after_p2_death = mgr.GetStepData(0);
+                        Check(p1_step0_after_p2_death.targetShape == p1_step0_before_p2_death.targetShape &&
+                              p1_step0_after_p2_death.correctLane == p1_step0_before_p2_death.correctLane,
+                              "Mati di Fase 2 TIDAK MENGUBAH Fase 1 (Fase 1 tetap utuh)");
+
+                        // Verifikasi jaminan 100% pertanyaan dan jawaban selalu cocok pada seluruh 32 langkah
+                        for (int st = 0; st < 32; st++)
+                        {
+                            var stData = mgr.GetStepData(st);
+                            Check(stData.laneShapes[stData.correctLane] == stData.targetShape,
+                                  $"Langkah {st}: Jawaban di jalur {stData.correctLane} selalu cocok dengan pertanyaan {stData.targetShape}");
+                        }
+                    }
+                    finally
+                    {
+                        if (clearTileGO != null) UnityEngine.Object.DestroyImmediate(clearTileGO);
+                        if (futureWrongGO != null) UnityEngine.Object.DestroyImmediate(futureWrongGO);
+                        if (tileCorrectGO != null) UnityEngine.Object.DestroyImmediate(tileCorrectGO);
+                        if (tileWrongGO != null) UnityEngine.Object.DestroyImmediate(tileWrongGO);
+                        if (playerPolyGO != null) UnityEngine.Object.DestroyImmediate(playerPolyGO);
+                    }
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(bridgeMgrGO);
+                }
+
+                // 5. Verifikasi Ensiklopedia Materi Bangun Datar GUI
+                GameObject studyUIGO = new GameObject("__TestStudyUI__", typeof(Canvas), typeof(CanvasGroup), typeof(GeometryStudyGuideUI));
+                var studyUI = studyUIGO.GetComponent<GeometryStudyGuideUI>();
+                try
+                {
+                    studyUI.Open();
+                    Check(studyUI.IsOpen, "Study Guide UI terbuka");
+                    studyUI.SwitchTab(1); // Segitiga
+                    studyUI.NextShape();
+                    studyUI.Close();
+                    Check(!studyUI.IsOpen, "Study Guide UI tertutup");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(studyUIGO);
+                }
+
+                // 6. Verifikasi Struktur Seukuran Karakter SlamButton & Pulau Monumen Belajar
+                GameObject testStudyIsland = new GameObject("__TestStudyIsland__");
+                GameObject testMonGO = new GameObject("Tugu_Monumen_Geometri");
+                testMonGO.transform.SetParent(testStudyIsland.transform, false);
+                var testMon = testMonGO.AddComponent<GeometryStudyMonument>();
+
+                GameObject testBtnGO = new GameObject("SlamButton_StudyMonument");
+                testBtnGO.transform.SetParent(testStudyIsland.transform, false);
+                var testSlam = testBtnGO.AddComponent<PolyAndOlly.Puzzle.SlamButton>();
+                testMon.LinkedButton = testSlam;
+
+                Check(testMon.LinkedButton == testSlam, "GeometryStudyMonument berhasil terhubung ke SlamButton seukuran karakter");
+                UnityEngine.Object.DestroyImmediate(testStudyIsland);
             });
 
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");

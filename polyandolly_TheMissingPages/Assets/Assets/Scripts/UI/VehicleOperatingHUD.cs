@@ -363,14 +363,26 @@ namespace PolyAndOlly.UI
 
         /// <summary>
         /// Menampilkan HUD operasional Kapsul Rel (Capsule Pod Ride) di bawah-tengah layar viewport pengemudi.
-        /// Format aksi ringkas: Pindah Lajur • Turun
+        /// Format aksi ringkas: Pindah Lajur • Turun (jika showDismount = true) atau hanya Pindah Lajur.
         /// </summary>
-        public void ShowCapsuleHUD(BasePlayerController driver)
+        public void ShowCapsuleHUD(BasePlayerController driver, string statusOverride = null, bool showDismount = false)
         {
             EnsureUIHierarchy();
             if (hudTmp == null || pillContainer == null) return;
 
             UpdatePillPosition(driver);
+
+            if (!string.IsNullOrEmpty(statusOverride))
+            {
+                pillContainer.sizeDelta = new Vector2(440f, 44f);
+                hudTmp.text = statusOverride;
+
+                if (!pillContainer.gameObject.activeSelf)
+                {
+                    pillContainer.gameObject.SetActive(true);
+                }
+                return;
+            }
 
             bool isPad = IsGamepad(driver, 0);
             bool isP2Kb = IsKeyboardProfile2(driver);
@@ -391,8 +403,16 @@ namespace PolyAndOlly.UI
                 laneAction = "<color=#FFDF59><b>[A][D]</b></color> Lajur";
             }
 
-            pillContainer.sizeDelta = new Vector2(isPad ? 340f : 350f, 44f);
-            hudTmp.text = $"{laneAction}  •  {dismountAction}";
+            if (showDismount)
+            {
+                pillContainer.sizeDelta = new Vector2(isPad ? 340f : 350f, 44f);
+                hudTmp.text = $"{laneAction}  •  {dismountAction}";
+            }
+            else
+            {
+                pillContainer.sizeDelta = new Vector2(isPad ? 220f : 210f, 44f);
+                hudTmp.text = laneAction;
+            }
 
             if (!pillContainer.gameObject.activeSelf)
             {

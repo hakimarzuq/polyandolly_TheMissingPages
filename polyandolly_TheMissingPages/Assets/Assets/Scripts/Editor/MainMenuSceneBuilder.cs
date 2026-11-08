@@ -71,12 +71,14 @@ namespace PolyAndOlly.EditorTools
             GameObject canvasObj = new GameObject("MainMenuCanvas", typeof(RectTransform));
             Canvas canvas = canvasObj.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.pixelPerfect = true;
             canvas.sortingOrder = 0;
 
             CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
+            scaler.dynamicPixelsPerUnit = 2f;
 
             canvasObj.AddComponent<GraphicRaycaster>();
 
@@ -273,9 +275,14 @@ namespace PolyAndOlly.EditorTools
             // Scene 0: SC_MainMenu
             editorScenes.Add(new EditorBuildSettingsScene(mainScenePath, true));
 
-            // Chapter scenes 1 through 5
+            // Chapter scenes (Revisi versions first, then legacy as fallback)
             string[] chapters = new string[]
             {
+                "Assets/Scenes/SC_Chapter1-Revisi.unity",
+                "Assets/Scenes/SC_Chapter2-Revisi.unity",
+                "Assets/Scenes/SC_Chapter3-Revisi.unity",
+                "Assets/Scenes/SC_Chapter4-Revisi.unity",
+                "Assets/Scenes/SC_Chapter5-Revisi.unity",
                 "Assets/Scenes/SC_Chapter1.unity",
                 "Assets/Scenes/SC_Chapter2.unity",
                 "Assets/Scenes/SC_Chapter3.unity",
@@ -293,7 +300,7 @@ namespace PolyAndOlly.EditorTools
 
             EditorBuildSettings.scenes = editorScenes.ToArray();
             AssetDatabase.SaveAssets();
-            Debug.Log($"<color=green>[MainMenuSceneBuilder]</color> EditorBuildSettings updated! SC_MainMenu is now Index 0.");
+            Debug.Log($"<color=green>[MainMenuSceneBuilder]</color> EditorBuildSettings updated! SC_MainMenu is now Index 0, total registered scenes: {editorScenes.Count}.");
         }
 
         private static GameObject CreateUIElement(string name, Transform parent)
@@ -312,6 +319,7 @@ namespace PolyAndOlly.EditorTools
             tmp.fontStyle = style;
             tmp.color = color;
             tmp.alignment = align;
+            tmp.extraPadding = true;
             return tmp;
         }
 

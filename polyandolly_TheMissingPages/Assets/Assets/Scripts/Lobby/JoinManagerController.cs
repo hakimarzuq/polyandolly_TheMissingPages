@@ -20,7 +20,8 @@ namespace PolyAndOlly.Lobby
 
         [Header("Mode Configuration")]
         [SerializeField] private JoinManagerMode mode = JoinManagerMode.NewGame;
-        [SerializeField] private string targetChapterScene = "SC_Chapter1";
+        [SerializeField] private string targetChapterScene = "SC_Chapter1-Revisi";
+        public string TargetChapterScene => targetChapterScene;
 
         [Header("Input Stick Debounce Settings")]
         [SerializeField] private float stickDebounceDelay = 0.28f;
@@ -79,7 +80,7 @@ namespace PolyAndOlly.Lobby
             PollHardwareInputs();
         }
 
-        public void SetupMode(JoinManagerMode newMode, string sceneName = "SC_Chapter1")
+        public void SetupMode(JoinManagerMode newMode, string sceneName = "SC_Chapter1-Revisi")
         {
             mode = newMode;
             targetChapterScene = sceneName;
@@ -237,18 +238,42 @@ namespace PolyAndOlly.Lobby
             switch (mode)
             {
                 case JoinManagerMode.NewGame:
-                    // Load Chapter 1
-                    if (!string.IsNullOrEmpty(targetChapterScene))
-                    {
-                        SceneManager.LoadScene(targetChapterScene);
-                    }
-                    break;
-
                 case JoinManagerMode.Continue:
-                    // Will be handled in Stage 4 by SaveService; fallback to targetChapterScene
-                    if (!string.IsNullOrEmpty(targetChapterScene))
+                    string sceneToLoad = targetChapterScene;
+                    if (string.IsNullOrEmpty(sceneToLoad))
                     {
-                        SceneManager.LoadScene(targetChapterScene);
+                        sceneToLoad = "SC_Chapter1-Revisi";
+                    }
+
+                    if (panel != null)
+                    {
+                        panel.SetLoadingFeedback($"MEMUAT {sceneToLoad}... MOHON TUNGGU");
+                    }
+
+                    if (Application.CanStreamedLevelBeLoaded(sceneToLoad))
+                    {
+                        SceneManager.LoadScene(sceneToLoad);
+                    }
+                    else
+                    {
+                        Debug.LogError($"<color=red>[JoinManagerController]</color> Scene '{sceneToLoad}' is not in Build Settings! Searching fallback...");
+                        string fallback = "SC_Chapter1-Revisi";
+                        if (!Application.CanStreamedLevelBeLoaded(fallback))
+                        {
+                            fallback = "SC_Chapter2-Revisi";
+                        }
+                        if (!Application.CanStreamedLevelBeLoaded(fallback) && SceneManager.sceneCountInBuildSettings > 1)
+                        {
+                            SceneManager.LoadScene(1);
+                        }
+                        else if (Application.CanStreamedLevelBeLoaded(fallback))
+                        {
+                            SceneManager.LoadScene(fallback);
+                        }
+                        else
+                        {
+                            Debug.LogError($"<color=red>[JoinManagerController]</color> No valid chapter scene could be loaded from Build Settings!");
+                        }
                     }
                     break;
 

@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using TMPro;
 using Chapter1.Common;
+using Chapter2.CapsuleRide;
 using PolyAndOlly.Player;
 
 namespace Chapter3.CapsuleRide
@@ -28,8 +29,15 @@ namespace Chapter3.CapsuleRide
         [Tooltip("Tipe bentuk geometri yang dikontrol oleh tombol ini.")]
         [SerializeField] private GeometryShapeType shapeType = GeometryShapeType.Square;
 
+        [Header("Bangun Ruang 3D (Chapter 2)")]
+        [SerializeField] private bool useBangunRuang = false;
+        [SerializeField] private BangunRuangType bangunRuangType = BangunRuangType.Kubus;
+
         [Tooltip("Gerbang palang berputar yang terhubung dengan tombol ini.")]
         [SerializeField] private RotatingBarrierGate linkedGate;
+
+        [Tooltip("Gerbang tambahan yang terhubung dengan tombol ini (misal saat rel diperpanjang).")]
+        [SerializeField] private List<RotatingBarrierGate> additionalLinkedGates = new List<RotatingBarrierGate>();
 
         [Header("Visual & Press Feedback")]
         [Tooltip("Transform bagian atas tombol yang bergerak turun saat di-slam.")]
@@ -80,10 +88,35 @@ namespace Chapter3.CapsuleRide
         public UnityEvent<bool> OnPressedStateChanged = new UnityEvent<bool>();
 
         public GeometryShapeType ShapeType => shapeType;
+        public bool UseBangunRuang => useBangunRuang;
+        public BangunRuangType BangunRuang => bangunRuangType;
+        public BangunRuangType BangunRuangType => bangunRuangType;
         public TMP_Text ShapeLabelText => shapeLabelText;
         public bool IsPressed => _isPressed;
         public RotatingBarrierGate LinkedGate => linkedGate;
+        public List<RotatingBarrierGate> AdditionalLinkedGates => additionalLinkedGates;
         public Transform ButtonCap => buttonCap;
+
+        public void AddLinkedGate(RotatingBarrierGate gate)
+        {
+            if (gate != null && !additionalLinkedGates.Contains(gate) && gate != linkedGate)
+            {
+                additionalLinkedGates.Add(gate);
+            }
+        }
+
+        public void SetBangunRuang(BangunRuangType type)
+        {
+            useBangunRuang = true;
+            bangunRuangType = type;
+            showWorldUI = false;
+            slamParticles = null;
+            if (shapeLabelText != null && shapeLabelText.gameObject.name.Contains("Tile_Label"))
+            {
+                shapeLabelText = null;
+            }
+            if (showWorldUI) RefreshShapeLabel();
+        }
 
         public bool ShowWorldUI
         {
@@ -140,9 +173,10 @@ namespace Chapter3.CapsuleRide
                 audioSource = GetComponent<AudioSource>();
             }
 
-            if (slamParticles == null)
+            if (useBangunRuang)
             {
-                slamParticles = GetComponentInChildren<ParticleSystem>();
+                slamParticles = null;
+                showWorldUI = false;
             }
 
             SetupVisualAppearance();
@@ -151,7 +185,7 @@ namespace Chapter3.CapsuleRide
             if (shapeLabelText != null)
             {
                 shapeLabelText.gameObject.SetActive(showWorldUI);
-                RefreshShapeLabel();
+                if (showWorldUI) RefreshShapeLabel();
             }
         }
 
@@ -237,6 +271,11 @@ namespace Chapter3.CapsuleRide
             // Billboard effect: label menghadap kamera aktif pemain
             if (showWorldUI && shapeLabelText != null && shapeLabelText.gameObject.activeInHierarchy)
             {
+                if (shapeLabelText.gameObject.name.Contains("Tile_Label"))
+                {
+                    shapeLabelText = null;
+                    return;
+                }
                 Camera cam = GetActiveCamera();
                 if (cam != null)
                 {
@@ -285,9 +324,28 @@ namespace Chapter3.CapsuleRide
 
         private void EnsureShapeLabelTMP()
         {
+            if (useBangunRuang)
+            {
+                showWorldUI = false;
+                if (shapeLabelText != null && shapeLabelText.gameObject.name.Contains("Tile_Label"))
+                {
+                    shapeLabelText = null;
+                }
+                return;
+            }
+
+            if (shapeLabelText != null && shapeLabelText.gameObject.name.Contains("Tile_Label"))
+            {
+                shapeLabelText = null;
+            }
+
             if (shapeLabelText == null)
             {
-                shapeLabelText = GetComponentInChildren<TMP_Text>(true);
+                Transform labelChild = transform.Find("ShapeLabel_TMP");
+                if (labelChild != null && !labelChild.name.Contains("Tile_Label"))
+                {
+                    shapeLabelText = labelChild.GetComponent<TMP_Text>();
+                }
             }
 
             if (shapeLabelText == null)
@@ -349,6 +407,19 @@ namespace Chapter3.CapsuleRide
             }
         }
 
+        private bool IsAnyLinkedGateOpen()
+        {
+            if (linkedGate != null && linkedGate.IsOpen) return true;
+            if (additionalLinkedGates != null)
+            {
+                for (int i = 0; i < additionalLinkedGates.Count; i++)
+                {
+                    if (additionalLinkedGates[i] != null && additionalLinkedGates[i].IsOpen) return true;
+                }
+            }
+            return false;
+        }
+
         private void UpdateVisuals()
         {
             if (_runtimeCapMaterial == null && buttonRenderer != null)
@@ -358,7 +429,7 @@ namespace Chapter3.CapsuleRide
 
             if (_runtimeCapMaterial != null)
             {
-                bool isGateOpen = _isPressed || (linkedGate != null && linkedGate.IsOpen);
+                bool isGateOpen = _isPressed || IsAnyLinkedGateOpen();
                 Color targetColor = isGateOpen ? activeEmissionColor : idleShapeColor;
                 _runtimeCapMaterial.color = targetColor;
 
@@ -388,12 +459,20 @@ namespace Chapter3.CapsuleRide
         /// </summary>
         public void RefreshShapeLabel()
         {
-            if (shapeLabelText != null && showWorldUI)
+            if (shapeLabelText != null && shapeLabelText.gameObject.name.Contains("Tile_Label"))
+            {
+                shapeLabelText = null;
+                return;
+            }
+
+            if (useBangunRuang || !showWorldUI) return;
+
+            if (shapeLabelText != null)
             {
                 shapeLabelText.fontSize = labelFontSize;
-                string shapeNameId = GetShapeIndonesianName(shapeType);
-                string shapeSymbol = GetShapeSymbol(shapeType);
-                bool isGateOpen = _isPressed || (linkedGate != null && linkedGate.IsOpen);
+                string shapeNameId = useBangunRuang ? BangunRuangMetadata.GetIndonesianName(bangunRuangType) : GetShapeIndonesianName(shapeType);
+                string shapeSymbol = useBangunRuang ? BangunRuangMetadata.GetSymbol(bangunRuangType) : GetShapeSymbol(shapeType);
+                bool isGateOpen = _isPressed || IsAnyLinkedGateOpen();
 
                 if (isGateOpen)
                 {
@@ -453,6 +532,13 @@ namespace Chapter3.CapsuleRide
             {
                 linkedGate.SetOpen(true);
             }
+            if (additionalLinkedGates != null)
+            {
+                for (int i = 0; i < additionalLinkedGates.Count; i++)
+                {
+                    if (additionalLinkedGates[i] != null) additionalLinkedGates[i].SetOpen(true);
+                }
+            }
 
             UpdateVisuals();
             if (showWorldUI) RefreshShapeLabel();
@@ -482,6 +568,13 @@ namespace Chapter3.CapsuleRide
             if (linkedGate != null)
             {
                 linkedGate.SetOpen(false);
+            }
+            if (additionalLinkedGates != null)
+            {
+                for (int i = 0; i < additionalLinkedGates.Count; i++)
+                {
+                    if (additionalLinkedGates[i] != null) additionalLinkedGates[i].SetOpen(false);
+                }
             }
 
             UpdateVisuals();

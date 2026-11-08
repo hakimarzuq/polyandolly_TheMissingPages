@@ -52,12 +52,24 @@ namespace Chapter3.CapsuleRide
         [SerializeField] private ShapePressureButton btnParallelogram;
         [SerializeField] private ShapePressureButton btnPentagon;
 
+        [Header("Dynamic Co-op Lists (Chapter 2 Bangun Ruang / Custom)")]
+        [SerializeField] private bool useDynamicLists = false;
+        [SerializeField] private List<RotatingBarrierGate> trip1Gates = new List<RotatingBarrierGate>();
+        [SerializeField] private List<ShapePressureButton> trip1Buttons = new List<ShapePressureButton>();
+        [SerializeField] private List<RotatingBarrierGate> trip2Gates = new List<RotatingBarrierGate>();
+        [SerializeField] private List<ShapePressureButton> trip2Buttons = new List<ShapePressureButton>();
+
         [Header("Alur Perjalanan Aktif")]
         [SerializeField] private CapsuleTripPhase currentPhase = CapsuleTripPhase.Trip1_Player1;
 
         public CapsuleTripPhase CurrentPhase => currentPhase;
         public CapsulePodVehicle Pod1 => pod1;
         public CapsulePodVehicle Pod2 => pod2;
+        public bool UseDynamicLists { get => useDynamicLists; set => useDynamicLists = value; }
+        public List<RotatingBarrierGate> Trip1Gates => trip1Gates;
+        public List<ShapePressureButton> Trip1Buttons => trip1Buttons;
+        public List<RotatingBarrierGate> Trip2Gates => trip2Gates;
+        public List<ShapePressureButton> Trip2Buttons => trip2Buttons;
 
         private void Awake()
         {
@@ -143,17 +155,25 @@ namespace Chapter3.CapsuleRide
         {
             currentPhase = CapsuleTripPhase.Trip1_Player1;
 
-            // Gerbang Posisi A ditutup (harus dibuka oleh Player 2 di Stasiun A)
-            SetGateOpen(gateSquare, false);
-            SetGateOpen(gateKite, false);
-            SetGateOpen(gateTriangle, false);
-            SetGateOpen(gateCircle, false);
+            if (useDynamicLists)
+            {
+                if (trip1Gates != null) foreach (var g in trip1Gates) SetGateOpen(g, false);
+                if (trip2Gates != null) foreach (var g in trip2Gates) SetGateOpen(g, false);
+            }
+            else
+            {
+                // Gerbang Posisi A ditutup (harus dibuka oleh Player 2 di Stasiun A)
+                SetGateOpen(gateSquare, false);
+                SetGateOpen(gateKite, false);
+                SetGateOpen(gateTriangle, false);
+                SetGateOpen(gateCircle, false);
 
-            // Gerbang Posisi B juga TERTUTUP sejak awal sesuai instruksi!
-            SetGateOpen(gateParallelogram, false);
-            SetGateOpen(gateRhombus, false);
-            SetGateOpen(gateTrapezoid, false);
-            SetGateOpen(gatePentagon, false);
+                // Gerbang Posisi B juga TERTUTUP sejak awal sesuai instruksi!
+                SetGateOpen(gateParallelogram, false);
+                SetGateOpen(gateRhombus, false);
+                SetGateOpen(gateTrapezoid, false);
+                SetGateOpen(gatePentagon, false);
+            }
 
             // Kapsul 1 siap dinaiki di Lajur 0 (Kiri)
             if (pod1 != null)
@@ -189,15 +209,23 @@ namespace Chapter3.CapsuleRide
             }
 
             // Seluruh gerbang Posisi A dan Posisi B tertutup
-            SetGateOpen(gateSquare, false);
-            SetGateOpen(gateKite, false);
-            SetGateOpen(gateTriangle, false);
-            SetGateOpen(gateCircle, false);
+            if (useDynamicLists)
+            {
+                if (trip1Gates != null) foreach (var g in trip1Gates) SetGateOpen(g, false);
+                if (trip2Gates != null) foreach (var g in trip2Gates) SetGateOpen(g, false);
+            }
+            else
+            {
+                SetGateOpen(gateSquare, false);
+                SetGateOpen(gateKite, false);
+                SetGateOpen(gateTriangle, false);
+                SetGateOpen(gateCircle, false);
 
-            SetGateOpen(gateParallelogram, false);
-            SetGateOpen(gateRhombus, false);
-            SetGateOpen(gateTrapezoid, false);
-            SetGateOpen(gatePentagon, false);
+                SetGateOpen(gateParallelogram, false);
+                SetGateOpen(gateRhombus, false);
+                SetGateOpen(gateTrapezoid, false);
+                SetGateOpen(gatePentagon, false);
+            }
 
             // Kapsul 2 dibuka untuk dinaiki Player 2 di Stasiun A
             if (pod2 != null)
@@ -218,14 +246,22 @@ namespace Chapter3.CapsuleRide
             currentPhase = CapsuleTripPhase.Completed;
 
             // Buka seluruh gerbang
-            SetGateOpen(gateSquare, true);
-            SetGateOpen(gateKite, true);
-            SetGateOpen(gateTriangle, true);
-            SetGateOpen(gateCircle, true);
-            SetGateOpen(gateParallelogram, true);
-            SetGateOpen(gateRhombus, true);
-            SetGateOpen(gateTrapezoid, true);
-            SetGateOpen(gatePentagon, true);
+            if (useDynamicLists)
+            {
+                if (trip1Gates != null) foreach (var g in trip1Gates) SetGateOpen(g, true);
+                if (trip2Gates != null) foreach (var g in trip2Gates) SetGateOpen(g, true);
+            }
+            else
+            {
+                SetGateOpen(gateSquare, true);
+                SetGateOpen(gateKite, true);
+                SetGateOpen(gateTriangle, true);
+                SetGateOpen(gateCircle, true);
+                SetGateOpen(gateParallelogram, true);
+                SetGateOpen(gateRhombus, true);
+                SetGateOpen(gateTrapezoid, true);
+                SetGateOpen(gatePentagon, true);
+            }
 
             RefreshAllButtonLabels();
             Debug.Log("<color=green><b>[CapsuleCoopManager] SUKSES CO-OP! Kedua pemain telah tiba bersama di Stasiun B!</b></color>");
@@ -236,21 +272,35 @@ namespace Chapter3.CapsuleRide
         /// </summary>
         public void OnPodCrash(CapsulePodVehicle crashedPod)
         {
-            if (currentPhase == CapsuleTripPhase.Trip1_Player1)
+            if (useDynamicLists)
             {
-                // Reset gerbang Posisi A ke tertutup
-                SetGateOpen(gateSquare, false);
-                SetGateOpen(gateKite, false);
-                SetGateOpen(gateTriangle, false);
-                SetGateOpen(gateCircle, false);
+                if (currentPhase == CapsuleTripPhase.Trip1_Player1 && trip1Gates != null)
+                {
+                    foreach (var g in trip1Gates) SetGateOpen(g, false);
+                }
+                else if (currentPhase == CapsuleTripPhase.Trip2_Player2 && trip2Gates != null)
+                {
+                    foreach (var g in trip2Gates) SetGateOpen(g, false);
+                }
             }
-            else if (currentPhase == CapsuleTripPhase.Trip2_Player2)
+            else
             {
-                // Reset gerbang Posisi B ke tertutup
-                SetGateOpen(gateParallelogram, false);
-                SetGateOpen(gateRhombus, false);
-                SetGateOpen(gateTrapezoid, false);
-                SetGateOpen(gatePentagon, false);
+                if (currentPhase == CapsuleTripPhase.Trip1_Player1)
+                {
+                    // Reset gerbang Posisi A ke tertutup
+                    SetGateOpen(gateSquare, false);
+                    SetGateOpen(gateKite, false);
+                    SetGateOpen(gateTriangle, false);
+                    SetGateOpen(gateCircle, false);
+                }
+                else if (currentPhase == CapsuleTripPhase.Trip2_Player2)
+                {
+                    // Reset gerbang Posisi B ke tertutup
+                    SetGateOpen(gateParallelogram, false);
+                    SetGateOpen(gateRhombus, false);
+                    SetGateOpen(gateTrapezoid, false);
+                    SetGateOpen(gatePentagon, false);
+                }
             }
 
             RefreshAllButtonLabels();
@@ -266,15 +316,29 @@ namespace Chapter3.CapsuleRide
 
         public void RefreshAllButtonLabels()
         {
-            if (btnSquare != null) btnSquare.RefreshShapeLabel();
-            if (btnKite != null) btnKite.RefreshShapeLabel();
-            if (btnTriangle != null) btnTriangle.RefreshShapeLabel();
-            if (btnCircle != null) btnCircle.RefreshShapeLabel();
+            if (useDynamicLists)
+            {
+                if (trip1Buttons != null)
+                {
+                    foreach (var b in trip1Buttons) if (b != null) b.RefreshShapeLabel();
+                }
+                if (trip2Buttons != null)
+                {
+                    foreach (var b in trip2Buttons) if (b != null) b.RefreshShapeLabel();
+                }
+            }
+            else
+            {
+                if (btnSquare != null) btnSquare.RefreshShapeLabel();
+                if (btnKite != null) btnKite.RefreshShapeLabel();
+                if (btnTriangle != null) btnTriangle.RefreshShapeLabel();
+                if (btnCircle != null) btnCircle.RefreshShapeLabel();
 
-            if (btnRhombus != null) btnRhombus.RefreshShapeLabel();
-            if (btnTrapezoid != null) btnTrapezoid.RefreshShapeLabel();
-            if (btnParallelogram != null) btnParallelogram.RefreshShapeLabel();
-            if (btnPentagon != null) btnPentagon.RefreshShapeLabel();
+                if (btnRhombus != null) btnRhombus.RefreshShapeLabel();
+                if (btnTrapezoid != null) btnTrapezoid.RefreshShapeLabel();
+                if (btnParallelogram != null) btnParallelogram.RefreshShapeLabel();
+                if (btnPentagon != null) btnPentagon.RefreshShapeLabel();
+            }
         }
 
         #region Dev Cheats

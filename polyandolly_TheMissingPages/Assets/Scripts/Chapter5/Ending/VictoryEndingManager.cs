@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Chapter1.Common;
 
 namespace Chapter5.Ending
 {
@@ -101,13 +102,13 @@ namespace Chapter5.Ending
             GUI.color = Color.green;
             if (GUI.Button(new Rect(x + 80, y + 280, w - 160, 45), ">> MAIN LAGI DARI CHAPTER 1 <<"))
             {
-                SceneManager.LoadScene("SC_Chapter1");
+                SceneManager.LoadScene(SceneTransitionTrigger.ResolveNextSceneName("SC_Chapter1"));
             }
 
             GUI.color = Color.white;
             if (GUI.Button(new Rect(x + 120, y + 335, w - 240, 35), "Ulangi Chapter 5 (Bulan)"))
             {
-                SceneManager.LoadScene("SC_Chapter5");
+                SceneManager.LoadScene(SceneTransitionTrigger.ResolveNextSceneName("SC_Chapter5"));
             }
         }
     }

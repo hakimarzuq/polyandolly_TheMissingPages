@@ -257,7 +257,7 @@ namespace PolyAndOlly.Lobby
                 }
                 else if (isReady)
                 {
-                    statusBadgeText.text = "<color=#39FF14><b>READY!</b></color>";
+                    statusBadgeText.text = "<color=#FFFFFF><b>READY!</b></color>";
                 }
                 else
                 {
@@ -322,11 +322,11 @@ namespace PolyAndOlly.Lobby
                     switch (chip.SourceType)
                     {
                         case InputSourceType.GamepadDevice:
-                            return "<color=#39FF14>SIAP!</color> Tekan <color=#FF8888>[B]</color> atau <color=#FF8888>[A]</color> untuk Batal";
+                            return "<b>SIAP!</b> Tekan <color=#FFE066>[B]</color> atau <color=#FFE066>[A]</color> Batal";
                         case InputSourceType.KeyboardProfile1:
-                            return "<color=#39FF14>SIAP!</color> Tekan <color=#FF8888>[Q]</color> atau <color=#FF8888>[Space]</color> untuk Batal";
+                            return "<b>SIAP!</b> Tekan <color=#FFE066>[Q]</color> atau <color=#FFE066>[Space]</color> Batal";
                         case InputSourceType.KeyboardProfile2:
-                            return "<color=#39FF14>SIAP!</color> Tekan <color=#FF8888>[Backspace]</color> atau <color=#FF8888>[Enter]</color> untuk Batal";
+                            return "<b>SIAP!</b> Tekan <color=#FFE066>[Backspace]</color> Batal";
                     }
                 }
                 else

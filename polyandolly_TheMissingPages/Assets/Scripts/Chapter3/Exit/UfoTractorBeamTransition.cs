@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using PolyAndOlly.Core;
 using PolyAndOlly.Player;
+using Chapter1.Common;
 
 namespace Chapter3.Exit
 {
@@ -496,11 +497,12 @@ namespace Chapter3.Exit
             yield return new WaitForSeconds(0.4f);
 
             // Simpan checkpoint awal Chapter 4
-            SaveService.SaveCheckpoint(targetSceneName, 0);
+            string resolvedScene = SceneTransitionTrigger.ResolveNextSceneName(targetSceneName);
+            SaveService.SaveCheckpoint(resolvedScene, 0);
 
             if (Application.CanStreamedLevelBeLoaded(targetSceneName))
             {
-                SceneManager.LoadScene(targetSceneName);
+                SceneManager.LoadScene(resolvedScene);
             }
             else
             {
@@ -523,6 +525,19 @@ namespace Chapter3.Exit
                 GUI.depth = -99999;
                 GUI.color = new Color(0f, 0f, 0f, _fadeAlpha);
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _fadeTexture);
+
+                string banner = SceneTransitionTrigger.GetBannerTextForScene(targetSceneName);
+                if (_fadeAlpha > 0.25f && !string.IsNullOrEmpty(banner))
+                {
+                    var labelStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        alignment = TextAnchor.MiddleCenter,
+                        fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.045f), 22, 42),
+                        fontStyle = FontStyle.Bold
+                    };
+                    labelStyle.normal.textColor = new Color(0.2f, 1f, 0.85f, Mathf.Clamp01((_fadeAlpha - 0.25f) / 0.75f));
+                    GUI.Label(new Rect(0, 0, Screen.width, Screen.height), banner, labelStyle);
+                }
             }
         }
     }

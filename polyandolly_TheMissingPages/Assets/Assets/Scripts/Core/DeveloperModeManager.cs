@@ -471,6 +471,15 @@ namespace PolyAndOlly.Core
 
         #region Chapter & Boss Developer Cheats
 
+        private static readonly string[] RevisiChapters = new string[]
+        {
+            "SC_Chapter1-Revisi",
+            "SC_Chapter2-Revisi",
+            "SC_Chapter3-Revisi",
+            "SC_Chapter4-Revisi",
+            "SC_Chapter5-Revisi"
+        };
+
         private static readonly string[] Chapters = new string[]
         {
             "SC_Chapter1",
@@ -481,17 +490,30 @@ namespace PolyAndOlly.Core
         };
 
         /// <summary>
-        /// Berpindah ke Chapter berikutnya secara instan (SC_Chapter1 -> SC_Chapter2 -> SC_Chapter3 -> dst).
+        /// Berpindah ke Chapter berikutnya secara instan (mendukung SC_Chapter1-Revisi..5-Revisi maupun SC_Chapter1..5).
         /// </summary>
         public void LoadNextChapter()
         {
             string currentScene = SceneManager.GetActiveScene().name;
-            int currentIndex = Array.IndexOf(Chapters, currentScene);
 
+            int revisiIndex = Array.IndexOf(RevisiChapters, currentScene);
+            if (revisiIndex != -1)
+            {
+                if (revisiIndex < RevisiChapters.Length - 1)
+                {
+                    LoadChapterByName(RevisiChapters[revisiIndex + 1]);
+                }
+                else
+                {
+                    ShowToast($"ℹ️ Sudah berada di Chapter Terakhir ({RevisiChapters[RevisiChapters.Length - 1]})!", 2.5f);
+                }
+                return;
+            }
+
+            int currentIndex = Array.IndexOf(Chapters, currentScene);
             if (currentIndex == -1)
             {
-                // Jika dari CharacterSelectScene atau scene lain, masuk ke Chapter 1
-                LoadChapterByName(Chapters[0]);
+                LoadChapterByName(RevisiChapters[0]);
                 return;
             }
 
@@ -512,11 +534,25 @@ namespace PolyAndOlly.Core
         public void LoadPreviousChapter()
         {
             string currentScene = SceneManager.GetActiveScene().name;
-            int currentIndex = Array.IndexOf(Chapters, currentScene);
 
+            int revisiIndex = Array.IndexOf(RevisiChapters, currentScene);
+            if (revisiIndex != -1)
+            {
+                if (revisiIndex > 0)
+                {
+                    LoadChapterByName(RevisiChapters[revisiIndex - 1]);
+                }
+                else
+                {
+                    ShowToast($"ℹ️ Sudah berada di Chapter Pertama ({RevisiChapters[0]})!", 2.5f);
+                }
+                return;
+            }
+
+            int currentIndex = Array.IndexOf(Chapters, currentScene);
             if (currentIndex == -1)
             {
-                LoadChapterByName(Chapters[0]);
+                LoadChapterByName(RevisiChapters[0]);
                 return;
             }
 
@@ -732,10 +768,21 @@ namespace PolyAndOlly.Core
             SimpleCheckpoint targetCp = null;
             foreach (var cp in checkpoints)
             {
-                if (cp != null && (cp.CheckpointIndex == 1 || cp.gameObject.name.Contains("UfoCoreCleared")))
+                if (cp != null && cp.gameObject.name.Contains("UfoCoreCleared"))
                 {
                     targetCp = cp;
                     break;
+                }
+            }
+            if (targetCp == null)
+            {
+                foreach (var cp in checkpoints)
+                {
+                    if (cp != null && cp.CheckpointIndex == 1)
+                    {
+                        targetCp = cp;
+                        break;
+                    }
                 }
             }
 

@@ -31,6 +31,16 @@ namespace PolyAndOlly.UI
         [SerializeField] private ConfirmDialog confirmDialog;
         [SerializeField] private GameObject settingsPanel;
 
+        [Header("Chapter Scene Routing")]
+        [Tooltip("Default scene loaded when starting a New Game (or fallback if Continue has no chapterScene).")]
+        [SerializeField] private string chapter1SceneName = "SC_Chapter1-Revisi";
+
+        public string Chapter1SceneName
+        {
+            get => string.IsNullOrEmpty(chapter1SceneName) ? "SC_Chapter1-Revisi" : chapter1SceneName;
+            set => chapter1SceneName = value;
+        }
+
         private void Awake()
         {
             if (newGameButton != null) newGameButton.onClick.AddListener(HandleNewGameClicked);
@@ -92,6 +102,8 @@ namespace PolyAndOlly.UI
 
         private void HandleNewGameClicked()
         {
+            string targetScene = Chapter1SceneName;
+
             if (SaveService.HasSave())
             {
                 if (confirmDialog != null)
@@ -103,7 +115,7 @@ namespace PolyAndOlly.UI
                         onConfirm: () =>
                         {
                             SaveService.DeleteSave();
-                            OpenJoinManager(JoinManagerMode.NewGame, "SC_Chapter1");
+                            OpenJoinManager(JoinManagerMode.NewGame, targetScene);
                         },
                         onCancel: () =>
                         {
@@ -116,12 +128,12 @@ namespace PolyAndOlly.UI
                 {
                     // Fallback if dialog wasn't assigned
                     SaveService.DeleteSave();
-                    OpenJoinManager(JoinManagerMode.NewGame, "SC_Chapter1");
+                    OpenJoinManager(JoinManagerMode.NewGame, targetScene);
                 }
             }
             else
             {
-                OpenJoinManager(JoinManagerMode.NewGame, "SC_Chapter1");
+                OpenJoinManager(JoinManagerMode.NewGame, targetScene);
             }
         }
 
@@ -132,7 +144,7 @@ namespace PolyAndOlly.UI
             var save = SaveService.Load();
             string chapter = (save != null && !string.IsNullOrEmpty(save.chapterScene))
                 ? save.chapterScene
-                : "SC_Chapter1";
+                : Chapter1SceneName;
 
             OpenJoinManager(JoinManagerMode.Continue, chapter);
         }

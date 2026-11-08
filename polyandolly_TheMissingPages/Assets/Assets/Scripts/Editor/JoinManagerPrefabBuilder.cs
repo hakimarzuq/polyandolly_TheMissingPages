@@ -49,10 +49,10 @@ namespace PolyAndOlly.EditorTools
             headerRt.anchorMin = new Vector2(0f, 1f);
             headerRt.anchorMax = new Vector2(1f, 1f);
             headerRt.pivot = new Vector2(0.5f, 1f);
-            headerRt.anchoredPosition = new Vector2(0f, -20f);
-            headerRt.sizeDelta = new Vector2(0f, 110f);
+            headerRt.anchoredPosition = new Vector2(0f, -15f);
+            headerRt.sizeDelta = new Vector2(0f, 90f);
 
-            TMP_Text titleTmp = CreateText("TitleText", headerObj.transform, font, 36f, FontStyles.Bold,
+            TMP_Text titleTmp = CreateText("TitleText", headerObj.transform, font, 32f, FontStyles.Bold,
                 new Color(1f, 0.85f, 0.25f, 1f), TextAlignmentOptions.Center);
             RectTransform titleRt = titleTmp.GetComponent<RectTransform>();
             titleRt.anchorMin = new Vector2(0f, 0.5f);
@@ -70,14 +70,14 @@ namespace PolyAndOlly.EditorTools
             instRt.offsetMax = Vector2.zero;
             instructionTmp.text = "Geser perangkat ke Poly atau Olly. Keduanya tekan Ready [A] / [Space] untuk Memulai!";
 
-            // 3. Three Columns Container
+            // 3. Three Columns Container (Compact height 510px so bottom action buttons are never clipped)
             GameObject colsObj = CreateUIObj("ThreeColumnsContainer", root.transform);
             RectTransform colsRt = colsObj.GetComponent<RectTransform>();
             colsRt.anchorMin = new Vector2(0.5f, 0.5f);
             colsRt.anchorMax = new Vector2(0.5f, 0.5f);
             colsRt.pivot = new Vector2(0.5f, 0.5f);
-            colsRt.anchoredPosition = new Vector2(0f, 15f);
-            colsRt.sizeDelta = new Vector2(1540f, 620f);
+            colsRt.anchoredPosition = new Vector2(0f, 10f);
+            colsRt.sizeDelta = new Vector2(1540f, 510f);
 
             // ================= LEFT COLUMN: POLY =================
             GameObject polyCard = CreateUIObj("PolyColumn", colsObj.transform);
@@ -86,29 +86,29 @@ namespace PolyAndOlly.EditorTools
             polyRt.anchorMax = new Vector2(0f, 0.5f);
             polyRt.pivot = new Vector2(0.5f, 0.5f);
             polyRt.anchoredPosition = new Vector2(235f, 0f);
-            polyRt.sizeDelta = new Vector2(440f, 580f);
+            polyRt.sizeDelta = new Vector2(440f, 490f);
 
             Image polyBg = polyCard.AddComponent<Image>();
             polyBg.color = new Color(0.08f, 0.28f, 0.55f, 0.95f);
 
-            TMP_Text polyNameTmp = CreateText("PolyHeader", polyCard.transform, font, 32f, FontStyles.Bold,
+            TMP_Text polyNameTmp = CreateText("PolyHeader", polyCard.transform, font, 28f, FontStyles.Bold,
                 Color.white, TextAlignmentOptions.Center);
             RectTransform pNameRt = polyNameTmp.GetComponent<RectTransform>();
             pNameRt.anchorMin = new Vector2(0f, 1f);
             pNameRt.anchorMax = new Vector2(1f, 1f);
             pNameRt.pivot = new Vector2(0.5f, 1f);
-            pNameRt.anchoredPosition = new Vector2(0f, -12f);
-            pNameRt.sizeDelta = new Vector2(-20f, 40f);
+            pNameRt.anchoredPosition = new Vector2(0f, -10f);
+            pNameRt.sizeDelta = new Vector2(-20f, 36f);
             polyNameTmp.text = "POLY";
 
-            TMP_Text polySubTmp = CreateText("PolySubtitle", polyCard.transform, font, 16f, FontStyles.Normal,
+            TMP_Text polySubTmp = CreateText("PolySubtitle", polyCard.transform, font, 17f, FontStyles.Bold,
                 new Color(0.6f, 0.85f, 1.0f, 1f), TextAlignmentOptions.Center);
             RectTransform pSubRt = polySubTmp.GetComponent<RectTransform>();
             pSubRt.anchorMin = new Vector2(0f, 1f);
             pSubRt.anchorMax = new Vector2(1f, 1f);
             pSubRt.pivot = new Vector2(0.5f, 1f);
-            pSubRt.anchoredPosition = new Vector2(0f, -50f);
-            pSubRt.sizeDelta = new Vector2(-20f, 24f);
+            pSubRt.anchoredPosition = new Vector2(0f, -44f);
+            pSubRt.sizeDelta = new Vector2(-20f, 22f);
             polySubTmp.text = "[ SLOT PLAYER 1 ]";
 
             // Poly Portrait Box
@@ -117,8 +117,8 @@ namespace PolyAndOlly.EditorTools
             polyPortRt.anchorMin = new Vector2(0.5f, 0.5f);
             polyPortRt.anchorMax = new Vector2(0.5f, 0.5f);
             polyPortRt.pivot = new Vector2(0.5f, 0.5f);
-            polyPortRt.anchoredPosition = new Vector2(0f, 85f);
-            polyPortRt.sizeDelta = new Vector2(220f, 220f);
+            polyPortRt.anchoredPosition = new Vector2(0f, 60f);
+            polyPortRt.sizeDelta = new Vector2(170f, 170f);
             RawImage polyRaw = polyPortObj.AddComponent<RawImage>();
             if (polyTex != null) polyRaw.texture = polyTex;
 
@@ -128,11 +128,11 @@ namespace PolyAndOlly.EditorTools
             pEmptyRt.anchorMin = new Vector2(0.5f, 0f);
             pEmptyRt.anchorMax = new Vector2(0.5f, 0f);
             pEmptyRt.pivot = new Vector2(0.5f, 0f);
-            pEmptyRt.anchoredPosition = new Vector2(0f, 110f);
-            pEmptyRt.sizeDelta = new Vector2(400f, 80f);
+            pEmptyRt.anchoredPosition = new Vector2(0f, 95f);
+            pEmptyRt.sizeDelta = new Vector2(400f, 65f);
             TMP_Text pEmptyTmp = polyEmptyObj.AddComponent<TextMeshProUGUI>();
             pEmptyTmp.font = font;
-            pEmptyTmp.fontSize = 18f;
+            pEmptyTmp.fontSize = 17f;
             pEmptyTmp.fontStyle = FontStyles.Italic;
             pEmptyTmp.alignment = TextAlignmentOptions.Center;
             pEmptyTmp.color = new Color(0.85f, 0.85f, 0.85f, 0.8f);
@@ -144,18 +144,18 @@ namespace PolyAndOlly.EditorTools
             polySlotAnchorRt.anchorMin = new Vector2(0.5f, 0f);
             polySlotAnchorRt.anchorMax = new Vector2(0.5f, 0f);
             polySlotAnchorRt.pivot = new Vector2(0.5f, 0f);
-            polySlotAnchorRt.anchoredPosition = new Vector2(0f, 95f);
-            polySlotAnchorRt.sizeDelta = new Vector2(430f, 95f);
+            polySlotAnchorRt.anchoredPosition = new Vector2(0f, 85f);
+            polySlotAnchorRt.sizeDelta = new Vector2(430f, 85f);
 
             // Poly Status Badge
-            TMP_Text polyStatusTmp = CreateText("PolyStatusBadge", polyCard.transform, font, 20f, FontStyles.Bold,
+            TMP_Text polyStatusTmp = CreateText("PolyStatusBadge", polyCard.transform, font, 18f, FontStyles.Bold,
                 new Color(1f, 0.85f, 0.2f, 1f), TextAlignmentOptions.Center);
             RectTransform pStatRt = polyStatusTmp.GetComponent<RectTransform>();
             pStatRt.anchorMin = new Vector2(0f, 0f);
             pStatRt.anchorMax = new Vector2(1f, 0f);
             pStatRt.pivot = new Vector2(0.5f, 0f);
             pStatRt.anchoredPosition = new Vector2(0f, 15f);
-            pStatRt.sizeDelta = new Vector2(-20f, 40f);
+            pStatRt.sizeDelta = new Vector2(-20f, 36f);
             polyStatusTmp.text = "KOSONG";
 
             // ================= CENTER COLUMN: DEVICE POOL =================
@@ -165,29 +165,29 @@ namespace PolyAndOlly.EditorTools
             centerRt.anchorMax = new Vector2(0.5f, 0.5f);
             centerRt.pivot = new Vector2(0.5f, 0.5f);
             centerRt.anchoredPosition = new Vector2(0f, 0f);
-            centerRt.sizeDelta = new Vector2(540f, 580f);
+            centerRt.sizeDelta = new Vector2(540f, 490f);
 
             Image centerBg = centerCol.AddComponent<Image>();
             centerBg.color = new Color(0.11f, 0.13f, 0.17f, 0.95f);
 
-            TMP_Text poolHeaderTmp = CreateText("PoolHeader", centerCol.transform, font, 26f, FontStyles.Bold,
+            TMP_Text poolHeaderTmp = CreateText("PoolHeader", centerCol.transform, font, 24f, FontStyles.Bold,
                 new Color(1f, 0.9f, 0.5f, 1f), TextAlignmentOptions.Center);
             RectTransform poolHeadRt = poolHeaderTmp.GetComponent<RectTransform>();
             poolHeadRt.anchorMin = new Vector2(0f, 1f);
             poolHeadRt.anchorMax = new Vector2(1f, 1f);
             poolHeadRt.pivot = new Vector2(0.5f, 1f);
-            poolHeadRt.anchoredPosition = new Vector2(0f, -14f);
-            poolHeadRt.sizeDelta = new Vector2(-20f, 36f);
+            poolHeadRt.anchoredPosition = new Vector2(0f, -10f);
+            poolHeadRt.sizeDelta = new Vector2(-20f, 32f);
             poolHeaderTmp.text = "PERANGKAT INPUT";
 
-            TMP_Text poolSubTmp = CreateText("PoolSubtitle", centerCol.transform, font, 14f, FontStyles.Normal,
+            TMP_Text poolSubTmp = CreateText("PoolSubtitle", centerCol.transform, font, 13f, FontStyles.Normal,
                 new Color(0.75f, 0.78f, 0.82f, 1f), TextAlignmentOptions.Center);
             RectTransform poolSubRt = poolSubTmp.GetComponent<RectTransform>();
             poolSubRt.anchorMin = new Vector2(0f, 1f);
             poolSubRt.anchorMax = new Vector2(1f, 1f);
             poolSubRt.pivot = new Vector2(0.5f, 1f);
-            poolSubRt.anchoredPosition = new Vector2(0f, -48f);
-            poolSubRt.sizeDelta = new Vector2(-20f, 22f);
+            poolSubRt.anchoredPosition = new Vector2(0f, -42f);
+            poolSubRt.sizeDelta = new Vector2(-20f, 20f);
             poolSubTmp.text = "<- Geser Kiri: Poly  |  Geser Kanan: Olly ->";
 
             // Center Pool Container (where 4 fixed device rows sit)
@@ -197,10 +197,10 @@ namespace PolyAndOlly.EditorTools
             poolContRt.anchorMax = new Vector2(0.5f, 0.5f);
             poolContRt.pivot = new Vector2(0.5f, 0.5f);
             poolContRt.anchoredPosition = new Vector2(0f, -25f);
-            poolContRt.sizeDelta = new Vector2(480f, 440f);
+            poolContRt.sizeDelta = new Vector2(480f, 390f);
 
             var vlg = poolContainerObj.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 10f;
+            vlg.spacing = 8f;
             vlg.childAlignment = TextAnchor.UpperCenter;
             vlg.childControlWidth = false;
             vlg.childControlHeight = false;
@@ -213,7 +213,7 @@ namespace PolyAndOlly.EditorTools
             {
                 GameObject rObj = CreateUIObj($"Row{r}_Anchor", poolContainerObj.transform);
                 RectTransform rRt = rObj.GetComponent<RectTransform>();
-                rRt.sizeDelta = new Vector2(460f, 88f);
+                rRt.sizeDelta = new Vector2(460f, 82f);
                 rowAnchors.Add(rRt);
             }
 
@@ -224,29 +224,29 @@ namespace PolyAndOlly.EditorTools
             ollyRt.anchorMax = new Vector2(1f, 0.5f);
             ollyRt.pivot = new Vector2(0.5f, 0.5f);
             ollyRt.anchoredPosition = new Vector2(-235f, 0f);
-            ollyRt.sizeDelta = new Vector2(440f, 580f);
+            ollyRt.sizeDelta = new Vector2(440f, 490f);
 
             Image ollyBg = ollyCard.AddComponent<Image>();
             ollyBg.color = new Color(0.18f, 0.44f, 0.12f, 0.95f);
 
-            TMP_Text ollyNameTmp = CreateText("OllyHeader", ollyCard.transform, font, 32f, FontStyles.Bold,
+            TMP_Text ollyNameTmp = CreateText("OllyHeader", ollyCard.transform, font, 28f, FontStyles.Bold,
                 Color.white, TextAlignmentOptions.Center);
             RectTransform oNameRt = ollyNameTmp.GetComponent<RectTransform>();
             oNameRt.anchorMin = new Vector2(0f, 1f);
             oNameRt.anchorMax = new Vector2(1f, 1f);
             oNameRt.pivot = new Vector2(0.5f, 1f);
-            oNameRt.anchoredPosition = new Vector2(0f, -12f);
-            oNameRt.sizeDelta = new Vector2(-20f, 40f);
+            oNameRt.anchoredPosition = new Vector2(0f, -10f);
+            oNameRt.sizeDelta = new Vector2(-20f, 36f);
             ollyNameTmp.text = "OLLY";
 
-            TMP_Text ollySubTmp = CreateText("OllySubtitle", ollyCard.transform, font, 16f, FontStyles.Normal,
+            TMP_Text ollySubTmp = CreateText("OllySubtitle", ollyCard.transform, font, 17f, FontStyles.Bold,
                 new Color(0.75f, 1.0f, 0.65f, 1f), TextAlignmentOptions.Center);
             RectTransform oSubRt = ollySubTmp.GetComponent<RectTransform>();
             oSubRt.anchorMin = new Vector2(0f, 1f);
             oSubRt.anchorMax = new Vector2(1f, 1f);
             oSubRt.pivot = new Vector2(0.5f, 1f);
-            oSubRt.anchoredPosition = new Vector2(0f, -50f);
-            oSubRt.sizeDelta = new Vector2(-20f, 24f);
+            oSubRt.anchoredPosition = new Vector2(0f, -44f);
+            oSubRt.sizeDelta = new Vector2(-20f, 22f);
             ollySubTmp.text = "[ SLOT PLAYER 2 ]";
 
             // Olly Portrait Box
@@ -255,8 +255,8 @@ namespace PolyAndOlly.EditorTools
             ollyPortRt.anchorMin = new Vector2(0.5f, 0.5f);
             ollyPortRt.anchorMax = new Vector2(0.5f, 0.5f);
             ollyPortRt.pivot = new Vector2(0.5f, 0.5f);
-            ollyPortRt.anchoredPosition = new Vector2(0f, 85f);
-            ollyPortRt.sizeDelta = new Vector2(220f, 220f);
+            ollyPortRt.anchoredPosition = new Vector2(0f, 60f);
+            ollyPortRt.sizeDelta = new Vector2(170f, 170f);
             RawImage ollyRaw = ollyPortObj.AddComponent<RawImage>();
             if (ollyTex != null) ollyRaw.texture = ollyTex;
 
@@ -266,11 +266,11 @@ namespace PolyAndOlly.EditorTools
             oEmptyRt.anchorMin = new Vector2(0.5f, 0f);
             oEmptyRt.anchorMax = new Vector2(0.5f, 0f);
             oEmptyRt.pivot = new Vector2(0.5f, 0f);
-            oEmptyRt.anchoredPosition = new Vector2(0f, 110f);
-            oEmptyRt.sizeDelta = new Vector2(400f, 80f);
+            oEmptyRt.anchoredPosition = new Vector2(0f, 95f);
+            oEmptyRt.sizeDelta = new Vector2(400f, 65f);
             TMP_Text oEmptyTmp = ollyEmptyObj.AddComponent<TextMeshProUGUI>();
             oEmptyTmp.font = font;
-            oEmptyTmp.fontSize = 18f;
+            oEmptyTmp.fontSize = 17f;
             oEmptyTmp.fontStyle = FontStyles.Italic;
             oEmptyTmp.alignment = TextAlignmentOptions.Center;
             oEmptyTmp.color = new Color(0.85f, 0.85f, 0.85f, 0.8f);
@@ -282,30 +282,30 @@ namespace PolyAndOlly.EditorTools
             ollySlotAnchorRt.anchorMin = new Vector2(0.5f, 0f);
             ollySlotAnchorRt.anchorMax = new Vector2(0.5f, 0f);
             ollySlotAnchorRt.pivot = new Vector2(0.5f, 0f);
-            ollySlotAnchorRt.anchoredPosition = new Vector2(0f, 95f);
-            ollySlotAnchorRt.sizeDelta = new Vector2(430f, 95f);
+            ollySlotAnchorRt.anchoredPosition = new Vector2(0f, 85f);
+            ollySlotAnchorRt.sizeDelta = new Vector2(430f, 85f);
 
             // Olly Status Badge
-            TMP_Text ollyStatusTmp = CreateText("OllyStatusBadge", ollyCard.transform, font, 20f, FontStyles.Bold,
+            TMP_Text ollyStatusTmp = CreateText("OllyStatusBadge", ollyCard.transform, font, 18f, FontStyles.Bold,
                 new Color(1f, 0.85f, 0.2f, 1f), TextAlignmentOptions.Center);
             RectTransform oStatRt = ollyStatusTmp.GetComponent<RectTransform>();
             oStatRt.anchorMin = new Vector2(0f, 0f);
             oStatRt.anchorMax = new Vector2(1f, 0f);
             oStatRt.pivot = new Vector2(0.5f, 0f);
             oStatRt.anchoredPosition = new Vector2(0f, 15f);
-            oStatRt.sizeDelta = new Vector2(-20f, 40f);
+            oStatRt.sizeDelta = new Vector2(-20f, 36f);
             ollyStatusTmp.text = "KOSONG";
 
-            // 4. Bottom Panel & Action Buttons
+            // 4. Bottom Panel & Action Buttons (Always clearly anchored at bottom with high contrast)
             GameObject bottomObj = CreateUIObj("BottomPanel", root.transform);
             RectTransform bottomRt = bottomObj.GetComponent<RectTransform>();
             bottomRt.anchorMin = new Vector2(0f, 0f);
             bottomRt.anchorMax = new Vector2(1f, 0f);
             bottomRt.pivot = new Vector2(0.5f, 0f);
-            bottomRt.anchoredPosition = new Vector2(0f, 25f);
-            bottomRt.sizeDelta = new Vector2(-80f, 75f);
+            bottomRt.anchoredPosition = new Vector2(0f, 20f);
+            bottomRt.sizeDelta = new Vector2(-80f, 70f);
 
-            TMP_Text bottomStatusTmp = CreateText("BottomStatusText", bottomObj.transform, font, 16f, FontStyles.Bold,
+            TMP_Text bottomStatusTmp = CreateText("BottomStatusText", bottomObj.transform, font, 18f, FontStyles.Bold,
                 Color.yellow, TextAlignmentOptions.Center);
             RectTransform bStatRt = bottomStatusTmp.GetComponent<RectTransform>();
             bStatRt.anchorMin = new Vector2(0.2f, 0f);
@@ -321,7 +321,7 @@ namespace PolyAndOlly.EditorTools
             backRt.anchorMax = new Vector2(0f, 0.5f);
             backRt.pivot = new Vector2(0f, 0.5f);
             backRt.anchoredPosition = new Vector2(10f, 0f);
-            backRt.sizeDelta = new Vector2(220f, 60f);
+            backRt.sizeDelta = new Vector2(220f, 55f);
             Image backImg = backBtnObj.AddComponent<Image>();
             backImg.color = new Color(0.28f, 0.12f, 0.12f, 0.95f);
             Button backBtn = backBtnObj.AddComponent<Button>();
@@ -336,7 +336,7 @@ namespace PolyAndOlly.EditorTools
             startRt.anchorMax = new Vector2(1f, 0.5f);
             startRt.pivot = new Vector2(1f, 0.5f);
             startRt.anchoredPosition = new Vector2(-10f, 0f);
-            startRt.sizeDelta = new Vector2(260f, 60f);
+            startRt.sizeDelta = new Vector2(260f, 55f);
             Image startImg = startBtnObj.AddComponent<Image>();
             startImg.color = new Color(0.18f, 0.55f, 0.22f, 0.95f);
             Button startBtn = startBtnObj.AddComponent<Button>();
@@ -413,6 +413,7 @@ namespace PolyAndOlly.EditorTools
             tmp.fontStyle = style;
             tmp.color = color;
             tmp.alignment = align;
+            tmp.extraPadding = true;
             return tmp;
         }
 

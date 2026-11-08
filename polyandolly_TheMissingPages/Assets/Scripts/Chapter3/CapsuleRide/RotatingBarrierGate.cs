@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using TMPro;
 using Chapter1.Common;
+using Chapter2.CapsuleRide;
 
 namespace Chapter3.CapsuleRide
 {
@@ -19,6 +20,10 @@ namespace Chapter3.CapsuleRide
         [SerializeField] private GeometryShapeType requiredShape = GeometryShapeType.Square;
         [SerializeField] private int onLane = 1; // 0 = Kiri, 1 = Tengah, 2 = Kanan
         [SerializeField] private bool isStaticLockedGate = false; // Jika true, gerbang barikade statis (selalu tertutup)
+
+        [Header("Bangun Ruang 3D (Chapter 2)")]
+        [SerializeField] private bool useBangunRuang = false;
+        [SerializeField] private BangunRuangType bangunRuangType = BangunRuangType.Kubus;
 
         [Header("Barrier Mechanical Arm & Penutup")]
         [SerializeField] private Transform barrierArm;
@@ -42,11 +47,20 @@ namespace Chapter3.CapsuleRide
         public GeometryShapeType RequiredShape => requiredShape;
         public int OnLane => onLane;
         public bool IsStaticLockedGate => isStaticLockedGate;
+        public bool UseBangunRuang => useBangunRuang;
+        public BangunRuangType BangunRuang => bangunRuangType;
+        public BangunRuangType BangunRuangType => bangunRuangType;
         public bool IsOpen => _isOpen;
         public Collider HazardTrigger => hazardTrigger;
         public Collider BarrierCollider => barrierCollider;
         public Transform GatePanel => gatePanel;
         public Transform BarrierArm => barrierArm;
+
+        public void SetBangunRuang(BangunRuangType type)
+        {
+            useBangunRuang = true;
+            bangunRuangType = type;
+        }
 
         private bool _isOpen = false;
         private Quaternion _closedRot;
@@ -57,7 +71,7 @@ namespace Chapter3.CapsuleRide
         {
             if (barrierArm == null)
             {
-                barrierArm = transform.Find("Arm_Pivot");
+                barrierArm = transform.Find("Gate_Arm") ?? transform.Find("Arm_Pivot");
             }
 
             // Pastikan rotasi tertutup dan terbuka murni mengikuti rotasi local gerbang (localRotation identity -> local Z openAngle)
@@ -207,12 +221,13 @@ namespace Chapter3.CapsuleRide
             {
                 if (isStaticLockedGate)
                 {
-                    gateSignText.text = "<b><color=#ff4444>[ TERKUNCI ]</color></b>\n<size=70%>JALUR TERTUTUP</size>";
+                    string lockName = useBangunRuang ? BangunRuangMetadata.GetIndonesianName(bangunRuangType) : "JALUR";
+                    gateSignText.text = $"<b><color=#ff4444>[ TERKUNCI ]</color></b>\n<size=70%>{lockName} TERTUTUP</size>";
                 }
                 else
                 {
-                    string shapeName = ShapePressureButton.GetShapeIndonesianName(requiredShape);
-                    string symbol = ShapePressureButton.GetShapeSymbol(requiredShape);
+                    string shapeName = useBangunRuang ? BangunRuangMetadata.GetIndonesianName(bangunRuangType) : ShapePressureButton.GetShapeIndonesianName(requiredShape);
+                    string symbol = useBangunRuang ? BangunRuangMetadata.GetSymbol(bangunRuangType) : ShapePressureButton.GetShapeSymbol(requiredShape);
                     gateSignText.text = _isOpen
                         ? $"<b><color=#22ff66>[ TERBUKA ]</color></b>\n<size=75%>{symbol} {shapeName}</size>"
                         : $"<b><color=#ff4444>[ TERTUTUP ]</color></b>\n<size=75%>{symbol} {shapeName}</size>";

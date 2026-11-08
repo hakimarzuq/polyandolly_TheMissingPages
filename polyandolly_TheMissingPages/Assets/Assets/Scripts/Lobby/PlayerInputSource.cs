@@ -1271,6 +1271,66 @@ namespace PolyAndOlly.Lobby
 
 
 
+        #region Poly Size Shifting Actions (Grow / Cycle / Shrink)
+
+        /// <summary>
+        /// Checks whether the Size Grow / Cycle button was pressed this frame for Poly.
+        /// Uses RB on Gamepad (cycles Normal -> Large -> Small -> Normal), F / R on Keyboard Profile 1, and Numpad 0 / O / Numpad 9 on Profile 2.
+        /// </summary>
+        public static bool IsSizeGrowOrCyclePressed(InputSourceType type, Gamepad pad = null)
+        {
+            Keyboard kb = Keyboard.current;
+
+            if (pad != null && pad.rightShoulder.wasPressedThisFrame)
+            {
+                return true;
+            }
+
+            switch (type)
+            {
+                case InputSourceType.KeyboardProfile1:
+                    return kb != null && (kb.fKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame);
+
+                case InputSourceType.KeyboardProfile2:
+                    return kb != null && (kb.numpad0Key.wasPressedThisFrame || kb.oKey.wasPressedThisFrame || kb.numpad9Key.wasPressedThisFrame);
+
+                case InputSourceType.GamepadDevice:
+                    Gamepad activePad = pad != null ? pad : Gamepad.current;
+                    return activePad != null && activePad.rightShoulder.wasPressedThisFrame;
+
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Checks whether the Size Shrink button was pressed this frame for Poly.
+        /// Keyboard only (C on Profile 1, U / Numpad 7 on Profile 2).
+        /// Note: LB on Gamepad is 100% dedicated to Sprinting (Lari) and never triggers shrink.
+        /// </summary>
+        public static bool IsSizeShrinkPressed(InputSourceType type, Gamepad pad = null)
+        {
+            Keyboard kb = Keyboard.current;
+
+            switch (type)
+            {
+                case InputSourceType.KeyboardProfile1:
+                    return kb != null && kb.cKey.wasPressedThisFrame;
+
+                case InputSourceType.KeyboardProfile2:
+                    return kb != null && (kb.uKey.wasPressedThisFrame || kb.numpad7Key.wasPressedThisFrame);
+
+                case InputSourceType.GamepadDevice:
+                    // LB pada Gamepad murni untuk Lari (Sprint), tidak digunakan untuk mengecilkan ukuran
+                    return false;
+
+                default:
+                    return false;
+            }
+        }
+
+        #endregion
+
         #region Camera / Look Input
 
 

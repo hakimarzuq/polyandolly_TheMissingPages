@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Chapter1.Common;
+using PolyAndOlly.Core;
 
 namespace Chapter2.Farmland
 {
@@ -413,14 +415,17 @@ namespace Chapter2.Farmland
 
             yield return new WaitForSeconds(0.4f);
 
-            // Muat Chapter 3
-            if (Application.CanStreamedLevelBeLoaded(nextSceneName))
+            // Muat Chapter 3 (mendukung alur standar & Revisi)
+            string targetScene = SceneTransitionTrigger.ResolveNextSceneName(nextSceneName);
+            SaveService.SaveCheckpoint(targetScene, 0);
+
+            if (Application.CanStreamedLevelBeLoaded(targetScene))
             {
-                SceneManager.LoadScene(nextSceneName);
+                SceneManager.LoadScene(targetScene);
             }
             else
             {
-                Debug.LogWarning($"[TruckTransition] Scene '{nextSceneName}' belum terdaftar di Build Settings!");
+                Debug.LogWarning($"[TruckTransition] Scene '{targetScene}' belum terdaftar di Build Settings!");
                 // Coba muat berdasarkan index jika nama gagal
                 SceneManager.LoadScene(3);
             }
@@ -442,6 +447,19 @@ namespace Chapter2.Farmland
                 col.a = Mathf.Clamp01(_fadeAlpha);
                 GUI.color = col;
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _fadeTexture);
+
+                string banner = SceneTransitionTrigger.GetBannerTextForScene(nextSceneName);
+                if (_fadeAlpha > 0.25f && !string.IsNullOrEmpty(banner))
+                {
+                    var labelStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        alignment = TextAnchor.MiddleCenter,
+                        fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.045f), 22, 42),
+                        fontStyle = FontStyle.Bold
+                    };
+                    labelStyle.normal.textColor = new Color(0.2f, 1f, 0.85f, Mathf.Clamp01((_fadeAlpha - 0.25f) / 0.75f));
+                    GUI.Label(new Rect(0, 0, Screen.width, Screen.height), banner, labelStyle);
+                }
             }
         }
     }

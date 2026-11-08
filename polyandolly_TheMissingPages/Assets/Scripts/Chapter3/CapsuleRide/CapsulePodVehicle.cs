@@ -61,9 +61,21 @@ namespace Chapter3.CapsuleRide
         [Tooltip("Offset posisi turun saat kapsul tiba di stasiun akhir.")]
         [SerializeField] private Vector3 arrivalDropOffset = new Vector3(2.0f, 0.5f, 0f);
 
+        [Header("Station & Checkpoint")]
+        [Tooltip("Referensi checkpoint stasiun awal untuk respawn saat menabrak rintangan.")]
+        [SerializeField] private Chapter1.Common.SimpleCheckpoint stationCheckpoint;
+
+        [Header("Co-op Synchronization")]
+        [Tooltip("Jika true, kapsul tidak akan melaju sampai kendaraan rekan (partnerVehicle) juga dinaiki oleh pemain.")]
+        [SerializeField] private bool waitForPartner = false;
+        [SerializeField] private CapsulePodVehicle partnerVehicle;
+
         [Header("Status")]
         [Tooltip("Apakah kapsul sedang dinaiki oleh pemain.")]
         [SerializeField] private bool isMounted = false;
+
+        [Tooltip("Apakah pemain diizinkan turun manual di tengah jalan. Jika false, pemain hanya turun otomatis saat tiba di stasiun akhir atau tabrakan.")]
+        [SerializeField] private bool allowManualDismount = false;
 
         [Tooltip("Lajur aktif saat ini (0 = Kiri, 1 = Tengah, 2 = Kanan).")]
         [Range(0, 2)]
@@ -101,12 +113,19 @@ namespace Chapter3.CapsuleRide
         public UnityEvent OnUnmounted = new UnityEvent();
         public UnityEvent OnArrivedAtDestination = new UnityEvent();
 
+        public static event System.Action<CapsulePodVehicle> OnAnyPodCrashed;
+
         public bool IsMounted => isMounted;
         public bool IsRidden => isMounted;
         public bool IsArrived => trackProgress >= 1.0f;
+        public bool WaitForPartner { get => waitForPartner; set => waitForPartner = value; }
+        public bool AllowManualDismount { get => allowManualDismount; set => allowManualDismount = value; }
+        public CapsulePodVehicle PartnerVehicle { get => partnerVehicle; set => partnerVehicle = value; }
+        public bool IsMovementHold => isMounted && waitForPartner && partnerVehicle != null && !partnerVehicle.IsMounted;
         public int CurrentLane => currentLane;
         public float TrackProgress => trackProgress;
         public float Speed { get => speed; set => speed = Mathf.Max(0f, value); }
+        public CurvedPathTrack Track => track;
         public float CachedTrackLength => _cachedTrackLength;
         public bool IsLocked => isLocked;
         public string LockReason => lockReason;
@@ -217,6 +236,15 @@ namespace Chapter3.CapsuleRide
             RefreshTrackLength();
             RefreshCachedPlayers();
 
+            if (stationCheckpoint == null)
+            {
+                var cpObj = GameObject.Find("Checkpoint_0_Start");
+                if (cpObj != null)
+                {
+                    stationCheckpoint = cpObj.GetComponent<Chapter1.Common.SimpleCheckpoint>();
+                }
+            }
+
             // Pastikan Rigidbody kinematis & Trigger Collider untuk deteksi physics gerbang
             var rb = GetComponent<Rigidbody>();
             if (rb == null) rb = gameObject.AddComponent<Rigidbody>();
@@ -257,14 +285,24 @@ namespace Chapter3.CapsuleRide
             if (isMounted && !_isCrashing)
             {
                 HandleLaneSwitchInput();
-                HandleDismountInput();
+                if (allowManualDismount)
+                {
+                    HandleDismountInput();
+                }
                 ExecuteTrackMovement(Time.deltaTime);
                 SnapRiderPosition();
 
                 // Segarkan HUD setiap frame di viewport pengendara
                 if (VehicleOperatingHUD.HasInstance && _riderPlayerController != null)
                 {
-                    VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController);
+                    if (IsMovementHold)
+                    {
+                        VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, "<color=#FFCC00><b>MENUNGGU PARTNER NAIK KAPSUL...</b></color>");
+                    }
+                    else
+                    {
+                        VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, null, allowManualDismount);
+                    }
                 }
             }
             else if (!isMounted)
@@ -443,6 +481,21 @@ namespace Chapter3.CapsuleRide
         {
             if (track == null) return;
 
+            // Jika dalam status menunggu partner naik kapsul, tahan kapsul di stasiun awal
+            if (IsMovementHold)
+            {
+                _currentVisualLane = Mathf.MoveTowards(_currentVisualLane, currentLane, deltaTime * laneSwitchSpeed);
+                Vector3 holdPos = track.GetPointOnTrack(0f, _currentVisualLane, out Vector3 holdFwd);
+                transform.position = holdPos;
+                if (holdFwd != Vector3.zero) transform.rotation = Quaternion.LookRotation(holdFwd);
+                if (_riderPlayer != null)
+                {
+                    _riderPlayer.transform.position = transform.position;
+                    _riderPlayer.transform.rotation = transform.rotation;
+                }
+                return;
+            }
+
             if (_cachedTrackLength <= 0.01f)
             {
                 RefreshTrackLength();
@@ -461,6 +514,13 @@ namespace Chapter3.CapsuleRide
             if (forwardDir != Vector3.zero)
             {
                 transform.rotation = Quaternion.LookRotation(forwardDir);
+            }
+
+            // Selaraskan posisi pemain dengan kapsul agar Cinemachine Virtual Camera mengikuti wahana
+            if (_riderPlayer != null)
+            {
+                _riderPlayer.transform.position = transform.position;
+                _riderPlayer.transform.rotation = transform.rotation;
             }
 
             // Cek tabrakan gerbang tertutup di lajur aktif
@@ -506,10 +566,16 @@ namespace Chapter3.CapsuleRide
                 _riderPlayerController.SetInputActive(false);
             }
 
-            // Nonaktifkan CharacterController satu kali saat naik
+            // Nonaktifkan CharacterController / Rigidbody satu kali saat naik
             if (_riderCc != null)
             {
                 _riderCc.enabled = false;
+            }
+            var riderRb = resolvedPlayerObj.GetComponent<Rigidbody>();
+            if (riderRb != null)
+            {
+                riderRb.isKinematic = true;
+                riderRb.detectCollisions = false;
             }
 
             // Sembunyikan visual renderer karakter selama di dalam kapsul agar tidak glitch
@@ -535,11 +601,11 @@ namespace Chapter3.CapsuleRide
 
             if (VehicleOperatingHUD.HasInstance && _riderPlayerController != null)
             {
-                VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController);
+                VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, null, allowManualDismount);
             }
             else if (_riderPlayerController != null && VehicleOperatingHUD.Instance != null)
             {
-                VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController);
+                VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, null, allowManualDismount);
             }
 
             Debug.Log($"[CapsulePod] Player '{resolvedPlayerObj.name}' menaiki kapsul dan meluncur di rel!");
@@ -573,8 +639,10 @@ namespace Chapter3.CapsuleRide
                 _riderPlayer.transform.position = unmountPos;
 
                 Rigidbody riderRb = _riderPlayer.GetComponent<Rigidbody>();
-                if (riderRb != null && !riderRb.isKinematic)
+                if (riderRb != null)
                 {
+                    riderRb.isKinematic = false;
+                    riderRb.detectCollisions = true;
                     riderRb.linearVelocity = Vector3.zero;
                     riderRb.angularVelocity = Vector3.zero;
                 }
@@ -665,7 +733,16 @@ namespace Chapter3.CapsuleRide
                     _riderCc.enabled = true;
                 }
 
-                PlayerRespawnSystem.KillAndRespawn(_riderPlayer, pNum);
+                var riderRb = _riderPlayer.GetComponent<Rigidbody>();
+                if (riderRb != null)
+                {
+                    riderRb.isKinematic = false;
+                    riderRb.detectCollisions = true;
+                    riderRb.linearVelocity = Vector3.zero;
+                    riderRb.angularVelocity = Vector3.zero;
+                }
+
+                PlayerRespawnSystem.KillAndRespawn(_riderPlayer, pNum, stationCheckpoint);
             }
 
             // Reset posisi kapsul ke stasiun awal
@@ -681,9 +758,20 @@ namespace Chapter3.CapsuleRide
             _isCrashing = false;
 
             CapsuleRideCoopManager.Instance?.OnPodCrash(this);
+            OnAnyPodCrashed?.Invoke(this);
 
             if (_interactUI != null) _interactUI.enabled = !isLocked;
             if (mountPromptVisual != null) mountPromptVisual.SetActive(false);
+        }
+
+        /// <summary>
+        /// Mengatur titik anchor/stasiun respawn kapsul (misal saat mencapai stasiun transit/checkpoint baru).
+        /// </summary>
+        public void SetStationAnchor(Vector3 pos, Quaternion rot, float progress = 0f)
+        {
+            _startStationPosition = pos;
+            _startStationRotation = rot;
+            trackProgress = Mathf.Clamp01(progress);
         }
 
         /// <summary>

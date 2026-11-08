@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Chapter1.Common;
+using PolyAndOlly.Core;
 
 namespace Chapter4.Treadmill
 {
@@ -168,11 +170,13 @@ namespace Chapter4.Treadmill
         private IEnumerator TransitionToChapter5Routine()
         {
             yield return new WaitForSeconds(transitionDelay);
-            Debug.Log($"[UfoTreadmill] Memulai transisi scene ke '{targetSceneName}'...");
+            string resolvedScene = SceneTransitionTrigger.ResolveNextSceneName(targetSceneName);
+            SaveService.SaveCheckpoint(resolvedScene, 0);
+            Debug.Log($"[UfoTreadmill] Memulai transisi scene ke '{resolvedScene}'...");
 
             if (Application.CanStreamedLevelBeLoaded(targetSceneName))
             {
-                SceneManager.LoadScene(targetSceneName);
+                SceneManager.LoadScene(resolvedScene);
             }
             else
             {

@@ -1,12 +1,16 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using PolyAndOlly.Core;
 
 namespace Chapter1.Common
 {
     /// <summary>
-    /// Area portal / trigger di puncak tebing untuk berpindah ke Scene Chapter berikutnya (SC_Chapter2).
-    /// Cukup salah satu pemain masuk ke area trigger untuk memicu perpindahan scene.
+    /// Area portal / trigger untuk berpindah ke Scene Chapter berikutnya.
+    /// Dilengkapi dengan efek visual Fade-Out layar ke hitam secara mulus,
+    /// penyimpanan checkpoint persisten, dan penyelarasan alur Revisi.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class SceneTransitionTrigger : MonoBehaviour
@@ -18,10 +22,12 @@ namespace Chapter1.Common
         [Header("Detection")]
         [Tooltip("Tag pemain yang memicu transisi.")]
         [SerializeField] private string playerTag = "Player";
+        [SerializeField] private bool requireBothPlayers = false;
 
         [Header("Settings")]
         [Tooltip("Waktu jeda (detik) sebelum scene berganti (untuk memutar suara/efek transisi).")]
         [SerializeField] private float delayBeforeLoad = 0.5f;
+        [SerializeField] private float fadeDuration = 1.2f;
 
         [Header("Feedback")]
         [SerializeField] private AudioSource audioSource;
@@ -29,6 +35,60 @@ namespace Chapter1.Common
         [SerializeField] private GameObject activePortalEffect;
 
         private bool _isTransitioning;
+        private float _fadeAlpha = 0f;
+        private string _bannerText = "";
+        private Texture2D _fadeTexture;
+        private readonly HashSet<GameObject> _playersInTrigger = new HashSet<GameObject>();
+
+        public string TargetSceneName
+        {
+            get => targetSceneName;
+            set => targetSceneName = value;
+        }
+
+        public bool IsTransitioning => _isTransitioning;
+
+        public static bool DoesSceneExist(string sceneName)
+        {
+            if (string.IsNullOrEmpty(sceneName)) return false;
+            if (Application.CanStreamedLevelBeLoaded(sceneName)) return true;
+
+            int sceneCount = SceneManager.sceneCountInBuildSettings;
+            for (int i = 0; i < sceneCount; i++)
+            {
+                string path = SceneUtility.GetScenePathByBuildIndex(i);
+                string name = System.IO.Path.GetFileNameWithoutExtension(path);
+                if (string.Equals(name, sceneName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public static string ResolveNextSceneName(string requestedScene)
+        {
+            if (string.IsNullOrEmpty(requestedScene)) return "SC_MainMenu";
+
+            string activeScene = SceneManager.GetActiveScene().name;
+            bool isRevisiFlow = activeScene.Contains("-Revisi") || activeScene.EndsWith("Revisi");
+
+            if (isRevisiFlow && !requestedScene.Contains("-Revisi") && !requestedScene.Equals("SC_MainMenu", StringComparison.OrdinalIgnoreCase))
+            {
+                string candidate = requestedScene + "-Revisi";
+                if (DoesSceneExist(candidate))
+                {
+                    return candidate;
+                }
+            }
+
+            if (DoesSceneExist(requestedScene))
+            {
+                return requestedScene;
+            }
+
+            return requestedScene;
+        }
 
         private void Awake()
         {
@@ -48,26 +108,65 @@ namespace Chapter1.Common
         {
             if (_isTransitioning) return;
 
-            if (IsPlayer(other))
+            if (IsPlayer(other, out GameObject playerObj))
             {
-                StartCoroutine(TransitionRoutine());
+                _playersInTrigger.Add(playerObj);
+
+                if (!requireBothPlayers || _playersInTrigger.Count >= 2)
+                {
+                    TriggerSceneTransition();
+                }
             }
         }
 
-        private bool IsPlayer(Collider other)
+        private void OnTriggerExit(Collider other)
         {
+            if (IsPlayer(other, out GameObject playerObj))
+            {
+                _playersInTrigger.Remove(playerObj);
+            }
+        }
+
+        private bool IsPlayer(Collider other, out GameObject playerObj)
+        {
+            playerObj = null;
             if (other == null) return false;
-            if (string.IsNullOrEmpty(playerTag)) return true;
-            if (other.CompareTag(playerTag) || other.transform.root.CompareTag(playerTag)) return true;
-            if (other.name.Contains("Poly") || other.name.Contains("Olly")) return true;
-            if (other.GetComponentInParent<PolyAndOlly.Player.BasePlayerController>() != null) return true;
+
+            if (!string.IsNullOrEmpty(playerTag) && (other.CompareTag(playerTag) || other.transform.root.CompareTag(playerTag)))
+            {
+                playerObj = other.transform.root.gameObject;
+                return true;
+            }
+
+            if (other.name.Contains("Poly") || other.name.Contains("Olly"))
+            {
+                playerObj = other.transform.root.gameObject;
+                return true;
+            }
+
+            var bpc = other.GetComponentInParent<PolyAndOlly.Player.BasePlayerController>();
+            if (bpc != null)
+            {
+                playerObj = bpc.gameObject;
+                return true;
+            }
+
             return false;
         }
 
-        private IEnumerator TransitionRoutine()
+        public void TriggerSceneTransition(string overrideSceneName = null)
+        {
+            if (_isTransitioning) return;
+            StartCoroutine(TransitionRoutine(overrideSceneName));
+        }
+
+        private IEnumerator TransitionRoutine(string overrideSceneName = null)
         {
             _isTransitioning = true;
-            Debug.Log($"[SceneTransitionTrigger] Salah satu pemain mencapai portal! Memulai transisi ke '{targetSceneName}'...");
+            string destScene = !string.IsNullOrEmpty(overrideSceneName) ? overrideSceneName : targetSceneName;
+            destScene = ResolveNextSceneName(destScene);
+
+            Debug.Log($"<color=cyan>[SceneTransitionTrigger]</color> Memulai transisi scene ke '<b>{destScene}</b>'...");
 
             if (activePortalEffect != null)
             {
@@ -84,10 +183,65 @@ namespace Chapter1.Common
                 yield return new WaitForSeconds(delayBeforeLoad);
             }
 
-            // Persist progression to the start of the next chapter
-            PolyAndOlly.Core.SaveService.SaveCheckpoint(targetSceneName, 0);
+            _bannerText = GetBannerTextForScene(destScene);
 
-            SceneManager.LoadScene(targetSceneName);
+            // Animasi Fade Out ke Hitam secara mulus
+            float elapsed = 0f;
+            while (elapsed < fadeDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                _fadeAlpha = Mathf.Clamp01(elapsed / fadeDuration);
+                yield return null;
+            }
+            _fadeAlpha = 1f;
+
+            yield return new WaitForSecondsRealtime(0.35f);
+
+            // Simpan checkpoint awal di scene tujuan
+            SaveService.SaveCheckpoint(destScene, 0);
+
+            SceneManager.LoadScene(destScene);
+        }
+
+        public static string GetBannerTextForScene(string destScene)
+        {
+            if (destScene.Contains("Chapter2")) return "CHAPTER 1 SELESAI!\nMENUJU CHAPTER 2...";
+            if (destScene.Contains("Chapter3")) return "CHAPTER 2 SELESAI!\nMENUJU CHAPTER 3...";
+            if (destScene.Contains("Chapter4")) return "CHAPTER 3 SELESAI!\nMENUJU CHAPTER 4...";
+            if (destScene.Contains("Chapter5")) return "CHAPTER 4 SELESAI!\nMENUJU CHAPTER 5...";
+            if (destScene.Contains("MainMenu")) return "PETUALANGAN SELESAI!\nKEMBALI KE MENU UTAMA...";
+            return "BABAK SELESAI!\nMENUJU CHAPTER BERIKUTNYA...";
+        }
+
+        private void OnGUI()
+        {
+            if (_fadeAlpha > 0f)
+            {
+                if (_fadeTexture == null)
+                {
+                    _fadeTexture = new Texture2D(1, 1);
+                    _fadeTexture.SetPixel(0, 0, Color.black);
+                    _fadeTexture.Apply();
+                }
+
+                GUI.depth = -99999;
+                Color col = Color.black;
+                col.a = Mathf.Clamp01(_fadeAlpha);
+                GUI.color = col;
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _fadeTexture);
+
+                if (_fadeAlpha > 0.25f && !string.IsNullOrEmpty(_bannerText))
+                {
+                    var labelStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        alignment = TextAnchor.MiddleCenter,
+                        fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.045f), 22, 42),
+                        fontStyle = FontStyle.Bold
+                    };
+                    labelStyle.normal.textColor = new Color(0.2f, 1f, 0.85f, Mathf.Clamp01((_fadeAlpha - 0.25f) / 0.75f));
+                    GUI.Label(new Rect(0, 0, Screen.width, Screen.height), _bannerText, labelStyle);
+                }
+            }
         }
     }
 }

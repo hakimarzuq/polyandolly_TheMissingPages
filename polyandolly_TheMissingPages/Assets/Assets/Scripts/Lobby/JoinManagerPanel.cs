@@ -125,6 +125,18 @@ namespace PolyAndOlly.Lobby
             }
         }
 
+        public void SetLoadingFeedback(string message)
+        {
+            if (bottomStatusText != null)
+            {
+                bottomStatusText.text = $"<color=#39FF14><b>{message}</b></color>";
+            }
+            if (startButton != null)
+            {
+                startButton.interactable = false;
+            }
+        }
+
         private void EnsureCenterRows()
         {
             if (centerPoolRows == null) centerPoolRows = new List<RectTransform>();

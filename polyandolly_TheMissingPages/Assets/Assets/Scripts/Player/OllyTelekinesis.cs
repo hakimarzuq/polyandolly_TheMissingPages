@@ -1108,6 +1108,16 @@ namespace PolyAndOlly.Player
         /// </summary>
         private void PollInput()
         {
+            if (playerController != null && (!playerController.IsInputActive || playerController.IsMovementLocked || playerController.IsMountedVehicle))
+            {
+                currentInputXY = Vector2.zero;
+                currentInputZ = 0f;
+                return;
+            }
+             PollInputBody();
+        }
+        private void PollInputBody()
+        {
             var src = (playerController != null)
                 ? playerController.GetEffectiveInputSource()
                 : PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2;
