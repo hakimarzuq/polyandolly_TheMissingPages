@@ -260,13 +260,11 @@ namespace PolyAndOlly.EditorTools
 
             // Deret 4 (t = 0.82f):
             // - Lajur 0: Torus (Rintangan Tetap Statis X=90, Tanpa Tombol)
-            // - Lajur 1: Torus Statis
-            // - Lajur 2: Lajur Bebas (Clear Way Menuju Stasiun B)
-            var gateRow4_TorusL0 = ConfigureGate(sectionGO, "Gate_Kite", "Gate_Row4_Torus_Left", BangunRuangType.Torus, 0, 0.82f, track, true);
-            var gateRow4_TorusL1 = ConfigureGate(sectionGO, "Gate_Pentagon", "Gate_Row4_Torus_Center", BangunRuangType.Torus, 1, 0.82f, track, true);
-            var gateRow4_ClearL2 = ConfigureGate(sectionGO, "Gate_Row4_Right", "Gate_Row4_Clear_Right", BangunRuangType.Kubus, 2, 0.82f, track, false);
-            // Buka gerbang clear secara default agar pemain dapat melintas
-            gateRow4_ClearL2.SetOpen(true);
+            // - Lajur 1: Balok (Trip 2 - Dibuka Tombol Balok Stasiun B)
+            // - Lajur 2: Kubus (Trip 1 - Dibuka Tombol Kubus Stasiun A)
+            var gateRow4_Torus = ConfigureGate(sectionGO, "Gate_Kite", "Gate_Row4_Torus", BangunRuangType.Torus, 0, 0.82f, track, true);
+            var gateRow4_Balok = ConfigureGate(sectionGO, "Gate_Pentagon", "Gate_Row4_Balok", BangunRuangType.Balok, 1, 0.82f, track, false);
+            var gateRow4_Kubus = ConfigureGate(sectionGO, "Gate_Row4_Right", "Gate_Row4_Kubus", BangunRuangType.Kubus, 2, 0.82f, track, false);
 
             // =========================================================================
             // KONFIGURASI TOMBOL STASIUN (Bentuk Seragam + Ubin Lantai Berlabel Nama)
@@ -279,6 +277,8 @@ namespace PolyAndOlly.EditorTools
                 var btnKubus = ConfigureButton(startPlatform, "Button_Square", "Button_Kubus", BangunRuangType.Kubus, gateRow1_Kubus, new Vector3(-4.5f, 0f, 0.5f));
                 var btnBola = ConfigureButton(startPlatform, "Button_Circle", "Button_Bola", BangunRuangType.Bola, gateRow2_Bola, new Vector3(0f, 0f, 0.5f));
                 var btnKerucut = ConfigureButton(startPlatform, "Button_Triangle", "Button_Kerucut", BangunRuangType.Kerucut, gateRow3_Kerucut, new Vector3(4.5f, 0f, 0.5f));
+
+                btnKubus.AddLinkedGate(gateRow4_Kubus);
 
                 Transform btnKite = startPlatform.Find("Button_Kite");
                 if (btnKite != null) UnityEngine.Object.DestroyImmediate(btnKite.gameObject);
@@ -296,6 +296,8 @@ namespace PolyAndOlly.EditorTools
                 var btnTabung = ConfigureButton(endPlatform, "Button_Trapezoid", "Button_Tabung", BangunRuangType.Tabung, gateRow2_Tabung, new Vector3(0f, 0f, 0.5f));
                 var btnPrisma = ConfigureButton(endPlatform, "Button_Rhombus", "Button_Prisma", BangunRuangType.Prisma, gateRow3_Prisma, new Vector3(4.5f, 0f, 0.5f));
 
+                btnBalok.AddLinkedGate(gateRow4_Balok);
+
                 Transform btnPentagon = endPlatform.Find("Button_Pentagon");
                 if (btnPentagon != null) UnityEngine.Object.DestroyImmediate(btnPentagon.gameObject);
 
@@ -312,6 +314,7 @@ namespace PolyAndOlly.EditorTools
             coopMgr.Trip1Gates.Add(gateRow1_Kubus);
             coopMgr.Trip1Gates.Add(gateRow2_Bola);
             coopMgr.Trip1Gates.Add(gateRow3_Kerucut);
+            coopMgr.Trip1Gates.Add(gateRow4_Kubus);
 
             coopMgr.Trip1Buttons.Clear();
             coopMgr.Trip1Buttons.AddRange(btnsA);
@@ -320,6 +323,7 @@ namespace PolyAndOlly.EditorTools
             coopMgr.Trip2Gates.Add(gateRow1_Balok);
             coopMgr.Trip2Gates.Add(gateRow2_Tabung);
             coopMgr.Trip2Gates.Add(gateRow3_Prisma);
+            coopMgr.Trip2Gates.Add(gateRow4_Balok);
 
             coopMgr.Trip2Buttons.Clear();
             coopMgr.Trip2Buttons.AddRange(btnsB);
@@ -770,76 +774,13 @@ namespace PolyAndOlly.EditorTools
 
         private static void SetupStudyMonumentAndUI(GameObject sectionGO)
         {
-            const string prefabDir = "Assets/Assets/Prefabs/StudyMonument";
-            const string matDir = "Assets/Assets/Prefabs/StudyMonument/Materials";
-
-            var islandPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{prefabDir}/Study_Island_System.prefab");
-            var canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{prefabDir}/StudyGuideCanvas.prefab");
-            var floorMat = AssetDatabase.LoadAssetAtPath<Material>($"{matDir}/Mat_StudyIsland_Floor.mat");
-
-            if (islandPrefab == null || canvasPrefab == null)
-            {
-                Debug.LogWarning("[Chapter2RevisiBuilder] Prefab StudyMonument tidak ditemukan! Lewati setup monumen.");
-                return;
-            }
-
             var existingIsland = GameObject.Find("Study_Island");
             if (existingIsland != null) UnityEngine.Object.DestroyImmediate(existingIsland);
             var existingWalkway = GameObject.Find("Walkway_To_StudyIsland");
             if (existingWalkway != null) UnityEngine.Object.DestroyImmediate(existingWalkway);
-            var existingCanvas = GameObject.Find("StudyGuideCanvas");
-            if (existingCanvas != null) UnityEngine.Object.DestroyImmediate(existingCanvas);
 
-            // 1. Buat Study Island di koordinat selatan Start_Station_Platform
-            var islandInstance = PrefabUtility.InstantiatePrefab(islandPrefab) as GameObject;
-            islandInstance.name = "Study_Island";
-            islandInstance.transform.position = new Vector3(18.5f, 0f, 59.5f);
-            islandInstance.transform.rotation = Quaternion.identity;
-
-            // Sesuaikan plakat untuk Chapter 2 (Bangun Ruang)
-            var plaque = islandInstance.transform.Find("Tugu_Monumen_Geometri/Monument_Plaque/Text_TMP");
-            if (plaque != null)
-            {
-                var tmp = plaque.GetComponent<TextMeshPro>();
-                if (tmp != null)
-                {
-                    tmp.text = "MONUMEN BANGUN RUANG\n<size=70%>Lakukan Slam pada Tombol</size>";
-                }
-            }
-
-            var monument = islandInstance.GetComponentInChildren<GeometryStudyMonument>();
-            var slamBtn = islandInstance.GetComponentInChildren<SlamButton>();
-            if (monument != null && slamBtn != null)
-            {
-                monument.LinkedButton = slamBtn;
-            }
-
-            // 2. Jembatan Penghubung (Walkway) antara Stasiun A dan Pulau Belajar
-            var walkwayGO = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            walkwayGO.name = "Walkway_To_StudyIsland";
-            walkwayGO.transform.position = new Vector3(18.5f, -0.2f, 67.0f);
-            walkwayGO.transform.localScale = new Vector3(2.5f, 0.4f, 6.0f);
-            if (floorMat != null)
-            {
-                walkwayGO.GetComponent<Renderer>().sharedMaterial = floorMat;
-            }
-
-            // 3. Instansiasi Canvas Materi UI Ensiklopedia 3D
-            var canvasInstance = PrefabUtility.InstantiatePrefab(canvasPrefab) as GameObject;
-            canvasInstance.name = "StudyGuideCanvas";
-            var studyUI = canvasInstance.GetComponent<GeometryStudyGuideUI>();
-            if (studyUI != null)
-            {
-                var so = new SerializedObject(studyUI);
-                var pMode = so.FindProperty("studyMode");
-                if (pMode != null)
-                {
-                    pMode.enumValueIndex = 2; // BangunRuang3D
-                }
-                so.ApplyModifiedProperties();
-            }
-
-            Debug.Log("<color=lime>[Chapter2RevisiBuilder]</color> Pulau Belajar, Tugu Bangun Ruang, Tombol Slam, dan Canvas Materi 3D berhasil dipasang!");
+            // Perbarui StudyGuideCanvas (tanpa Study Island)
+            PolyAndOlly.EditorTools.Chapter1RevisiBuilder.CreateStudyGuideUICanvas();
         }
 
         private static Dictionary<string, Material> CreatePaletteMaterials()

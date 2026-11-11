@@ -28,10 +28,10 @@ namespace PolyAndOlly.EditorTools
         public const string ScenePath = "Assets/Scenes/SC_Chapter2-Revisi.unity";
         public const string Fase2PrefabPath = "Assets/Assets/Prefabs/CapsuleRide/Capsule_Ride_Section_Fase2.prefab";
 
-        [MenuItem("Tools/Poly & Olly/Build Chapter 2 Revisi Fase 2 (Dual Track Q&A)", priority = 18)]
+        [MenuItem("Tools/Poly & Olly/Build Chapter 2 Revisi (3 Phases: Fase 1, Fase 2, Fase 3)", priority = 18)]
         public static void BuildFase2FromMenu()
         {
-            BuildFase2();
+            Chapter2ThreePhasesBuilder.BuildThreePhases();
         }
 
         public static void BuildFase2()

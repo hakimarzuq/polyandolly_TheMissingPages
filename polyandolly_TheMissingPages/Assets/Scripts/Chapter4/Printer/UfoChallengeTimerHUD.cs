@@ -34,6 +34,7 @@ namespace Chapter4.Printer
         private string _currentShapeName = "";
         private int _currentHoleIndex = 1;
         private int _totalHoles = 5;
+        private bool _autoCreatedCanvas = false;
 
         public float TimeRemaining => _timeRemaining;
         public bool IsTimerRunning => _isTimerRunning;
@@ -52,6 +53,18 @@ namespace Chapter4.Printer
             EnsureUIHierarchy();
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            if (hudCanvas != null && hudCanvas.gameObject != null)
+            {
+                if (Application.isPlaying)
+                    Destroy(hudCanvas.gameObject);
+                else
+                    DestroyImmediate(hudCanvas.gameObject);
+            }
+        }
+
         public void EnsureUIHierarchy()
         {
             if (timerText != null && holeStatusText != null) return;
@@ -59,7 +72,13 @@ namespace Chapter4.Printer
             // Cari atau buat Canvas ScreenSpace-Overlay
             if (hudCanvas == null)
             {
-                var existingCanvas = GameObject.Find("UFO_Challenge_HUD_Canvas");
+                Transform existingCanvas = transform.Find("UFO_Challenge_HUD_Canvas");
+                if (existingCanvas == null)
+                {
+                    var foundGo = GameObject.Find("UFO_Challenge_HUD_Canvas");
+                    if (foundGo != null) existingCanvas = foundGo.transform;
+                }
+
                 if (existingCanvas != null)
                 {
                     hudCanvas = existingCanvas.GetComponent<Canvas>();
@@ -67,6 +86,8 @@ namespace Chapter4.Printer
                 else
                 {
                     var canvasGo = new GameObject("UFO_Challenge_HUD_Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+                    canvasGo.transform.SetParent(transform, false);
+                    _autoCreatedCanvas = true;
                     hudCanvas = canvasGo.GetComponent<Canvas>();
                     hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
                     hudCanvas.sortingOrder = 50;

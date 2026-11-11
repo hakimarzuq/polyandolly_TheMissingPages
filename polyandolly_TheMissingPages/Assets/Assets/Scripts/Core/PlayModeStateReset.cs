@@ -23,6 +23,7 @@ namespace PolyAndOlly.Core
             Player.OllyTelekinesis.ResetInstance();
             Cameras.DynamicSplitScreen.ResetInstance();
             Chapter1.BridgePatching.GeometricShapeInspectorUI.ResetDiscoveredShapes();
+            Chapter1.StudyMonument.StudyJournalManager.ResetStaticState();
 
             Debug.Log("<color=cyan>[PlayModeStateReset]</color> Successfully reset all static session and singleton states on entering Play Mode.");
         }

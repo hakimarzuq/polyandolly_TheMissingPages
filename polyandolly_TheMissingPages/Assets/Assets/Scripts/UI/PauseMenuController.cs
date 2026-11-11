@@ -6,6 +6,7 @@ using PolyAndOlly.Core;
 using PolyAndOlly.Lobby;
 using TMPro;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 namespace PolyAndOlly.UI
 {
@@ -25,18 +26,33 @@ namespace PolyAndOlly.UI
 
         [Header("Buttons")]
         [SerializeField] private Button resumeButton;
+        [SerializeField] private Button journalButton;
         [SerializeField] private Button controlButton;
         [SerializeField] private Button settingButton;
         [SerializeField] private Button backButton;
 
+        [Header("Journal Menu (Inspector)")]
+        [Tooltip("Ya/Tidak: Tampilkan menu Jurnal di dalam Pause Menu")]
+        [SerializeField] private bool tampilkanMenuJurnal = true;
+
         [Header("Sub-Panels")]
         [SerializeField] private JoinManagerController joinManagerOverlay;
         [SerializeField] private GameObject settingsPanel;
+        [SerializeField] private JournalPanelUI journalPanel;
 
         [Header("Hints")]
         [SerializeField] private TMP_Text footerHintText;
 
         public bool IsPaused => _isPaused;
+        public bool TampilkanMenuJurnal
+        {
+            get => tampilkanMenuJurnal;
+            set
+            {
+                tampilkanMenuJurnal = value;
+                if (journalButton != null) journalButton.gameObject.SetActive(tampilkanMenuJurnal);
+            }
+        }
         public static event Action<bool> OnPauseStateChanged;
 
         private bool _isPaused = false;
@@ -54,9 +70,16 @@ namespace PolyAndOlly.UI
             }
 
             if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
+            if (journalButton != null) journalButton.onClick.AddListener(OpenJournal);
             if (controlButton != null) controlButton.onClick.AddListener(OpenControls);
             if (settingButton != null) settingButton.onClick.AddListener(OpenSettings);
             if (backButton != null) backButton.onClick.AddListener(BackToMainMenu);
+
+            if (journalPanel != null)
+            {
+                journalPanel.OnBackRequested += ReturnFromSubPanel;
+                journalPanel.gameObject.SetActive(false);
+            }
 
             if (joinManagerOverlay != null)
             {
@@ -116,6 +139,13 @@ namespace PolyAndOlly.UI
                 {
                     Pause();
                 }
+                else if (tampilkanMenuJurnal && IsJournalShortcutPressed())
+                {
+                    if (Chapter1.StudyMonument.GeometryStudyGuideUI.Instance == null || !Chapter1.StudyMonument.GeometryStudyGuideUI.Instance.IsOpen)
+                    {
+                        OpenJournalDirectly();
+                    }
+                }
             }
             else
             {
@@ -130,6 +160,17 @@ namespace PolyAndOlly.UI
                     {
                         ReturnFromSubPanel();
                     }
+                    return;
+                }
+                if (journalPanel != null && journalPanel.gameObject.activeSelf)
+                {
+                    return;
+                }
+
+                // If on root pause menu, pressing Y opens Journal directly
+                if (tampilkanMenuJurnal && IsJournalShortcutPressed())
+                {
+                    OpenJournal();
                     return;
                 }
 
@@ -155,6 +196,8 @@ namespace PolyAndOlly.UI
             if (pauseMenuPanel != null) pauseMenuPanel.SetActive(true);
             if (joinManagerOverlay != null) joinManagerOverlay.gameObject.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (journalPanel != null) journalPanel.gameObject.SetActive(false);
+            if (journalButton != null) journalButton.gameObject.SetActive(tampilkanMenuJurnal);
 
             if (footerHintText != null)
             {
@@ -181,6 +224,7 @@ namespace PolyAndOlly.UI
             if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
             if (joinManagerOverlay != null) joinManagerOverlay.gameObject.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (journalPanel != null) journalPanel.gameObject.SetActive(false);
 
             if (footerHintText != null)
             {
@@ -205,6 +249,61 @@ namespace PolyAndOlly.UI
             }
         }
 
+        public void OpenJournal()
+        {
+            if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
+            if (journalPanel != null)
+            {
+                journalPanel.gameObject.SetActive(true);
+                journalPanel.OpenJournal(ReturnFromSubPanel);
+            }
+        }
+
+        public void OpenJournalDirectly()
+        {
+            if (_isPaused) return;
+
+            _isPaused = true;
+            Time.timeScale = 0f;
+            AudioListener.pause = true;
+
+            CameraInputRouting.SetCursorLocked(false);
+
+            if (pauseCanvasRoot != null) pauseCanvasRoot.SetActive(true);
+            if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
+            if (joinManagerOverlay != null) joinManagerOverlay.gameObject.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+
+            if (journalPanel != null)
+            {
+                journalPanel.gameObject.SetActive(true);
+                journalPanel.OpenJournal(() =>
+                {
+                    Resume();
+                });
+            }
+
+            Debug.Log("<color=yellow>[PauseMenuController]</color> Jurnal dibuka langsung via shortcut Y.");
+            OnPauseStateChanged?.Invoke(true);
+        }
+
+        private static bool IsJournalShortcutPressed()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && kb.yKey.wasPressedThisFrame) return true;
+
+            var pad = Gamepad.current;
+            if (pad != null && pad.buttonNorth.wasPressedThisFrame) return true;
+
+            for (int i = 0; i < Gamepad.all.Count; i++)
+            {
+                var g = Gamepad.all[i];
+                if (g != null && g.buttonNorth.wasPressedThisFrame) return true;
+            }
+
+            return false;
+        }
+
         public void OpenSettings()
         {
             if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
@@ -223,6 +322,7 @@ namespace PolyAndOlly.UI
         {
             if (joinManagerOverlay != null) joinManagerOverlay.gameObject.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (journalPanel != null) journalPanel.gameObject.SetActive(false);
 
             if (footerHintText != null)
             {

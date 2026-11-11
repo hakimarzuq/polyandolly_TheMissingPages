@@ -28,6 +28,12 @@ namespace Chapter1.StudyMonument
     {
         public static GeometryStudyGuideUI Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            Instance = null;
+        }
+
         [Header("Mode Configuration")]
         [SerializeField] private StudyGuideMode studyMode = StudyGuideMode.AutoDetect;
 
@@ -60,6 +66,17 @@ namespace Chapter1.StudyMonument
         [SerializeField] private TMP_Text closeButtonLabel;
         [SerializeField] private TMP_Text footerHintText;
 
+        [Header("Page Image Display (Config Mode)")]
+        [SerializeField] private Image pageImageDisplay;
+        [SerializeField] private GameObject textContentContainer;
+
+        private Image _mainPanelBg;
+        private Image _cardContainerBg;
+        private Vector2 _defaultPanelAnchorMin = new Vector2(0.12f, 0.08f);
+        private Vector2 _defaultPanelAnchorMax = new Vector2(0.88f, 0.92f);
+        private Vector2 _defaultCardAnchorMin = new Vector2(0.05f, 0.14f);
+        private Vector2 _defaultCardAnchorMax = new Vector2(0.95f, 0.78f);
+
         private int currentTabIndex = 0; // 0, 1, 2
         private int currentShapeIndexInTab = 0;
         private List<Geometry2DShapeType> currentTabShapes2D = new List<Geometry2DShapeType>();
@@ -67,6 +84,11 @@ namespace Chapter1.StudyMonument
         private StudyGuideMode activeMode = StudyGuideMode.BangunDatar2D;
         private bool isOpen = false;
         private bool isGamepadActive = false;
+        private System.Action _onClosedCallback = null;
+        private int _phaseForcedTab = -1;
+        private StudyMaterialConfig _activeConfig = null;
+        private int _currentPageIndex = 0;
+        private float _openTimestamp = -999f;
 
         public bool IsOpen => isOpen;
         public StudyGuideMode ActiveMode => activeMode;
@@ -77,7 +99,38 @@ namespace Chapter1.StudyMonument
 
             if (canvas == null) canvas = GetComponent<Canvas>();
             if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+
+            var scaler = GetComponent<CanvasScaler>();
+            if (scaler != null)
+            {
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                scaler.matchWidthOrHeight = 0.5f;
+            }
             if (mainPanel == null && transform.childCount > 0) mainPanel = transform.GetChild(0).gameObject;
+            if (mainPanel != null)
+            {
+                _mainPanelBg = mainPanel.GetComponent<Image>();
+                RectTransform mRt = mainPanel.GetComponent<RectTransform>();
+                if (mRt != null)
+                {
+                    _defaultPanelAnchorMin = mRt.anchorMin;
+                    _defaultPanelAnchorMax = mRt.anchorMax;
+                }
+
+                Transform cardT = mainPanel.transform.Find("CardContainer");
+                if (cardT != null)
+                {
+                    _cardContainerBg = cardT.GetComponent<Image>();
+                    RectTransform cRt = cardT.GetComponent<RectTransform>();
+                    if (cRt != null)
+                    {
+                        _defaultCardAnchorMin = cRt.anchorMin;
+                        _defaultCardAnchorMax = cRt.anchorMax;
+                    }
+                }
+            }
             if (headerTitleText == null && mainPanel != null)
             {
                 var t = mainPanel.transform.Find("TitleText");
@@ -88,8 +141,8 @@ namespace Chapter1.StudyMonument
             if (tab2Button != null) tab2Button.onClick.AddListener(() => SwitchTab(1));
             if (tab3Button != null) tab3Button.onClick.AddListener(() => SwitchTab(2));
 
-            if (prevShapeButton != null) prevShapeButton.onClick.AddListener(PrevShape);
-            if (nextShapeButton != null) nextShapeButton.onClick.AddListener(NextShape);
+            if (prevShapeButton != null) prevShapeButton.onClick.AddListener(HandlePrevClicked);
+            if (nextShapeButton != null) nextShapeButton.onClick.AddListener(HandleNextClicked);
             if (closeButton != null)
             {
                 closeButton.onClick.AddListener(Close);
@@ -120,18 +173,22 @@ namespace Chapter1.StudyMonument
             Keyboard kb = Keyboard.current;
             Mouse mouse = Mouse.current;
 
-            // 1. Deteksi Pergantian Device Secara Dinamis
+            // 1. Deteksi Pergantian Device Secara Dinamis (Keyboard/Mouse vs Gamepad)
             if (pad != null)
             {
-                if (pad.wasUpdatedThisFrame ||
-                    pad.buttonWest.wasPressedThisFrame ||
+                if (pad.buttonWest.wasPressedThisFrame ||
                     pad.buttonEast.wasPressedThisFrame ||
                     pad.buttonSouth.wasPressedThisFrame ||
+                    pad.buttonNorth.wasPressedThisFrame ||
                     pad.leftShoulder.wasPressedThisFrame ||
                     pad.rightShoulder.wasPressedThisFrame ||
+                    pad.startButton.wasPressedThisFrame ||
+                    pad.selectButton.wasPressedThisFrame ||
                     pad.dpad.left.wasPressedThisFrame ||
                     pad.dpad.right.wasPressedThisFrame ||
-                    pad.leftStick.ReadValue().sqrMagnitude > 0.1f)
+                    pad.dpad.up.wasPressedThisFrame ||
+                    pad.dpad.down.wasPressedThisFrame ||
+                    pad.leftStick.ReadValue().sqrMagnitude > 0.25f)
                 {
                     if (!isGamepadActive)
                     {
@@ -141,18 +198,15 @@ namespace Chapter1.StudyMonument
                 }
             }
 
-            if (kb != null)
+            if (kb != null && kb.anyKey.wasPressedThisFrame)
             {
-                if (kb.anyKey.wasPressedThisFrame)
+                if (isGamepadActive)
                 {
-                    if (isGamepadActive)
-                    {
-                        isGamepadActive = false;
-                        UpdateControlHints();
-                    }
+                    isGamepadActive = false;
+                    UpdateControlHints();
                 }
             }
-            else if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame))
+            else if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.delta.ReadValue().sqrMagnitude > 10.0f))
             {
                 if (isGamepadActive)
                 {
@@ -162,15 +216,19 @@ namespace Chapter1.StudyMonument
             }
 
             // 2. Input Tutup UI:
-            // - Gamepad: Tombol X (pad.buttonWest). Tombol B (buttonEast) sebagai fallback pembatalan.
-            // - Keyboard: Tombol Esc SAJA (kb.escapeKey) sesuai permintaan pengguna.
-            bool closeFromGamepad = pad != null && (pad.buttonWest.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame);
-            bool closeFromKeyboard = kb != null && kb.escapeKey.wasPressedThisFrame;
-
-            if (closeFromGamepad || closeFromKeyboard)
+            // Jeda pengaman agar input slam/lompat saat menginjak lingkaran tidak langsung menutup UI di frame yang sama
+            if (Time.unscaledTime - _openTimestamp >= 0.35f)
             {
-                Close();
-                return;
+                // - Gamepad: HANYA Tombol X (pad.buttonWest)
+                // - Keyboard: Tombol Esc (kb.escapeKey) atau Backspace (kb.backspaceKey)
+                bool closeFromGamepad = pad != null && pad.buttonWest.wasPressedThisFrame;
+                bool closeFromKeyboard = kb != null && (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame);
+
+                if (closeFromGamepad || closeFromKeyboard)
+                {
+                    Close();
+                    return;
+                }
             }
 
             // 3. Tab switch: LB / RB (Gamepad) atau Q / E (Keyboard)
@@ -183,20 +241,37 @@ namespace Chapter1.StudyMonument
                 SwitchTab((currentTabIndex + 1) % 3);
             }
 
-            // 4. Shape paging: D-Pad Kiri/Kanan (Gamepad) atau A / D / Panah Kiri/Kanan (Keyboard)
-            if ((pad != null && pad.dpad.left.wasPressedThisFrame) || (kb != null && (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame)))
+            // 4. Shape / Page paging: D-Pad Kiri/Kanan, Stik Kiri (Gamepad) atau A / D / Panah Kiri/Kanan (Keyboard)
+            bool prevPressed = false;
+            bool nextPressed = false;
+
+            if (pad != null)
             {
-                PrevShape();
+                if (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame) prevPressed = true;
+                if (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame) nextPressed = true;
             }
-            else if ((pad != null && pad.dpad.right.wasPressedThisFrame) || (kb != null && (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame)))
+            if (kb != null)
             {
-                NextShape();
+                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) prevPressed = true;
+                if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) nextPressed = true;
+            }
+
+            if (prevPressed)
+            {
+                if (_activeConfig != null) PrevPage();
+                else PrevShape();
+            }
+            else if (nextPressed)
+            {
+                if (_activeConfig != null) NextPage();
+                else NextShape();
             }
         }
 
         public void Open()
         {
             isOpen = true;
+            _openTimestamp = Time.unscaledTime;
             if (mainPanel != null) mainPanel.SetActive(true);
             if (canvas != null) canvas.enabled = true;
             if (canvasGroup != null)
@@ -224,16 +299,112 @@ namespace Chapter1.StudyMonument
             UpdateControlHints();
         }
 
+        public void OpenWithConfig(StudyMaterialConfig config, int phaseIndex, System.Action onClosedCallback)
+        {
+            _activeConfig = config;
+            _onClosedCallback = onClosedCallback;
+            _phaseForcedTab = Mathf.Clamp(phaseIndex, 0, 3);
+            _currentPageIndex = 0;
+            _openTimestamp = Time.unscaledTime;
+
+            if (config != null)
+            {
+                config.SyncPageCount();
+                StudyJournalManager.RegisterMaterial(config);
+                if (config.masukKeJurnal)
+                {
+                    StudyJournalManager.UnlockMaterial(config.idMateri);
+                }
+            }
+
+            Open();
+
+            if (_activeConfig != null)
+            {
+                if (tab1Button != null) tab1Button.gameObject.SetActive(false);
+                if (tab2Button != null) tab2Button.gameObject.SetActive(false);
+                if (tab3Button != null) tab3Button.gameObject.SetActive(false);
+
+                RefreshConfigDisplay();
+            }
+        }
+
+        public void OpenForPhase(int phaseIndex, System.Action onClosedCallback)
+        {
+            _onClosedCallback = onClosedCallback;
+            _phaseForcedTab = Mathf.Clamp(phaseIndex, 0, 3);
+            Open();
+
+            if (_phaseForcedTab >= 0 && _phaseForcedTab < 3)
+            {
+                SwitchTab(_phaseForcedTab);
+            }
+            else
+            {
+                SwitchTab(0);
+            }
+
+            if (headerTitleText != null)
+            {
+                string phaseTitle = "";
+                switch (_phaseForcedTab)
+                {
+                    case 0: phaseTitle = "MATERI FASE 1: KELUARGA LINGKARAN & KURVA LENGKUNG"; break;
+                    case 1: phaseTitle = "MATERI FASE 2: KELUARGA SEGITIGA (3 SISI)"; break;
+                    case 2: phaseTitle = "MATERI FASE 3: KELUARGA SEGI EMPAT (4 SISI)"; break;
+                    case 3: phaseTitle = "MATERI FASE 4: CAMPURAN SELURUH BANGUN DATAR"; break;
+                }
+                headerTitleText.text = phaseTitle;
+            }
+        }
+
         public void Close()
         {
             isOpen = false;
             CloseImmediate();
             LockPlayersMovement(false);
+            _activeConfig = null;
+
+            if (_onClosedCallback != null)
+            {
+                var cb = _onClosedCallback;
+                _onClosedCallback = null;
+                cb.Invoke();
+            }
         }
 
         private void CloseImmediate()
         {
-            if (mainPanel != null) mainPanel.SetActive(false);
+            if (_mainPanelBg != null) _mainPanelBg.enabled = true;
+            if (_cardContainerBg != null) _cardContainerBg.enabled = true;
+            if (headerTitleText != null) headerTitleText.gameObject.SetActive(true);
+
+            if (mainPanel != null)
+            {
+                RectTransform mRt = mainPanel.GetComponent<RectTransform>();
+                if (mRt != null)
+                {
+                    mRt.anchorMin = _defaultPanelAnchorMin;
+                    mRt.anchorMax = _defaultPanelAnchorMax;
+                    mRt.offsetMin = Vector2.zero;
+                    mRt.offsetMax = Vector2.zero;
+                }
+
+                Transform cardT = mainPanel.transform.Find("CardContainer");
+                if (cardT != null)
+                {
+                    RectTransform cRt = cardT.GetComponent<RectTransform>();
+                    if (cRt != null)
+                    {
+                        cRt.anchorMin = _defaultCardAnchorMin;
+                        cRt.anchorMax = _defaultCardAnchorMax;
+                        cRt.offsetMin = Vector2.zero;
+                        cRt.offsetMax = Vector2.zero;
+                    }
+                }
+
+                mainPanel.SetActive(false);
+            }
             if (canvasGroup != null)
             {
                 canvasGroup.alpha = 0f;
@@ -325,6 +496,255 @@ namespace Chapter1.StudyMonument
             if (tab1TitleText != null) tab1TitleText.color = (currentTabIndex == 0) ? activeCol : dimCol;
             if (tab2TitleText != null) tab2TitleText.color = (currentTabIndex == 1) ? activeCol : dimCol;
             if (tab3TitleText != null) tab3TitleText.color = (currentTabIndex == 2) ? activeCol : dimCol;
+        }
+
+        private void HandlePrevClicked()
+        {
+            if (_activeConfig != null) PrevPage();
+            else PrevShape();
+        }
+
+        private void HandleNextClicked()
+        {
+            if (_activeConfig != null) NextPage();
+            else NextShape();
+        }
+
+        public void PrevPage()
+        {
+            if (_activeConfig == null || _activeConfig.jumlahHalaman <= 1 || !_activeConfig.tombolGeserKiriKanan) return;
+            _currentPageIndex = (_currentPageIndex - 1 + _activeConfig.jumlahHalaman) % _activeConfig.jumlahHalaman;
+            RefreshConfigDisplay();
+        }
+
+        public void NextPage()
+        {
+            if (_activeConfig == null || _activeConfig.jumlahHalaman <= 1 || !_activeConfig.tombolGeserKiriKanan) return;
+            _currentPageIndex = (_currentPageIndex + 1) % _activeConfig.jumlahHalaman;
+            RefreshConfigDisplay();
+        }
+
+        private void RefreshConfigDisplay()
+        {
+            if (_activeConfig == null) return;
+
+            if (headerTitleText != null)
+            {
+                headerTitleText.text = _activeConfig.judulMateri;
+            }
+
+            if (categoryHeaderText != null)
+            {
+                categoryHeaderText.text = _activeConfig.judulMateri;
+            }
+
+            if (paginationText != null)
+            {
+                paginationText.text = $"Halaman {_currentPageIndex + 1} / {_activeConfig.jumlahHalaman}";
+            }
+
+            bool canSlide = _activeConfig.tombolGeserKiriKanan && _activeConfig.jumlahHalaman > 1;
+            if (prevShapeButton != null) prevShapeButton.gameObject.SetActive(canSlide);
+            if (nextShapeButton != null) nextShapeButton.gameObject.SetActive(canSlide);
+
+            Sprite currentImg = null;
+            if (_activeConfig.gambarHalaman != null && _currentPageIndex < _activeConfig.gambarHalaman.Count)
+            {
+                currentImg = _activeConfig.gambarHalaman[_currentPageIndex];
+            }
+
+            if (currentImg != null)
+            {
+                // Fullscreen tanpa background kartu dialog:
+                if (mainPanel != null)
+                {
+                    RectTransform mRt = mainPanel.GetComponent<RectTransform>();
+                    if (mRt != null)
+                    {
+                        mRt.anchorMin = Vector2.zero;
+                        mRt.anchorMax = Vector2.one;
+                        mRt.offsetMin = Vector2.zero;
+                        mRt.offsetMax = Vector2.zero;
+                    }
+                    if (_mainPanelBg == null) _mainPanelBg = mainPanel.GetComponent<Image>();
+                    if (_mainPanelBg != null)
+                    {
+                        _mainPanelBg.enabled = true;
+                        _mainPanelBg.color = new Color(0.04f, 0.05f, 0.08f, 0.95f);
+                    }
+                }
+
+                if (headerTitleText != null) headerTitleText.gameObject.SetActive(false);
+
+                Transform cardT = mainPanel != null ? mainPanel.transform.Find("CardContainer") : null;
+                if (cardT != null)
+                {
+                    RectTransform cRt = cardT.GetComponent<RectTransform>();
+                    if (cRt != null)
+                    {
+                        cRt.anchorMin = Vector2.zero;
+                        cRt.anchorMax = Vector2.one;
+                        cRt.offsetMin = Vector2.zero;
+                        cRt.offsetMax = Vector2.zero;
+                    }
+                    if (_cardContainerBg == null) _cardContainerBg = cardT.GetComponent<Image>();
+                    if (_cardContainerBg != null) _cardContainerBg.enabled = false;
+                }
+
+                if (pageImageDisplay == null && mainPanel != null)
+                {
+                    var foundImg = mainPanel.transform.Find("CardContainer/PageImageDisplay");
+                    if (foundImg != null) pageImageDisplay = foundImg.GetComponent<Image>();
+                }
+
+                if (pageImageDisplay != null)
+                {
+                    pageImageDisplay.gameObject.SetActive(true);
+                    pageImageDisplay.sprite = currentImg;
+                    pageImageDisplay.preserveAspect = true;
+                    pageImageDisplay.color = Color.white;
+                    RectTransform imgRt = pageImageDisplay.GetComponent<RectTransform>();
+                    if (imgRt != null)
+                    {
+                        // Gambar menempati area bersih di atas (0.075 sampai 0.995) agar tidak bertabrakan dengan tombol
+                        imgRt.anchorMin = new Vector2(0.005f, 0.075f);
+                        imgRt.anchorMax = new Vector2(0.995f, 0.995f);
+                        imgRt.offsetMin = Vector2.zero;
+                        imgRt.offsetMax = Vector2.zero;
+                    }
+                }
+
+                if (cardT != null) cardT.SetAsFirstSibling();
+
+                if (prevShapeButton != null)
+                {
+                    RectTransform pRt = prevShapeButton.GetComponent<RectTransform>();
+                    if (pRt != null)
+                    {
+                        pRt.anchorMin = new Vector2(0.01f, 0.45f);
+                        pRt.anchorMax = new Vector2(0.05f, 0.55f);
+                        pRt.offsetMin = Vector2.zero;
+                        pRt.offsetMax = Vector2.zero;
+                    }
+                    prevShapeButton.transform.SetAsLastSibling();
+                }
+
+                if (nextShapeButton != null)
+                {
+                    RectTransform nRt = nextShapeButton.GetComponent<RectTransform>();
+                    if (nRt != null)
+                    {
+                        nRt.anchorMin = new Vector2(0.95f, 0.45f);
+                        nRt.anchorMax = new Vector2(0.99f, 0.55f);
+                        nRt.offsetMin = Vector2.zero;
+                        nRt.offsetMax = Vector2.zero;
+                    }
+                    nextShapeButton.transform.SetAsLastSibling();
+                }
+
+                if (paginationText != null)
+                {
+                    RectTransform pgRt = paginationText.GetComponent<RectTransform>();
+                    if (pgRt != null)
+                    {
+                        pgRt.anchorMin = new Vector2(0.04f, 0.015f);
+                        pgRt.anchorMax = new Vector2(0.24f, 0.065f);
+                        pgRt.offsetMin = Vector2.zero;
+                        pgRt.offsetMax = Vector2.zero;
+                    }
+                    paginationText.alignment = TextAlignmentOptions.MidlineLeft;
+                    paginationText.transform.SetAsLastSibling();
+                }
+
+                if (closeButton != null)
+                {
+                    RectTransform clRt = closeButton.GetComponent<RectTransform>();
+                    if (clRt != null)
+                    {
+                        clRt.anchorMin = new Vector2(0.80f, 0.015f);
+                        clRt.anchorMax = new Vector2(0.97f, 0.065f);
+                        clRt.offsetMin = Vector2.zero;
+                        clRt.offsetMax = Vector2.zero;
+                    }
+                    closeButton.transform.SetAsLastSibling();
+                }
+
+                if (footerHintText != null)
+                {
+                    RectTransform fhRt = footerHintText.GetComponent<RectTransform>();
+                    if (fhRt != null)
+                    {
+                        fhRt.anchorMin = new Vector2(0.26f, 0.015f);
+                        fhRt.anchorMax = new Vector2(0.78f, 0.065f);
+                        fhRt.offsetMin = Vector2.zero;
+                        fhRt.offsetMax = Vector2.zero;
+                    }
+                    footerHintText.alignment = TextAlignmentOptions.Center;
+                    footerHintText.transform.SetAsLastSibling();
+                }
+
+                if (textContentContainer != null)
+                {
+                    textContentContainer.SetActive(false);
+                }
+                else
+                {
+                    if (shapeTitleText != null) shapeTitleText.gameObject.SetActive(false);
+                    if (shapeSubtitleText != null) shapeSubtitleText.gameObject.SetActive(false);
+                    if (shapePropertiesText != null) shapePropertiesText.gameObject.SetActive(false);
+                    if (shapeFormulaText != null) shapeFormulaText.gameObject.SetActive(false);
+                }
+            }
+            else
+            {
+                if (pageImageDisplay != null) pageImageDisplay.gameObject.SetActive(false);
+                if (textContentContainer != null) textContentContainer.SetActive(true);
+                if (shapeTitleText != null)
+                {
+                    shapeTitleText.gameObject.SetActive(true);
+                    shapeTitleText.text = _activeConfig.judulMateri;
+                }
+                if (shapePropertiesText != null)
+                {
+                    shapePropertiesText.gameObject.SetActive(true);
+
+                    string phaseDetails = "";
+                    switch (_phaseForcedTab)
+                    {
+                        case 0:
+                            phaseDetails = "<b>GEOMETRI FASE 1: KELUARGA LINGKARAN & KURVA</b>\n\n" +
+                                           "• <b>Lingkaran, Elips & Oval:</b> Bangun datar lengkung tertutup tanpa sudut dan tanpa rusuk lurus.\n" +
+                                           "• <b>Rumus Luas Lingkaran:</b> <color=#00F5FF>L = π × r²</color>   |   <b>Keliling:</b> <color=#00F5FF>K = 2 × π × r</color>\n" +
+                                           "• Memiliki simetri lipat dan simetri putar tak terhingga.\n\n" +
+                                           "<color=#FFE600><i>(Opsional: Masukkan Sprite gambar pada slot Halaman " + (_currentPageIndex + 1) + " di Inspector)</i></color>";
+                            break;
+                        case 1:
+                            phaseDetails = "<b>GEOMETRI FASE 2: KELUARGA SEGITIGA (3 SISI)</b>\n\n" +
+                                           "• <b>Sama Kaki, Sama Sisi, Siku-Siku, Tumpul, Sembarang:</b> Bangun datar bersisi 3.\n" +
+                                           "• <b>Total Sudut:</b> Selalu berjumlah tepat <color=#00F5FF>180°</color>.\n" +
+                                           "• <b>Rumus Luas:</b> <color=#00F5FF>L = ½ × alas × tinggi</color>   |   <b>Pythagoras:</b> <color=#00F5FF>a² + b² = c²</color>\n\n" +
+                                           "<color=#FFE600><i>(Opsional: Masukkan Sprite gambar pada slot Halaman " + (_currentPageIndex + 1) + " di Inspector)</i></color>";
+                            break;
+                        case 2:
+                            phaseDetails = "<b>GEOMETRI FASE 3: KELUARGA SEGI EMPAT (4 SISI)</b>\n\n" +
+                                           "• <b>Persegi, Persegi Panjang, Jajar Genjang, Belah Ketupat, Layang-Layang, Trapesium.</b>\n" +
+                                           "• <b>Total Sudut:</b> Selalu berjumlah tepat <color=#00F5FF>360°</color>.\n" +
+                                           "• <b>Rumus Luas:</b> Persegi = <color=#00F5FF>s²</color>   |   Persegi Panjang = <color=#00F5FF>p × l</color>   |   Trapesium = <color=#00F5FF>½(a+b)t</color>\n\n" +
+                                           "<color=#FFE600><i>(Opsional: Masukkan Sprite gambar pada slot Halaman " + (_currentPageIndex + 1) + " di Inspector)</i></color>";
+                            break;
+                        default:
+                            phaseDetails = "<b>GEOMETRI FASE 4: SELURUH BANGUN DATAR</b>\n\n" +
+                                           "• Hafalkan dan identifikasi seluruh kombinasi bentuk bangun datar 2D yang telah dipelajari.\n" +
+                                           "• Waspadai ubin kaca yang rapuh dan gunakan petunjuk nama bentuk untuk melangkah!\n\n" +
+                                           "<color=#FFE600><i>(Opsional: Masukkan Sprite gambar pada slot Halaman " + (_currentPageIndex + 1) + " di Inspector)</i></color>";
+                            break;
+                    }
+
+                    shapePropertiesText.text = $"<b>[Halaman {_currentPageIndex + 1} dari {_activeConfig.jumlahHalaman}]</b>\n\n{phaseDetails}";
+                }
+            }
+
+            UpdateControlHints();
         }
 
         public void PrevShape()
@@ -431,19 +851,38 @@ namespace Chapter1.StudyMonument
         {
             if (footerHintText != null)
             {
-                if (isGamepadActive)
+                if (_activeConfig != null)
                 {
-                    footerHintText.text = "[D-Pad]: Ganti Bentuk   |   [LB / RB]: Ganti Kategori   |   [X]: Tutup";
+                    bool canSlide = _activeConfig.tombolGeserKiriKanan && _activeConfig.jumlahHalaman > 1;
+                    if (isGamepadActive)
+                    {
+                        footerHintText.text = canSlide
+                            ? "<b>[D-Pad / Stik Kiri]:</b> Geser Halaman"
+                            : "";
+                    }
+                    else
+                    {
+                        footerHintText.text = canSlide
+                            ? "<b>[A / D / Panah]:</b> Geser Halaman"
+                            : "";
+                    }
                 }
                 else
                 {
-                    footerHintText.text = "[A / D]: Ganti Bentuk   |   [Q / E]: Ganti Kategori   |   [Esc]: Tutup";
+                    if (isGamepadActive)
+                    {
+                        footerHintText.text = "[D-Pad]: Ganti Bentuk   |   [LB / RB]: Ganti Kategori   |   (X) Tutup";
+                    }
+                    else
+                    {
+                        footerHintText.text = "[A / D]: Ganti Bentuk   |   [Q / E]: Ganti Kategori   |   (Esc) Tutup";
+                    }
                 }
             }
 
             if (closeButtonLabel != null)
             {
-                closeButtonLabel.text = isGamepadActive ? "<b>[X] TUTUP</b>" : "<b>[ESC] TUTUP</b>";
+                closeButtonLabel.text = isGamepadActive ? "<b>(X) Tutup</b>" : "<b>(Esc) Tutup</b>";
             }
         }
     }

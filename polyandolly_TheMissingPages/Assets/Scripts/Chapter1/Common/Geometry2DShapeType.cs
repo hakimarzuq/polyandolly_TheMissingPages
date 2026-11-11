@@ -89,6 +89,13 @@ namespace Chapter1.Common
 
         static Geometry2DDatabase()
         {
+            RebuildDatabase();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void RebuildDatabase()
+        {
+            _database.Clear();
             // === KELUARGA LINGKARAN & KURVA LENGKUNG (FASE 1) ===
             Register(new ShapeData2D(
                 Geometry2DShapeType.Circle,
@@ -123,27 +130,7 @@ namespace Chapter1.Common
                 new Color(0.4f, 0.8f, 1.0f)
             ));
 
-            Register(new ShapeData2D(
-                Geometry2DShapeType.Annulus,
-                ShapeFamily2D.CircleAndCurves,
-                "Anulus (Cincin)",
-                "Bidang Dibatasi Dua Lingkaran Sepusat",
-                2,
-                "• Terdiri dari lingkaran luar (R) dan lubang lingkaran dalam (r)\n• Memiliki pusat koordinat yang sama (konsentris)\n• Simetri putar dan lipat tak hingga",
-                "Luas = π × (R² - r²)",
-                new Color(0.25f, 0.7f, 1.0f)
-            ));
-
-            Register(new ShapeData2D(
-                Geometry2DShapeType.Pentagon,
-                ShapeFamily2D.CircleAndCurves,
-                "Segi Lima (Pentagon)",
-                "Poligon Beraturan 5 Sisi Sama Panjang",
-                5,
-                "• Memiliki 5 Sisi sama panjang dan 5 Titik sudut\n• Setiap sudut interior besarnya 108° (Total sudut = 540°)\n• Memiliki 5 Sumbu simetri lipat dan simetri putar tingkat 5",
-                "Keliling = 5 × s | Luas ≈ 1.72 × s²",
-                new Color(0.1f, 1.0f, 0.75f)
-            ));
+            // Catatan: Cincin (Annulus) dan Segi Lima (Pentagon) dihapus dari Fase 1 sesuai permintaan desain.
 
             // === KELUARGA SEGITIGA (FASE 2) ===
             Register(new ShapeData2D(
@@ -190,16 +177,7 @@ namespace Chapter1.Common
                 new Color(1.0f, 0.55f, 0.15f)
             ));
 
-            Register(new ShapeData2D(
-                Geometry2DShapeType.AcuteTriangle,
-                ShapeFamily2D.Triangle,
-                "Segitiga Lancip",
-                "Segitiga dengan Ketiga Sudut Kurang dari 90°",
-                3,
-                "• Seluruh sudut interiornya lancip (< 90°)\n• Total ketiga sudut tetap 180°\n• Pusat lingkaran luar terletak di dalam segitiga",
-                "Keliling = a + b + c | Luas = ½ × alas × tinggi",
-                new Color(1.0f, 0.9f, 0.3f)
-            ));
+            // Catatan: Segitiga Lancip (AcuteTriangle) dihapus dari Fase 2 sesuai permintaan desain.
 
             Register(new ShapeData2D(
                 Geometry2DShapeType.ObtuseTriangle,
@@ -301,9 +279,9 @@ namespace Chapter1.Common
             List<Geometry2DShapeType> list = new List<Geometry2DShapeType>();
             if (family == ShapeFamily2D.Mix)
             {
-                foreach (Geometry2DShapeType val in Enum.GetValues(typeof(Geometry2DShapeType)))
+                foreach (var kvp in _database)
                 {
-                    list.Add(val);
+                    list.Add(kvp.Key);
                 }
                 return list;
             }

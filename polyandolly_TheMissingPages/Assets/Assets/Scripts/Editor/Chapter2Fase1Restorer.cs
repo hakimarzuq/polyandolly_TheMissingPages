@@ -93,9 +93,9 @@ namespace PolyAndOlly.EditorTools
                     ("Gate_Row3_Prisma", "Gate_Row7_Prisma", 0),
                     ("Gate_Row3_Torus", "Gate_Row7_Torus", 1),
                     ("Gate_Row3_Kerucut", "Gate_Row7_Kerucut", 2),
-                    ("Gate_Row4_Torus_Left", "Gate_Row8_Torus_Left", 0),
-                    ("Gate_Row4_Torus_Center", "Gate_Row8_Torus_Center", 1),
-                    ("Gate_Row4_Clear_Right", "Gate_Row8_Clear_Right", 2),
+                    ("Gate_Row4_Torus", "Gate_Row8_Torus", 0),
+                    ("Gate_Row2_Tabung", "Gate_Row8_Tabung", 1),
+                    ("Gate_Row2_Bola", "Gate_Row8_Bola", 2),
                 };
 
                 foreach (var item in mapping)
@@ -103,7 +103,7 @@ namespace PolyAndOlly.EditorTools
                     Transform existing = sectionGO.transform.Find(item.destName);
                     if (existing == null)
                     {
-                        Transform src = fourRowsPrefab.transform.Find(item.srcName);
+                        Transform src = fourRowsPrefab.transform.Find(item.srcName) ?? sectionGO.transform.Find(item.srcName);
                         if (src != null)
                         {
                             GameObject newGate = UnityEngine.Object.Instantiate(src.gameObject, sectionGO.transform);
@@ -125,8 +125,8 @@ namespace PolyAndOlly.EditorTools
                 Debug.Log("<color=lime>[Chapter2Fase1Restorer]</color> Baris 5 s/d 8 berhasil dipulihkan (Total 8 Baris Gerbang).");
             }
 
-            // 4. Hubungkan Tombol Multi-Gate Stasiun A dan B
-            WireMultiGateButtons(sectionGO);
+            // 4. Pastikan konfigurasi gate dan tombol 8 baris terhubung sempurna
+            Chapter2Fase1GateFixer.FixGatesAndButtons();
 
             // 5. Pastikan Lantai Menjangkau hingga Stasiun B
             EnsureFloorCoverage(sectionGO);

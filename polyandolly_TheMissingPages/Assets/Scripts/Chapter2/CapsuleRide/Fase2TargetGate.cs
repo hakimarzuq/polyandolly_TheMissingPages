@@ -7,6 +7,15 @@ using Chapter3.CapsuleRide;
 namespace Chapter2.CapsuleRide
 {
     /// <summary>
+    /// Mode penentuan kapan gerbang mulai menghilang (bertransisi ke hologram).
+    /// </summary>
+    public enum GateVanishMode
+    {
+        Jarak, // Berdasarkan jarak fisik kapsul ke gerbang (meter)
+        Waktu  // Berdasarkan estimasi waktu kedatangan kapsul (detik sebelum tiba = leadTime * podSpeed)
+    }
+
+    /// <summary>
     /// Gerbang Target Bangun Ruang untuk Fase 2.
     /// Diletakkan di masing-masing lajur (0 = Kiri, 1 = Tengah, 2 = Kanan).
     /// Polos tanpa tiang penopang/gapura (bangun ruang 3D melayang bebas di udara).
@@ -35,8 +44,12 @@ namespace Chapter2.CapsuleRide
         [SerializeField] private AudioClip wrongCrashSound;
         [SerializeField] private AudioClip hologramTransitionSound;
 
-        [Header("Approach Detection & Hologram")]
+        [Header("Approach Detection & Hologram (Vanish Configuration)")]
+        [SerializeField] private GateVanishMode vanishMode = GateVanishMode.Jarak;
+        [Tooltip("Jarak deteksi pendekatan (meter) saat mode Jarak aktif.")]
         [SerializeField] private float approachDistance = 18f;
+        [Tooltip("Waktu sebelum kapsul tiba saat bangun ruang mulai menghilang (detik) saat mode Waktu aktif.")]
+        [SerializeField] private float vanishLeadTime = 2.4f;
         [SerializeField] private CapsulePodVehicle targetPod;
         [SerializeField] private float hologramTransitionDuration = 0.5f;
 
@@ -60,9 +73,36 @@ namespace Chapter2.CapsuleRide
         public bool IsHologramActive => _isHologramActive;
         public Transform BarrierArm => barrierArm;
         public Transform ModelHolder => modelHolder;
+        public GateVanishMode VanishMode => vanishMode;
+        public float ApproachDistance => approachDistance;
+        public float VanishLeadTime => vanishLeadTime;
+        public float HologramTransitionDuration => hologramTransitionDuration;
 
         public event Action<Fase2TargetGate> OnCorrectHit;
         public event Action<Fase2TargetGate> OnWrongHit;
+
+        /// <summary>
+        /// Menghitung jarak efektif pemicu transisi berdasarkan mode (Jarak atau Waktu * Speed).
+        /// </summary>
+        public float GetEffectiveTriggerDistance()
+        {
+            if (vanishMode == GateVanishMode.Waktu && targetPod != null)
+            {
+                return Mathf.Max(0.5f, vanishLeadTime * targetPod.Speed);
+            }
+            return Mathf.Max(0.5f, approachDistance);
+        }
+
+        /// <summary>
+        /// Mengatur konfigurasi jarak/waktu menghilang dari manager sentral.
+        /// </summary>
+        public void ApplyVanishSettings(GateVanishMode mode, float distance, float leadTime, float fadeDuration)
+        {
+            vanishMode = mode;
+            approachDistance = Mathf.Max(0.5f, distance);
+            vanishLeadTime = Mathf.Max(0.05f, leadTime);
+            hologramTransitionDuration = Mathf.Max(0.05f, fadeDuration);
+        }
 
         private void Awake()
         {
@@ -93,8 +133,10 @@ namespace Chapter2.CapsuleRide
                 float dist = diff.magnitude;
                 float forwardDot = Vector3.Dot(diff, transform.forward);
 
-                // Jika kapsul berada di sisi depan gerbang dalam jarak approachDistance
-                if (dist <= approachDistance && forwardDot <= 1.5f)
+                float triggerDist = GetEffectiveTriggerDistance();
+
+                // Jika kapsul berada di sisi depan gerbang dalam jarak pemicu
+                if (dist <= triggerDist && forwardDot <= 1.5f)
                 {
                     TriggerHologramTransition();
                 }
@@ -508,6 +550,12 @@ namespace Chapter2.CapsuleRide
             {
                 SetMaterialSurfaceSolid(mat, baseCol);
             }
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = isCorrectTarget ? Color.green : Color.red;
+            Gizmos.DrawWireSphere(transform.position, GetEffectiveTriggerDistance());
         }
     }
 }

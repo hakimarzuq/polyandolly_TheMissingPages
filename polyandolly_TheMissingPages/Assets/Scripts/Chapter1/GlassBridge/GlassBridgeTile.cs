@@ -81,6 +81,12 @@ namespace Chapter1.GlassBridge
             initialLocalRot = transform.localRotation;
         }
 
+        public void SetInitialMaterial(Material mat)
+        {
+            initialMaterial = mat;
+            if (glassRenderer != null) glassRenderer.sharedMaterial = mat;
+        }
+
         public void SetupTile(int bridge, int step, int lane, Geometry2DShapeType shape, bool correct, GlassBridgeManager manager)
         {
             bridgeId = bridge;

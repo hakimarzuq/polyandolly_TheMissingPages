@@ -53,7 +53,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.15, z: 0.8}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &982599488340738731
+--- !u!1 &1241139915440525112
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -61,9 +61,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6162985146444347565}
-  - component: {fileID: 7188484210204423172}
-  - component: {fileID: 7045831482123635042}
+  - component: {fileID: 6182879842082869603}
+  - component: {fileID: 2231449798516044525}
+  - component: {fileID: 8917704390125945911}
+  - component: {fileID: 3615542007434108414}
   m_Layer: 0
   m_Name: Model_BangunRuang
   m_TagString: Untagged
@@ -71,36 +72,36 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6162985146444347565
+--- !u!4 &6182879842082869603
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 982599488340738731}
+  m_GameObject: {fileID: 1241139915440525112}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 1.35, y: -1.05, z: 0}
-  m_LocalScale: {x: 0.72, y: 0.72, z: 0.72}
+  m_LocalScale: {x: 0.65, y: 0.65, z: 0.65}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8201244831398073990}
+  m_Father: {fileID: 2696364282178846543}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &7188484210204423172
+--- !u!33 &2231449798516044525
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 982599488340738731}
-  m_Mesh: {fileID: 2804390912984181207, guid: 4c8b613c941ce4748abd57aa4d59af1b, type: 3}
---- !u!23 &7045831482123635042
+  m_GameObject: {fileID: 1241139915440525112}
+  m_Mesh: {fileID: -8803937527578110353, guid: 727933b0cb5594a4aaffffa4ee9014b2, type: 3}
+--- !u!23 &8917704390125945911
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 982599488340738731}
+  m_GameObject: {fileID: 1241139915440525112}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -119,7 +120,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 5455355778171859154, guid: 4c8b613c941ce4748abd57aa4d59af1b, type: 3}
+  - {fileID: -952200696732123757, guid: 727933b0cb5594a4aaffffa4ee9014b2, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -143,6 +144,26 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &3615542007434108414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1241139915440525112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4975b6d20b3cbb84494a4d9f389cfcb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Chapter2.CapsuleRide.BangunRuangWaveFloat
+  laneIndex: 0
+  lanePhaseMultiplier: 1.2
+  primaryFrequency: 1.8
+  primaryAmplitude: 0.12
+  secondaryFrequency: 2.6
+  secondaryAmplitude: 0.04
+  rotationSpeedYaw: 22
+  enableYawRotation: 1
 --- !u!1 &1492499678012739500
 GameObject:
   m_ObjectHideFlags: 0
@@ -816,7 +837,7 @@ Transform:
   m_Children:
   - {fileID: 6331887444259873973}
   - {fileID: 605116555933973536}
-  - {fileID: 6138356426442291416}
+  - {fileID: 4707923961495123249}
   m_Father: {fileID: 4754107351872692086}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2766729374114592157
@@ -872,6 +893,117 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.15, z: 0.8}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &2892759980981606843
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8625038415195655147}
+  - component: {fileID: 4494297572419889061}
+  - component: {fileID: 7781854454569346914}
+  - component: {fileID: 3705402194124874670}
+  m_Layer: 0
+  m_Name: Model_BangunRuang
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8625038415195655147
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2892759980981606843}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.35, y: -1.05, z: 0}
+  m_LocalScale: {x: 0.72, y: 0.72, z: 0.72}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8201244831398073990}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &4494297572419889061
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2892759980981606843}
+  m_Mesh: {fileID: 2804390912984181207, guid: 4c8b613c941ce4748abd57aa4d59af1b, type: 3}
+--- !u!23 &7781854454569346914
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2892759980981606843}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 5455355778171859154, guid: 4c8b613c941ce4748abd57aa4d59af1b, type: 3}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &3705402194124874670
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2892759980981606843}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4975b6d20b3cbb84494a4d9f389cfcb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Chapter2.CapsuleRide.BangunRuangWaveFloat
+  laneIndex: 2
+  lanePhaseMultiplier: 1.2
+  primaryFrequency: 1.8
+  primaryAmplitude: 0.12
+  secondaryFrequency: 2.6
+  secondaryAmplitude: 0.04
+  rotationSpeedYaw: 22
+  enableYawRotation: 1
 --- !u!1 &2950522668557677422
 GameObject:
   m_ObjectHideFlags: 0
@@ -903,7 +1035,7 @@ Transform:
   m_Children:
   - {fileID: 7232556912397436850}
   - {fileID: 7279999004149624836}
-  - {fileID: 932738720656856183}
+  - {fileID: 6182879842082869603}
   m_Father: {fileID: 1579121862875928031}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2981587818274207794
@@ -1239,7 +1371,7 @@ Transform:
   m_Children:
   - {fileID: 9040731034186502263}
   - {fileID: 8529739024688080213}
-  - {fileID: 6162985146444347565}
+  - {fileID: 8625038415195655147}
   m_Father: {fileID: 1491502182646366794}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3246329185094311951
@@ -1295,96 +1427,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.15, z: 0.8}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &3247523219795515807
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 932738720656856183}
-  - component: {fileID: 1195978051110168158}
-  - component: {fileID: 7917818391090081415}
-  m_Layer: 0
-  m_Name: Model_BangunRuang
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &932738720656856183
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3247523219795515807}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 1.35, y: -1.05, z: 0}
-  m_LocalScale: {x: 0.65, y: 0.65, z: 0.65}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2696364282178846543}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &1195978051110168158
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3247523219795515807}
-  m_Mesh: {fileID: -8803937527578110353, guid: 727933b0cb5594a4aaffffa4ee9014b2, type: 3}
---- !u!23 &7917818391090081415
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3247523219795515807}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: -952200696732123757, guid: 727933b0cb5594a4aaffffa4ee9014b2, type: 3}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &3414594484507362860
 GameObject:
   m_ObjectHideFlags: 0
@@ -1540,7 +1582,7 @@ GameObject:
   - component: {fileID: 3267535937914470251}
   - component: {fileID: 5967202196632608355}
   m_Layer: 0
-  m_Name: Gate_Row4_Torus_Left
+  m_Name: Gate_Row4_Torus
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1930,6 +1972,117 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &4917867056096225114
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4707923961495123249}
+  - component: {fileID: 54883158565064772}
+  - component: {fileID: 5505836605886661497}
+  - component: {fileID: 6538650914684739966}
+  m_Layer: 0
+  m_Name: Model_BangunRuang
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4707923961495123249
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4917867056096225114}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.35, y: -1.05, z: 0}
+  m_LocalScale: {x: 1.05, y: 0.68, z: 0.68}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5246370726997015026}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &54883158565064772
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4917867056096225114}
+  m_Mesh: {fileID: 2066394125187548236, guid: f273e1280889cfd4b9934c6c4e38ba3f, type: 3}
+--- !u!23 &5505836605886661497
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4917867056096225114}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: -4962495824335335900, guid: f273e1280889cfd4b9934c6c4e38ba3f, type: 3}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &6538650914684739966
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4917867056096225114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4975b6d20b3cbb84494a4d9f389cfcb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Chapter2.CapsuleRide.BangunRuangWaveFloat
+  laneIndex: 1
+  lanePhaseMultiplier: 1.2
+  primaryFrequency: 1.8
+  primaryAmplitude: 0.12
+  secondaryFrequency: 2.6
+  secondaryAmplitude: 0.04
+  rotationSpeedYaw: 22
+  enableYawRotation: 1
 --- !u!1 &4958679935240074954
 GameObject:
   m_ObjectHideFlags: 0
@@ -1942,7 +2095,7 @@ GameObject:
   - component: {fileID: 8133633848581042452}
   - component: {fileID: 3963104657909123895}
   m_Layer: 0
-  m_Name: Gate_Row4_Clear_Right
+  m_Name: Gate_Row4_Kubus
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2825,96 +2978,6 @@ Transform:
   - {fileID: 1523490251219101027}
   m_Father: {fileID: 8951349723057988531}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6927672578133737049
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6138356426442291416}
-  - component: {fileID: 9150266069696167410}
-  - component: {fileID: 4007621185575584495}
-  m_Layer: 0
-  m_Name: Model_BangunRuang
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &6138356426442291416
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6927672578133737049}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 1.35, y: -1.05, z: 0}
-  m_LocalScale: {x: 0.65, y: 0.65, z: 0.65}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5246370726997015026}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &9150266069696167410
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6927672578133737049}
-  m_Mesh: {fileID: -8803937527578110353, guid: 727933b0cb5594a4aaffffa4ee9014b2, type: 3}
---- !u!23 &4007621185575584495
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6927672578133737049}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: -952200696732123757, guid: 727933b0cb5594a4aaffffa4ee9014b2, type: 3}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6995791928085267330
 GameObject:
   m_ObjectHideFlags: 0
@@ -3578,7 +3641,7 @@ GameObject:
   - component: {fileID: 559150831695142319}
   - component: {fileID: 405840563906617466}
   m_Layer: 0
-  m_Name: Gate_Row4_Torus_Center
+  m_Name: Gate_Row4_Balok
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3614,9 +3677,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chapter3.CapsuleRide.RotatingBarrierGate
   requiredShape: 8
   onLane: 1
-  isStaticLockedGate: 1
+  isStaticLockedGate: 0
   useBangunRuang: 1
-  bangunRuangType: 6
+  bangunRuangType: 1
   barrierArm: {fileID: 5246370726997015026}
   barrierCollider: {fileID: 7002737233553405117}
   hazardTrigger: {fileID: 4391380282810671288}
@@ -3625,7 +3688,7 @@ MonoBehaviour:
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
-  shapeColor: {r: 0.75, g: 0.15, b: 0.18, a: 1}
+  shapeColor: {r: 0.424, g: 0.665, b: 0.955, a: 1}
   audioSource: {fileID: 0}
   gateRotateSound: {fileID: 0}
   electricZapSound: {fileID: 0}

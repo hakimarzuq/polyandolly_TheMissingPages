@@ -117,15 +117,15 @@ namespace Chapter1.StudyMonument
                 BangunRuangMetadata.GetTemplateColor(BangunRuangType.Kerucut)
             ));
 
-            // === TAB 2: BENTUK KHUSUS ===
+            // === TAB 2: PIRAMIDA / LIMAS ===
             Register(2, new ShapeData3D(
-                BangunRuangType.Torus,
-                "TORUS (DONAT)",
-                "BANGUN RUANG BENTUK KHUSUS",
-                "Bangun Ruang Cincin Melingkar dengan Lubang Simetris di Tengah",
-                "• Bangun ruang donat hasil rotasi lingkaran berjarak R terhadap sumbu\n• Memiliki permukaan lengkung mulus berkelanjutan\n• Memiliki rongga/terowongan lingkaran tembus pandang di pusatnya",
-                "Volume = 2 × π² × R × r²\nLuas Permukaan = 4 × π² × R × r\n(R: jari-jari cincin utama, r: jari-jari penampang tabung)",
-                BangunRuangMetadata.GetTemplateColor(BangunRuangType.Torus)
+                BangunRuangType.Limas,
+                "LIMAS SEGIEMPAT",
+                "BANGUN RUANG SISI DATAR",
+                "Bangun Ruang Berpuncak dengan Alas Persegi Datar",
+                "• 1 Bidang datar persegi sebagai alas\n• 4 Bidang tegak segitiga kongruen yang bertemu di 1 titik puncak\n• 8 Rusuk (4 rusuk alas, 4 rusuk tegak)\n• 5 Titik sudut (4 titik sudut alas, 1 titik puncak)",
+                "Volume = 1/3 × Luas Alas × t\nLuas Permukaan = Luas Alas + (4 × Luas Segitiga Tegak)\nTotal Panjang Rusuk = (4 × s) + (4 × rusuk tegak)",
+                BangunRuangMetadata.GetTemplateColor(BangunRuangType.Limas)
             ));
         }
 

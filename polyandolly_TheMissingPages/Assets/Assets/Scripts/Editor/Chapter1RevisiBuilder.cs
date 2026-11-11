@@ -74,10 +74,15 @@ namespace PolyAndOlly.EditorTools
 
                 var cp = CreateIslandCheckpoint(islandGO, i);
                 checkpoints.Add(cp);
+
+                if (i < 4)
+                {
+                    BuildPhaseCheckpointGate(islandGO, i);
+                }
             }
 
-            // 4. Bangun Tugu Monumen Geometri & Tombol Slam Seukuran Karakter di Pulau Belajar
-            SetupStudyMonumentAndUI(islands[0]);
+            // 4. GUI Canvas Ensiklopedia Studi Geometri di Scene
+            CreateStudyGuideUICanvas();
 
             // 5. Bangun 2 Jembatan Kaca Paralel (Poly di Kiri, Olly di Kanan - 32 Langkah)
             List<GlassBridgeTile> tilesA = new List<GlassBridgeTile>();
@@ -323,11 +328,11 @@ namespace PolyAndOlly.EditorTools
 
             GameObject sp1 = new GameObject("Spawn_P1");
             sp1.transform.SetParent(cpGO.transform, false);
-            sp1.transform.localPosition = new Vector3(BridgeAX, 0.2f, 0f);
+            sp1.transform.localPosition = new Vector3(BridgeAX, 0.2f, -1.8f);
 
             GameObject sp2 = new GameObject("Spawn_P2");
             sp2.transform.SetParent(cpGO.transform, false);
-            sp2.transform.localPosition = new Vector3(BridgeBX, 0.2f, 0f);
+            sp2.transform.localPosition = new Vector3(BridgeBX, 0.2f, -1.8f);
 
             SimpleCheckpoint cp = cpGO.AddComponent<SimpleCheckpoint>();
             SerializedObject so = new SerializedObject(cp);
@@ -335,7 +340,7 @@ namespace PolyAndOlly.EditorTools
             so.FindProperty("spawnPointPlayer2").objectReferenceValue = sp2.transform;
             so.FindProperty("checkpointIndex").intValue = cpIndex;
             so.FindProperty("isInitialCheckpoint").boolValue = (cpIndex == 0);
-            so.FindProperty("requireBothPlayers").boolValue = false;
+            so.FindProperty("requireBothPlayers").boolValue = (cpIndex > 0);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return cp;
@@ -476,8 +481,14 @@ namespace PolyAndOlly.EditorTools
             CreateStudyGuideUICanvas();
         }
 
-        private static void CreateStudyGuideUICanvas()
+        public static void CreateStudyGuideUICanvas()
         {
+            GameObject existing = GameObject.Find("StudyGuideCanvas");
+            if (existing != null)
+            {
+                UnityEngine.Object.DestroyImmediate(existing);
+            }
+
             GameObject canvasGO = new GameObject("StudyGuideCanvas");
             Canvas canvas = canvasGO.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -553,12 +564,103 @@ namespace PolyAndOlly.EditorTools
             descTMP.alignment = TextAlignmentOptions.TopLeft;
             descTMP.color = new Color(0.9f, 0.9f, 0.95f);
 
+            // Page Image Display (untuk gambar materi dari Inspector)
+            GameObject imgGO = new GameObject("PageImageDisplay", typeof(Image));
+            imgGO.transform.SetParent(cardGO.transform, false);
+            RectTransform imgRect = imgGO.GetComponent<RectTransform>();
+            imgRect.anchorMin = new Vector2(0.05f, 0.05f);
+            imgRect.anchorMax = new Vector2(0.95f, 0.95f);
+            imgRect.offsetMin = Vector2.zero;
+            imgRect.offsetMax = Vector2.zero;
+            Image pageImg = imgGO.GetComponent<Image>();
+            pageImg.preserveAspect = true;
+            imgGO.SetActive(false);
+
+            // Tombol Geser Kiri (◄)
+            GameObject prevBtnGO = new GameObject("Btn_PrevPage", typeof(Image), typeof(Button));
+            prevBtnGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform pRect = prevBtnGO.GetComponent<RectTransform>();
+            pRect.anchorMin = new Vector2(0.01f, 0.44f);
+            pRect.anchorMax = new Vector2(0.05f, 0.56f);
+            pRect.offsetMin = Vector2.zero;
+            pRect.offsetMax = Vector2.zero;
+            prevBtnGO.GetComponent<Image>().color = new Color(0.15f, 0.55f, 0.95f, 0.9f);
+            Button prevBtn = prevBtnGO.GetComponent<Button>();
+
+            GameObject prevLblGO = new GameObject("Label", typeof(TextMeshProUGUI));
+            prevLblGO.transform.SetParent(prevBtnGO.transform, false);
+            RectTransform plRect = prevLblGO.GetComponent<RectTransform>();
+            plRect.anchorMin = Vector2.zero;
+            plRect.anchorMax = Vector2.one;
+            plRect.offsetMin = Vector2.zero;
+            plRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI plTMP = prevLblGO.GetComponent<TextMeshProUGUI>();
+            plTMP.text = "◄";
+            plTMP.fontSize = 24;
+            plTMP.fontStyle = FontStyles.Bold;
+            plTMP.alignment = TextAlignmentOptions.Center;
+            plTMP.color = Color.white;
+
+            // Tombol Geser Kanan (►)
+            GameObject nextBtnGO = new GameObject("Btn_NextPage", typeof(Image), typeof(Button));
+            nextBtnGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform nRect = nextBtnGO.GetComponent<RectTransform>();
+            nRect.anchorMin = new Vector2(0.95f, 0.44f);
+            nRect.anchorMax = new Vector2(0.99f, 0.56f);
+            nRect.offsetMin = Vector2.zero;
+            nRect.offsetMax = Vector2.zero;
+            nextBtnGO.GetComponent<Image>().color = new Color(0.15f, 0.55f, 0.95f, 0.9f);
+            Button nextBtn = nextBtnGO.GetComponent<Button>();
+
+            GameObject nextLblGO = new GameObject("Label", typeof(TextMeshProUGUI));
+            nextLblGO.transform.SetParent(nextBtnGO.transform, false);
+            RectTransform nlRect = nextLblGO.GetComponent<RectTransform>();
+            nlRect.anchorMin = Vector2.zero;
+            nlRect.anchorMax = Vector2.one;
+            nlRect.offsetMin = Vector2.zero;
+            nlRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI nlTMP = nextLblGO.GetComponent<TextMeshProUGUI>();
+            nlTMP.text = "►";
+            nlTMP.fontSize = 24;
+            nlTMP.fontStyle = FontStyles.Bold;
+            nlTMP.alignment = TextAlignmentOptions.Center;
+            nlTMP.color = Color.white;
+
+            // Pagination Text ("Halaman 1 / 2")
+            GameObject pageGO = new GameObject("PaginationText", typeof(TextMeshProUGUI));
+            pageGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform pageRect = pageGO.GetComponent<RectTransform>();
+            pageRect.anchorMin = new Vector2(0.35f, 0.10f);
+            pageRect.anchorMax = new Vector2(0.65f, 0.14f);
+            pageRect.offsetMin = Vector2.zero;
+            pageRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI pageTMP = pageGO.GetComponent<TextMeshProUGUI>();
+            pageTMP.text = "Halaman 1 / 1";
+            pageTMP.fontSize = 18;
+            pageTMP.alignment = TextAlignmentOptions.Center;
+            pageTMP.fontStyle = FontStyles.Bold;
+            pageTMP.color = new Color(0.2f, 0.9f, 1.0f);
+
+            // Footer Hint Text
+            GameObject hintGO = new GameObject("FooterHintText", typeof(TextMeshProUGUI));
+            hintGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform hintRect = hintGO.GetComponent<RectTransform>();
+            hintRect.anchorMin = new Vector2(0.05f, 0.005f);
+            hintRect.anchorMax = new Vector2(0.95f, 0.035f);
+            hintRect.offsetMin = Vector2.zero;
+            hintRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI hintTMP = hintGO.GetComponent<TextMeshProUGUI>();
+            hintTMP.text = "[A / D / Panah]: Geser Halaman   |   [Esc]: Tutup Materi";
+            hintTMP.fontSize = 14;
+            hintTMP.alignment = TextAlignmentOptions.Center;
+            hintTMP.color = new Color(0.7f, 0.8f, 0.95f);
+
             // Close Button
             GameObject closeBtnGO = new GameObject("CloseButton", typeof(Image), typeof(Button));
             closeBtnGO.transform.SetParent(panelRoot.transform, false);
             RectTransform closeRect = closeBtnGO.GetComponent<RectTransform>();
-            closeRect.anchorMin = new Vector2(0.38f, 0.02f);
-            closeRect.anchorMax = new Vector2(0.62f, 0.10f);
+            closeRect.anchorMin = new Vector2(0.36f, 0.04f);
+            closeRect.anchorMax = new Vector2(0.64f, 0.09f);
             closeRect.offsetMin = Vector2.zero;
             closeRect.offsetMax = Vector2.zero;
             closeBtnGO.GetComponent<Image>().color = new Color(0.9f, 0.15f, 0.3f);
@@ -572,7 +674,7 @@ namespace PolyAndOlly.EditorTools
             clRect.offsetMin = Vector2.zero;
             clRect.offsetMax = Vector2.zero;
             TextMeshProUGUI clTMP = closeLabelGO.GetComponent<TextMeshProUGUI>();
-            clTMP.text = "<b>[ESC] TUTUP</b>";
+            clTMP.text = "<b>[ESC] TUTUP MATERI</b>";
             clTMP.fontSize = 18;
             clTMP.alignment = TextAlignmentOptions.Center;
             clTMP.color = Color.white;
@@ -593,6 +695,16 @@ namespace PolyAndOlly.EditorTools
             if (pDesc != null) pDesc.objectReferenceValue = descTMP;
             var pClose = so.FindProperty("closeButton");
             if (pClose != null) pClose.objectReferenceValue = closeBtn;
+            var pPageImg = so.FindProperty("pageImageDisplay");
+            if (pPageImg != null) pPageImg.objectReferenceValue = pageImg;
+            var pPrevBtn = so.FindProperty("prevShapeButton");
+            if (pPrevBtn != null) pPrevBtn.objectReferenceValue = prevBtn;
+            var pNextBtn = so.FindProperty("nextShapeButton");
+            if (pNextBtn != null) pNextBtn.objectReferenceValue = nextBtn;
+            var pPagingTxt = so.FindProperty("paginationText");
+            if (pPagingTxt != null) pPagingTxt.objectReferenceValue = pageTMP;
+            var pFooterHint = so.FindProperty("footerHintText");
+            if (pFooterHint != null) pFooterHint.objectReferenceValue = hintTMP;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             panelRoot.SetActive(false);
@@ -634,18 +746,18 @@ namespace PolyAndOlly.EditorTools
                 {
                     float stepZ = bridgeStartZ + (s * StepSpacingZ);
 
-                    // Buat 3 ubin jalur untuk Jembatan A (Poly) dengan palet warna mosaik
-                    CreateStepTiles(bridgesRoot.transform, 0, globalStep, BridgeAX, stepZ, glassPalette, outTilesA);
+                    // Buat 3 ubin jalur untuk Jembatan A (Poly) dengan warna ungu seragam
+                    CreateStepTiles(bridgesRoot.transform, 0, globalStep, BridgeAX, stepZ, matPurple, outTilesA);
 
-                    // Buat 3 ubin jalur untuk Jembatan B (Olly) dengan palet warna mosaik
-                    CreateStepTiles(bridgesRoot.transform, 1, globalStep, BridgeBX, stepZ, glassPalette, outTilesB);
+                    // Buat 3 ubin jalur untuk Jembatan B (Olly) dengan warna ungu seragam
+                    CreateStepTiles(bridgesRoot.transform, 1, globalStep, BridgeBX, stepZ, matPurple, outTilesB);
 
                     globalStep++;
                 }
             }
         }
 
-        private static void CreateStepTiles(Transform parent, int bridgeId, int stepIndex, float centerX, float z, Material[] glassPalette, List<GlassBridgeTile> outList)
+        private static void CreateStepTiles(Transform parent, int bridgeId, int stepIndex, float centerX, float z, Material matPurple, List<GlassBridgeTile> outList)
         {
             GameObject stepGroup = new GameObject($"Step_{stepIndex:D2}_Bridge_{bridgeId}");
             stepGroup.transform.SetParent(parent, false);
@@ -658,8 +770,8 @@ namespace PolyAndOlly.EditorTools
                 tileGO.transform.position = new Vector3(x, 0f, z);
                 tileGO.transform.localScale = Vector3.one;
 
-                // Pelat Kaca Utama Warna-Warni Mosaik
-                Material tileMat = (glassPalette != null && glassPalette.Length > 0) ? glassPalette[(stepIndex + lane) % glassPalette.Length] : null;
+                // Pelat Kaca Utama Satu Warna Seragam: Ungu (#A835F2)
+                Material tileMat = matPurple;
 
                 GameObject plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 plate.name = "GlassPlate";
@@ -847,7 +959,7 @@ namespace PolyAndOlly.EditorTools
         private static Dictionary<Geometry2DShapeType, GameObject> Load17ShapeFbxPrefabs()
         {
             var dict = new Dictionary<Geometry2DShapeType, GameObject>();
-            foreach (Geometry2DShapeType shape in (Geometry2DShapeType[])System.Enum.GetValues(typeof(Geometry2DShapeType)))
+            foreach (Geometry2DShapeType shape in Geometry2DDatabase.GetShapesByFamily(ShapeFamily2D.Mix))
             {
                 string fbxName = GlassBridgeManager.GetFbxNameForShape(shape);
                 string fbxPath = $"Assets/Assets/Prefabs/BangunDatar/{fbxName}.fbx";
@@ -945,6 +1057,314 @@ namespace PolyAndOlly.EditorTools
             bridgeMgr.SetVictoryPortal(victoryPortal);
             bridgeMgr.RegisterShapePrefabs(shapeFbxDict);
             return bridgeMgr;
+        }
+
+        [MenuItem("Tools/Poly & Olly/Setup Chapter 1 Checkpoint Gates and Update Hints", priority = 17)]
+        public static void SetupPhaseCheckpointGatesAndHintsInPlace()
+        {
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.name != "SC_Chapter1-Revisi")
+            {
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+
+            // Hapus Study_Island dan Walkway_To_StudyIsland jika ada di scene
+            GameObject studyIsland = GameObject.Find("Study_Island");
+            if (studyIsland != null) UnityEngine.Object.DestroyImmediate(studyIsland);
+            GameObject walkway = GameObject.Find("Walkway_To_StudyIsland");
+            if (walkway != null) UnityEngine.Object.DestroyImmediate(walkway);
+
+            for (int i = 0; i < 4; i++)
+            {
+                string islandName = (i == 0) ? "Platform_0_Start" : $"Platform_{i}_Phase{i}End";
+                GameObject islandGO = GameObject.Find(islandName);
+                if (islandGO != null)
+                {
+                    // Adjust spawn points jika ada
+                    var cp = islandGO.GetComponentInChildren<SimpleCheckpoint>();
+                    if (cp != null)
+                    {
+                        var sp1 = cp.transform.Find("Spawn_P1");
+                        if (sp1 != null) sp1.localPosition = new Vector3(BridgeAX, 0.2f, -1.8f);
+                        var sp2 = cp.transform.Find("Spawn_P2");
+                        if (sp2 != null) sp2.localPosition = new Vector3(BridgeBX, 0.2f, -1.8f);
+                    }
+
+                    BuildPhaseCheckpointGate(islandGO, i);
+                }
+            }
+
+            EnsureShapePaletteMaterials();
+
+            // 1. Seragamkan seluruh 192 ubin kaca menjadi satu warna: UNGU (#A835F2)
+            Material matPurple = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Cardboard/Mat_Glass_Purple.mat");
+            if (matPurple == null)
+            {
+                matPurple = CreateLitColorMaterial("Mat_Glass_Purple", new Color(0.659f, 0.208f, 0.949f, 0.78f), 0.25f, 0.0f, new Vector2(2f, 2f));
+                AssetDatabase.CreateAsset(matPurple, "Assets/Materials/Cardboard/Mat_Glass_Purple.mat");
+            }
+
+            var allTiles = UnityEngine.Object.FindObjectsByType<GlassBridgeTile>(FindObjectsSortMode.None);
+            for (int tIdx = 0; tIdx < allTiles.Length; tIdx++)
+            {
+                var tile = allTiles[tIdx];
+                Transform plate = tile.transform.Find("GlassPlate");
+                if (plate != null)
+                {
+                    var rend = plate.GetComponent<Renderer>();
+                    if (rend != null) rend.sharedMaterial = matPurple;
+                }
+
+                tile.SetInitialMaterial(matPurple);
+                EditorUtility.SetDirty(tile);
+            }
+
+            // 2. Refresh dan normalisasi seluruh model 3D bangun datar (Segitiga mendatar, warna-warni palet non-ungu)
+            var bridgeMgr = UnityEngine.Object.FindAnyObjectByType<GlassBridgeManager>();
+            if (bridgeMgr != null)
+            {
+                Dictionary<Geometry2DShapeType, GameObject> shapeDict = Load17ShapeFbxPrefabs();
+                bridgeMgr.RegisterShapePrefabs(shapeDict);
+
+                foreach (var tile in allTiles)
+                {
+                    var visual = tile.GetComponentInChildren<ShapeTileVisual>();
+                    if (visual != null && visual.CurrentModelInstance != null)
+                    {
+                        var shape = visual.ShapeType;
+                        GameObject prefab = bridgeMgr.GetShapePrefab(shape);
+                        if (prefab != null)
+                        {
+                            visual.SetShapeModel(shape, prefab);
+                            EditorUtility.SetDirty(visual);
+                        }
+                    }
+                }
+
+                bridgeMgr.InitializeAllPhases();
+                bridgeMgr.SetCurrentPhase(0);
+            }
+
+            // 3. Rebuild StudyGuideCanvas dengan tombol geser dan display gambar materi
+            CreateStudyGuideUICanvas();
+
+            // 4. Update PauseMenuCanvas dari prefab terbaru (termasuk Jurnal)
+            GameObject existingPause = GameObject.Find("PauseMenuCanvas");
+            if (existingPause != null)
+            {
+                UnityEngine.Object.DestroyImmediate(existingPause);
+            }
+            GameObject pausePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PauseMenuPrefabPath);
+            if (pausePrefab != null)
+            {
+                GameObject pauseGO = (GameObject)PrefabUtility.InstantiatePrefab(pausePrefab);
+                pauseGO.name = "PauseMenuCanvas";
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log("<color=green>[Chapter1RevisiBuilder]</color> Berhasil menerapkan Gerbang Checkpoint, Jurnal & Study Guide UI, Ubin Ungu Seragam, dan Model Geometri Warna-Warni!");
+        }
+
+        public static void EnsureShapePaletteMaterials()
+        {
+            var mats = new (string name, Color col)[]
+            {
+                ("Mat_Shape_NeonCyan", new Color(0.000f, 0.960f, 1.000f, 1.0f)),
+                ("Mat_Shape_LemonGold", new Color(1.000f, 0.840f, 0.100f, 1.0f)),
+                ("Mat_Shape_LimeGreen", new Color(0.537f, 0.953f, 0.212f, 1.0f)),
+                ("Mat_Shape_EmeraldGreen", new Color(0.220f, 0.655f, 0.067f, 1.0f)),
+                ("Mat_Shape_HotPink", new Color(0.949f, 0.208f, 0.596f, 1.0f)),
+                ("Mat_Shape_Tangerine", new Color(1.000f, 0.550f, 0.100f, 1.0f))
+            };
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+
+            foreach (var m in mats)
+            {
+                string p = $"Assets/Materials/Cardboard/{m.name}.mat";
+                var existing = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (existing == null)
+                {
+                    var mat = new Material(shader);
+                    mat.name = m.name;
+                    mat.color = m.col;
+                    if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", m.col);
+                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.45f);
+                    if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.05f);
+                    AssetDatabase.CreateAsset(mat, p);
+                }
+                else
+                {
+                    existing.color = m.col;
+                    if (existing.HasProperty("_BaseColor")) existing.SetColor("_BaseColor", m.col);
+                    EditorUtility.SetDirty(existing);
+                }
+            }
+        }
+
+        public static PhaseCheckpointGateController BuildPhaseCheckpointGate(GameObject island, int phaseIndex)
+        {
+            Transform existingGate = island.transform.Find("PhaseGate_System");
+            if (existingGate != null)
+            {
+                UnityEngine.Object.DestroyImmediate(existingGate.gameObject);
+            }
+
+            GameObject gateSystemGO = new GameObject("PhaseGate_System");
+            gateSystemGO.transform.SetParent(island.transform, false);
+            gateSystemGO.transform.localPosition = Vector3.zero;
+
+            var islandPal = GetIslandPalette(phaseIndex);
+            Color accentColor = islandPal.railLeftColor;
+
+            // 1. Lingkaran Kiri (Poly) di BridgeAX = -4.6f, Z = 2.0f
+            CheckpointCircleZone leftPad = CreateCirclePad(gateSystemGO.transform, "CirclePad_Left", new Vector3(BridgeAX, 0.02f, 2.0f), new Color(0.1f, 0.85f, 1.0f));
+
+            // 2. Lingkaran Kanan (Olly) di BridgeBX = 4.6f, Z = 2.0f
+            CheckpointCircleZone rightPad = CreateCirclePad(gateSystemGO.transform, "CirclePad_Right", new Vector3(BridgeBX, 0.02f, 2.0f), new Color(1.0f, 0.65f, 0.1f));
+
+            // 3. Bingkai Pintu Besar (Pillar Kiri, Pillar Kanan, Lintel Atas)
+            float gateZ = 4.70f;
+            GameObject frameGO = new GameObject("GateFrame");
+            frameGO.transform.SetParent(gateSystemGO.transform, false);
+            frameGO.transform.localPosition = Vector3.zero;
+
+            Material frameMat = CreateLitColorMaterial("Mat_GateFrame", new Color(0.12f, 0.15f, 0.22f), 0.25f, 0.1f, new Vector2(2f, 4f));
+
+            // Pilar Kiri
+            GameObject pillarL = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pillarL.name = "Pillar_Left";
+            pillarL.transform.SetParent(frameGO.transform, false);
+            pillarL.transform.localPosition = new Vector3(-9.9f, 2.25f, gateZ);
+            pillarL.transform.localScale = new Vector3(0.5f, 4.5f, 0.6f);
+            pillarL.GetComponent<Renderer>().sharedMaterial = frameMat;
+
+            // Pilar Kanan
+            GameObject pillarR = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pillarR.name = "Pillar_Right";
+            pillarR.transform.SetParent(frameGO.transform, false);
+            pillarR.transform.localPosition = new Vector3(9.9f, 2.25f, gateZ);
+            pillarR.transform.localScale = new Vector3(0.5f, 4.5f, 0.6f);
+            pillarR.GetComponent<Renderer>().sharedMaterial = frameMat;
+
+            // Balok Atas (Lintel)
+            GameObject lintel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            lintel.name = "Lintel_Top";
+            lintel.transform.SetParent(frameGO.transform, false);
+            lintel.transform.localPosition = new Vector3(0f, 4.6f, gateZ);
+            lintel.transform.localScale = new Vector3(20.3f, 0.45f, 0.65f);
+            lintel.GetComponent<Renderer>().sharedMaterial = frameMat;
+
+            // Neon Trim di Lintel
+            CreateNeonRailing(lintel.transform, new Vector3(0f, 0f, -0.34f), new Vector3(19.8f, 0.08f, 0.04f), accentColor);
+
+            // 4. Daun Pintu Besar yang Turun ke Bawah (BigGate_Door)
+            GameObject doorGO = new GameObject("BigGate_Door");
+            doorGO.transform.SetParent(gateSystemGO.transform, false);
+            doorGO.transform.localPosition = new Vector3(0f, 2.25f, gateZ);
+
+            // Visual Daun Pintu (Slab Solid)
+            GameObject doorSlab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            doorSlab.name = "DoorSlab_Mesh";
+            doorSlab.transform.SetParent(doorGO.transform, false);
+            doorSlab.transform.localPosition = Vector3.zero;
+            doorSlab.transform.localScale = new Vector3(19.3f, 4.25f, 0.35f);
+
+            // Bersihkan default collider dari doorSlab agar collider hanya ada di root doorGO
+            Collider slabCol = doorSlab.GetComponent<Collider>();
+            if (slabCol != null) UnityEngine.Object.DestroyImmediate(slabCol);
+
+            Material doorMat = CreateLitColorMaterial($"Mat_Door_Phase{phaseIndex + 1}", new Color(0.18f, 0.22f, 0.32f), 0.20f, 0.0f, new Vector2(8f, 3f));
+            doorSlab.GetComponent<Renderer>().sharedMaterial = doorMat;
+
+            // Neon Border di Daun Pintu
+            CreateNeonRailing(doorSlab.transform, new Vector3(0f, 2.05f, -0.19f), new Vector3(19.0f, 0.10f, 0.04f), accentColor);
+            CreateNeonRailing(doorSlab.transform, new Vector3(0f, -2.05f, -0.19f), new Vector3(19.0f, 0.10f, 0.04f), accentColor);
+            CreateNeonRailing(doorSlab.transform, new Vector3(-9.45f, 0f, -0.19f), new Vector3(0.10f, 4.0f, 0.04f), accentColor);
+            CreateNeonRailing(doorSlab.transform, new Vector3(9.45f, 0f, -0.19f), new Vector3(0.10f, 4.0f, 0.04f), accentColor);
+
+            // Sign Teks 3D di Pintu Menghadap Platform
+            GameObject signGO = new GameObject("Gate_SignText", typeof(TextMeshPro));
+            signGO.transform.SetParent(doorGO.transform, false);
+            signGO.transform.localPosition = new Vector3(0f, 0.45f, -0.22f);
+            TextMeshPro signTMP = signGO.GetComponent<TextMeshPro>();
+            signTMP.text = $"GERBANG FASE {phaseIndex + 1}\n<size=60%><color=#FFE600>Berdiri di Kedua Lingkaran untuk Membaca Materi & Membuka Gerbang</color></size>";
+            signTMP.fontSize = 2.6f;
+            signTMP.alignment = TextAlignmentOptions.Center;
+            signTMP.fontStyle = FontStyles.Bold;
+            signTMP.color = Color.white;
+            signTMP.outlineWidth = 0.25f;
+            signTMP.outlineColor = new Color32(10, 15, 25, 255);
+
+            // Collider Solid Pintu
+            BoxCollider doorCol = doorGO.AddComponent<BoxCollider>();
+            doorCol.size = new Vector3(19.3f, 4.25f, 0.35f);
+            doorCol.center = Vector3.zero;
+
+            // Controller
+            PhaseCheckpointGateController controller = gateSystemGO.AddComponent<PhaseCheckpointGateController>();
+            controller.SetupController(phaseIndex, doorGO.transform, doorCol, leftPad, rightPad);
+
+            return controller;
+        }
+
+        private static CheckpointCircleZone CreateCirclePad(Transform parent, string name, Vector3 localPos, Color padColor)
+        {
+            GameObject padGO = new GameObject(name);
+            padGO.transform.SetParent(parent, false);
+            padGO.transform.localPosition = localPos;
+
+            // Base Disc Tipis di Lantai
+            GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            disc.name = "DiscMesh";
+            disc.transform.SetParent(padGO.transform, false);
+            disc.transform.localPosition = Vector3.zero;
+            disc.transform.localScale = new Vector3(2.4f, 0.03f, 2.4f);
+
+            Collider discCol = disc.GetComponent<Collider>();
+            if (discCol != null) UnityEngine.Object.DestroyImmediate(discCol);
+
+            Material discMat = CreateLitColorMaterial($"Mat_{name}", new Color(padColor.r * 0.4f, padColor.g * 0.4f, padColor.b * 0.4f), 0.25f, 0.0f);
+            disc.GetComponent<Renderer>().sharedMaterial = discMat;
+
+            // Ring Neon di Pinggir Lingkaran
+            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "GlowRing";
+            ring.transform.SetParent(padGO.transform, false);
+            ring.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+            ring.transform.localScale = new Vector3(2.6f, 0.02f, 2.6f);
+
+            Collider ringCol = ring.GetComponent<Collider>();
+            if (ringCol != null) UnityEngine.Object.DestroyImmediate(ringCol);
+
+            Material ringMat = CreateUnlitGlowMaterial($"Mat_Ring_{name}", padColor);
+            Renderer ringRend = ring.GetComponent<Renderer>();
+            ringRend.sharedMaterial = ringMat;
+
+            // Trigger Collider untuk Pemain
+            BoxCollider triggerCol = padGO.AddComponent<BoxCollider>();
+            triggerCol.isTrigger = true;
+            triggerCol.center = new Vector3(0f, 0.75f, 0f);
+            triggerCol.size = new Vector3(2.4f, 1.5f, 2.4f);
+
+            // Label Teks di Lantai Lingkaran
+            GameObject labelGO = new GameObject("PadLabel", typeof(TextMeshPro));
+            labelGO.transform.SetParent(padGO.transform, false);
+            labelGO.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+            labelGO.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            TextMeshPro labelTMP = labelGO.GetComponent<TextMeshPro>();
+            labelTMP.text = "<b>BERDIRI DI SINI</b>";
+            labelTMP.fontSize = 1.6f;
+            labelTMP.alignment = TextAlignmentOptions.Center;
+            labelTMP.color = Color.white;
+
+            CheckpointCircleZone zone = padGO.AddComponent<CheckpointCircleZone>();
+            zone.ConfigureVisual(ringRend, padColor, new Color(0.2f, 1.0f, 0.35f, 1.0f));
+
+            return zone;
         }
     }
 }

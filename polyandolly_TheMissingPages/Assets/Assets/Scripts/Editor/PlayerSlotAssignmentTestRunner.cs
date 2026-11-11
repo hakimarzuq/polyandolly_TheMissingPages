@@ -3837,6 +3837,9 @@ namespace PolyAndOlly.EditorTools
 
                     UnityEngine.Object.DestroyImmediate(managerGo);
 
+                    var extraCanvas = GameObject.Find("UFO_Challenge_HUD_Canvas");
+                    if (extraCanvas != null) UnityEngine.Object.DestroyImmediate(extraCanvas);
+
                 }
 
             });
@@ -4465,6 +4468,8 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                     UnityEngine.Object.DestroyImmediate(sockGo2);
                     UnityEngine.Object.DestroyImmediate(sockGo3);
                     UnityEngine.Object.DestroyImmediate(mgrGo);
+                    var extraCanvas = GameObject.Find("UFO_Challenge_HUD_Canvas");
+                    if (extraCanvas != null) UnityEngine.Object.DestroyImmediate(extraCanvas);
                 }
             });
 
@@ -4543,6 +4548,8 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                     if (sockGo2 != null) UnityEngine.Object.DestroyImmediate(sockGo2);
                     if (hudGo != null) UnityEngine.Object.DestroyImmediate(hudGo);
                     if (mgrGo != null) UnityEngine.Object.DestroyImmediate(mgrGo);
+                    var extraCanvas = GameObject.Find("UFO_Challenge_HUD_Canvas");
+                    if (extraCanvas != null) UnityEngine.Object.DestroyImmediate(extraCanvas);
                 }
             });
 
@@ -4626,6 +4633,8 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                     if (cpGo != null) UnityEngine.Object.DestroyImmediate(cpGo);
                     if (hudGo != null) UnityEngine.Object.DestroyImmediate(hudGo);
                     if (mgrGo != null) UnityEngine.Object.DestroyImmediate(mgrGo);
+                    var extraCanvas = GameObject.Find("UFO_Challenge_HUD_Canvas");
+                    if (extraCanvas != null) UnityEngine.Object.DestroyImmediate(extraCanvas);
                 }
             });
 
@@ -5655,14 +5664,16 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
             });
 
-            Run("R100: Chapter 1 Revisi Glass Bridge Squid Game (32 Steps, 4 Phases, 17 2D Shapes, Alternating Turns & Study Monument)", () =>
+            Run("R100: Chapter 1 Revisi Glass Bridge Squid Game (32 Steps, 4 Phases, 14 2D Shapes, Alternating Turns & Study Monument)", () =>
             {
-                // 1. Verifikasi Database 17 Bangun Datar 2D (termasuk Segi Lima / Pentagon menggantikan Segitiga Reuleaux)
-                var allShapes = (Geometry2DShapeType[])System.Enum.GetValues(typeof(Geometry2DShapeType));
-                Check(allShapes.Length == 17, $"Total 17 bangun datar terdaftar (ditemukan: {allShapes.Length})");
-                Check(System.Array.Exists(allShapes, s => s == Geometry2DShapeType.Pentagon), "Segi Lima (Pentagon) terdaftar menggantikan Segitiga Reuleaux");
+                // 1. Verifikasi Database 14 Bangun Datar 2D Aktif (Cincin, Segi Lima, dan Segitiga Lancip telah dihapus)
+                var activeShapes = Geometry2DDatabase.GetShapesByFamily(ShapeFamily2D.Mix);
+                Check(activeShapes.Count == 14, $"Total 14 bangun datar aktif terdaftar (ditemukan: {activeShapes.Count})");
+                Check(!activeShapes.Contains(Geometry2DShapeType.Annulus), "Cincin (Annulus) telah dihapus dari Fase 1");
+                Check(!activeShapes.Contains(Geometry2DShapeType.Pentagon), "Segi Lima (Pentagon) telah dihapus dari Fase 1");
+                Check(!activeShapes.Contains(Geometry2DShapeType.AcuteTriangle), "Segitiga Lancip telah dihapus dari Fase 2");
 
-                foreach (var s in allShapes)
+                foreach (var s in activeShapes)
                 {
                     var data = Geometry2DDatabase.GetData(s);
                     Check(!string.IsNullOrEmpty(data.displayName), $"Nama display valid untuk {s}");
@@ -5677,10 +5688,10 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 var quads = Geometry2DDatabase.GetShapesByFamily(ShapeFamily2D.Quadrilateral);
                 var mix = Geometry2DDatabase.GetShapesByFamily(ShapeFamily2D.Mix);
 
-                Check(curves.Count == 5 && curves.Contains(Geometry2DShapeType.Pentagon), "Fase 1: 5 Bangun Lengkung & Segi Lima");
-                Check(tris.Count == 6, "Fase 2: 6 Bangun Segitiga");
+                Check(curves.Count == 3, "Fase 1: 3 Bangun Lengkung (Lingkaran, Elips, Oval)");
+                Check(tris.Count == 5, "Fase 2: 5 Bangun Segitiga");
                 Check(quads.Count == 6, "Fase 3: 6 Bangun Segi Empat");
-                Check(mix.Count == 17, "Fase 4: Mix seluruh 17 Bangun Datar");
+                Check(mix.Count == 14, "Fase 4: Mix seluruh 14 Bangun Datar");
 
                 // 3. Verifikasi Logika 32 Langkah & Giliran Bergantian (Poly <-> Olly)
                 GameObject bridgeMgrGO = new GameObject("__TestBridgeMgr__", typeof(GlassBridgeManager));
@@ -5742,8 +5753,8 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                         tileCorrect.SetupAsHintTile(1, 0, 1, "Persegi", Color.cyan, mgr);
                         Check(tileCorrect.HintTileText != null && tileCorrect.HintTileText.text == "PERSEGI", "Teks hint 'PERSEGI' tampil langsung di atas ubin");
 
-                        // 4c. Verifikasi Pemetaan 17 Nama Model FBX
-                        foreach (var sh in allShapes)
+                        // 4c. Verifikasi Pemetaan 14 Nama Model FBX Aktif
+                        foreach (var sh in activeShapes)
                         {
                             string fbxName = GlassBridgeManager.GetFbxNameForShape(sh);
                             Check(!string.IsNullOrEmpty(fbxName), $"FBX Name mapping valid untuk {sh} -> {fbxName}");
@@ -5880,6 +5891,9 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
 
                 PolyAndOlly.Core.DeveloperModeManager.IsGodMode = prevGodMode;
+
+                var extraCanvas = GameObject.Find("UFO_Challenge_HUD_Canvas");
+                if (extraCanvas != null) UnityEngine.Object.DestroyImmediate(extraCanvas);
 
             }
 

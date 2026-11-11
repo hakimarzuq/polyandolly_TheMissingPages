@@ -29,8 +29,12 @@ namespace Chapter2.CapsuleRide
         [SerializeField] private float initialSolidAlpha = 0.85f;
         [SerializeField] private float transparentHologramAlpha = 0.12f;
 
-        [Header("Approach Detection & Hologram Transition")]
+        [Header("Approach Detection & Hologram Transition (Vanish Configuration)")]
+        [SerializeField] private GateVanishMode vanishMode = GateVanishMode.Jarak;
+        [Tooltip("Jarak deteksi pendekatan (meter) saat mode Jarak aktif.")]
         [SerializeField] private float approachDistance = 18f;
+        [Tooltip("Waktu sebelum kapsul tiba saat panel jawaban mulai menghilang (detik) saat mode Waktu aktif.")]
+        [SerializeField] private float vanishLeadTime = 2.4f;
         [SerializeField] private float transitionDuration = 0.5f;
         [SerializeField] private CapsulePodVehicle targetPod;
 
@@ -50,6 +54,33 @@ namespace Chapter2.CapsuleRide
         public Transform BarrierArm => barrierArm;
         public Renderer PanelRenderer => panelRenderer;
         public TMP_Text AnswerText => answerText;
+        public GateVanishMode VanishMode => vanishMode;
+        public float ApproachDistance => approachDistance;
+        public float VanishLeadTime => vanishLeadTime;
+        public float TransitionDuration => transitionDuration;
+
+        /// <summary>
+        /// Menghitung jarak efektif pemicu transisi berdasarkan mode (Jarak atau Waktu * Speed).
+        /// </summary>
+        public float GetEffectiveTriggerDistance()
+        {
+            if (vanishMode == GateVanishMode.Waktu && targetPod != null)
+            {
+                return Mathf.Max(0.5f, vanishLeadTime * targetPod.Speed);
+            }
+            return Mathf.Max(0.5f, approachDistance);
+        }
+
+        /// <summary>
+        /// Mengatur konfigurasi jarak/waktu menghilang dari manager sentral.
+        /// </summary>
+        public void ApplyVanishSettings(GateVanishMode mode, float distance, float leadTime, float fadeDuration)
+        {
+            vanishMode = mode;
+            approachDistance = Mathf.Max(0.5f, distance);
+            vanishLeadTime = Mathf.Max(0.05f, leadTime);
+            transitionDuration = Mathf.Max(0.05f, fadeDuration);
+        }
 
         private void Awake()
         {
@@ -124,9 +155,11 @@ namespace Chapter2.CapsuleRide
             Vector3 diff = targetPod.transform.position - transform.position;
             float dist = diff.magnitude;
 
-            // Pastikan kapsul berada di sisi pendekatan (belum lewat) dan dalam radius approachDistance
+            float triggerDist = GetEffectiveTriggerDistance();
+
+            // Pastikan kapsul berada di sisi pendekatan (belum lewat) dan dalam radius pemicu
             float forwardDot = Vector3.Dot(diff, transform.forward);
-            if (dist <= approachDistance && forwardDot <= 1.5f)
+            if (dist <= triggerDist && forwardDot <= 1.5f)
             {
                 TriggerOpenAnimation();
             }
@@ -276,7 +309,7 @@ namespace Chapter2.CapsuleRide
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = Color.cyan;
-            Gizmos.DrawWireSphere(transform.position, approachDistance);
+            Gizmos.DrawWireSphere(transform.position, GetEffectiveTriggerDistance());
         }
     }
 }

@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using PolyAndOlly.Player;
+using PolyAndOlly.Lobby;
+using Chapter1.StudyMonument;
+
+namespace PolyAndOlly.UI
+{
+    /// <summary>
+    /// Komponen NPC interaktif penunjuk arah / pemandu tutorial.
+    /// Dilengkapi dengan InteractableUI badge yang secara dinamis menampilkan tombol [X] (Gamepad) atau [E]/[F] (Keyboard)
+    /// serta memutar badan menghadap pemain dan membuka UI dialog panduan saat pemain menekan tombol interaksi.
+    /// </summary>
+    [RequireComponent(typeof(Collider))]
+    public class TutorialNpc : MonoBehaviour
+    {
+        [Header("NPC Identity & Content")]
+        [Tooltip("Nama/Gelar NPC yang tampil di bagian atas UI panduan (contoh: 'PANDUAN CHAPTER 1: JEMBATAN KACA').")]
+        [SerializeField] private string npcTitle = "PANDUAN CARA BERMAIN";
+
+        [Tooltip("Daftar halaman penjelasan petunjuk cara bermain yang akan ditampilkan secara berurutan.")]
+        [SerializeField] private List<TutorialPage> pages = new List<TutorialPage>();
+
+        [Header("Interaction Settings")]
+        [Tooltip("Jarak maksimal pemain dapat menekan tombol interaksi untuk berbicara dengan NPC.")]
+        [SerializeField] private float interactDistance = 3.5f;
+
+        [Tooltip("Offset vertikal badge tombol di atas kepala NPC.")]
+        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 2.4f, 0f);
+
+        [Header("Visual Elements")]
+        [Tooltip("Bagian kepala NPC yang akan menoleh menghadap pemain.")]
+        [SerializeField] private Transform headTransform;
+
+        [Tooltip("Ikon tanda tanya (?) yang melayang di atas kepala NPC.")]
+        [SerializeField] private Transform questionMarkIcon;
+
+        [Tooltip("Kecepatan rotasi NPC saat menoleh ke arah pemain.")]
+        [SerializeField] private float turnSpeed = 6.0f;
+
+        private InteractableUI _interactUI;
+        private BasePlayerController[] _cachedPlayers;
+        private Vector3 _initialQuestionLocalPos;
+
+        public string NpcTitle { get => npcTitle; set => npcTitle = value; }
+        public List<TutorialPage> Pages => pages;
+        public float InteractDistance { get => interactDistance; set => interactDistance = value; }
+
+        private void Awake()
+        {
+            EnsureInteractUI();
+
+            if (questionMarkIcon != null)
+            {
+                _initialQuestionLocalPos = questionMarkIcon.localPosition;
+            }
+        }
+
+        private void Start()
+        {
+            EnsureInteractUI();
+            _cachedPlayers = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        }
+
+        public void EnsureInteractUI()
+        {
+            if (_interactUI == null)
+            {
+                _interactUI = InteractableUI.EnsureAttached(gameObject, ActionPromptType.Interact, "Bicara", interactDistance);
+            }
+
+            if (_interactUI != null)
+            {
+                _interactUI.PromptAction = ActionPromptType.Interact;
+                _interactUI.ActionLabel = "Bicara";
+                _interactUI.TargetPlayer = PromptTargetPlayer.Anyone;
+                _interactUI.MaxDistance = interactDistance;
+                _interactUI.PromptOffset = promptOffset;
+                _interactUI.enabled = true;
+            }
+        }
+
+        private void Update()
+        {
+            // Jangan buka atau respon saat game sedang paused atau UI lain sedang terbuka
+            bool isAnyUIOpen = TutorialGuideUI.IsOpen || (GeometryStudyGuideUI.Instance != null && GeometryStudyGuideUI.Instance.IsOpen);
+            if (isAnyUIOpen || Time.timeScale == 0f)
+            {
+                if (_interactUI != null && _interactUI.enabled)
+                {
+                    _interactUI.enabled = false;
+                }
+                return;
+            }
+
+            if (_interactUI != null && !_interactUI.enabled)
+            {
+                _interactUI.enabled = true;
+            }
+
+            // Animasi melayang ringan tanda tanya (?)
+            if (questionMarkIcon != null)
+            {
+                float bob = Mathf.Sin(Time.time * 2.5f) * 0.12f;
+                questionMarkIcon.localPosition = _initialQuestionLocalPos + new Vector3(0f, bob, 0f);
+                questionMarkIcon.Rotate(Vector3.up, 40f * Time.deltaTime, Space.World);
+            }
+
+            // Refresh cache pemain jika diperlukan
+            if (_cachedPlayers == null || _cachedPlayers.Length == 0)
+            {
+                _cachedPlayers = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                if (_cachedPlayers == null || _cachedPlayers.Length == 0) return;
+            }
+
+            // Cari pemain terdekat
+            BasePlayerController nearestPlayer = null;
+            float nearestDistSqr = float.MaxValue;
+            Vector3 myPos = transform.position;
+
+            for (int i = 0; i < _cachedPlayers.Length; i++)
+            {
+                var p = _cachedPlayers[i];
+                if (p == null || !p.gameObject.activeInHierarchy || p.IsMountedVehicle) continue;
+
+                float dSqr = (p.transform.position - myPos).sqrMagnitude;
+                if (dSqr < nearestDistSqr)
+                {
+                    nearestDistSqr = dSqr;
+                    nearestPlayer = p;
+                }
+            }
+
+            if (nearestPlayer == null) return;
+
+            float nearestDist = Mathf.Sqrt(nearestDistSqr);
+
+            // 1. Menoleh menghadap pemain jika berada dalam jangkauan wajar (≤ 8 meter)
+            if (nearestDist <= 8.0f)
+            {
+                Vector3 lookDir = nearestPlayer.transform.position - transform.position;
+                lookDir.y = 0f; // Rotasi horizontal saja
+                if (lookDir.sqrMagnitude > 0.01f)
+                {
+                    Quaternion targetRot = Quaternion.LookRotation(lookDir);
+                    Transform rotTarget = (headTransform != null) ? headTransform : transform;
+                    rotTarget.rotation = Quaternion.Slerp(rotTarget.rotation, targetRot, Time.deltaTime * turnSpeed);
+                }
+            }
+
+            // 2. Deteksi input interaksi jika pemain berada di dalam interactDistance
+            if (nearestDist <= interactDistance)
+            {
+                InputSourceType src = nearestPlayer.GetEffectiveInputSource();
+                Gamepad pad = nearestPlayer.GetEffectiveGamepad();
+
+                if (PlayerActionMapping.IsInteractPressed(src, pad))
+                {
+                    OpenTutorialUI(nearestPlayer);
+                }
+            }
+        }
+
+        public void OpenTutorialUI(BasePlayerController player)
+        {
+            TutorialGuideUI.Instance.Open(npcTitle, pages, player);
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawWireSphere(transform.position, interactDistance);
+        }
+    }
+}

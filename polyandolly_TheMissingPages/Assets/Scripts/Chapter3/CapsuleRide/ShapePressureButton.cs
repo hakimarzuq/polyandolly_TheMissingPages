@@ -21,6 +21,12 @@ namespace Chapter3.CapsuleRide
     ///   4. Tombol dapat di-slam kembali kapan saja saat player kembali ke atas tombol.
     /// - Dilengkapi UI sederhana di atas tombol yang menerangkan gerbang bentuk apa yang dibuka dan statusnya.
     /// </summary>
+    public enum ButtonActivationMode
+    {
+        StepOrWalk,       // Aktif saat diinjak / disentuh biasa
+        SlamOrDashOnly    // Memerlukan Ground Slam (Lompat + Slam) atau Dash/Sprint
+    }
+
     [SelectionBase]
     [DisallowMultipleComponent]
     public class ShapePressureButton : MonoBehaviour
@@ -32,6 +38,10 @@ namespace Chapter3.CapsuleRide
         [Header("Bangun Ruang 3D (Chapter 2)")]
         [SerializeField] private bool useBangunRuang = false;
         [SerializeField] private BangunRuangType bangunRuangType = BangunRuangType.Kubus;
+
+        [Header("Activation Mode")]
+        [Tooltip("Mode aktivasi tombol: StepOrWalk (diinjak biasa) atau SlamOrDashOnly (harus slam/dash).")]
+        [SerializeField] private ButtonActivationMode activationMode = ButtonActivationMode.StepOrWalk;
 
         [Tooltip("Gerbang palang berputar yang terhubung dengan tombol ini.")]
         [SerializeField] private RotatingBarrierGate linkedGate;
@@ -52,8 +62,8 @@ namespace Chapter3.CapsuleRide
         [Tooltip("Batas jarak horizontal (XZ) dari pusat tombol sebelum dianggap keluar dari box tombol (meter).")]
         [SerializeField] private float boxHoldRadiusXZ = 1.45f;
 
-        [Tooltip("Izinkan aktivasi dengan diinjak biasa (berjalan). Default false (hanya slam).")]
-        [SerializeField] private bool allowStepActivation = false;
+        [Tooltip("Izinkan aktivasi dengan diinjak biasa (berjalan). Default true.")]
+        [SerializeField] private bool allowStepActivation = true;
 
         [Header("Appearance & Colors")]
         [SerializeField] private Renderer buttonRenderer;
@@ -105,6 +115,22 @@ namespace Chapter3.CapsuleRide
             }
         }
 
+        public void ConfigureLinkedGates(RotatingBarrierGate primaryGate, IEnumerable<RotatingBarrierGate> otherGates = null)
+        {
+            linkedGate = primaryGate;
+            additionalLinkedGates.Clear();
+            if (otherGates != null)
+            {
+                foreach (var g in otherGates)
+                {
+                    if (g != null && g != primaryGate && !additionalLinkedGates.Contains(g))
+                    {
+                        additionalLinkedGates.Add(g);
+                    }
+                }
+            }
+        }
+
         public void SetBangunRuang(BangunRuangType type)
         {
             useBangunRuang = true;
@@ -131,6 +157,11 @@ namespace Chapter3.CapsuleRide
         {
             get => allowStepActivation;
             set => allowStepActivation = value;
+        }
+        public ButtonActivationMode ActivationMode
+        {
+            get => activationMode;
+            set => activationMode = value;
         }
 
         private Vector3 _unpressedLocalPos;
@@ -735,8 +766,16 @@ namespace Chapter3.CapsuleRide
                 return;
             }
 
-            // Injak biasa HANYA jika allowStepActivation diaktifkan (default: false)
-            if (allowStepActivation)
+            // 2. Cek apakah pemain sedang melakukan Sprint / Dash
+            BasePlayerController bpc = obj.GetComponent<BasePlayerController>() ?? obj.GetComponentInParent<BasePlayerController>();
+            if (bpc != null && (bpc.IsSprinting || bpc.IsSprintHeld))
+            {
+                OnSlammed();
+                return;
+            }
+
+            // 3. Injak biasa jika mode StepOrWalk atau allowStepActivation aktif
+            if (activationMode == ButtonActivationMode.StepOrWalk || allowStepActivation)
             {
                 OnSlammed();
             }

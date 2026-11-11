@@ -65,6 +65,10 @@ namespace Chapter3.CapsuleRide
         [Tooltip("Referensi checkpoint stasiun awal untuk respawn saat menabrak rintangan.")]
         [SerializeField] private Chapter1.Common.SimpleCheckpoint stationCheckpoint;
 
+        [Header("Study Material Requirement (Chapter 2 Revisi)")]
+        [Tooltip("Gerbang/lingkaran materi yang harus diselesaikan kedua pemain sebelum kapsul ini diizinkan untuk dinaiki.")]
+        [SerializeField] private Chapter1.GlassBridge.PhaseCheckpointGateController requiredStudyGate;
+
         [Header("Co-op Synchronization")]
         [Tooltip("Jika true, kapsul tidak akan melaju sampai kendaraan rekan (partnerVehicle) juga dinaiki oleh pemain.")]
         [SerializeField] private bool waitForPartner = false;
@@ -129,6 +133,12 @@ namespace Chapter3.CapsuleRide
         public float CachedTrackLength => _cachedTrackLength;
         public bool IsLocked => isLocked;
         public string LockReason => lockReason;
+        public Chapter1.GlassBridge.PhaseCheckpointGateController RequiredStudyGate
+        {
+            get => requiredStudyGate;
+            set => requiredStudyGate = value;
+        }
+        public bool IsStudyMaterialCompleted => requiredStudyGate == null || requiredStudyGate.IsGateOpened;
         public int InitialStartLane
         {
             get => initialStartLane;
@@ -149,7 +159,7 @@ namespace Chapter3.CapsuleRide
             lockReason = reason;
             if (_interactUI != null)
             {
-                _interactUI.enabled = !isLocked && !isMounted;
+                _interactUI.enabled = !isLocked && !isMounted && IsStudyMaterialCompleted;
             }
         }
 
@@ -229,8 +239,20 @@ namespace Chapter3.CapsuleRide
             currentLane = initialStartLane;
             _currentVisualLane = (float)initialStartLane;
 
-            _startStationPosition = transform.position;
-            _startStationRotation = transform.rotation;
+            if (track != null)
+            {
+                Vector3 startPos = track.GetPointOnTrack(0f, (float)initialStartLane, out Vector3 startFwd);
+                _startStationPosition = startPos;
+                if (startFwd != Vector3.zero) _startStationRotation = Quaternion.LookRotation(startFwd);
+                else _startStationRotation = transform.rotation;
+                transform.position = _startStationPosition;
+                transform.rotation = _startStationRotation;
+            }
+            else
+            {
+                _startStationPosition = transform.position;
+                _startStationRotation = transform.rotation;
+            }
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
 
             RefreshTrackLength();
@@ -307,6 +329,14 @@ namespace Chapter3.CapsuleRide
             }
             else if (!isMounted)
             {
+                if (_interactUI != null)
+                {
+                    bool canMount = !isLocked && IsStudyMaterialCompleted;
+                    if (_interactUI.enabled != canMount)
+                    {
+                        _interactUI.enabled = canMount;
+                    }
+                }
                 CheckNearbyPlayerMount();
             }
         }
@@ -324,6 +354,7 @@ namespace Chapter3.CapsuleRide
         private void CheckNearbyPlayerMount()
         {
             if (isLocked) return;
+            if (!IsStudyMaterialCompleted) return;
             if (Time.time < _mountCooldownUntil) return;
             if (_cachedPlayers == null || _cachedPlayers.Length == 0) return;
 
@@ -541,6 +572,11 @@ namespace Chapter3.CapsuleRide
         public void Mount(GameObject player)
         {
             if (isMounted || isLocked || player == null) return;
+            if (!IsStudyMaterialCompleted)
+            {
+                Debug.LogWarning("[CapsulePodVehicle] Tidak dapat menaiki kapsul: Materi di lingkaran belum dibaca!");
+                return;
+            }
 
             // Validasi rider menggunakan BasePlayerController di objek atau parent (mencegah mount pada child collider)
             BasePlayerController resolvedController = player.GetComponent<BasePlayerController>()
@@ -757,7 +793,8 @@ namespace Chapter3.CapsuleRide
             _riderCc = null;
             _isCrashing = false;
 
-            CapsuleRideCoopManager.Instance?.OnPodCrash(this);
+            var coop = GetComponentInParent<CapsuleRideCoopManager>() ?? CapsuleRideCoopManager.Instance;
+            coop?.OnPodCrash(this);
             OnAnyPodCrashed?.Invoke(this);
 
             if (_interactUI != null) _interactUI.enabled = !isLocked;
@@ -775,11 +812,50 @@ namespace Chapter3.CapsuleRide
         }
 
         /// <summary>
+        /// Mereset kapsul kembali ke stasiun awal (jalur tengah) dan siap dinaiki pemain berikutnya.
+        /// Digunakan dalam alur 1-kapsul Chapter 2 Revisi ketika pemain 1 tiba di stasiun akhir.
+        /// </summary>
+        public void ResetToStartStation()
+        {
+            if (isMounted)
+            {
+                Vector3 dropPos = transform.position + arrivalDropOffset;
+                Unmount(dropPos);
+            }
+
+            if (track != null)
+            {
+                Vector3 startPos = track.GetPointOnTrack(0f, (float)initialStartLane, out Vector3 startFwd);
+                _startStationPosition = startPos;
+                if (startFwd != Vector3.zero) _startStationRotation = Quaternion.LookRotation(startFwd);
+            }
+
+            transform.position = _startStationPosition;
+            transform.rotation = _startStationRotation;
+            trackProgress = 0f;
+            currentLane = initialStartLane;
+            _currentVisualLane = (float)initialStartLane;
+            isMounted = false;
+            _riderPlayer = null;
+            _riderPlayerController = null;
+            _riderCc = null;
+            _isCrashing = false;
+
+            if (_interactUI != null) _interactUI.enabled = !isLocked && IsStudyMaterialCompleted;
+            if (mountPromptVisual != null) mountPromptVisual.SetActive(false);
+        }
+
+        /// <summary>
         /// Developer Cheat: Meluncurkan kapsul secara instan ke stasiun akhir.
         /// </summary>
         public void DevSkipToEndStation()
         {
             trackProgress = 1.0f;
+            if (track != null)
+            {
+                transform.position = track.GetPointOnTrack(1f, _currentVisualLane, out Vector3 fwd);
+                if (fwd != Vector3.zero) transform.rotation = Quaternion.LookRotation(fwd);
+            }
             ArriveAtDestination();
         }
 
@@ -791,7 +867,14 @@ namespace Chapter3.CapsuleRide
 
             if (_cachedGates == null || _cachedGates.Length == 0)
             {
-                _cachedGates = Object.FindObjectsByType<RotatingBarrierGate>(FindObjectsInactive.Exclude);
+                if (transform.parent != null)
+                {
+                    _cachedGates = transform.parent.GetComponentsInChildren<RotatingBarrierGate>(false);
+                }
+                if (_cachedGates == null || _cachedGates.Length == 0)
+                {
+                    _cachedGates = Object.FindObjectsByType<RotatingBarrierGate>(FindObjectsInactive.Exclude);
+                }
             }
             if (_cachedGates == null) return;
 

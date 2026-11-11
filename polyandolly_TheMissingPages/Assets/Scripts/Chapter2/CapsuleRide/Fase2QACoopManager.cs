@@ -34,6 +34,14 @@ namespace Chapter2.CapsuleRide
         [Header("Runtime State")]
         public BangunRuangType correctShape;
         public int correctLaneIndex;
+
+        [Header("Override Menghilang (Opsional)")]
+        [Tooltip("Aktifkan jika baris ini ingin menggunakan konfigurasi jarak/waktu menghilang tersendiri.")]
+        public bool overrideVanish = false;
+        public GateVanishMode vanishMode = GateVanishMode.Jarak;
+        [Min(0.5f)] public float vanishDistance = 18f;
+        [Min(0.05f)] public float vanishLeadTime = 2.4f;
+        [Min(0.05f)] public float fadeDuration = 0.5f;
     }
 
     /// <summary>
@@ -53,7 +61,25 @@ namespace Chapter2.CapsuleRide
         [SerializeField] private SimpleCheckpoint stationBCheckpoint;
         [SerializeField] private SimpleCheckpoint stationCCheckpoint;
 
-        [Header("4 Deret Gerbang Q&A Bergantian")]
+        [Header("⚙ Pengaturan Menghilang Gerbang SOAL (Bangun Ruang Benar)")]
+        [SerializeField] private GateVanishMode questionVanishMode = GateVanishMode.Jarak;
+        [Tooltip("Jarak kapsul saat bangun ruang benar mulai bertransisi ke hologram tembus (meter).")]
+        [SerializeField, Min(0.5f)] private float questionVanishDistance = 18f;
+        [Tooltip("Waktu sebelum kapsul tiba saat bangun ruang mulai bertransisi (detik, jarak = leadTime * speed).")]
+        [SerializeField, Min(0.05f)] private float questionVanishLeadTime = 2.4f;
+        [Tooltip("Durasi transisi fade dari solid ke hologram transparan (detik).")]
+        [SerializeField, Min(0.05f)] private float questionFadeDuration = 0.5f;
+
+        [Header("⚙ Pengaturan Menghilang Gerbang JAWABAN (Panel Hologram)")]
+        [SerializeField] private GateVanishMode answerVanishMode = GateVanishMode.Jarak;
+        [Tooltip("Jarak kapsul saat panel jawaban mulai bertransisi ke hologram tembus (meter).")]
+        [SerializeField, Min(0.5f)] private float answerVanishDistance = 18f;
+        [Tooltip("Waktu sebelum kapsul tiba saat panel jawaban mulai bertransisi (detik, jarak = leadTime * speed).")]
+        [SerializeField, Min(0.05f)] private float answerVanishLeadTime = 2.4f;
+        [Tooltip("Durasi transisi fade dari solid ke hologram transparan (detik).")]
+        [SerializeField, Min(0.05f)] private float answerFadeDuration = 0.5f;
+
+        [Header("Deret Gerbang Q&A Bergantian")]
         [SerializeField] private List<Fase2RowConfig> rows = new List<Fase2RowConfig>();
 
         [Header("Audio")]
@@ -79,10 +105,16 @@ namespace Chapter2.CapsuleRide
             else if (Instance != this) Destroy(gameObject);
         }
 
+        private void OnValidate()
+        {
+            ApplyVanishSettingsToAllGates();
+        }
+
         private void Start()
         {
             InitializePods();
             RandomizeAllRows();
+            ApplyVanishSettingsToAllGates();
         }
 
         private void OnEnable()
@@ -104,13 +136,13 @@ namespace Chapter2.CapsuleRide
         {
             if (stationBCheckpoint == null)
             {
-                var cp1 = GameObject.Find("Checkpoint_1_Fase1End");
+                var cp1 = GameObject.Find("Checkpoint_2_Fase2End") ?? GameObject.Find("Checkpoint_1_Fase1End");
                 if (cp1 != null) stationBCheckpoint = cp1.GetComponent<SimpleCheckpoint>();
             }
 
             if (stationCCheckpoint == null)
             {
-                var cp2 = GameObject.Find("Checkpoint_2_Finish");
+                var cp2 = GameObject.Find("Checkpoint_3_Finish") ?? GameObject.Find("Checkpoint_2_Finish");
                 if (cp2 != null) stationCCheckpoint = cp2.GetComponent<SimpleCheckpoint>();
             }
 
@@ -157,6 +189,41 @@ namespace Chapter2.CapsuleRide
         }
 
         /// <summary>
+        /// Menerapkan konfigurasi jarak/waktu menghilang (transisi hologram) ke seluruh gerbang di semua baris.
+        /// Dapat dipanggil di Inspector secara live maupun saat runtime.
+        /// </summary>
+        public void ApplyVanishSettingsToAllGates()
+        {
+            if (rows == null) return;
+
+            foreach (var row in rows)
+            {
+                if (row == null) continue;
+
+                GateVanishMode qMode = row.overrideVanish ? row.vanishMode : questionVanishMode;
+                float qDist = row.overrideVanish ? row.vanishDistance : questionVanishDistance;
+                float qLead = row.overrideVanish ? row.vanishLeadTime : questionVanishLeadTime;
+                float qFade = row.overrideVanish ? row.fadeDuration : questionFadeDuration;
+
+                GateVanishMode aMode = row.overrideVanish ? row.vanishMode : answerVanishMode;
+                float aDist = row.overrideVanish ? row.vanishDistance : answerVanishDistance;
+                float aLead = row.overrideVanish ? row.vanishLeadTime : answerVanishLeadTime;
+                float aFade = row.overrideVanish ? row.fadeDuration : answerFadeDuration;
+
+                // Terapkan ke gerbang pertanyaan (3 lajur)
+                if (row.targetLane0 != null) row.targetLane0.ApplyVanishSettings(qMode, qDist, qLead, qFade);
+                if (row.targetLane1 != null) row.targetLane1.ApplyVanishSettings(qMode, qDist, qLead, qFade);
+                if (row.targetLane2 != null) row.targetLane2.ApplyVanishSettings(qMode, qDist, qLead, qFade);
+
+                // Terapkan ke gerbang jawaban (panel tunggal / 3 lajur)
+                if (row.unifiedAnswerGate != null) row.unifiedAnswerGate.ApplyVanishSettings(aMode, aDist, aLead, aFade);
+                if (row.answerLane0 != null && row.answerLane0 != row.unifiedAnswerGate) row.answerLane0.ApplyVanishSettings(aMode, aDist, aLead, aFade);
+                if (row.answerLane1 != null && row.answerLane1 != row.unifiedAnswerGate) row.answerLane1.ApplyVanishSettings(aMode, aDist, aLead, aFade);
+                if (row.answerLane2 != null && row.answerLane2 != row.unifiedAnswerGate) row.answerLane2.ApplyVanishSettings(aMode, aDist, aLead, aFade);
+            }
+        }
+
+        /// <summary>
         /// Mengacak ulang pertanyaan dan jawaban untuk seluruh baris Fase 2.
         /// Menjamin setiap baris pasti memiliki jawaban benar yang cocok dengan salah satu dari 3 lajur.
         /// </summary>
@@ -170,7 +237,7 @@ namespace Chapter2.CapsuleRide
                 BangunRuangType.Tabung,
                 BangunRuangType.Kerucut,
                 BangunRuangType.Prisma,
-                BangunRuangType.Torus
+                BangunRuangType.Limas
             };
 
             for (int r = 0; r < rows.Count; r++)
@@ -263,6 +330,8 @@ namespace Chapter2.CapsuleRide
                 if (r.answerLane1 != null && r.answerLane1 != r.unifiedAnswerGate) r.answerLane1.ResetGate();
                 if (r.answerLane2 != null && r.answerLane2 != r.unifiedAnswerGate) r.answerLane2.ResetGate();
             }
+
+            ApplyVanishSettingsToAllGates();
         }
 
         private void CheckArrivalCompletion()

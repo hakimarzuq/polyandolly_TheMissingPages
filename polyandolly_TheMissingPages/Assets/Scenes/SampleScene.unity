@@ -2214,6 +2214,11 @@ MonoBehaviour:
   speedFloatParam: Speed
   showDebugInput: 1
   isMovementLocked: 0
+  isMountedVehicle: 0
+  activePlatformVelocity: {x: 0, y: 0, z: 0}
+  hasExplicitInputProfile: 0
+  assignedInputSource: 0
+  doubleJumpForce: 8.5
   telekinesis: {fileID: 0}
   telekinesisRange: 8
   telekinesisLayer:
@@ -2354,6 +2359,7 @@ MonoBehaviour:
   releaseSound: {fileID: 0}
   enableStandaloneFallback: 1
   showDebugLogs: 1
+  playerController: {fileID: 0}
   playerInput: {fileID: 0}
 --- !u!114 &548742872
 MonoBehaviour:
@@ -2526,7 +2532,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -6.8
+      value: -3.5500002
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2534,7 +2540,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 1.7508919
+      value: 0.0008919239
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ba053f4ee8149ff4b8d6431ce1a0bd50, type: 3}
       propertyPath: m_LocalRotation.w
@@ -2655,7 +2661,17 @@ MonoBehaviour:
   speedFloatParam: Speed
   showDebugInput: 1
   isMovementLocked: 0
+  isMountedVehicle: 0
+  activePlatformVelocity: {x: 0, y: 0, z: 0}
+  hasExplicitInputProfile: 0
+  assignedInputSource: 0
   doubleJumpForce: 5
+  enableSizeShifting: 1
+  smallScaleMultiplier: 0.5
+  normalScaleMultiplier: 1
+  largeScaleMultiplier: 1.6
+  sizeTransitionSpeed: 10
+  currentSizeState: 1
 --- !u!114 &644795815
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2888,6 +2904,9 @@ MonoBehaviour:
   maxPitch: 60
   invertY: 0
   cameraDistance: 6.5
+  mountedCameraDistance: 12
+  mountedLookAtHeight: 2.5
+  vehicleZoomSpeed: 3.5
   rotationSmoothSpeed: 15
   smoothSpeed: 8.5
   enableObstacleAvoidance: 1
@@ -3046,6 +3065,7 @@ MonoBehaviour:
   forceEditorFallback: 0
   characterSelectSceneName: CharacterSelectScene
   enableReturnToMenuShortcut: 1
+  deferInitialAssignment: 0
   logDebugInfo: 1
 --- !u!4 &1281988022
 Transform:
@@ -3358,6 +3378,9 @@ MonoBehaviour:
   maxPitch: 60
   invertY: 0
   cameraDistance: 6.5
+  mountedCameraDistance: 12
+  mountedLookAtHeight: 2.5
+  vehicleZoomSpeed: 3.5
   rotationSmoothSpeed: 15
   smoothSpeed: 8.5
   enableObstacleAvoidance: 1
@@ -3765,7 +3788,7 @@ Transform:
   m_GameObject: {fileID: 1891269804}
   serializedVersion: 2
   m_LocalRotation: {x: -0.000000015030686, y: 0.000000058147922, z: 0.000000028714842, w: 1}
-  m_LocalPosition: {x: -2.4627807, y: 1.1504, z: 3.0510144}
+  m_LocalPosition: {x: -2.4627807, y: 1.1504, z: -2.9489856}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -3784,15 +3807,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85f348ab85780a844a99d5f970223b98, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.UI.InteractableUI
+  targetPlayer: 0
   characterTarget: {fileID: 548742864}
   targetCamera: {fileID: 1131254438}
+  promptAction: 0
+  actionLabel: 
+  customOverrideText: 
   maxDistance: 8
   promptOffset: {x: 0, y: 1.25, z: 0}
   viewportMargin: 0.02
   promptCanvas: {fileID: 1533086394}
   promptCanvasGroup: {fileID: 1533086393}
   promptLabelText: {fileID: 135446024}
-  defaultPromptText: R-Upper
   fadeSpeed: 8
   usePopScale: 1
   hideWhileHeld: 1

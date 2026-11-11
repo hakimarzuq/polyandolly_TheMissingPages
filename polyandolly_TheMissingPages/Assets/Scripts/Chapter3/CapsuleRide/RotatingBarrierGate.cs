@@ -62,6 +62,59 @@ namespace Chapter3.CapsuleRide
             bangunRuangType = type;
         }
 
+        public void ConfigureRuntimeShape(BangunRuangType newShape, int newLane, bool isStaticLocked)
+        {
+            useBangunRuang = true;
+            bangunRuangType = newShape;
+            onLane = newLane;
+            isStaticLockedGate = isStaticLocked;
+            shapeColor = isStaticLocked ? new Color(0.75f, 0.15f, 0.18f, 1.0f) : BangunRuangMetadata.GetTemplateColor(newShape);
+
+            if (barrierArm == null)
+            {
+                barrierArm = transform.Find("Gate_Arm") ?? transform.Find("Arm_Pivot");
+            }
+
+            if (barrierArm != null)
+            {
+                barrierArm.localRotation = Quaternion.identity;
+                _isOpen = false;
+
+                Transform existingModel = barrierArm.Find("Model_BangunRuang");
+                if (existingModel != null)
+                {
+                    if (Application.isPlaying) Destroy(existingModel.gameObject);
+                    else DestroyImmediate(existingModel.gameObject);
+                }
+
+#if UNITY_EDITOR
+                string fbxPath = BangunRuangMetadata.GetFbxAssetPath(newShape);
+                GameObject fbxAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+                if (fbxAsset != null)
+                {
+                    GameObject modelGO = Instantiate(fbxAsset, barrierArm);
+                    modelGO.name = "Model_BangunRuang";
+                    modelGO.transform.localPosition = new Vector3(1.35f, -1.05f, 0f);
+                    modelGO.transform.localRotation = BangunRuangMetadata.GetDefaultLocalRotation(newShape);
+                    modelGO.transform.localScale = BangunRuangMetadata.GetDefaultLocalScale(newShape);
+
+                    var waveAnim = modelGO.AddComponent<BangunRuangWaveFloat>();
+                    waveAnim.LaneIndex = newLane;
+                    waveAnim.EnsureAnchor();
+
+                    foreach (var c in modelGO.GetComponentsInChildren<Collider>(true))
+                    {
+                        if (Application.isPlaying) Destroy(c);
+                        else DestroyImmediate(c);
+                    }
+                }
+#endif
+            }
+
+            SetupVisualAppearance();
+            UpdateVisualState();
+        }
+
         private bool _isOpen = false;
         private Quaternion _closedRot;
         private Quaternion _openRot;

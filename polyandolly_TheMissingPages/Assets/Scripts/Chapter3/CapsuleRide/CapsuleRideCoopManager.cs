@@ -1,7 +1,9 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Chapter1.Common;
+using Chapter2.CapsuleRide;
 
 namespace Chapter3.CapsuleRide
 {
@@ -10,6 +12,31 @@ namespace Chapter3.CapsuleRide
         Trip1_Player1,  // Player 1 menaiki Kapsul 1 ke Stasiun B; Player 2 di Stasiun A membuka gerbang Posisi A
         Trip2_Player2,  // Player 2 menaiki Kapsul 2 ke Stasiun B; Player 1 di Stasiun B membuka gerbang Posisi B
         Completed       // Kedua pemain telah tiba dengan selamat di Stasiun B
+    }
+
+    [System.Serializable]
+    public class GateRowData
+    {
+        public string rowName = "Row 1";
+        public RotatingBarrierGate lane0Gate;
+        public RotatingBarrierGate lane1Gate;
+        public RotatingBarrierGate lane2Gate;
+
+        public RotatingBarrierGate GetGateForLane(int lane)
+        {
+            if (lane == 0) return lane0Gate;
+            if (lane == 1) return lane1Gate;
+            return lane2Gate;
+        }
+
+        public List<RotatingBarrierGate> GetAllGates()
+        {
+            var list = new List<RotatingBarrierGate>(3);
+            if (lane0Gate != null) list.Add(lane0Gate);
+            if (lane1Gate != null) list.Add(lane1Gate);
+            if (lane2Gate != null) list.Add(lane2Gate);
+            return list;
+        }
     }
 
     /// <summary>
@@ -59,6 +86,12 @@ namespace Chapter3.CapsuleRide
         [SerializeField] private List<RotatingBarrierGate> trip2Gates = new List<RotatingBarrierGate>();
         [SerializeField] private List<ShapePressureButton> trip2Buttons = new List<ShapePressureButton>();
 
+        [Header("6-Gate Randomized Architecture (Chapter 2 Revisi)")]
+        [SerializeField] private bool useRandomizedGateRows = true;
+        [SerializeField] private List<GateRowData> gateRows = new List<GateRowData>();
+        [SerializeField] private List<BangunRuangType> allowedButtonShapes = new List<BangunRuangType>();
+        [SerializeField] private List<BangunRuangType> distractorShapes = new List<BangunRuangType>();
+
         [Header("Alur Perjalanan Aktif")]
         [SerializeField] private CapsuleTripPhase currentPhase = CapsuleTripPhase.Trip1_Player1;
 
@@ -66,6 +99,10 @@ namespace Chapter3.CapsuleRide
         public CapsulePodVehicle Pod1 => pod1;
         public CapsulePodVehicle Pod2 => pod2;
         public bool UseDynamicLists { get => useDynamicLists; set => useDynamicLists = value; }
+        public bool UseRandomizedGateRows { get => useRandomizedGateRows; set => useRandomizedGateRows = value; }
+        public List<GateRowData> GateRows => gateRows;
+        public List<BangunRuangType> AllowedButtonShapes => allowedButtonShapes;
+        public List<BangunRuangType> DistractorShapes => distractorShapes;
         public List<RotatingBarrierGate> Trip1Gates => trip1Gates;
         public List<ShapePressureButton> Trip1Buttons => trip1Buttons;
         public List<RotatingBarrierGate> Trip2Gates => trip2Gates;
@@ -87,12 +124,14 @@ namespace Chapter3.CapsuleRide
         {
             if (pod1 == null)
             {
-                var go = GameObject.Find("Capsule_Pod_1");
+                var tr = transform.Find("Capsule_Pod_1");
+                var go = tr != null ? tr.gameObject : GameObject.Find("Capsule_Pod_1");
                 if (go != null) pod1 = go.GetComponent<CapsulePodVehicle>();
             }
             if (pod2 == null)
             {
-                var go = GameObject.Find("Capsule_Pod_2");
+                var tr = transform.Find("Capsule_Pod_2");
+                var go = tr != null ? tr.gameObject : GameObject.Find("Capsule_Pod_2");
                 if (go != null) pod2 = go.GetComponent<CapsulePodVehicle>();
             }
 
@@ -123,13 +162,25 @@ namespace Chapter3.CapsuleRide
 
         private RotatingBarrierGate FindGate(string name)
         {
-            var go = GameObject.Find(name);
+            var tr = transform.Find(name);
+            var go = tr != null ? tr.gameObject : GameObject.Find(name);
             return go != null ? go.GetComponent<RotatingBarrierGate>() : null;
         }
 
         private ShapePressureButton FindButton(string name)
         {
-            var go = GameObject.Find(name);
+            var tr = transform.Find(name);
+            if (tr == null)
+            {
+                var startP = transform.Find("Start_Station_Platform");
+                if (startP != null) tr = startP.Find(name);
+            }
+            if (tr == null)
+            {
+                var endP = transform.Find("End_Station_Platform");
+                if (endP != null) tr = endP.Find(name);
+            }
+            var go = tr != null ? tr.gameObject : GameObject.Find(name);
             return go != null ? go.GetComponent<ShapePressureButton>() : null;
         }
 
@@ -155,7 +206,11 @@ namespace Chapter3.CapsuleRide
         {
             currentPhase = CapsuleTripPhase.Trip1_Player1;
 
-            if (useDynamicLists)
+            if (useRandomizedGateRows)
+            {
+                RandomizeAllGateRows();
+            }
+            else if (useDynamicLists)
             {
                 if (trip1Gates != null) foreach (var g in trip1Gates) SetGateOpen(g, false);
                 if (trip2Gates != null) foreach (var g in trip2Gates) SetGateOpen(g, false);
@@ -175,14 +230,21 @@ namespace Chapter3.CapsuleRide
                 SetGateOpen(gatePentagon, false);
             }
 
-            // Kapsul 1 siap dinaiki di Lajur 0 (Kiri)
+            // Kapsul 1 siap dinaiki di Lajur 1 (Tengah) jika mode 1 kapsul, atau Lajur 0 (Kiri) jika mode 2 kapsul
             if (pod1 != null)
             {
-                pod1.SetLocked(false);
-                pod1.InitialStartLane = 0;
+                pod1.InitialStartLane = (pod2 == null) ? 1 : 0;
+                if (pod1.RequiredStudyGate != null && !pod1.RequiredStudyGate.IsGateOpened)
+                {
+                    pod1.SetLocked(true, "Materi Belum Dibaca");
+                }
+                else
+                {
+                    pod1.SetLocked(false);
+                }
             }
 
-            // Kapsul 2 menunggu di Lajur 2 (Kanan) berdampingan dengan Kapsul 1
+            // Kapsul 2 menunggu di Lajur 2 (Kanan) berdampingan dengan Kapsul 1 jika ada
             if (pod2 != null)
             {
                 pod2.SetLocked(true, "Tunggu Player 1 Tiba di Stasiun B");
@@ -194,22 +256,150 @@ namespace Chapter3.CapsuleRide
         }
 
         /// <summary>
-        /// Dipanggil saat Player 1 tiba di Stasiun B.
+        /// Mengacak ulang seluruh 6 deret gerbang (target shape, target lane, dan rintangan distractor).
+        /// Re-bind tombol stasiun sehingga bentuk yang sesuai selalu membuka gerbang yang benar.
+        /// </summary>
+        public void RandomizeAllGateRows()
+        {
+            if (!useRandomizedGateRows || gateRows == null || gateRows.Count == 0) return;
+            if (allowedButtonShapes == null || allowedButtonShapes.Count < 3) return;
+
+            // Buat target shape untuk setiap baris (misal 6 baris: 2 Kubus, 2 Balok, 2 Tabung)
+            List<BangunRuangType> targetPerShape = new List<BangunRuangType>();
+            for (int i = 0; i < gateRows.Count; i++)
+            {
+                targetPerShape.Add(allowedButtonShapes[i % allowedButtonShapes.Count]);
+            }
+            // Shuffle penugasan target shape ke deretan gate
+            for (int i = 0; i < targetPerShape.Count; i++)
+            {
+                int rnd = UnityEngine.Random.Range(i, targetPerShape.Count);
+                var temp = targetPerShape[i];
+                targetPerShape[i] = targetPerShape[rnd];
+                targetPerShape[rnd] = temp;
+            }
+
+            // Mapping dari bentuk tombol ke daftar gerbang target yang dapat dibuka
+            Dictionary<BangunRuangType, List<RotatingBarrierGate>> shapeToGates = new Dictionary<BangunRuangType, List<RotatingBarrierGate>>();
+            foreach (var s in allowedButtonShapes)
+            {
+                shapeToGates[s] = new List<RotatingBarrierGate>();
+            }
+
+            // Pool distractor (wajib menolak Torus dan tidak termasuk bentuk tombol aktif)
+            List<BangunRuangType> validDistractors = new List<BangunRuangType>();
+            if (distractorShapes != null && distractorShapes.Count > 0)
+            {
+                foreach (var d in distractorShapes)
+                {
+                    if (d != BangunRuangType.Torus && !allowedButtonShapes.Contains(d))
+                        validDistractors.Add(d);
+                }
+            }
+            if (validDistractors.Count == 0)
+            {
+                foreach (BangunRuangType t in Enum.GetValues(typeof(BangunRuangType)))
+                {
+                    if (t != BangunRuangType.Torus && !allowedButtonShapes.Contains(t))
+                        validDistractors.Add(t);
+                }
+            }
+
+            for (int r = 0; r < gateRows.Count; r++)
+            {
+                var row = gateRows[r];
+                if (row == null) continue;
+
+                BangunRuangType targetShape = targetPerShape[r];
+                int targetLane = UnityEngine.Random.Range(0, 3); // 0 = Kiri, 1 = Tengah, 2 = Kanan
+
+                // Kocok pool distractor untuk baris ini
+                List<BangunRuangType> dPool = new List<BangunRuangType>(validDistractors);
+                for (int i = 0; i < dPool.Count; i++)
+                {
+                    int rnd = UnityEngine.Random.Range(i, dPool.Count);
+                    var tmp = dPool[i];
+                    dPool[i] = dPool[rnd];
+                    dPool[rnd] = tmp;
+                }
+                BangunRuangType distractor0 = dPool.Count > 0 ? dPool[0] : BangunRuangType.Bola;
+                BangunRuangType distractor1 = dPool.Count > 1 ? dPool[1] : BangunRuangType.Prisma;
+
+                int distIdx = 0;
+                for (int lane = 0; lane < 3; lane++)
+                {
+                    var gate = row.GetGateForLane(lane);
+                    if (gate == null) continue;
+
+                    if (lane == targetLane)
+                    {
+                        gate.ConfigureRuntimeShape(targetShape, lane, isStaticLocked: false);
+                        gate.SetOpen(false);
+                        shapeToGates[targetShape].Add(gate);
+                    }
+                    else
+                    {
+                        BangunRuangType dShape = (distIdx == 0) ? distractor0 : distractor1;
+                        distIdx++;
+                        gate.ConfigureRuntimeShape(dShape, lane, isStaticLocked: true);
+                        gate.SetOpen(false);
+                    }
+                }
+            }
+
+            // Pasang ulang tombol stasiun awal dan akhir ke gerbang-gerbang target
+            WireButtonsToShapeGates(trip1Buttons, shapeToGates);
+            WireButtonsToShapeGates(trip2Buttons, shapeToGates);
+
+            RefreshAllButtonLabels();
+            Debug.Log($"<color=cyan>[CapsuleRideCoopManager]</color> RandomizeAllGateRows: 6 baris gate pada {gameObject.name} berhasil diacak ulang!");
+        }
+
+        private void WireButtonsToShapeGates(List<ShapePressureButton> buttons, Dictionary<BangunRuangType, List<RotatingBarrierGate>> shapeToGates)
+        {
+            if (buttons == null) return;
+            foreach (var btn in buttons)
+            {
+                if (btn == null) continue;
+                BangunRuangType bShape = btn.BangunRuangType;
+                if (shapeToGates.TryGetValue(bShape, out var matchingGates) && matchingGates.Count > 0)
+                {
+                    var primary = matchingGates[0];
+                    var others = matchingGates.Count > 1 ? matchingGates.GetRange(1, matchingGates.Count - 1) : null;
+                    btn.ConfigureLinkedGates(primary, others);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Dipanggil saat Player 1 tiba di Stasiun B (atau Player 2 pada Trip 2 dalam mode 1 kapsul).
         /// Mengaktifkan Trip 2: Gantian Player 2 berangkat dari Stasiun A.
         /// Seluruh gerbang tetap TERTUTUP, dan Player 1 yang sudah di Stasiun B menekan tombol Posisi B untuk membuka jalan bagi Player 2.
         /// </summary>
         public void OnPod1Arrived()
         {
-            currentPhase = CapsuleTripPhase.Trip2_Player2;
-
-            // Kapsul 1 selesai perjalanan
-            if (pod1 != null)
+            // Jika dalam mode 1 kapsul (pod2 == null) dan ini adalah kedatangan Trip 2:
+            if (currentPhase == CapsuleTripPhase.Trip2_Player2 && pod2 == null)
             {
-                pod1.SetLocked(true, "Player 1 Telah Sampai");
+                OnPod2Arrived();
+                return;
             }
 
-            // Seluruh gerbang Posisi A dan Posisi B tertutup
-            if (useDynamicLists)
+            currentPhase = CapsuleTripPhase.Trip2_Player2;
+
+            // Seluruh gerbang tertutup untuk Trip 2
+            if (useRandomizedGateRows)
+            {
+                if (gateRows != null)
+                {
+                    foreach (var row in gateRows)
+                    {
+                        if (row == null) continue;
+                        foreach (var g in row.GetAllGates()) SetGateOpen(g, false);
+                    }
+                }
+            }
+            else if (useDynamicLists)
             {
                 if (trip1Gates != null) foreach (var g in trip1Gates) SetGateOpen(g, false);
                 if (trip2Gates != null) foreach (var g in trip2Gates) SetGateOpen(g, false);
@@ -227,14 +417,25 @@ namespace Chapter3.CapsuleRide
                 SetGateOpen(gatePentagon, false);
             }
 
-            // Kapsul 2 dibuka untuk dinaiki Player 2 di Stasiun A
             if (pod2 != null)
             {
+                // Mode 2 Kapsul: Kapsul 1 selesai & dikunci, Kapsul 2 dibuka untuk Player 2
+                if (pod1 != null) pod1.SetLocked(true, "Player 1 Telah Sampai");
                 pod2.SetLocked(false);
+                Debug.Log("<color=green>[CapsuleCoopManager]</color> Player 1 TIBA DI STASIUN B! Gantian Player 2 menaiki Kapsul 2. Player 1 buka tombol Posisi B!");
+            }
+            else
+            {
+                // Mode 1 Kapsul: Kapsul 1 otomatis RESPAWN kembali ke Stasiun A (jalur tengah) untuk Player 2!
+                if (pod1 != null)
+                {
+                    pod1.ResetToStartStation();
+                    pod1.SetLocked(false);
+                }
+                Debug.Log("<color=green>[CapsuleCoopManager]</color> Player 1 TIBA DI STASIUN B! Kapsul 1 otomatis RESPAWN ke Stasiun A (jalur tengah) untuk Player 2!");
             }
 
             RefreshAllButtonLabels();
-            Debug.Log("<color=green>[CapsuleCoopManager]</color> Player 1 TIBA DI STASIUN B! Gantian Player 2 menaiki Kapsul 2. Player 1 buka tombol Posisi B!");
         }
 
         /// <summary>
@@ -245,8 +446,22 @@ namespace Chapter3.CapsuleRide
         {
             currentPhase = CapsuleTripPhase.Completed;
 
+            if (pod1 != null) pod1.SetLocked(true, "Fase Selesai");
+            if (pod2 != null) pod2.SetLocked(true, "Fase Selesai");
+
             // Buka seluruh gerbang
-            if (useDynamicLists)
+            if (useRandomizedGateRows)
+            {
+                if (gateRows != null)
+                {
+                    foreach (var row in gateRows)
+                    {
+                        if (row == null) continue;
+                        foreach (var g in row.GetAllGates()) SetGateOpen(g, true);
+                    }
+                }
+            }
+            else if (useDynamicLists)
             {
                 if (trip1Gates != null) foreach (var g in trip1Gates) SetGateOpen(g, true);
                 if (trip2Gates != null) foreach (var g in trip2Gates) SetGateOpen(g, true);
@@ -269,10 +484,16 @@ namespace Chapter3.CapsuleRide
 
         /// <summary>
         /// Dipanggil jika kapsul menabrak gerbang tertutup dan respawn ke awal.
+        /// Mengacak ulang konfigurasi bangun ruang gerbang sesuai permintaan pemain!
         /// </summary>
         public void OnPodCrash(CapsulePodVehicle crashedPod)
         {
-            if (useDynamicLists)
+            if (useRandomizedGateRows)
+            {
+                Debug.Log("<color=red>[CapsuleCoopManager]</color> Kapsul Crash! Mengacak ulang seluruh 6 deret gerbang bangun ruang!");
+                RandomizeAllGateRows();
+            }
+            else if (useDynamicLists)
             {
                 if (currentPhase == CapsuleTripPhase.Trip1_Player1 && trip1Gates != null)
                 {
@@ -316,7 +537,7 @@ namespace Chapter3.CapsuleRide
 
         public void RefreshAllButtonLabels()
         {
-            if (useDynamicLists)
+            if (useDynamicLists || useRandomizedGateRows)
             {
                 if (trip1Buttons != null)
                 {

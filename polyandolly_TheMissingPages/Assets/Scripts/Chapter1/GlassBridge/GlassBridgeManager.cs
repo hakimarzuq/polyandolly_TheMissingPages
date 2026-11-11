@@ -52,13 +52,28 @@ namespace Chapter1.GlassBridge
         [Header("Portal to Chapter 2 Revisi")]
         [SerializeField] private GameObject victoryPortal;
 
-        // 4 Palet Warna Kaca (#89F336, #38A711, #F23598, #A835F2)
+        [Header("Hint Platform Crumble Timer (Batas Waktu Diam di Ubin Jawaban)")]
+        [Tooltip("Waktu maksimal (detik) pemain boleh diam di ubin hint Fase 1 sebelum hancur")]
+        [SerializeField] private float phase1HintDuration = 2.0f;
+        [Tooltip("Waktu maksimal (detik) pemain boleh diam di ubin hint Fase 2 sebelum hancur")]
+        [SerializeField] private float phase2HintDuration = 2.0f;
+        [Tooltip("Waktu maksimal (detik) pemain boleh diam di ubin hint Fase 3 sebelum hancur")]
+        [SerializeField] private float phase3HintDuration = 3.0f;
+        [Tooltip("Waktu maksimal (detik) pemain boleh diam di ubin hint Fase 4 sebelum hancur")]
+        [SerializeField] private float phase4HintDuration = 4.0f;
+
+        public float Phase1HintDuration { get => phase1HintDuration; set => phase1HintDuration = value; }
+        public float Phase2HintDuration { get => phase2HintDuration; set => phase2HintDuration = value; }
+        public float Phase3HintDuration { get => phase3HintDuration; set => phase3HintDuration = value; }
+        public float Phase4HintDuration { get => phase4HintDuration; set => phase4HintDuration = value; }
+
+        // Palet Warna Hint Kaca Kontras Tinggi non-ungu (#89F336, #FFD700, #F23598, #00F5FF)
         public static readonly Color[] GlassPaletteColors = new Color[]
         {
             new Color(0.537f, 0.953f, 0.212f, 1f), // 0: Lime Green (#89F336)
-            new Color(0.220f, 0.655f, 0.067f, 1f), // 1: Emerald Green (#38A711)
+            new Color(1.000f, 0.840f, 0.100f, 1f), // 1: Lemon Gold (#FFD700)
             new Color(0.949f, 0.208f, 0.596f, 1f), // 2: Hot Pink (#F23598)
-            new Color(0.659f, 0.208f, 0.949f, 1f)  // 3: Electric Violet (#A835F2)
+            new Color(0.000f, 0.960f, 1.000f, 1f)  // 3: Neon Cyan (#00F5FF)
         };
 
         // Runtime Puzzle State per Step (Target shape & correct lane)
@@ -119,12 +134,13 @@ namespace Chapter1.GlassBridge
             }
             else if (cpIndex >= 0 && cpIndex < TotalPhases)
             {
-                if (currentPhaseIndex < cpIndex)
+                if (currentPhaseIndex != cpIndex)
                 {
                     currentPhaseIndex = cpIndex;
                     currentGlobalStep = currentPhaseIndex * StepsPerPhase;
                     GeneratePhasePuzzle(currentPhaseIndex);
                     UpdateActiveStepState();
+                    SaveService.SaveCheckpoint(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, currentPhaseIndex);
                     Debug.Log($"<color=cyan>[GlassBridgeManager]</color> Checkpoint {cp.gameObject.name} (Fase {cpIndex + 1}) aktif. Sinkronisasi currentPhaseIndex = {currentPhaseIndex}.");
                 }
             }
@@ -312,6 +328,18 @@ namespace Chapter1.GlassBridge
             }
         }
 
+        public float GetHintStandDuration(int phase)
+        {
+            switch (phase)
+            {
+                case 0: return Mathf.Max(0.5f, phase1HintDuration);
+                case 1: return Mathf.Max(0.5f, phase2HintDuration);
+                case 2: return Mathf.Max(0.5f, phase3HintDuration);
+                case 3:
+                default: return Mathf.Max(0.5f, phase4HintDuration);
+            }
+        }
+
         public static float GetHintStandDurationForPhase(int phase)
         {
             switch (phase)
@@ -446,7 +474,7 @@ namespace Chapter1.GlassBridge
             int startStep = phase * StepsPerPhase;
             int endStep = startStep + StepsPerPhase;
             int k = GetStepsPerTurnForPhase(phase);
-            float standDuration = GetHintStandDurationForPhase(phase);
+            float standDuration = GetHintStandDuration(phase);
 
             // 1. Setup ubin pada jembatan pelompat (3D shape model tiles)
             for (int s = startStep; s < endStep; s++)
@@ -474,36 +502,30 @@ namespace Chapter1.GlassBridge
                 int partnerBridgeId = 1 - turnJumper;
                 List<GlassBridgeTile> partnerBridgeTiles = (partnerBridgeId == 0) ? bridgeATiles : bridgeBTiles;
 
-                // Kumpulkan nama semua bentuk pada giliran ini untuk ditampilkan pada ubin hint
-                List<string> shapeNames = new List<string>();
-                for (int i = 0; i < turnStepsCount; i++)
-                {
-                    var shape = _puzzleSteps[turnStart + i].targetShape;
-                    var targetData = Geometry2DDatabase.GetData(shape);
-                    shapeNames.Add(targetData != null ? targetData.displayName : shape.ToString());
-                }
-                string fullHintText = string.Join(",\n", shapeNames);
-
-                int tilePaletteIndex = (turnStart + 1) % GlassPaletteColors.Length;
-                int textPaletteIndex = (tilePaletteIndex + 2) % GlassPaletteColors.Length;
-                Color hintColor = GlassPaletteColors[textPaletteIndex];
-
                 for (int i = 0; i < turnStepsCount; i++)
                 {
                     int s = turnStart + i;
+                    var shape = _puzzleSteps[s].targetShape;
+                    var targetData = Geometry2DDatabase.GetData(shape);
+                    string singleHintText = targetData != null ? targetData.displayName : shape.ToString();
+
+                    int tilePaletteIndex = (s + 1) % GlassPaletteColors.Length;
+                    int textPaletteIndex = (tilePaletteIndex + 2) % GlassPaletteColors.Length;
+                    Color hintColor = GlassPaletteColors[textPaletteIndex];
+
                     for (int l = 0; l < 3; l++)
                     {
                         var otherT = partnerBridgeTiles.Find(x => x.StepIndex == s && x.LaneIndex == l);
                         if (otherT != null)
                         {
-                            // HANYA ubin tengah pada langkah pertama giliran (turnStart, lane 1) yang menampilkan teks jawaban & memiliki timer hancur
-                            if (i == 0 && l == 1)
+                            // Setiap langkah (s) pada giliran memiliki 1 nama geometri pada ubin tengah (lane 1)
+                            if (l == 1)
                             {
-                                otherT.SetupAsHintTile(partnerBridgeId, s, l, fullHintText, hintColor, standDuration, this);
+                                otherT.SetupAsHintTile(partnerBridgeId, s, l, singleHintText, hintColor, standDuration, this);
                             }
                             else
                             {
-                                // Ubin samping kiri/kanan dan ubin langkah berikutnya dalam giliran adalah clear tile (aman dipijak)
+                                // Ubin samping kiri/kanan (lane 0 & 2) adalah clear tile (aman dipijak)
                                 otherT.SetupAsClearTile(partnerBridgeId, s, l, this);
                             }
                         }
@@ -526,16 +548,13 @@ namespace Chapter1.GlassBridge
 
             SetCurrentPhase(targetCheckpoint);
 
-            if (targetCheckpoint > 0)
+            SimpleCheckpoint targetCp = GetCheckpointForPhase(targetCheckpoint);
+            if (targetCp != null)
             {
-                SimpleCheckpoint targetCp = GetCheckpointForPhase(targetCheckpoint);
-                if (targetCp != null)
-                {
-                    var poly = FindAnyObjectByType<PolyController>();
-                    var olly = FindAnyObjectByType<OllyController>();
-                    if (poly != null) PlayerRespawnSystem.TeleportCharacter(poly.gameObject, targetCp.GetSpawnPosition(1), targetCp.GetSpawnRotation(1));
-                    if (olly != null) PlayerRespawnSystem.TeleportCharacter(olly.gameObject, targetCp.GetSpawnPosition(2), targetCp.GetSpawnRotation(2));
-                }
+                var poly = FindAnyObjectByType<PolyController>();
+                var olly = FindAnyObjectByType<OllyController>();
+                if (poly != null) PlayerRespawnSystem.TeleportCharacter(poly.gameObject, targetCp.GetSpawnPosition(1), targetCp.GetSpawnRotation(1));
+                if (olly != null) PlayerRespawnSystem.TeleportCharacter(olly.gameObject, targetCp.GetSpawnPosition(2), targetCp.GetSpawnRotation(2));
             }
         }
 
@@ -712,7 +731,7 @@ namespace Chapter1.GlassBridge
                 int cpIdx = PlayerRespawnSystem.ActiveCheckpoint.CheckpointIndex;
                 if (cpIdx >= 0 && cpIdx < TotalPhases)
                 {
-                    deathPhase = Mathf.Max(deathPhase, cpIdx);
+                    deathPhase = Mathf.Min(currentPhaseIndex, cpIdx);
                 }
             }
 
@@ -761,21 +780,12 @@ namespace Chapter1.GlassBridge
                 int completedPhase = (currentGlobalStep / StepsPerPhase) - 1;
                 OnPhaseCompleted?.Invoke(completedPhase);
 
-                // Simpan checkpoint fase
                 int nextPhase = completedPhase + 1;
                 if (nextPhase < TotalPhases)
                 {
-                    currentPhaseIndex = nextPhase;
-                    SimpleCheckpoint nextCp = GetCheckpointForPhase(nextPhase);
-                    if (nextCp != null)
-                    {
-                        PlayerRespawnSystem.SetActiveCheckpoint(nextCp);
-                    }
-                    SaveService.SaveCheckpoint(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, nextPhase);
-
-                    Debug.Log($"<color=yellow>[GlassBridgeManager]</color> FASE {completedPhase + 1} SELESAI! Memasuki Fase {nextPhase + 1}.");
-                    GeneratePhasePuzzle(currentPhaseIndex);
-                    UpdateActiveStepState();
+                    Debug.Log($"<color=yellow>[GlassBridgeManager]</color> Seluruh ubin kaca Fase {completedPhase + 1} selesai dilewati! Pemain dipersilakan menuju platform checkpoint Fase {nextPhase + 1}.");
+                    // JANGAN langsung memindahkan currentPhaseIndex atau mengaktifkan checkpoint fase berikutnya di sini!
+                    // Pemain baru resmi masuk ke fase berikutnya saat KEDUA pemain telah mendarat di platform pulau checkpoint berikutnya.
                 }
                 else
                 {

@@ -12,6 +12,34 @@ namespace Chapter1.StudyMonument
         [Header("Button Reference")]
         [SerializeField] private SlamButton slamButton;
 
+        [Header("Pengaturan Materi & Jurnal (Inspector)")]
+        [SerializeField] private StudyMaterialConfig materiMonumen = new StudyMaterialConfig
+        {
+            idMateri = "Materi_Monumen_Geometri",
+            judulMateri = "ENSIKLOPEDIA GEOMETRI MATEMATIKA",
+            jumlahHalaman = 1,
+            tombolGeserKiriKanan = true,
+            masukKeJurnal = true
+        };
+
+        public StudyMaterialConfig MateriMonumen => materiMonumen;
+
+        private void OnValidate()
+        {
+            if (materiMonumen != null)
+            {
+                if (string.IsNullOrEmpty(materiMonumen.idMateri))
+                {
+                    materiMonumen.idMateri = "Materi_Monumen_Geometri";
+                }
+                if (string.IsNullOrEmpty(materiMonumen.judulMateri))
+                {
+                    materiMonumen.judulMateri = "ENSIKLOPEDIA GEOMETRI MATEMATIKA";
+                }
+                materiMonumen.SyncPageCount();
+            }
+        }
+
         public SlamButton LinkedButton
         {
             get => slamButton;
@@ -31,6 +59,12 @@ namespace Chapter1.StudyMonument
             {
                 ResolveButtonReference();
                 RegisterListener();
+            }
+
+            if (materiMonumen != null)
+            {
+                materiMonumen.SyncPageCount();
+                StudyJournalManager.RegisterMaterial(materiMonumen);
             }
         }
 
@@ -74,7 +108,7 @@ namespace Chapter1.StudyMonument
             Debug.Log("<color=cyan>[GeometryStudyMonument]</color> Tombol Slam di depan Tugu ditekan! Membuka Ensiklopedia Geometri...");
             if (GeometryStudyGuideUI.Instance != null)
             {
-                GeometryStudyGuideUI.Instance.Open();
+                GeometryStudyGuideUI.Instance.OpenWithConfig(materiMonumen, 0, null);
             }
         }
     }

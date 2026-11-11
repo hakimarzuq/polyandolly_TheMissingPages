@@ -14,7 +14,8 @@ namespace Chapter2.CapsuleRide
         Tabung,     // Cylinder (Trip 2)
         Kerucut,    // Cone (Trip 1)
         Prisma,     // Triangular Prism (Trip 2)
-        Torus       // Torus / Donut (Fixed Obstacle)
+        Torus,      // Torus / Donut (Legacy)
+        Limas       // Square Pyramid
     }
 
     /// <summary>
@@ -33,6 +34,7 @@ namespace Chapter2.CapsuleRide
                 case BangunRuangType.Kerucut: return "KERUCUT";
                 case BangunRuangType.Prisma: return "PRISMA SEGITIGA";
                 case BangunRuangType.Torus: return "TORUS";
+                case BangunRuangType.Limas: return "LIMAS";
                 default: return type.ToString().ToUpperInvariant();
             }
         }
@@ -48,6 +50,7 @@ namespace Chapter2.CapsuleRide
                 case BangunRuangType.Kerucut: return "Cone";
                 case BangunRuangType.Prisma: return "Triangular Prism";
                 case BangunRuangType.Torus: return "Torus";
+                case BangunRuangType.Limas: return "Square Pyramid";
                 default: return type.ToString();
             }
         }
@@ -63,6 +66,7 @@ namespace Chapter2.CapsuleRide
                 case BangunRuangType.Kerucut: return "[^]";
                 case BangunRuangType.Prisma: return "[/\\\\]";
                 case BangunRuangType.Torus: return "(@)";
+                case BangunRuangType.Limas: return "[/\\\\]";
                 default: return "[*]";
             }
         }
@@ -78,6 +82,7 @@ namespace Chapter2.CapsuleRide
                 case BangunRuangType.Kerucut: return "Assets/Assets/Prefabs/BangunRuang/Kerucut.fbx";
                 case BangunRuangType.Prisma: return "Assets/Assets/Prefabs/BangunRuang/Prisma.fbx";
                 case BangunRuangType.Torus: return "Assets/Assets/Prefabs/BangunRuang/Torus.fbx";
+                case BangunRuangType.Limas: return "Assets/Assets/Prefabs/BangunRuang/Limas.fbx";
                 default: return "";
             }
         }
@@ -110,6 +115,8 @@ namespace Chapter2.CapsuleRide
             {
                 case BangunRuangType.Torus:
                     return Quaternion.Euler(90f, 0f, 0f);
+                case BangunRuangType.Limas:
+                    return Quaternion.Euler(90f, 45f, 0f);
                 default:
                     return Quaternion.identity;
             }
@@ -126,6 +133,7 @@ namespace Chapter2.CapsuleRide
                 case BangunRuangType.Kerucut: return "1 alas lingkaran & selimut runcing berpuncak";
                 case BangunRuangType.Prisma: return "2 alas segitiga identik sejajar & 3 dinding tegak";
                 case BangunRuangType.Torus: return "Donut melingkar dengan lubang simetris di tengah";
+                case BangunRuangType.Limas: return "1 alas segiempat & 4 dinding tegak segitiga berpuncak";
                 default: return "";
             }
         }
@@ -141,6 +149,7 @@ namespace Chapter2.CapsuleRide
                 case BangunRuangType.Kerucut: return new Color(0.955f, 0.626f, 0.424f, 1.0f); // Orange
                 case BangunRuangType.Prisma: return new Color(0.349f, 0.881f, 0.665f, 1.0f); // Mint Green
                 case BangunRuangType.Torus: return new Color(0.349f, 0.906f, 0.854f, 1.0f); // Cyan / Teal
+                case BangunRuangType.Limas: return new Color(0.980f, 0.820f, 0.220f, 1.0f); // Amber / Golden Yellow
                 default: return Color.white;
             }
         }

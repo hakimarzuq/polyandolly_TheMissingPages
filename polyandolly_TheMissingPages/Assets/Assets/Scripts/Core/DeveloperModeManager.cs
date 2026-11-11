@@ -357,25 +357,28 @@ namespace PolyAndOlly.Core
         }
 
         /// <summary>
+        /// <summary>
         /// Menemukan semua checkpoint di scene dan mengurutkannya dari awal sampai akhir.
         /// </summary>
         private void RefreshCheckpoints()
         {
             cachedCheckpoints.Clear();
 #if UNITY_6000_0_OR_NEWER
-            var found = FindObjectsByType<SimpleCheckpoint>(FindObjectsInactive.Exclude);
+            var found = FindObjectsByType<SimpleCheckpoint>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
 #else
             var found = FindObjectsOfType<SimpleCheckpoint>();
 #endif
             cachedCheckpoints.AddRange(found);
 
-            cachedCheckpoints.Sort((a, b) => a.transform.position.x.CompareTo(b.transform.position.x));
-
-            if (PlayerRespawnSystem.ActiveCheckpoint != null)
+            // Urutkan berdasarkan CheckpointIndex, lalu koordinat Z, lalu X
+            cachedCheckpoints.Sort((a, b) =>
             {
-                int idx = cachedCheckpoints.IndexOf(PlayerRespawnSystem.ActiveCheckpoint);
-                if (idx != -1) currentCpIndex = idx;
-            }
+                int cmp = a.CheckpointIndex.CompareTo(b.CheckpointIndex);
+                if (cmp != 0) return cmp;
+                cmp = a.transform.position.z.CompareTo(b.transform.position.z);
+                if (cmp != 0) return cmp;
+                return a.transform.position.x.CompareTo(b.transform.position.x);
+            });
         }
 
         /// <summary>
@@ -390,6 +393,55 @@ namespace PolyAndOlly.Core
                 return;
             }
 
+            // Lepaskan pemain dari kapsul jika sedang dinaiki
+#if UNITY_6000_0_OR_NEWER
+            var pods = FindObjectsByType<Chapter3.CapsuleRide.CapsulePodVehicle>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+#else
+            var pods = FindObjectsOfType<Chapter3.CapsuleRide.CapsulePodVehicle>();
+#endif
+            if (pods != null)
+            {
+                for (int i = 0; i < pods.Length; i++)
+                {
+                    if (pods[i] != null && pods[i].IsMounted)
+                    {
+                        pods[i].ResetToStartStation();
+                    }
+                }
+            }
+
+            // Tentukan checkpoint saat ini secara akurat
+            int activeIndex = -1;
+            if (PlayerRespawnSystem.ActiveCheckpoint != null)
+            {
+                activeIndex = cachedCheckpoints.IndexOf(PlayerRespawnSystem.ActiveCheckpoint);
+            }
+
+            if (activeIndex != -1)
+            {
+                currentCpIndex = activeIndex;
+            }
+            else
+            {
+                // Fallback: cari checkpoint terdekat dengan pemain aktif
+                var activePlayer = GameObject.Find("Poly") ?? GameObject.Find("Olly");
+                if (activePlayer != null)
+                {
+                    float minDist = float.MaxValue;
+                    int nearestIdx = 0;
+                    for (int i = 0; i < cachedCheckpoints.Count; i++)
+                    {
+                        float d = Vector3.Distance(activePlayer.transform.position, cachedCheckpoints[i].transform.position);
+                        if (d < minDist)
+                        {
+                            minDist = d;
+                            nearestIdx = i;
+                        }
+                    }
+                    currentCpIndex = nearestIdx;
+                }
+            }
+
             currentCpIndex = Mathf.Clamp(currentCpIndex + step, 0, cachedCheckpoints.Count - 1);
             SimpleCheckpoint targetCp = cachedCheckpoints[currentCpIndex];
 
@@ -398,38 +450,30 @@ namespace PolyAndOlly.Core
 
             Vector3 spawnP1 = targetCp.GetSpawnPosition(1) + Vector3.up * 0.2f;
             Vector3 spawnP2 = targetCp.GetSpawnPosition(2) + Vector3.up * 0.2f;
+            Quaternion targetRot = targetCp.transform.rotation;
 
+            // Teleportasi bersih menggunakan PlayerRespawnSystem.TeleportCharacter
+            // (menangani RigidbodyInterpolation, CharacterController, PhysX sync, dan kamera snap)
             if (poly != null)
             {
-                poly.transform.position = spawnP1;
-                var rb = poly.GetComponent<Rigidbody>();
-                if (rb != null)
-                {
-#if UNITY_6000_0_OR_NEWER
-                    rb.linearVelocity = Vector3.zero;
-#else
-                    rb.velocity = Vector3.zero;
-#endif
-                    rb.angularVelocity = Vector3.zero;
-                }
+                PlayerRespawnSystem.TeleportCharacter(poly, spawnP1, targetRot);
             }
 
             if (olly != null)
             {
-                olly.transform.position = spawnP2;
-                var rb = olly.GetComponent<Rigidbody>();
-                if (rb != null)
-                {
-#if UNITY_6000_0_OR_NEWER
-                    rb.linearVelocity = Vector3.zero;
-#else
-                    rb.velocity = Vector3.zero;
-#endif
-                    rb.angularVelocity = Vector3.zero;
-                }
+                PlayerRespawnSystem.TeleportCharacter(olly, spawnP2, targetRot);
             }
 
+            PlayerRespawnSystem.SetActiveCheckpoint(targetCp);
             targetCp.Activate();
+
+            // Khusus Glass Bridge (Chapter 1) sinkronkan fase aktif jika ada
+            if (Chapter1.GlassBridge.GlassBridgeManager.Instance != null)
+            {
+                int targetPhase = Mathf.Clamp(targetCp.CheckpointIndex, 0, Chapter1.GlassBridge.GlassBridgeManager.TotalPhases - 1);
+                Chapter1.GlassBridge.GlassBridgeManager.Instance.SetCurrentPhase(targetPhase);
+            }
+
             ShowToast($"📍 TELEPORT KE: {targetCp.gameObject.name} ({currentCpIndex + 1}/{cachedCheckpoints.Count})", 3.0f);
         }
 
