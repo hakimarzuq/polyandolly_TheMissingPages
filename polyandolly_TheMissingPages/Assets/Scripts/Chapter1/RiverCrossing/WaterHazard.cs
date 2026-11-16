@@ -141,10 +141,15 @@ namespace Chapter1.RiverCrossing
                 playerNumber = 2;
             }
 
-            // Jika berada di arena Chapter 1 Revisi Glass Bridge, delegasikan ke GlassBridgeManager
+            // Jika berada di Zona Adventure (checkpoint aktif bertipe AdventureZoneCheckpoint),
+            // respawn langsung ke checkpoint zona tersebut tanpa me-reset puzzle Glass Bridge.
+            bool inAdventureZone = PlayerRespawnSystem.ActiveCheckpoint != null &&
+                                   PlayerRespawnSystem.ActiveCheckpoint.IsAdventureZoneCheckpoint;
+
+            // Jika berada di arena Chapter 1 Revisi Glass Bridge (bukan zona adventure), delegasikan ke GlassBridgeManager
             // agar KEDUA pemain di-restart bersamaan ke pulau checkpoint dan seluruh soal fase diacak ulang
             var bridgeMgr = Object.FindAnyObjectByType<Chapter1.GlassBridge.GlassBridgeManager>();
-            if (bridgeMgr != null)
+            if (bridgeMgr != null && !inAdventureZone)
             {
                 bridgeMgr.HandlePlayerAbyssFall(playerCtrl);
                 return;

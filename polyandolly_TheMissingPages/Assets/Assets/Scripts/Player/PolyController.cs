@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using PolyAndOlly.Lobby;
@@ -32,20 +33,37 @@ namespace PolyAndOlly.Player
         [Header("Poly Special Ability - Size Shifting (Small / Normal / Large)")]
         [Tooltip("If true, Poly can change body size between Small, Normal, and Large.")]
         [SerializeField] private bool enableSizeShifting = true;
-        [Tooltip("Scale multiplier when in Small state.")]
-        [SerializeField] private float smallScaleMultiplier = 0.5f;
+        [Tooltip("Scale multiplier when in Small state (1/3x).")]
+        [SerializeField] private float smallScaleMultiplier = 1f / 3f;
         [Tooltip("Scale multiplier when in Normal state.")]
         [SerializeField] private float normalScaleMultiplier = 1.0f;
         [Tooltip("Scale multiplier when in Large state.")]
-        [SerializeField] private float largeScaleMultiplier = 1.6f;
+        [SerializeField] private float largeScaleMultiplier = 1.5f;
         [Tooltip("Speed at which Poly interpolates toward the target size scale.")]
         [SerializeField] private float sizeTransitionSpeed = 10.0f;
         [Tooltip("Current active size state of Poly.")]
         [SerializeField] private PolySizeState currentSizeState = PolySizeState.Normal;
+        [Tooltip("Max time window (seconds) between taps on R1/RB to register a Double Tap (Grow).")]
+        [SerializeField] private float doubleTapThreshold = 0.28f;
+        [Tooltip("Delay (seconds) after triggering SizeShift animation before applying scale change.")]
+        [SerializeField] private float sizeShiftPreDelay = 0.25f;
+        [Tooltip("Brief movement lock duration (seconds) after scale change starts.")]
+        [SerializeField] private float sizeShiftPostLockDuration = 0.1f;
+
+        [Header("Poly Animator Parameters")]
+        [SerializeField] private string walkJumpTriggerParam = "WalkJump";
+        [SerializeField] private string sprintJumpTriggerParam = "SprintJump";
+        [SerializeField] private string sprintDoubleJumpTriggerParam = "SprintDoubleJump";
+        [SerializeField] private string sizeShiftTriggerParam = "SizeShift";
 
         private Vector3 baseScale = Vector3.one;
         private float baseGroundDistance = 0.2f;
         private bool baseMetricsInitialized = false;
+        private bool startedJumpFromSprint = false;
+        private int r1TapCount = 0;
+        private float r1TapTimer = 0f;
+        private bool isSizeShiftRoutineRunning = false;
+        private Coroutine sizeShiftCoroutine = null;
 
         public event Action<PolySizeState> OnSizeStateChanged;
 
@@ -90,11 +108,30 @@ namespace PolyAndOlly.Player
             doubleJumpForce = 8.5f;
             groundDistance = 0.2f;
             enableSizeShifting = true;
-            smallScaleMultiplier = 0.5f;
+            smallScaleMultiplier = 1f / 3f;
             normalScaleMultiplier = 1.0f;
-            largeScaleMultiplier = 1.6f;
+            largeScaleMultiplier = 1.5f;
             sizeTransitionSpeed = 10.0f;
             currentSizeState = PolySizeState.Normal;
+            doubleTapThreshold = 0.28f;
+            sizeShiftPreDelay = 0.25f;
+            sizeShiftPostLockDuration = 0.1f;
+        }
+
+        protected virtual void OnDisable()
+        {
+            if (sizeShiftCoroutine != null)
+            {
+                StopCoroutine(sizeShiftCoroutine);
+                sizeShiftCoroutine = null;
+            }
+            if (isSizeShiftRoutineRunning)
+            {
+                isSizeShiftRoutineRunning = false;
+                isMovementLocked = false;
+            }
+            r1TapCount = 0;
+            r1TapTimer = 0f;
         }
 
         private void EnsureBaseMetricsInitialized()
@@ -137,25 +174,133 @@ namespace PolyAndOlly.Player
         }
 
         /// <summary>
-        /// Polls Gamepad (RB / LB) and Keyboard (F / R / C or Numpad 0 / O / U) for size shifting.
+        /// Polls Gamepad R1/RB (Single Tap = Shrink 1 step, Double Tap = Grow 1 step) and Keyboard equivalents.
         /// </summary>
         protected virtual void PollSizeShiftInput()
         {
-            if (!enableSizeShifting || !IsInputActive || isMovementLocked || isMountedVehicle)
+            if (!enableSizeShifting || !IsInputActive || isMovementLocked || isMountedVehicle || isSizeShiftRoutineRunning)
             {
+                r1TapCount = 0;
+                r1TapTimer = 0f;
                 return;
             }
 
             InputSourceType src = GetEffectiveInputSource();
             Gamepad pad = GetEffectiveGamepad();
 
-            if (PlayerActionMapping.IsSizeGrowOrCyclePressed(src, pad))
+            if (r1TapCount == 1)
             {
-                CycleSizeState(false);
+                r1TapTimer -= Time.deltaTime;
+                if (PlayerActionMapping.IsSizeGrowOrCyclePressed(src, pad))
+                {
+                    r1TapCount = 0;
+                    r1TapTimer = 0f;
+                    TriggerSizeShiftWithAnim(grow: true);
+                    return;
+                }
+                if (r1TapTimer <= 0f)
+                {
+                    r1TapCount = 0;
+                    r1TapTimer = 0f;
+                    TriggerSizeShiftWithAnim(grow: false);
+                    return;
+                }
             }
-            else if (PlayerActionMapping.IsSizeShrinkPressed(src, pad))
+            else if (PlayerActionMapping.IsSizeGrowOrCyclePressed(src, pad))
             {
+                r1TapCount = 1;
+                r1TapTimer = Mathf.Max(0.05f, doubleTapThreshold);
+                return;
+            }
+
+            if (PlayerActionMapping.IsSizeShrinkPressed(src, pad))
+            {
+                r1TapCount = 0;
+                r1TapTimer = 0f;
+                TriggerSizeShiftWithAnim(grow: false);
+            }
+        }
+
+        private bool CanTriggerSizeShift(bool grow)
+        {
+            if (grow)
+            {
+                if (currentSizeState == PolySizeState.Large) return false;
+                PolySizeState targetState = currentSizeState == PolySizeState.Small
+                    ? PolySizeState.Normal
+                    : PolySizeState.Large;
+                return HasCeilingClearanceFor(targetState);
+            }
+            return currentSizeState != PolySizeState.Small;
+        }
+
+        private void TriggerSizeShiftWithAnim(bool grow)
+        {
+            if (isSizeShiftRoutineRunning || !CanTriggerSizeShift(grow))
+            {
+                return;
+            }
+            sizeShiftCoroutine = StartCoroutine(ExecuteSizeShiftSequence(grow));
+        }
+
+        private IEnumerator ExecuteSizeShiftSequence(bool grow)
+        {
+            isSizeShiftRoutineRunning = true;
+            isMovementLocked = true;
+            r1TapCount = 0;
+            r1TapTimer = 0f;
+
+            Vector3 currentVel = GetLinearVelocity();
+            SetLinearVelocity(new Vector3(0f, currentVel.y, 0f));
+
+            if (animator != null)
+            {
+                if (HasAnimatorParameter(isWalkingBoolParam, AnimatorControllerParameterType.Bool))
+                    animator.SetBool(isWalkingBoolParam, false);
+                if (HasAnimatorParameter(isSprintingBoolParam, AnimatorControllerParameterType.Bool))
+                    animator.SetBool(isSprintingBoolParam, false);
+                if (HasAnimatorParameter(speedFloatParam, AnimatorControllerParameterType.Float))
+                    animator.SetFloat(speedFloatParam, 0f);
+
+                SafeResetTrigger(walkJumpTriggerParam);
+                SafeResetTrigger(sprintJumpTriggerParam);
+                SafeResetTrigger(sprintDoubleJumpTriggerParam);
+                SafeResetTrigger(sizeShiftTriggerParam);
+                SafeSetTrigger(sizeShiftTriggerParam);
+            }
+
+            if (sizeShiftPreDelay > 0f)
+            {
+                yield return new WaitForSeconds(sizeShiftPreDelay);
+            }
+
+            if (grow)
+                GrowSize(false);
+            else
                 ShrinkSize(false);
+
+            if (sizeShiftPostLockDuration > 0f)
+            {
+                yield return new WaitForSeconds(sizeShiftPostLockDuration);
+            }
+
+            isMovementLocked = false;
+            isSizeShiftRoutineRunning = false;
+            sizeShiftCoroutine = null;
+        }
+
+        protected override void UpdateAnimation()
+        {
+            base.UpdateAnimation();
+
+            if (isSizeShiftRoutineRunning && animator != null)
+            {
+                if (HasAnimatorParameter(isWalkingBoolParam, AnimatorControllerParameterType.Bool))
+                    animator.SetBool(isWalkingBoolParam, false);
+                if (HasAnimatorParameter(isSprintingBoolParam, AnimatorControllerParameterType.Bool))
+                    animator.SetBool(isSprintingBoolParam, false);
+                if (HasAnimatorParameter(speedFloatParam, AnimatorControllerParameterType.Float))
+                    animator.SetFloat(speedFloatParam, 0f);
             }
         }
 
@@ -321,12 +466,52 @@ namespace PolyAndOlly.Player
 
         #region Double Jump Logic
 
+        protected override void CheckGroundStatus()
+        {
+            base.CheckGroundStatus();
+            if (isGrounded && jumpCount == 0)
+            {
+                startedJumpFromSprint = false;
+            }
+        }
+
+        public override void ResetJumps()
+        {
+            base.ResetJumps();
+            startedJumpFromSprint = false;
+        }
+
+        private bool HasAnimatorParameter(string paramName, AnimatorControllerParameterType expectedType)
+        {
+            if (animator == null || string.IsNullOrEmpty(paramName)) return false;
+            AnimatorControllerParameter[] parameters = animator.parameters;
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (parameters[i].name == paramName && parameters[i].type == expectedType)
+                    return true;
+            }
+            return false;
+        }
+
+        private void SafeResetTrigger(string paramName)
+        {
+            if (HasAnimatorParameter(paramName, AnimatorControllerParameterType.Trigger))
+                animator.ResetTrigger(paramName);
+        }
+
+        private void SafeSetTrigger(string paramName)
+        {
+            if (HasAnimatorParameter(paramName, AnimatorControllerParameterType.Trigger))
+                animator.SetTrigger(paramName);
+        }
+
         /// <summary>
-        /// Poly override: can jump if isGrounded (Ground Jump) OR if airborne with jumpCount < maxJumps (Double Jump).
+        /// Poly override: can jump if isGrounded (Ground Jump) OR if airborne after a Sprint jump (Double Jump).
+        /// Idle/Walk jumps strictly disallow mid-air double jump.
         /// </summary>
         public override bool CanJump()
         {
-            if (isMovementLocked) return false;
+            if (isMovementLocked || isSizeShiftRoutineRunning) return false;
 
             // Debounce to prevent a single button press from triggering multiple jumps in consecutive frames
             if (Time.time - lastJumpTime < minJumpInterval) return false;
@@ -337,14 +522,13 @@ namespace PolyAndOlly.Player
                 return true;
             }
 
-            // Double Jump: only allowed if airborne AND first jump was executed AND maxJumps not reached
-            return jumpCount >= 1 && jumpCount < maxJumps;
+            // Double Jump: ONLY allowed if airborne AND first jump started from Sprint
+            return startedJumpFromSprint && jumpCount >= 1 && jumpCount < maxJumps;
         }
 
         /// <summary>
-        /// Executes Poly's jump. Sets upward velocity directly to completely override any downward falling momentum,
-        /// increments jumpCount, triggers the appropriate animation (Jump vs DoubleJump),
-        /// and strictly aligns character facing direction with joystick movement.
+        /// Executes Poly's jump. Fires WalkJump when jumping from Idle/Walk (single jump only),
+        /// SprintJump when jumping from Sprint (unlocks double jump), and SprintDoubleJump on the 2nd jump.
         /// </summary>
         public override void ExecuteJump()
         {
@@ -361,27 +545,35 @@ namespace PolyAndOlly.Player
             isGrounded = false;
             jumpBufferTimer = 0f;
 
-            // Trigger animation
+            string triggerToFire;
+            if (isDoubleJump)
+            {
+                startedJumpFromSprint = false;
+                triggerToFire = sprintDoubleJumpTriggerParam;
+            }
+            else
+            {
+                startedJumpFromSprint = isSprinting;
+                triggerToFire = startedJumpFromSprint ? sprintJumpTriggerParam : walkJumpTriggerParam;
+            }
+
+            // Trigger animation safely
             if (animator != null)
             {
-                if (isDoubleJump)
-                {
-                    animator.ResetTrigger(jumpTriggerParam);
-                    animator.ResetTrigger(doubleJumpTriggerParam);
-                    animator.SetTrigger(doubleJumpTriggerParam);
-                }
-                else
-                {
-                    animator.ResetTrigger(doubleJumpTriggerParam);
-                    animator.ResetTrigger(jumpTriggerParam);
-                    animator.SetTrigger(jumpTriggerParam);
-                }
+                SafeResetTrigger(jumpTriggerParam);
+                SafeResetTrigger(doubleJumpTriggerParam);
+                SafeResetTrigger(walkJumpTriggerParam);
+                SafeResetTrigger(sprintJumpTriggerParam);
+                SafeResetTrigger(sprintDoubleJumpTriggerParam);
+                SafeSetTrigger(triggerToFire);
             }
 
             if (showDebugInput)
             {
-                string jumpType = isDoubleJump ? "Double Jump" : "Ground Jump";
-                Debug.Log($"<color=cyan>[Poly] {jumpType} executed! jumpCount: {jumpCount}, isGrounded: {isGrounded}, force: {force}</color>");
+                string jumpType = isDoubleJump
+                    ? "Sprint Double Jump"
+                    : (startedJumpFromSprint ? "Sprint First Jump" : "Walk Jump");
+                Debug.Log($"<color=cyan>[Poly] {jumpType} executed! jumpCount: {jumpCount}, isGrounded: {isGrounded}, startedFromSprint: {startedJumpFromSprint}, force: {force}</color>");
             }
         }
 

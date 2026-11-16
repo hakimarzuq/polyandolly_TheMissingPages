@@ -1,0 +1,183 @@
+using TMPro;
+using UnityEngine;
+using PolyAndOlly.Player;
+
+namespace Chapter1.AdventureObstacles
+{
+    /// <summary>
+    /// Rintangan Zona Angin Periodik Co-op (Obstacle_WindZone).
+    /// Mendorong pemain ke samping secara periodik. Jika Poly berubah ke ukuran Raksasa (1.5x),
+    /// Poly bertindak sebagai perisai hidup (Windbreaker) yang melindungi Olly bila berdiri di sisinya.
+    /// </summary>
+    [RequireComponent(typeof(BoxCollider))]
+    public class PeriodicWindZoneObstacle : MonoBehaviour
+    {
+        [Header("Wind Timing & Force")]
+        [SerializeField] private Vector3 localWindDirection = Vector3.right;
+        [SerializeField] private bool alwaysActive = true;
+        [SerializeField] private float windPushSpeed = 7.4f;
+        [SerializeField] private float windForce = 18.0f;
+        [SerializeField] private float activeDuration = 3.2f;
+        [SerializeField] private float calmDuration = 2.4f;
+        [SerializeField] private float phaseOffset = 0f;
+
+        [Header("Windbreaker Shield Tuning")]
+        [Tooltip("Jarak maksimal dari Poly Raksasa agar Olly terlindung dari tiupan angin.")]
+        [SerializeField] private float shieldRange = 4.2f;
+        [Tooltip("Lebar bayangan samping perisai Poly Raksasa.")]
+        [SerializeField] private float shieldHalfWidth = 2.2f;
+
+        [Header("Visual Feedback")]
+        [SerializeField] private ParticleSystem windParticles;
+        [SerializeField] private Renderer windStripeRenderer;
+        [SerializeField] private TextMeshPro statusText;
+
+        private BoxCollider _triggerBox;
+        private bool _isWindActive = false;
+
+        public Vector3 LocalWindDirection { get => localWindDirection; set => localWindDirection = value; }
+        public float PhaseOffset { get => phaseOffset; set => phaseOffset = value; }
+        public bool AlwaysActive { get => alwaysActive; set => alwaysActive = value; }
+        public float WindPushSpeed { get => windPushSpeed; set => windPushSpeed = value; }
+
+        public void ConfigureVisuals(ParticleSystem particles, Renderer stripeRend, TextMeshPro label)
+        {
+            windParticles = particles;
+            windStripeRenderer = stripeRend;
+            statusText = label;
+        }
+
+        private void Awake()
+        {
+            _triggerBox = GetComponent<BoxCollider>();
+            if (_triggerBox != null) _triggerBox.isTrigger = true;
+            _isWindActive = alwaysActive;
+            UpdateVisualState();
+        }
+
+        private void Update()
+        {
+            bool activeNow;
+            if (alwaysActive)
+            {
+                activeNow = true;
+            }
+            else
+            {
+                float cycle = Mathf.Max(0.5f, activeDuration + calmDuration);
+                float t = Mathf.Repeat(Time.time + phaseOffset, cycle);
+                activeNow = t < activeDuration;
+            }
+
+            if (activeNow != _isWindActive)
+            {
+                _isWindActive = activeNow;
+                UpdateVisualState();
+            }
+        }
+
+        private void UpdateVisualState()
+        {
+            if (windParticles != null)
+            {
+                if (_isWindActive && !windParticles.isPlaying) windParticles.Play();
+                else if (!_isWindActive && windParticles.isPlaying) windParticles.Stop();
+            }
+
+            if (windStripeRenderer != null)
+            {
+                Color c = _isWindActive ? new Color(0.2f, 0.92f, 1.0f, 0.48f) : new Color(0.6f, 0.85f, 0.95f, 0.12f);
+                if (windStripeRenderer.material.HasProperty("_BaseColor"))
+                    windStripeRenderer.material.SetColor("_BaseColor", c);
+                else
+                    windStripeRenderer.material.color = c;
+            }
+
+            if (statusText != null)
+            {
+                statusText.text = _isWindActive
+                    ? "<color=#00E5FF>ANGIN KENCANG TERUS-MENERUS!\nPoly Besar (1.5x) Jadi Perisai bagi Olly!</color>"
+                    : "<color=#A5D6A7>ANGIN TENANG - Maju!</color>";
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            if (!_isWindActive || _triggerBox == null) return;
+
+            Vector3 worldDir = transform.TransformDirection(localWindDirection.normalized);
+            worldDir.y = 0f;
+            if (worldDir.sqrMagnitude > 0.0001f) worldDir.Normalize();
+
+            Vector3 boxCenter = transform.TransformPoint(_triggerBox.center);
+            Vector3 halfExtents = Vector3.Scale(_triggerBox.size * 0.5f, transform.lossyScale);
+
+            Collider[] hits = Physics.OverlapBox(boxCenter, halfExtents, transform.rotation, ~0, QueryTriggerInteraction.Collide);
+            var poly = Object.FindAnyObjectByType<PolyController>();
+
+            var processedPlayers = new System.Collections.Generic.HashSet<BasePlayerController>();
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var player = hits[i].GetComponent<BasePlayerController>() ?? hits[i].GetComponentInParent<BasePlayerController>();
+                if (player == null) continue;
+
+                if (!processedPlayers.Add(player)) continue;
+
+                Rigidbody rb = player.RigidbodyComponent ?? player.GetComponent<Rigidbody>();
+                if (rb == null) continue;
+
+                if (poly != null && poly.CurrentSizeState == PolySizeState.Large)
+                {
+                    if (player == poly)
+                    {
+                        // Poly mode Raksasa (1.5x) 100% kebal dan tidak terseret angin sama sekali
+                        player.ClearPlatformVelocity();
+                        continue;
+                    }
+
+                    if (IsShieldedByLargePoly(player, poly, worldDir))
+                    {
+                        // Olly terlindung sempurna di balik collider Poly Raksasa
+                        player.ClearPlatformVelocity();
+                        continue;
+                    }
+                }
+
+                // Pemain tanpa perisai terseret kuat ke arah tiupan angin
+                player.SetActivePlatformVelocity(worldDir * windPushSpeed);
+                rb.AddForce(worldDir * windForce, ForceMode.Acceleration);
+            }
+        }
+
+        private bool IsShieldedByLargePoly(BasePlayerController protectedPlayer, PolyController poly, Vector3 windDir)
+        {
+            // 1. Cek bayangan posisi di sisi hilir atau menempel di samping Poly 1.5x
+            Vector3 toProtected = protectedPlayer.transform.position - poly.transform.position;
+            toProtected.y = 0f;
+
+            float alongWind = Vector3.Dot(toProtected, windDir);
+            if (alongWind >= -0.8f && alongWind <= shieldRange)
+            {
+                Vector3 perp = toProtected - (windDir * alongWind);
+                if (perp.magnitude <= shieldHalfWidth)
+                {
+                    return true;
+                }
+            }
+
+            // 2. Cek langsung apakah tubuh/collider Poly 1.5x menghalangi arah datang angin menuju Olly
+            Vector3 castOrigin = protectedPlayer.transform.position + Vector3.up * 0.8f - windDir * shieldRange;
+            RaycastHit[] hits = Physics.SphereCastAll(castOrigin, 0.75f, windDir, shieldRange, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var hitPoly = hits[i].collider.GetComponent<PolyController>() ?? hits[i].collider.GetComponentInParent<PolyController>();
+                if (hitPoly == poly)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+}

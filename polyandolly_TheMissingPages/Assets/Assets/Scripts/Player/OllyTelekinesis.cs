@@ -78,6 +78,7 @@ namespace PolyAndOlly.Player
         private InputAction moveTelekinesisZAction;
         private InputAction telekinesisToggleAction;
         private bool hasTelekinesisParam = false;
+        private bool hasTelekinesisTriggerParam = false;
 
         public bool IsHoldingObject => isHolding && targetedRb != null;
         public Rigidbody HeldRigidbody => targetedRb;
@@ -118,7 +119,10 @@ namespace PolyAndOlly.Player
                     if (p.name == "IsTelekinesisActive")
                     {
                         hasTelekinesisParam = true;
-                        break;
+                    }
+                    else if (p.name == "Telekinesis" && p.type == AnimatorControllerParameterType.Trigger)
+                    {
+                        hasTelekinesisTriggerParam = true;
                     }
                 }
             }
@@ -617,9 +621,16 @@ namespace PolyAndOlly.Player
             currentInputXY = Vector2.zero;
             currentInputZ = 0f;
 
-            if (hasTelekinesisParam && animator != null)
+            if (animator != null)
             {
-                animator.SetBool("IsTelekinesisActive", false);
+                if (hasTelekinesisTriggerParam)
+                {
+                    animator.ResetTrigger("Telekinesis");
+                }
+                if (hasTelekinesisParam)
+                {
+                    animator.SetBool("IsTelekinesisActive", false);
+                }
             }
 
             if (beamLineRenderer != null)
@@ -773,6 +784,15 @@ namespace PolyAndOlly.Player
                         }
                     }
                 }
+            }
+
+            // 7. Cek TelekinesisAnchorItem (Chapter 1 Adventure Obstacles)
+            var heldAnchor = targetedRb.GetComponent<Chapter1.AdventureObstacles.TelekinesisAnchorItem>()
+                ?? targetedRb.GetComponentInParent<Chapter1.AdventureObstacles.TelekinesisAnchorItem>();
+            if (heldAnchor != null && heldAnchor.IsReadyToSnap)
+            {
+                heldAnchor.SnapIntoTarget();
+                return true;
             }
 
             return false;
@@ -944,9 +964,17 @@ namespace PolyAndOlly.Player
             currentInputXY = Vector2.zero;
             currentInputZ = 0f;
 
-            if (hasTelekinesisParam && animator != null)
+            if (animator != null)
             {
-                animator.SetBool("IsTelekinesisActive", true);
+                if (hasTelekinesisParam)
+                {
+                    animator.SetBool("IsTelekinesisActive", true);
+                }
+                if (hasTelekinesisTriggerParam)
+                {
+                    animator.ResetTrigger("Telekinesis");
+                    animator.SetTrigger("Telekinesis");
+                }
             }
 
             PlaySound(grabSound);
@@ -995,9 +1023,16 @@ namespace PolyAndOlly.Player
             currentInputXY = Vector2.zero;
             currentInputZ = 0f;
 
-            if (hasTelekinesisParam && animator != null)
+            if (animator != null)
             {
-                animator.SetBool("IsTelekinesisActive", false);
+                if (hasTelekinesisTriggerParam)
+                {
+                    animator.ResetTrigger("Telekinesis");
+                }
+                if (hasTelekinesisParam)
+                {
+                    animator.SetBool("IsTelekinesisActive", false);
+                }
             }
 
             if (beamLineRenderer != null)

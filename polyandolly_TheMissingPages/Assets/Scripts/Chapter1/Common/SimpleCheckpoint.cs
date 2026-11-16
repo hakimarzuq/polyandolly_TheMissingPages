@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Serialization;
 using PolyAndOlly.Player;
 using PolyAndOlly.Core;
 
@@ -30,6 +31,10 @@ namespace Chapter1.Common
         [Tooltip("Aktifkan checkpoint ini sebagai default saat game baru mulai.")]
         [SerializeField] private bool isInitialCheckpoint = false;
 
+        [Tooltip("Jika true, checkpoint ini khusus sub-checkpoint Zona Adventure (tidak mengubah fase puzzle GlassBridgeManager, tidak me-reset ubin kaca, dan tidak memicu Auto-Victory).")]
+        [FormerlySerializedAs("isAdventureZoneCheckpoint")]
+        [SerializeField] private bool isAdventureSubCheckpoint = false;
+
         [Header("Co-op Gate Settings")]
         [Tooltip("Jika true, checkpoint baru hanya resmi aktif & tersimpan jika kedua karakter sudah mencapai titik ini.")]
         [SerializeField] private bool requireBothPlayers = true;
@@ -42,6 +47,8 @@ namespace Chapter1.Common
         private bool _hasOllyReached = false;
 
         public int CheckpointIndex => checkpointIndex;
+        public bool IsAdventureSubCheckpoint => isAdventureSubCheckpoint;
+        public bool IsAdventureZoneCheckpoint => isAdventureSubCheckpoint;
         public bool IsActive => PlayerRespawnSystem.ActiveCheckpoint == this;
         public bool HasPolyReached => _hasPolyReached;
         public bool HasOllyReached => _hasOllyReached;
@@ -152,9 +159,12 @@ namespace Chapter1.Common
 
             PlayerRespawnSystem.SetActiveCheckpoint(this);
 
-            // Automatically persist progression to disk
-            string sceneName = gameObject.scene.IsValid() ? gameObject.scene.name : "SC_Chapter1";
-            PolyAndOlly.Core.SaveService.SaveCheckpoint(sceneName, checkpointIndex);
+            // Automatically persist progression to disk (kecuali sub-checkpoint zona adventure agar tidak merusak indeks fase puzzle)
+            if (!isAdventureSubCheckpoint)
+            {
+                string sceneName = gameObject.scene.IsValid() ? gameObject.scene.name : "SC_Chapter1";
+                PolyAndOlly.Core.SaveService.SaveCheckpoint(sceneName, checkpointIndex);
+            }
 
             _hasPolyReached = true;
             _hasOllyReached = true;

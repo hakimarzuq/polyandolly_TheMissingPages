@@ -43,10 +43,12 @@ namespace Chapter1.GlassBridge
         [SerializeField] private List<ShapePrefabEntry> shapePrefabs = new List<ShapePrefabEntry>();
 
         [Header("Safe Island Checkpoints")]
+        [SerializeField] private SimpleCheckpoint checkpointChapterIntro;
         [SerializeField] private SimpleCheckpoint checkpointStart;
         [SerializeField] private SimpleCheckpoint checkpointPhase1;
         [SerializeField] private SimpleCheckpoint checkpointPhase2;
         [SerializeField] private SimpleCheckpoint checkpointPhase3;
+        [SerializeField] private SimpleCheckpoint checkpointAfterPhase4;
         [SerializeField] private SimpleCheckpoint checkpointFinish;
 
         [Header("Portal to Chapter 2 Revisi")]
@@ -119,7 +121,7 @@ namespace Chapter1.GlassBridge
 
         private void HandleActiveCheckpointChanged(SimpleCheckpoint cp)
         {
-            if (cp == null) return;
+            if (cp == null || cp.IsAdventureZoneCheckpoint) return;
             int cpIndex = cp.CheckpointIndex;
 
             if (cp == checkpointFinish || cpIndex >= TotalPhases)
@@ -237,6 +239,12 @@ namespace Chapter1.GlassBridge
             checkpointPhase2 = cp2;
             checkpointPhase3 = cp3;
             checkpointFinish = cpFinish;
+        }
+
+        public void SetAdventureCheckpoints(SimpleCheckpoint cpIntro, SimpleCheckpoint cpAfterPhase4)
+        {
+            checkpointChapterIntro = cpIntro;
+            checkpointAfterPhase4 = cpAfterPhase4;
         }
 
         public void SetVictoryPortal(GameObject portal)
@@ -548,9 +556,16 @@ namespace Chapter1.GlassBridge
 
             SetCurrentPhase(targetCheckpoint);
 
-            SimpleCheckpoint targetCp = GetCheckpointForPhase(targetCheckpoint);
+            SimpleCheckpoint targetCp = (targetCheckpoint == 0 && checkpointChapterIntro != null)
+                ? checkpointChapterIntro
+                : GetCheckpointForPhase(targetCheckpoint);
+
             if (targetCp != null)
             {
+                if (targetCp == checkpointChapterIntro)
+                {
+                    PlayerRespawnSystem.SetActiveCheckpoint(checkpointChapterIntro);
+                }
                 var poly = FindAnyObjectByType<PolyController>();
                 var olly = FindAnyObjectByType<OllyController>();
                 if (poly != null) PlayerRespawnSystem.TeleportCharacter(poly.gameObject, targetCp.GetSpawnPosition(1), targetCp.GetSpawnRotation(1));
@@ -789,19 +804,28 @@ namespace Chapter1.GlassBridge
                 }
                 else
                 {
-                    // Tamat seluruh 4 Fase!
-                    if (checkpointFinish != null)
+                    // Tamat seluruh 4 Fase Glass Bridge!
+                    if (checkpointAfterPhase4 != null)
                     {
-                        PlayerRespawnSystem.SetActiveCheckpoint(checkpointFinish);
+                        PlayerRespawnSystem.SetActiveCheckpoint(checkpointAfterPhase4);
+                        UpdateActiveStepState();
+                        Debug.Log("<color=green>[GlassBridgeManager]</color> SELURUH 4 FASE GLASS BRIDGE SELESAI! Lanjut ke Zona Adventure 5 menuju Podium Finish!");
                     }
-                    SaveService.SaveCheckpoint(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, 4);
+                    else
+                    {
+                        if (checkpointFinish != null)
+                        {
+                            PlayerRespawnSystem.SetActiveCheckpoint(checkpointFinish);
+                        }
+                        SaveService.SaveCheckpoint(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, 4);
 
-                    if (victoryPortal != null)
-                    {
-                        victoryPortal.SetActive(true);
+                        if (victoryPortal != null)
+                        {
+                            victoryPortal.SetActive(true);
+                        }
+                        UpdateActiveStepState();
+                        Debug.Log("<color=green>[GlassBridgeManager]</color> SELURUH 4 FASE GLASS BRIDGE BERHASIL DISELESAIKAN! Portal ke Chapter 2 Terbuka!");
                     }
-                    UpdateActiveStepState();
-                    Debug.Log("<color=green>[GlassBridgeManager]</color> SELURUH 4 FASE GLASS BRIDGE BERHASIL DISELESAIKAN! Portal ke Chapter 2 Terbuka!");
                 }
             }
             else
