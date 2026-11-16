@@ -71,6 +71,9 @@ namespace PolyAndOlly.Core
         private static string toastMessage = "";
         private static float toastTimer = 0f;
 
+        [Header("UI Preferences")]
+        [SerializeField] private bool showIdleActivationHint = false;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoInitialize()
         {
@@ -464,7 +467,6 @@ namespace PolyAndOlly.Core
                 PlayerRespawnSystem.TeleportCharacter(olly, spawnP2, targetRot);
             }
 
-            PlayerRespawnSystem.SetActiveCheckpoint(targetCp);
             targetCp.Activate();
 
             // Khusus Glass Bridge (Chapter 1) sinkronkan fase aktif jika ada
@@ -472,6 +474,20 @@ namespace PolyAndOlly.Core
             {
                 int targetPhase = Mathf.Clamp(targetCp.CheckpointIndex, 0, Chapter1.GlassBridge.GlassBridgeManager.TotalPhases - 1);
                 Chapter1.GlassBridge.GlassBridgeManager.Instance.SetCurrentPhase(targetPhase);
+            }
+
+            // Khusus Chapter 3 Revisi (NetBuild) sinkronkan fase aktif sesuai checkpoint agar bebas urutan
+            if (Chapter3.NetBuild.NetBuildPhaseController.Instance != null)
+            {
+                int targetPhase = Mathf.Clamp(targetCp.CheckpointIndex, 0, 2);
+                Chapter3.NetBuild.NetBuildPhaseController.Instance.NotifyPlayerEnteredPhaseIsland(targetPhase);
+            }
+
+            // Khusus Chapter 4 Revisi (Keliling & Luas) sinkronkan fase aktif sesuai checkpoint agar bebas urutan
+            if (Chapter4.AreaPerimeter.Chapter4PhaseController.Instance != null)
+            {
+                int targetPhase = Mathf.Clamp(targetCp.CheckpointIndex, 0, 2);
+                Chapter4.AreaPerimeter.Chapter4PhaseController.Instance.NotifyEnteredPhase(targetPhase);
             }
 
             ShowToast($"📍 TELEPORT KE: {targetCp.gameObject.name} ({currentCpIndex + 1}/{cachedCheckpoints.Count})", 3.0f);
@@ -984,10 +1000,13 @@ namespace PolyAndOlly.Core
 
             if (!IsDeveloperModeActive)
             {
-                GUIStyle hintStyle = new GUIStyle(GUI.skin.label);
-                hintStyle.fontSize = 11;
-                hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.4f);
-                GUI.Label(new Rect(15, Screen.height - 25, 300, 20), "Tekan [F1] untuk Developer Mode", hintStyle);
+                if (showIdleActivationHint)
+                {
+                    GUIStyle hintStyle = new GUIStyle(GUI.skin.label);
+                    hintStyle.fontSize = 11;
+                    hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.4f);
+                    GUI.Label(new Rect(15, Screen.height - 25, 300, 20), "Tekan [F1] untuk Developer Mode", hintStyle);
+                }
                 return;
             }
 
