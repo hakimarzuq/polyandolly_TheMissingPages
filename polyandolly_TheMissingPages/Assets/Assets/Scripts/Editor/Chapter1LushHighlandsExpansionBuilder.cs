@@ -23,6 +23,7 @@ namespace PolyAndOlly.EditorTools
     /// - Memisahkan 4 Arena Puzzle Glass Bridge ke pulau-pulau elevasi berbeda (Stage_Puzzle_01..04)
     ///   dengan sekat tengah agar Poly & Olly wajib berkomunikasi, 100% tanpa mengubah logika puzzle.
     /// - Membangun 5 Zona Adventure Co-op dalam satu jalur bersama yang seru, dinamis, dan ramah Game Feel.
+    /// INI REVISI DARI DOSEN, JANGAN DIUBAH! (Konstanta dimensi tile, rel, & pool bangun datar mengacu Chapter1RevisiBuilder).
     /// </summary>
     public static class Chapter1LushHighlandsExpansionBuilder
     {
@@ -51,6 +52,10 @@ namespace PolyAndOlly.EditorTools
 
             // 1. Bersihkan sisa Zona Adventure atau Stage wrapper lama agar build selalu idempoten
             CleanupPreviousExpansionHierarchy();
+
+            // 1b. Terapkan dimensi tile baru (1.70x2.90m), rel ±5.0m, HintText besar, ShapeTileVisual 1.20m, & palet non-ungu/pink
+            // INI REVISI DARI DOSEN, JANGAN DIUBAH!
+            Chapter1RevisiBuilder.UpdateTileDimensionsInScene();
 
             // 2. Bangun / Update 5 Prefab Modular Rintangan
             var prefabs = CreateAll5ObstaclePrefabs();
@@ -277,10 +282,11 @@ namespace PolyAndOlly.EditorTools
             stepGroup.rotation = Quaternion.identity;
             stepGroup.localScale = Vector3.one;
 
+            // INI REVISI DARI DOSEN, JANGAN DIUBAH!
             int phase = stepIndex / 8;
             int localStep = stepIndex % 8;
-            float stepZ = (phase * 38.8f) + 6.8f + (localStep * 3.6f);
-            float centerX = (bridgeId == 0) ? -4.6f : 4.6f;
+            float stepZ = (phase * 38.8f) + 6.8f + (localStep * Chapter1RevisiBuilder.StepSpacingZ);
+            float centerX = (bridgeId == 0) ? Chapter1RevisiBuilder.BridgeAX : Chapter1RevisiBuilder.BridgeBX;
 
             for (int i = 0; i < stepGroup.childCount; i++)
             {
@@ -290,7 +296,7 @@ namespace PolyAndOlly.EditorTools
                 else if (tile.name.EndsWith("Lane1")) lane = 1;
                 else if (tile.name.EndsWith("Lane2")) lane = 2;
 
-                float laneX = centerX + ((lane - 1) * 1.5f);
+                float laneX = centerX + ((lane - 1) * Chapter1RevisiBuilder.LaneOffset);
                 tile.position = new Vector3(laneX, 0f, stepZ);
                 tile.rotation = Quaternion.identity;
                 tile.localScale = Vector3.one;
@@ -769,20 +775,23 @@ namespace PolyAndOlly.EditorTools
                 }
             }
 
+            // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Rel neon mengikuti BridgeAX/BX ±4.00m -> -9.00/-1.00/+1.00/+9.00 untuk tile 2.50x2.50m)
             // Pagar pembatas tengah tinggi + neon guide rails kanan-kiri kedua jembatan tepat mengikuti shiftOffset.x
             float bridgeCenterZ = (phaseIndex * 38.8f) + 19.4f + shiftOffset.z;
             float bridgeX = shiftOffset.x;
             float bridgeY = shiftOffset.y;
-            CreatePrimitivePart(segRoot.transform, "CenterDividerRail_Bridge", PrimitiveType.Cube,
+            GameObject bridgeDivider = CreatePrimitivePart(segRoot.transform, "CenterDividerRail_Bridge", PrimitiveType.Cube,
                 new Vector3(bridgeX, bridgeY + 1.75f, bridgeCenterZ), new Vector3(0.45f, 3.5f, 28.8f), Palette.SteelTrim);
+            var dividerRend = bridgeDivider.GetComponent<Renderer>();
+            if (dividerRend != null) dividerRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             CreatePrimitivePart(segRoot.transform, "NeonRailing", PrimitiveType.Cube,
-                new Vector3(bridgeX - 6.75f, bridgeY + 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, 28.8f), Palette.DangerRed, removeCollider: true);
+                new Vector3(bridgeX + Chapter1RevisiBuilder.BridgeAX - 4.00f, bridgeY + 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, 28.8f), Palette.DangerRed, removeCollider: true);
             CreatePrimitivePart(segRoot.transform, "NeonRailing", PrimitiveType.Cube,
-                new Vector3(bridgeX - 2.45f, bridgeY + 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, 28.8f), Palette.CyanGlow, removeCollider: true);
+                new Vector3(bridgeX + Chapter1RevisiBuilder.BridgeAX + 4.00f, bridgeY + 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, 28.8f), Palette.CyanGlow, removeCollider: true);
             CreatePrimitivePart(segRoot.transform, "NeonRailing", PrimitiveType.Cube,
-                new Vector3(bridgeX + 2.45f, bridgeY + 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, 28.8f), Palette.CyanGlow, removeCollider: true);
+                new Vector3(bridgeX + Chapter1RevisiBuilder.BridgeBX - 4.00f, bridgeY + 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, 28.8f), Palette.CyanGlow, removeCollider: true);
             CreatePrimitivePart(segRoot.transform, "NeonRailing", PrimitiveType.Cube,
-                new Vector3(bridgeX + 6.75f, bridgeY + 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, 28.8f), Palette.DangerRed, removeCollider: true);
+                new Vector3(bridgeX + Chapter1RevisiBuilder.BridgeBX + 4.00f, bridgeY + 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, 28.8f), Palette.DangerRed, removeCollider: true);
 
             // Platform Pendaratan di Ujung Jembatan dengan bukaan sisi kiri/kanan sesuai arah belokan S-Curve!
             float landingZ = (phaseIndex * 38.8f) + 38.8f + shiftOffset.z;
@@ -1600,11 +1609,13 @@ namespace PolyAndOlly.EditorTools
             var npc = GameObject.Find("NPC_Tutorial_Ch1");
             if (npc != null) npc.transform.position = new Vector3(-19.5f, 0.0f, 5.5f);
 
-            // Hubungkan Intro & Post-Phase4 Adventure Checkpoints di GlassBridgeManager
+            // Hubungkan Intro & Post-Phase4 Adventure Checkpoints di GlassBridgeManager + sinkronkan puzzle terbaru
             var bridgeMgr = UnityEngine.Object.FindAnyObjectByType<GlassBridgeManager>();
             if (bridgeMgr != null)
             {
                 bridgeMgr.SetAdventureCheckpoints(cpIntro, cpAdv5);
+                bridgeMgr.InitializeAllPhases();
+                bridgeMgr.SetCurrentPhase(0);
                 EditorUtility.SetDirty(bridgeMgr);
             }
         }

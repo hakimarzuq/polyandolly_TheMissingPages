@@ -79,7 +79,7 @@ namespace PolyAndOlly.EditorTools
             // 3. Update SC_MainMenu to route New Game / fallback to SC_Chapter1-Revisi
             UpdateMainMenuRouting();
 
-            // 4. Register all scenes in EditorBuildSettings (preserving SC_MainMenu at 0 and keeping original SC_Chapter1..5)
+            // 4. Register hanya SC_MainMenu dan SC_Chapter1-Revisi..SC_Chapter5-Revisi di EditorBuildSettings
             UpdateBuildSettings();
 
             AssetDatabase.SaveAssets();
@@ -445,28 +445,16 @@ namespace PolyAndOlly.EditorTools
 
         private static void UpdateBuildSettings()
         {
-            List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>();
+            scenes.Add(new EditorBuildSettingsScene(MainMenuScenePath, true));
 
-            // Ensure SC_MainMenu is at index 0
-            scenes.RemoveAll(s => s.path == MainMenuScenePath);
-            scenes.Insert(0, new EditorBuildSettingsScene(MainMenuScenePath, true));
-
-            // Add all Revisi scenes enabled
             foreach (string revPath in RevisiScenePaths)
             {
-                int idx = scenes.FindIndex(s => s.path == revPath);
-                if (idx >= 0)
-                {
-                    scenes[idx].enabled = true;
-                }
-                else
-                {
-                    scenes.Add(new EditorBuildSettingsScene(revPath, true));
-                }
+                scenes.Add(new EditorBuildSettingsScene(revPath, true));
             }
 
             EditorBuildSettings.scenes = scenes.ToArray();
-            Debug.Log($"<color=green>[RevisiChaptersSetupTool]</color> Registered all Revisi scenes in EditorBuildSettings (Total scenes: {scenes.Count}).");
+            Debug.Log($"<color=green>[RevisiChaptersSetupTool]</color> Registered only SC_MainMenu & Revisi scenes in EditorBuildSettings (Total scenes: {scenes.Count}).");
         }
 
         private static void SetPropObj(SerializedObject so, string name, UnityEngine.Object val)

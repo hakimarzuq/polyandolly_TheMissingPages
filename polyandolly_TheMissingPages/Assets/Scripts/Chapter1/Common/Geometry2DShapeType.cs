@@ -80,8 +80,14 @@ namespace Chapter1.Common
         }
     }
 
+    // =========================================================================
+    // INI REVISI DARI DOSEN, JANGAN DIUBAH!
+    // Daftar bangun datar aktif Chapter 1 Revisi (Segitiga Sembarang & Layang-Layang dihapus,
+    // otomatis tidak muncul di Fase 2, Fase 3, maupun Fase 4) beserta palet warna non-ungu/non-pink.
+    // =========================================================================
+
     /// <summary>
-    /// Database statis untuk 17 bangun datar dan pembuat koordinat 2D untuk visualisasi mesh neon di ubin kaca.
+    /// 12 Bangun Datar Geometri aktif pada Glass Bridge Challenge Chapter 1 Revisi (revisi dosen).
     /// </summary>
     public static class Geometry2DDatabase
     {
@@ -96,7 +102,9 @@ namespace Chapter1.Common
         public static void RebuildDatabase()
         {
             _database.Clear();
+            // INI REVISI DARI DOSEN, JANGAN DIUBAH!
             // === KELUARGA LINGKARAN & KURVA LENGKUNG (FASE 1) ===
+            // Palet 5 Warna: #8ecae6 (SkyBlue), #219ebc (TealBlue), #023047 (DeepNavy), #ffb703 (AmberGold), #fb8500 (UtOrange)
             Register(new ShapeData2D(
                 Geometry2DShapeType.Circle,
                 ShapeFamily2D.CircleAndCurves,
@@ -105,7 +113,7 @@ namespace Chapter1.Common
                 1,
                 "• 1 Sisi lengkung tertutup sempurna\n• Jarak titik pusat ke keliling selalu sama (r)\n• Simetri lipat & putar tak hingga",
                 "Keliling = 2 × π × r | Luas = π × r²",
-                new Color(0.2f, 0.85f, 1.0f)
+                new Color(0.557f, 0.792f, 0.902f, 1f) // #8ecae6 Sky Blue
             ));
 
             Register(new ShapeData2D(
@@ -116,7 +124,7 @@ namespace Chapter1.Common
                 1,
                 "• Memiliki sumbu mayor (panjang) dan sumbu minor (pendek)\n• Jumlah jarak dari sembarang titik pada elips ke 2 titik fokus konstan\n• 2 Sumbu simetri lipat dan 2 simetri putar",
                 "Luas = π × a × b (a: jari-jari mayor, b: jari-jari minor)",
-                new Color(0.3f, 0.95f, 0.8f)
+                new Color(0.129f, 0.620f, 0.737f, 1f) // #219ebc Teal Blue
             ));
 
             Register(new ShapeData2D(
@@ -127,12 +135,13 @@ namespace Chapter1.Common
                 1,
                 "• Kurva lengkung mulus dengan kelengkungan tidak seragam\n• Satu ujung kurva lebih cembung/lebar dibandingkan ujung lainnya\n• Memiliki 1 sumbu simetri utama",
                 "Bangun lengkung dengan kelengkungan bertingkat",
-                new Color(0.4f, 0.8f, 1.0f)
+                new Color(1.000f, 0.718f, 0.012f, 1f) // #ffb703 Amber Gold
             ));
 
             // Catatan: Cincin (Annulus) dan Segi Lima (Pentagon) dihapus dari Fase 1 sesuai permintaan desain.
 
             // === KELUARGA SEGITIGA (FASE 2) ===
+            // Catatan (INI REVISI DARI DOSEN, JANGAN DIUBAH!): Segitiga Sembarang (ScaleneTriangle) & Lancip dihapus.
             Register(new ShapeData2D(
                 Geometry2DShapeType.EquilateralTriangle,
                 ShapeFamily2D.Triangle,
@@ -141,7 +150,7 @@ namespace Chapter1.Common
                 3,
                 "• Ketiga sisinya sama panjang (a = b = c)\n• Ketiga sudutnya sama besar yaitu 60°\n• Memiliki 3 sumbu simetri lipat & putar",
                 "Keliling = 3 × s | Luas = (s² × √3) / 4",
-                new Color(1.0f, 0.85f, 0.2f)
+                new Color(0.129f, 0.620f, 0.737f, 1f) // #219ebc Teal Blue
             ));
 
             Register(new ShapeData2D(
@@ -152,18 +161,7 @@ namespace Chapter1.Common
                 3,
                 "• Memiliki sepasang sisi sama panjang\n• Memiliki 2 sudut alas yang sama besar\n• Memiliki 1 sumbu simetri lipat vertikal",
                 "Keliling = 2 × kaki + alas | Luas = ½ × alas × tinggi",
-                new Color(1.0f, 0.75f, 0.15f)
-            ));
-
-            Register(new ShapeData2D(
-                Geometry2DShapeType.ScaleneTriangle,
-                ShapeFamily2D.Triangle,
-                "Segitiga Sembarang",
-                "Segitiga dengan Ketiga Sisi Berbeda",
-                3,
-                "• Ketiga sisi memiliki panjang yang berbeda\n• Ketiga sudut memiliki ukuran derajat yang berbeda\n• Tidak memiliki sumbu simetri lipat",
-                "Keliling = a + b + c | Luas = ½ × a × t",
-                new Color(1.0f, 0.65f, 0.1f)
+                new Color(1.000f, 0.718f, 0.012f, 1f) // #ffb703 Amber Gold
             ));
 
             Register(new ShapeData2D(
@@ -174,10 +172,8 @@ namespace Chapter1.Common
                 3,
                 "• Memiliki 1 sudut siku-siku sebesar 90°\n• Sisi di hadapan sudut siku-siku disebut hipotenusa (miring)\n• Berlaku Teorema Pythagoras: a² + b² = c²",
                 "Luas = ½ × alas × tinggi tegak",
-                new Color(1.0f, 0.55f, 0.15f)
+                new Color(0.557f, 0.792f, 0.902f, 1f) // #8ecae6 Sky Blue
             ));
-
-            // Catatan: Segitiga Lancip (AcuteTriangle) dihapus dari Fase 2 sesuai permintaan desain.
 
             Register(new ShapeData2D(
                 Geometry2DShapeType.ObtuseTriangle,
@@ -187,19 +183,20 @@ namespace Chapter1.Common
                 3,
                 "• Memiliki 1 sudut tumpul (> 90° dan < 180°)\n• Dua sudut lainnya berupa sudut lancip (< 90°)\n• Tinggi segitiga ditarik tegak lurus ke perpanjangan alas",
                 "Keliling = a + b + c | Luas = ½ × alas × tinggi",
-                new Color(1.0f, 0.45f, 0.1f)
+                new Color(0.984f, 0.522f, 0.000f, 1f) // #fb8500 Ut Orange
             ));
 
             // === KELUARGA SEGI EMPAT (FASE 3) ===
+            // Catatan (INI REVISI DARI DOSEN, JANGAN DIUBAH!): Layang-Layang (Kite) dihapus dari Fase 3 & Fase 4.
             Register(new ShapeData2D(
                 Geometry2DShapeType.Square,
                 ShapeFamily2D.Quadrilateral,
-                "Persegi (Bujur Sangkar)",
-                "Segi Empat Beraturan 4 Sisi Sama",
+                "Persegi",
+                "Bujur Sangkar (Segi Empat Beraturan 4 Sisi Sama)",
                 4,
                 "• 4 Sisi sama panjang dan 4 sudut siku-siku (90°)\n• 2 Diagonal sama panjang dan berpotongan tegak lurus\n• 4 Sumbu simetri lipat dan simetri putar tingkat 4",
                 "Keliling = 4 × s | Luas = s²",
-                new Color(1.0f, 0.3f, 0.6f)
+                new Color(0.557f, 0.792f, 0.902f, 1f) // #8ecae6 Sky Blue
             ));
 
             Register(new ShapeData2D(
@@ -210,7 +207,7 @@ namespace Chapter1.Common
                 4,
                 "• Sisi yang berhadapan sejajar dan sama panjang (p & l)\n• Keempat sudutnya adalah sudut siku-siku (90°)\n• Memiliki 2 sumbu simetri lipat dan 2 simetri putar",
                 "Keliling = 2 × (p + l) | Luas = p × l",
-                new Color(1.0f, 0.2f, 0.5f)
+                new Color(0.129f, 0.620f, 0.737f, 1f) // #219ebc Teal Blue
             ));
 
             Register(new ShapeData2D(
@@ -221,7 +218,7 @@ namespace Chapter1.Common
                 4,
                 "• Keempat sisinya sama panjang\n• Sudut yang berhadapan sama besar\n• Diagonal membagi dua saling tegak lurus (90°)",
                 "Keliling = 4 × s | Luas = ½ × d1 × d2",
-                new Color(0.95f, 0.25f, 0.8f)
+                new Color(1.000f, 0.718f, 0.012f, 1f) // #ffb703 Amber Gold
             ));
 
             Register(new ShapeData2D(
@@ -232,7 +229,7 @@ namespace Chapter1.Common
                 4,
                 "• Sisi berhadapan sejajar dan sama panjang\n• Sudut yang berhadapan sama besar\n• Tidak memiliki sumbu simetri lipat, memiliki simetri putar tingkat 2",
                 "Keliling = 2 × (a + b) | Luas = alas × tinggi",
-                new Color(0.85f, 0.2f, 0.95f)
+                new Color(0.008f, 0.188f, 0.278f, 1f) // #023047 Deep Navy
             ));
 
             Register(new ShapeData2D(
@@ -243,18 +240,7 @@ namespace Chapter1.Common
                 4,
                 "• Memiliki sepasang sisi yang saling sejajar (alas atas & bawah)\n• Sisi yang tidak sejajar disebut kaki trapesium\n• Jumlah sudut yang berdekatan di antara sisi sejajar adalah 180°",
                 "Keliling = a + b + c + d | Luas = ½ × (a + b) × t",
-                new Color(0.7f, 0.25f, 1.0f)
-            ));
-
-            Register(new ShapeData2D(
-                Geometry2DShapeType.Kite,
-                ShapeFamily2D.Quadrilateral,
-                "Layang-Layang",
-                "Segi Empat dengan 2 Pasang Sisi Bersebelahan Sama",
-                4,
-                "• Memiliki 2 pasang sisi berdekatan yang sama panjang\n• Sepasang sudut berhadapan sama besar\n• Salah satu diagonal membagi diagonal lain tegak lurus",
-                "Keliling = 2 × (a + b) | Luas = ½ × d1 × d2",
-                new Color(1.0f, 0.35f, 0.45f)
+                new Color(0.984f, 0.522f, 0.000f, 1f) // #fb8500 Ut Orange
             ));
         }
 

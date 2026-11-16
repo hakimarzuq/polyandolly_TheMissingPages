@@ -10822,28 +10822,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2212914643993320308, guid: 2bb0c91a3f652154d86d8cd14c07351b, type: 3}
   m_PrefabInstance: {fileID: 488189694}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &488189696 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 5840077500069184141, guid: 2bb0c91a3f652154d86d8cd14c07351b, type: 3}
-  m_PrefabInstance: {fileID: 488189694}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
---- !u!114 &488189697 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8322529586581579465, guid: 2bb0c91a3f652154d86d8cd14c07351b, type: 3}
-  m_PrefabInstance: {fileID: 488189694}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0f3e4d44ffcac8e4e968419560d0760e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Player.PolyController
 --- !u!1 &492471471
 GameObject:
   m_ObjectHideFlags: 0
@@ -17719,6 +17697,7 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 862838}
   checkpointIndex: 1
   isInitialCheckpoint: 0
+  isAdventureSubCheckpoint: 0
   requireBothPlayers: 1
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -25049,6 +25028,7 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 1322911423}
   checkpointIndex: 2
   isInitialCheckpoint: 0
+  isAdventureSubCheckpoint: 0
   requireBothPlayers: 1
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -34536,33 +34516,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 04b9885a63ecb4b4c9a83bf4f0f63fa0, type: 3}
---- !u!114 &1617262132 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7989723889796006981, guid: 04b9885a63ecb4b4c9a83bf4f0f63fa0, type: 3}
-  m_PrefabInstance: {fileID: 1617262131}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
 --- !u!4 &1617262133 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6506770521777019487, guid: 04b9885a63ecb4b4c9a83bf4f0f63fa0, type: 3}
   m_PrefabInstance: {fileID: 1617262131}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1617262134 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8119498478642291641, guid: 04b9885a63ecb4b4c9a83bf4f0f63fa0, type: 3}
-  m_PrefabInstance: {fileID: 1617262131}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 79afdb8397c3c58458fd156edd25d4c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Player.OllyController
 --- !u!1 &1621350569
 GameObject:
   m_ObjectHideFlags: 0
@@ -41984,6 +41942,7 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 548751398}
   checkpointIndex: 0
   isInitialCheckpoint: 1
+  isAdventureSubCheckpoint: 0
   requireBothPlayers: 0
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -42168,7 +42127,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1954090495}
-  - component: {fileID: 1954090494}
   - component: {fileID: 1954090493}
   - component: {fileID: 1954090492}
   m_Layer: 0
@@ -42204,28 +42162,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.Common.ProgressRestorer
   autoRestoreOnStart: 1
   forceCheckpointForTesting: -1
---- !u!114 &1954090494
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1954090491}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 866cae59eaa23044882f39bec2bafee1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Core.CoopInputManager
-  polyController: {fileID: 488189697}
-  polyPlayerInput: {fileID: 488189696}
-  ollyController: {fileID: 1617262134}
-  ollyPlayerInput: {fileID: 1617262132}
-  editorFallbackCharacter: 0
-  forceEditorFallback: 0
-  characterSelectSceneName: CharacterSelectScene
-  enableReturnToMenuShortcut: 1
-  deferInitialAssignment: 0
-  logDebugInfo: 1
 --- !u!4 &1954090495
 Transform:
   m_ObjectHideFlags: 0

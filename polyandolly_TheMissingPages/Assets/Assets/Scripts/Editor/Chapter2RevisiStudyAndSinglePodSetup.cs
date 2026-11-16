@@ -102,17 +102,7 @@ namespace PolyAndOlly.EditorTools
             triggerCol.center = new Vector3(0f, 0.75f, 0f);
             triggerCol.size = new Vector3(2.4f, 1.5f, 2.4f);
 
-            // Label Teks di Lantai Lingkaran
-            GameObject labelGO = new GameObject("PadLabel", typeof(TextMeshPro));
-            labelGO.transform.SetParent(padGO.transform, false);
-            labelGO.transform.localPosition = new Vector3(0f, 0.05f, 0f);
-            labelGO.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            TextMeshPro labelTMP = labelGO.GetComponent<TextMeshPro>();
-            labelTMP.text = "<b>BERDIRI DI SINI</b>";
-            labelTMP.fontSize = 1.6f;
-            labelTMP.alignment = TextAlignmentOptions.Center;
-            labelTMP.color = Color.white;
-
+            // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Tanpa tulisan "BERDIRI DI SINI" pada Circle Pad)
             CheckpointCircleZone zone = padGO.AddComponent<CheckpointCircleZone>();
             zone.ConfigureVisual(ringRend, padColor, new Color(0.2f, 1.0f, 0.35f, 1.0f));
 

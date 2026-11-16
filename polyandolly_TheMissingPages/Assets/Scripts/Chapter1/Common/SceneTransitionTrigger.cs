@@ -17,7 +17,7 @@ namespace Chapter1.Common
     {
         [Header("Target Scene")]
         [Tooltip("Nama Scene tujuan yang akan dimuat.")]
-        [SerializeField] private string targetSceneName = "SC_Chapter2";
+        [SerializeField] private string targetSceneName = "SC_Chapter2-Revisi";
 
         [Header("Detection")]
         [Tooltip("Tag pemain yang memicu transisi.")]
@@ -70,21 +70,13 @@ namespace Chapter1.Common
         {
             if (string.IsNullOrEmpty(requestedScene)) return "SC_MainMenu";
 
-            string activeScene = SceneManager.GetActiveScene().name;
-            bool isRevisiFlow = activeScene.Contains("-Revisi") || activeScene.EndsWith("Revisi");
-
-            if (isRevisiFlow && !requestedScene.Contains("-Revisi") && !requestedScene.Equals("SC_MainMenu", StringComparison.OrdinalIgnoreCase))
+            if (!requestedScene.Contains("-Revisi") && !requestedScene.Equals("SC_MainMenu", StringComparison.OrdinalIgnoreCase))
             {
                 string candidate = requestedScene + "-Revisi";
                 if (DoesSceneExist(candidate))
                 {
                     return candidate;
                 }
-            }
-
-            if (DoesSceneExist(requestedScene))
-            {
-                return requestedScene;
             }
 
             return requestedScene;

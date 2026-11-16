@@ -160,6 +160,9 @@ namespace Chapter1.GlassBridge
         /// Konfigurasi ubin sebagai lantai petunjuk bagi pasangan (menampilkan teks nama bentuk di atas ubin).
         /// Hancur jika pemain berdiri diam di atasnya melebihi batas waktu (Fase 1: 2s, Fase 2: 2s, Fase 3: 3s, Fase 4: 4s).
         /// </summary>
+        // INI REVISI DARI DOSEN, JANGAN DIUBAH!
+        // Ukuran RectTransform (1.50 x 2.20) dan batas auto-sizing font HintText (1.40 - 4.30) menjaga tulisan besar namun tetap di dalam ubin 2.50x2.50m,
+        // dan warna dikonversi ke Linear agar cocok persis dengan warna 3D Shape (karena TMP 3D MeshRenderer tidak memakai Canvas gamma decode).
         public void SetupAsHintTile(int bridge, int step, int lane, string hintText, Color hintColor, float maxStandDuration, GlassBridgeManager manager)
         {
             SetupTile(bridge, step, lane, Geometry2DShapeType.Square, true, manager);
@@ -169,7 +172,8 @@ namespace Chapter1.GlassBridge
             _currentStandTimer = 0f;
             _isPlayerStanding = false;
             _lastContactPlayer = null;
-            _cachedHintColor = hintColor;
+            Color resolvedColor = (QualitySettings.activeColorSpace == ColorSpace.Linear) ? hintColor.linear : hintColor;
+            _cachedHintColor = resolvedColor;
 
             if (shapeVisual == null) shapeVisual = GetComponentInChildren<ShapeTileVisual>();
             if (shapeVisual != null)
@@ -183,19 +187,21 @@ namespace Chapter1.GlassBridge
             {
                 hintTileText.gameObject.SetActive(true);
                 hintTileText.text = hintText.ToUpper();
-                hintTileText.color = hintColor;
+                hintTileText.color = resolvedColor;
+                hintTileText.transform.localScale = Vector3.one;
 
                 RectTransform rt = hintTileText.rectTransform;
-                if (rt != null) rt.sizeDelta = new Vector2(1.25f, 1.45f);
+                if (rt != null) rt.sizeDelta = new Vector2(1.50f, 2.20f);
 
                 if (hintTileText is TMPro.TextMeshPro tmp3d)
                 {
                     tmp3d.enableAutoSizing = true;
-                    tmp3d.fontSizeMin = 0.35f;
-                    tmp3d.fontSizeMax = 1.4f;
+                    tmp3d.fontSizeMin = 1.40f;
+                    tmp3d.fontSizeMax = 4.30f;
                     tmp3d.alignment = TMPro.TextAlignmentOptions.Center;
                     tmp3d.textWrappingMode = TMPro.TextWrappingModes.Normal;
-                    tmp3d.margin = new Vector4(0.04f, 0.04f, 0.04f, 0.04f);
+                    tmp3d.overflowMode = TMPro.TextOverflowModes.Truncate;
+                    tmp3d.margin = new Vector4(0.06f, 0.06f, 0.06f, 0.06f);
                 }
             }
         }
@@ -239,17 +245,21 @@ namespace Chapter1.GlassBridge
                 _isPlayerStanding = false;
                 _currentStandTimer = 0f;
                 _lastContactPlayer = null;
-                if (hintTileText != null) hintTileText.color = _cachedHintColor;
+                if (hintTileText != null)
+                {
+                    hintTileText.color = _cachedHintColor;
+                    hintTileText.transform.localScale = Vector3.one;
+                }
                 return;
             }
 
             _currentStandTimer += Time.deltaTime;
 
-            // Peringatan visual berkedip saat waktu hampir habis (> 50%)
-            if (hintTileText != null && _currentStandTimer > 0.50f * maxHintStandDuration)
+            // INI REVISI DARI DOSEN, JANGAN DIUBAH!
+            // Pertahankan warna asli bentuk & skala stabil (tanpa denyut skala / kedip merah agar hint tidak bergetar).
+            if (hintTileText != null)
             {
-                float pulse = Mathf.PingPong(Time.time * 10f, 1f);
-                hintTileText.color = Color.Lerp(_cachedHintColor, Color.red, pulse);
+                hintTileText.transform.localScale = Vector3.one;
             }
 
             // Jika pemain berdiri diam di ubin jawaban melebihi batas waktu fase
@@ -303,7 +313,11 @@ namespace Chapter1.GlassBridge
                 _isPlayerStanding = false;
                 _currentStandTimer = 0f;
                 _lastContactPlayer = null;
-                if (hintTileText != null) hintTileText.color = _cachedHintColor;
+                if (hintTileText != null)
+                {
+                    hintTileText.color = _cachedHintColor;
+                    hintTileText.transform.localScale = Vector3.one;
+                }
             }
         }
 
