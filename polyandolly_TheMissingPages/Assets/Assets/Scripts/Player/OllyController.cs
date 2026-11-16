@@ -22,10 +22,24 @@ namespace PolyAndOlly.Player
         private Rigidbody targetedObject;
         private bool isHoldingObject;
 
+        [Header("Telekinesis Movement & Animation Settings")]
+        [Tooltip("Multiplier kecepatan jalan saat Telekinesis aktif (0.75 = melambat sedikit sebesar 25%).")]
+        [SerializeField, Range(0.4f, 1.0f)] private float telekinesisWalkSpeedMultiplier = 0.75f;
+        [SerializeField] private string isTelekinesisBoolParam = "IsTelekinesisActive";
+        [SerializeField] private string telekinesisTriggerParam = "Telekinesis";
+        [SerializeField] private string walkSpeedMultiplierParam = "WalkSpeedMultiplier";
+        private int isTelekinesisHash;
+        private int walkSpeedMultiplierHash;
+        private bool hasIsTelekinesisParam;
+        private bool hasWalkSpeedMultiplierParam;
+
         public static OllyController Instance { get; private set; }
         public static void ResetInstance() => Instance = null;
         public Rigidbody TargetedObject => targetedObject;
         public bool IsHoldingObject => isHoldingObject;
+        public bool IsTelekinesisActive => (telekinesis != null && telekinesis.IsHoldingObject) || isHoldingObject;
+        public float TelekinesisWalkSpeedMultiplier => telekinesisWalkSpeedMultiplier;
+        public float EffectiveWalkSpeed => IsTelekinesisActive ? (walkSpeed * telekinesisWalkSpeedMultiplier) : walkSpeed;
 
         public float DoubleJumpForce => doubleJumpForce > 0f ? doubleJumpForce : jumpForce;
         public OllyTelekinesis TelekinesisModule => telekinesis;
@@ -34,28 +48,54 @@ namespace PolyAndOlly.Player
         public OllyController()
         {
             playerType = PlayerType.Olly;
-            maxJumps = 2;
+            maxJumps = 1;
         }
 
         private void Reset()
         {
             playerType = PlayerType.Olly;
-            maxJumps = 2;
+            maxJumps = 1;
             jumpForce = 8.0f;
             doubleJumpForce = 8.5f;
             groundDistance = 0.2f;
+            telekinesisWalkSpeedMultiplier = 0.75f;
         }
 
         protected override void Awake()
         {
             Instance = this;
             playerType = PlayerType.Olly;
-            maxJumps = 2; // Olly can now perform Double Jump just like Poly
+            maxJumps = 1; // Olly strictly performs Single Jump only
             base.Awake();
 
             if (telekinesis == null)
             {
                 telekinesis = GetComponent<OllyTelekinesis>();
+            }
+
+            if (!string.IsNullOrEmpty(isTelekinesisBoolParam))
+            {
+                isTelekinesisHash = Animator.StringToHash(isTelekinesisBoolParam);
+            }
+
+            if (!string.IsNullOrEmpty(walkSpeedMultiplierParam))
+            {
+                walkSpeedMultiplierHash = Animator.StringToHash(walkSpeedMultiplierParam);
+            }
+
+            if (animator != null)
+            {
+                foreach (var p in animator.parameters)
+                {
+                    if (p.nameHash == isTelekinesisHash)
+                    {
+                        hasIsTelekinesisParam = true;
+                    }
+                    else if (p.nameHash == walkSpeedMultiplierHash)
+                    {
+                        hasWalkSpeedMultiplierParam = true;
+                    }
+                }
             }
         }
 
@@ -64,61 +104,141 @@ namespace PolyAndOlly.Player
             if (Instance == this) Instance = null;
         }
 
-        /// <summary>
-        /// Olly override: can jump if isGrounded (Ground Jump) OR if airborne with jumpCount < maxJumps (Double Jump).
-        /// </summary>
-        public override bool CanJump()
+        public override void SetSprintInput(bool isPressed)
         {
-            if (isMovementLocked) return false;
-
-            if (Time.time - lastJumpTime < minJumpInterval) return false;
-
-            if (isGrounded)
+            if (IsTelekinesisActive)
             {
-                return true;
+                isSprintHeld = false;
+                isSprinting = false;
+                return;
             }
 
-            return jumpCount >= 1 && jumpCount < maxJumps;
+            base.SetSprintInput(isPressed);
         }
 
-        /// <summary>
-        /// Executes Olly's jump (Ground Jump or Double Jump).
-        /// Sets upward velocity directly to override downward falling momentum.
-        /// </summary>
-        public override void ExecuteJump()
+        protected override void UpdateSprintingState()
         {
-            lastJumpTime = Time.time;
+            if (IsTelekinesisActive)
+            {
+                // Disable sprint completely while Telekinesis is active, keeping Olly in Walk mode
+                isSprintHeld = false;
+                isSprinting = false;
+                return;
+            }
 
-            bool isDoubleJump = (!isGrounded || jumpCount > 0);
-            float force = (isDoubleJump && doubleJumpForce > 0f) ? doubleJumpForce : jumpForce;
+            base.UpdateSprintingState();
+        }
 
-            Vector3 currentVel = GetLinearVelocity();
-            SetLinearVelocity(new Vector3(currentVel.x, force, currentVel.z));
+        protected override void HandleMovement()
+        {
+            if (isMovementLocked || isMountedVehicle)
+            {
+                Vector3 lockedVel = GetLinearVelocity();
+                SetLinearVelocity(new Vector3(0f, lockedVel.y, 0f));
+                return;
+            }
 
-            jumpCount++;
-            isGrounded = false;
-            jumpBufferTimer = 0f;
+            Vector3 currentVelocity = GetLinearVelocity();
+            Vector3 platformHoriz = new Vector3(activePlatformVelocity.x, 0f, activePlatformVelocity.z);
+
+            if (rawMoveInput.sqrMagnitude < 0.001f && desiredMoveDirection.sqrMagnitude < 0.001f)
+            {
+                Vector3 currentHoriz = new Vector3(currentVelocity.x, 0f, currentVelocity.z);
+                Vector3 stoppedHoriz = Vector3.MoveTowards(currentHoriz, platformHoriz, deceleration * Time.fixedDeltaTime);
+                SetLinearVelocity(new Vector3(stoppedHoriz.x, currentVelocity.y, stoppedHoriz.z));
+                return;
+            }
+
+            float targetSpeed = isSprinting
+                ? sprintSpeed
+                : (IsTelekinesisActive ? (walkSpeed * telekinesisWalkSpeedMultiplier) : walkSpeed);
+
+            Vector3 targetVelocity = platformHoriz + (desiredMoveDirection * targetSpeed);
+            Vector3 currentHorizontal = new Vector3(currentVelocity.x, 0f, currentVelocity.z);
+            Vector3 newHorizontal = Vector3.MoveTowards(currentHorizontal, targetVelocity, acceleration * Time.fixedDeltaTime);
+
+            SetLinearVelocity(new Vector3(newHorizontal.x, currentVelocity.y, newHorizontal.z));
+        }
+
+        protected override void UpdateAnimation()
+        {
+            base.UpdateAnimation();
 
             if (animator != null)
             {
-                if (isDoubleJump && hasDoubleJumpTriggerParam)
+                if (hasIsTelekinesisParam)
                 {
-                    if (hasJumpTriggerParam) animator.ResetTrigger(jumpTriggerParam);
-                    animator.ResetTrigger(doubleJumpTriggerParam);
-                    animator.SetTrigger(doubleJumpTriggerParam);
+                    animator.SetBool(isTelekinesisHash, IsTelekinesisActive);
                 }
-                else if (hasJumpTriggerParam)
+
+                if (hasWalkSpeedMultiplierParam)
                 {
-                    if (hasDoubleJumpTriggerParam) animator.ResetTrigger(doubleJumpTriggerParam);
-                    animator.ResetTrigger(jumpTriggerParam);
-                    animator.SetTrigger(jumpTriggerParam);
+                    float walkMult = IsTelekinesisActive ? telekinesisWalkSpeedMultiplier : 1.0f;
+                    animator.SetFloat(walkSpeedMultiplierHash, walkMult);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Olly override: strictly Single Jump only when grounded and not using Telekinesis.
+        /// Mid-air Double Jump is disabled for Olly.
+        /// </summary>
+        public override bool CanJump()
+        {
+            if (isMovementLocked || isMountedVehicle || IsTelekinesisActive) return false;
+
+            if (Time.time - lastJumpTime < minJumpInterval) return false;
+
+            return isGrounded && jumpCount == 0;
+        }
+
+        public override void TryJump()
+        {
+            if (IsTelekinesisActive)
+            {
+                jumpBufferTimer = 0f;
+                return;
+            }
+
+            base.TryJump();
+        }
+
+        protected override void ProcessJumpBuffer()
+        {
+            if (IsTelekinesisActive)
+            {
+                jumpBufferTimer = 0f;
+                return;
+            }
+
+            base.ProcessJumpBuffer();
+        }
+
+        /// <summary>
+        /// Executes Olly's single ground jump.
+        /// </summary>
+        public override void ExecuteJump()
+        {
+            if (IsTelekinesisActive || !isGrounded || jumpCount > 0) return;
+
+            lastJumpTime = Time.time;
+
+            Vector3 currentVel = GetLinearVelocity();
+            SetLinearVelocity(new Vector3(currentVel.x, jumpForce, currentVel.z));
+
+            jumpCount = 1;
+            isGrounded = false;
+            jumpBufferTimer = 0f;
+
+            if (animator != null && hasJumpTriggerParam)
+            {
+                animator.ResetTrigger(jumpTriggerParam);
+                animator.SetTrigger(jumpTriggerParam);
             }
 
             if (showDebugInput)
             {
-                string jumpType = isDoubleJump ? "Double Jump" : "Ground Jump";
-                Debug.Log($"<color=cyan>[Olly] {jumpType} executed! jumpCount: {jumpCount}, isGrounded: {isGrounded}, force: {force}</color>");
+                Debug.Log($"<color=cyan>[Olly] Ground Jump executed! jumpCount: {jumpCount}, isGrounded: {isGrounded}, force: {jumpForce}</color>");
             }
         }
 
@@ -297,7 +417,9 @@ namespace PolyAndOlly.Player
 
                     if (animator != null)
                     {
-                        animator.SetBool("IsTelekinesisActive", true);
+                        animator.SetBool(isTelekinesisBoolParam, true);
+                        animator.ResetTrigger(telekinesisTriggerParam);
+                        animator.SetTrigger(telekinesisTriggerParam);
                     }
                     break;
                 }
@@ -317,7 +439,8 @@ namespace PolyAndOlly.Player
 
             if (animator != null)
             {
-                animator.SetBool("IsTelekinesisActive", false);
+                animator.ResetTrigger(telekinesisTriggerParam);
+                animator.SetBool(isTelekinesisBoolParam, false);
             }
         }
 

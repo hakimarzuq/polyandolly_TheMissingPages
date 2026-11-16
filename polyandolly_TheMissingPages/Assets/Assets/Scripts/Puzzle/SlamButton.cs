@@ -99,6 +99,39 @@ namespace PolyAndOlly.Puzzle
         }
 
         /// <summary>
+        /// Updates oneTimeUse and autoReset settings dynamically (e.g. puzzle controller locking solved buttons).
+        /// </summary>
+        public void ConfigureBehavior(bool oneTime, bool enableAutoReset, float delay = 1.8f)
+        {
+            oneTimeUse = oneTime;
+            autoReset = enableAutoReset;
+            resetDelay = Mathf.Max(0.2f, delay);
+        }
+
+        /// <summary>
+        /// Locks the button cleanly in its pressed position once its puzzle mechanic has succeeded.
+        /// </summary>
+        public void LockPressed()
+        {
+            oneTimeUse = true;
+            autoReset = false;
+            isPressed = true;
+            if (moveCoroutine != null)
+            {
+                StopCoroutine(moveCoroutine);
+                moveCoroutine = null;
+            }
+            if (buttonVisual != null)
+            {
+                buttonVisual.localPosition = pressedLocalPos;
+            }
+            if (buttonRenderer != null && pressedMaterial != null)
+            {
+                buttonRenderer.material = pressedMaterial;
+            }
+        }
+
+        /// <summary>
         /// Public function called by PlayerSlam when a player impacts this button.
         /// </summary>
         public void OnSlammed()
