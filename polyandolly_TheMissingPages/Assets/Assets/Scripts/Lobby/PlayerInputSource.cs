@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 using UnityEngine;
 
@@ -856,72 +856,31 @@ namespace PolyAndOlly.Lobby
 
 
         public static bool IsInteractPressed(InputSourceType type, Gamepad pad = null)
-
         {
-
             Keyboard kb = Keyboard.current;
-
             Gamepad activePad = pad != null ? pad : Gamepad.current;
 
-
-
-            // Direct Gamepad Click Handler:
-
-            // Mendukung baik Xbox controller (buttonWest = X) maupun PlayStation controller (buttonSouth = Cross / X)
-
-            if (activePad != null && activePad.buttonWest.wasPressedThisFrame)
-
-            {
-
-                return true;
-
-            }
-
-
-
             switch (type)
-
             {
-
                 case InputSourceType.KeyboardProfile1:
-
                     // Interact: E
-
-                    bool e = (kb != null && kb.eKey.wasPressedThisFrame);
-
-                    return e;
-
-
+                    return (kb != null && kb.eKey.wasPressedThisFrame);
 
                 case InputSourceType.KeyboardProfile2:
-
                     // Interact: F or Numpad 0
-
-                    bool f = (kb != null && (kb.fKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
-
-                    return f;
-
-
+                    return (kb != null && (kb.fKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
 
                 case InputSourceType.GamepadDevice:
-
                     if (activePad == null) return false;
-
-                    // Interact: Button West (X / Square) or Button South (Cross / X)
-
+                    // Interact: Strictly Button West (X / Square). Button South (A / Cross) is reserved for Jump.
                     return activePad.buttonWest.wasPressedThisFrame;
 
-
-
                 default:
-
-                    return false;
-
+                    bool kbAny = (kb != null && (kb.eKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
+                    bool padAny = (activePad != null && activePad.buttonWest.wasPressedThisFrame);
+                    return kbAny || padAny;
             }
-
         }
-
-
 
         public static bool IsSlamPressed(InputSourceType type, Gamepad pad = null)
 

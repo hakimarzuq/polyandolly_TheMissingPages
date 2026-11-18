@@ -1321,7 +1321,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 69193165}
-  - component: {fileID: 69193166}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -1344,28 +1343,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1217958877}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &69193166
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 69193164}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 866cae59eaa23044882f39bec2bafee1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Core.CoopInputManager
-  polyController: {fileID: 0}
-  polyPlayerInput: {fileID: 0}
-  ollyController: {fileID: 0}
-  ollyPlayerInput: {fileID: 0}
-  editorFallbackCharacter: 0
-  forceEditorFallback: 0
-  characterSelectSceneName: CharacterSelectScene
-  enableReturnToMenuShortcut: 1
-  deferInitialAssignment: 0
-  logDebugInfo: 1
 --- !u!1 &74161113
 GameObject:
   m_ObjectHideFlags: 0
@@ -16172,13 +16149,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 265663534839461912, guid: 919d9d924be2dcb41bc60b0b53d16b99, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 538531593317391866, guid: 919d9d924be2dcb41bc60b0b53d16b99, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 919d9d924be2dcb41bc60b0b53d16b99, type: 3}
 --- !u!4 &675660567 stripped
 Transform:
@@ -16833,13 +16804,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 265663534839461912, guid: 919d9d924be2dcb41bc60b0b53d16b99, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 538531593317391866, guid: 919d9d924be2dcb41bc60b0b53d16b99, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 919d9d924be2dcb41bc60b0b53d16b99, type: 3}
 --- !u!4 &695639185 stripped
 Transform:
@@ -17427,6 +17392,7 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 148723388}
   checkpointIndex: 2
   isInitialCheckpoint: 0
+  isAdventureSubCheckpoint: 0
   requireBothPlayers: 1
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -24794,7 +24760,7 @@ MonoBehaviour:
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
   m_RenderPostProcessing: 1
-  m_Antialiasing: 3
+  m_Antialiasing: 2
   m_AntialiasingQuality: 2
   m_StopNaN: 0
   m_Dithering: 0
@@ -28015,7 +27981,7 @@ MonoBehaviour:
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
   m_RenderPostProcessing: 1
-  m_Antialiasing: 3
+  m_Antialiasing: 2
   m_AntialiasingQuality: 2
   m_StopNaN: 0
   m_Dithering: 0
@@ -29306,6 +29272,7 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 1860119588}
   checkpointIndex: 0
   isInitialCheckpoint: 1
+  isAdventureSubCheckpoint: 0
   requireBothPlayers: 1
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -32028,13 +31995,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 265663534839461912, guid: 919d9d924be2dcb41bc60b0b53d16b99, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 538531593317391866, guid: 919d9d924be2dcb41bc60b0b53d16b99, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 919d9d924be2dcb41bc60b0b53d16b99, type: 3}
 --- !u!4 &1322572583 stripped
 Transform:
@@ -45968,6 +45929,10 @@ MonoBehaviour:
     m_Bits: 0
   telekinesisHoldPoint: {fileID: 948783908}
   objectFollowSmoothSpeed: 10
+  telekinesisWalkSpeedMultiplier: 0.75
+  isTelekinesisBoolParam: IsTelekinesisActive
+  telekinesisTriggerParam: Telekinesis
+  walkSpeedMultiplierParam: WalkSpeedMultiplier
 --- !u!4 &1885364078
 Transform:
   m_ObjectHideFlags: 0
@@ -47439,6 +47404,7 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 32708023}
   checkpointIndex: 3
   isInitialCheckpoint: 0
+  isAdventureSubCheckpoint: 0
   requireBothPlayers: 1
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -47591,6 +47557,13 @@ MonoBehaviour:
   largeScaleMultiplier: 1.6
   sizeTransitionSpeed: 10
   currentSizeState: 1
+  doubleTapThreshold: 0.28
+  sizeShiftPreDelay: 0.25
+  sizeShiftPostLockDuration: 0.1
+  walkJumpTriggerParam: WalkJump
+  sprintJumpTriggerParam: SprintJump
+  sprintDoubleJumpTriggerParam: SprintDoubleJump
+  sizeShiftTriggerParam: SizeShift
 --- !u!4 &1947700799
 Transform:
   m_ObjectHideFlags: 0
@@ -49411,6 +49384,7 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 1006964205}
   checkpointIndex: 1
   isInitialCheckpoint: 0
+  isAdventureSubCheckpoint: 0
   requireBothPlayers: 1
   OnCheckpointActivated:
     m_PersistentCalls:

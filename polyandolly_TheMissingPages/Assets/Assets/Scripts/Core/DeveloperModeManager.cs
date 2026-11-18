@@ -71,6 +71,9 @@ namespace PolyAndOlly.Core
         private static string toastMessage = "";
         private static float toastTimer = 0f;
 
+        [Header("UI Preferences")]
+        [SerializeField] private bool showIdleActivationHint = false;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoInitialize()
         {
@@ -258,35 +261,35 @@ namespace PolyAndOlly.Core
             string currentActiveScene = SceneManager.GetActiveScene().name;
             if (kPressed)
             {
-                if (currentActiveScene == "SC_Chapter3") ActivateChapter3Factory();
-                else if (currentActiveScene == "SC_Chapter4") CompleteChapter4PrinterChallenge();
+                if (currentActiveScene.StartsWith("SC_Chapter3")) ActivateChapter3Factory();
+                else if (currentActiveScene.StartsWith("SC_Chapter4")) CompleteChapter4PrinterChallenge();
                 else KillScarecrowBosses();
             }
 
             if (f9Pressed)
             {
-                if (currentActiveScene == "SC_Chapter3") CompleteChapter3Nets();
-                else if (currentActiveScene == "SC_Chapter4") TeleportToChapter4ExitCorridor();
+                if (currentActiveScene.StartsWith("SC_Chapter3")) CompleteChapter3Nets();
+                else if (currentActiveScene.StartsWith("SC_Chapter4")) TeleportToChapter4ExitCorridor();
                 else CompleteAllFences();
             }
 
             if (f10Pressed)
             {
-                if (currentActiveScene == "SC_Chapter3") CompleteChapter3House();
-                else if (currentActiveScene == "SC_Chapter4") TeleportToChapter4Challenge("A");
+                if (currentActiveScene.StartsWith("SC_Chapter3")) CompleteChapter3House();
+                else if (currentActiveScene.StartsWith("SC_Chapter4")) TeleportToChapter4Challenge("A");
                 else CompleteAllGrass();
             }
 
             if (f11Pressed)
             {
-                if (currentActiveScene == "SC_Chapter3") CompleteChapter3CapsuleRide();
-                else if (currentActiveScene == "SC_Chapter4") TeleportToChapter4Challenge("B");
+                if (currentActiveScene.StartsWith("SC_Chapter3")) CompleteChapter3CapsuleRide();
+                else if (currentActiveScene.StartsWith("SC_Chapter4")) TeleportToChapter4Challenge("B");
             }
 
             if (f12Pressed)
             {
-                if (currentActiveScene == "SC_Chapter3") CompleteChapter3VolumeSlider();
-                else if (currentActiveScene == "SC_Chapter4") TeleportToChapter4Challenge("C");
+                if (currentActiveScene.StartsWith("SC_Chapter3")) CompleteChapter3VolumeSlider();
+                else if (currentActiveScene.StartsWith("SC_Chapter4")) TeleportToChapter4Challenge("C");
             }
 
 
@@ -464,7 +467,6 @@ namespace PolyAndOlly.Core
                 PlayerRespawnSystem.TeleportCharacter(olly, spawnP2, targetRot);
             }
 
-            PlayerRespawnSystem.SetActiveCheckpoint(targetCp);
             targetCp.Activate();
 
             // Khusus Glass Bridge (Chapter 1) sinkronkan fase aktif jika ada
@@ -472,6 +474,20 @@ namespace PolyAndOlly.Core
             {
                 int targetPhase = Mathf.Clamp(targetCp.CheckpointIndex, 0, Chapter1.GlassBridge.GlassBridgeManager.TotalPhases - 1);
                 Chapter1.GlassBridge.GlassBridgeManager.Instance.SetCurrentPhase(targetPhase);
+            }
+
+            // Khusus Chapter 3 Revisi (NetBuild) sinkronkan fase aktif sesuai checkpoint agar bebas urutan
+            if (Chapter3.NetBuild.NetBuildPhaseController.Instance != null)
+            {
+                int targetPhase = Mathf.Clamp(targetCp.CheckpointIndex, 0, 2);
+                Chapter3.NetBuild.NetBuildPhaseController.Instance.NotifyPlayerEnteredPhaseIsland(targetPhase);
+            }
+
+            // Khusus Chapter 4 Revisi (Keliling & Luas) sinkronkan fase aktif sesuai checkpoint agar bebas urutan
+            if (Chapter4.AreaPerimeter.Chapter4PhaseController.Instance != null)
+            {
+                int targetPhase = Mathf.Clamp(targetCp.CheckpointIndex, 0, 2);
+                Chapter4.AreaPerimeter.Chapter4PhaseController.Instance.NotifyEnteredPhase(targetPhase);
             }
 
             ShowToast($"📍 TELEPORT KE: {targetCp.gameObject.name} ({currentCpIndex + 1}/{cachedCheckpoints.Count})", 3.0f);
@@ -524,90 +540,49 @@ namespace PolyAndOlly.Core
             "SC_Chapter5-Revisi"
         };
 
-        private static readonly string[] Chapters = new string[]
-        {
-            "SC_Chapter1",
-            "SC_Chapter2",
-            "SC_Chapter3",
-            "SC_Chapter4",
-            "SC_Chapter5"
-        };
-
         /// <summary>
-        /// Berpindah ke Chapter berikutnya secara instan (mendukung SC_Chapter1-Revisi..5-Revisi maupun SC_Chapter1..5).
+        /// Berpindah ke Chapter berikutnya secara instan (SC_Chapter1-Revisi..5-Revisi).
         /// </summary>
         public void LoadNextChapter()
         {
             string currentScene = SceneManager.GetActiveScene().name;
-
             int revisiIndex = Array.IndexOf(RevisiChapters, currentScene);
-            if (revisiIndex != -1)
-            {
-                if (revisiIndex < RevisiChapters.Length - 1)
-                {
-                    LoadChapterByName(RevisiChapters[revisiIndex + 1]);
-                }
-                else
-                {
-                    ShowToast($"ℹ️ Sudah berada di Chapter Terakhir ({RevisiChapters[RevisiChapters.Length - 1]})!", 2.5f);
-                }
-                return;
-            }
-
-            int currentIndex = Array.IndexOf(Chapters, currentScene);
-            if (currentIndex == -1)
+            if (revisiIndex == -1)
             {
                 LoadChapterByName(RevisiChapters[0]);
                 return;
             }
 
-            if (currentIndex < Chapters.Length - 1)
+            if (revisiIndex < RevisiChapters.Length - 1)
             {
-                string nextScene = Chapters[currentIndex + 1];
-                LoadChapterByName(nextScene);
+                LoadChapterByName(RevisiChapters[revisiIndex + 1]);
             }
             else
             {
-                ShowToast("ℹ️ Sudah berada di Chapter Terakhir (SC_Chapter5)!", 2.5f);
+                ShowToast($"ℹ️ Sudah berada di Chapter Terakhir ({RevisiChapters[RevisiChapters.Length - 1]})!", 2.5f);
             }
         }
 
         /// <summary>
-        /// Berpindah ke Chapter sebelumnya secara instan.
+        /// Berpindah ke Chapter sebelumnya secara instan (SC_Chapter1-Revisi..5-Revisi).
         /// </summary>
         public void LoadPreviousChapter()
         {
             string currentScene = SceneManager.GetActiveScene().name;
-
             int revisiIndex = Array.IndexOf(RevisiChapters, currentScene);
-            if (revisiIndex != -1)
-            {
-                if (revisiIndex > 0)
-                {
-                    LoadChapterByName(RevisiChapters[revisiIndex - 1]);
-                }
-                else
-                {
-                    ShowToast($"ℹ️ Sudah berada di Chapter Pertama ({RevisiChapters[0]})!", 2.5f);
-                }
-                return;
-            }
-
-            int currentIndex = Array.IndexOf(Chapters, currentScene);
-            if (currentIndex == -1)
+            if (revisiIndex == -1)
             {
                 LoadChapterByName(RevisiChapters[0]);
                 return;
             }
 
-            if (currentIndex > 0)
+            if (revisiIndex > 0)
             {
-                string prevScene = Chapters[currentIndex - 1];
-                LoadChapterByName(prevScene);
+                LoadChapterByName(RevisiChapters[revisiIndex - 1]);
             }
             else
             {
-                ShowToast("ℹ️ Sudah berada di Chapter Pertama (SC_Chapter1)!", 2.5f);
+                ShowToast($"ℹ️ Sudah berada di Chapter Pertama ({RevisiChapters[0]})!", 2.5f);
             }
         }
 
@@ -984,10 +959,13 @@ namespace PolyAndOlly.Core
 
             if (!IsDeveloperModeActive)
             {
-                GUIStyle hintStyle = new GUIStyle(GUI.skin.label);
-                hintStyle.fontSize = 11;
-                hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.4f);
-                GUI.Label(new Rect(15, Screen.height - 25, 300, 20), "Tekan [F1] untuk Developer Mode", hintStyle);
+                if (showIdleActivationHint)
+                {
+                    GUIStyle hintStyle = new GUIStyle(GUI.skin.label);
+                    hintStyle.fontSize = 11;
+                    hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.4f);
+                    GUI.Label(new Rect(15, Screen.height - 25, 300, 20), "Tekan [F1] untuk Developer Mode", hintStyle);
+                }
                 return;
             }
 
@@ -1066,7 +1044,7 @@ namespace PolyAndOlly.Core
             GUILayout.Space(2);
 
             // Tombol Khusus Chapter 4 vs Chapter 3 vs Chapter 2
-            if (currentSceneName == "SC_Chapter4")
+            if (currentSceneName.StartsWith("SC_Chapter4"))
             {
                 GUI.backgroundColor = new Color(0.1f, 0.8f, 0.95f, 0.95f);
                 if (GUILayout.Button("🛸 [K] Auto Selesaikan Print UFO", GUILayout.Height(28)))
@@ -1106,7 +1084,7 @@ namespace PolyAndOlly.Core
                 GUILayout.EndHorizontal();
                 GUI.backgroundColor = new Color(0.08f, 0.1f, 0.15f, 0.94f);
             }
-            else if (currentSceneName == "SC_Chapter3")
+            else if (currentSceneName.StartsWith("SC_Chapter3"))
             {
                 GUI.backgroundColor = new Color(0.9f, 0.45f, 0.1f, 0.95f);
                 if (GUILayout.Button("🏭 [K] Aktifkan Pabrik & Derek", GUILayout.Height(26)))
@@ -1201,7 +1179,7 @@ namespace PolyAndOlly.Core
             guideStyle.normal.textColor = new Color(0.82f, 0.82f, 0.82f);
 
             GUILayout.Label("<b>SHORTCUT KEYBOARD & CONTROLLER:</b>", guideStyle);
-            if (currentSceneName == "SC_Chapter4")
+            if (currentSceneName.StartsWith("SC_Chapter4"))
             {
                 GUILayout.Label("• <b>[K]</b>          : Auto Selesaikan Print UFO (Tambal 5 Lubang & Buka Pintu)", guideStyle);
                 GUILayout.Label("• <b>[F9]</b>         : Teleport ke Lorong Keluar (Checkpoint 1)", guideStyle);
@@ -1209,7 +1187,7 @@ namespace PolyAndOlly.Core
                 GUILayout.Label("• <b>[F11]</b>        : Teleport ke Challenge B (North - Non-CP)", guideStyle);
                 GUILayout.Label("• <b>[F12]</b>        : Teleport ke Challenge C (East - Non-CP)", guideStyle);
             }
-            else if (currentSceneName == "SC_Chapter3")
+            else if (currentSceneName.StartsWith("SC_Chapter3"))
             {
                 GUILayout.Label("• <b>[K]</b>          : Aktifkan Pabrik & Derek Raksasa", guideStyle);
                 GUILayout.Label("• <b>[F9]</b>         : Selesaikan Pelipatan Jaring (Kubus + Prisma)", guideStyle);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using PolyAndOlly.Player;
 using PolyAndOlly.Lobby;
@@ -38,6 +39,9 @@ namespace PolyAndOlly.UI
 
         [Tooltip("Kecepatan rotasi NPC saat menoleh ke arah pemain.")]
         [SerializeField] private float turnSpeed = 6.0f;
+
+        [Header("Events")]
+        public UnityEvent OnDialogClosed = new UnityEvent();
 
         private InteractableUI _interactUI;
         private BasePlayerController[] _cachedPlayers;
@@ -149,22 +153,43 @@ namespace PolyAndOlly.UI
                 }
             }
 
-            // 2. Deteksi input interaksi jika pemain berada di dalam interactDistance
-            if (nearestDist <= interactDistance)
+            // 2. Deteksi input interaksi: hanya buka panduan jika pemain berada dalam jangkauan,
+            // SEDANG MENGHADAP KE NPC (Vector3.Dot >= 0.25f), dan menekan tombol interaksi miliknya sendiri.
+            for (int i = 0; i < _cachedPlayers.Length; i++)
             {
-                InputSourceType src = nearestPlayer.GetEffectiveInputSource();
-                Gamepad pad = nearestPlayer.GetEffectiveGamepad();
+                var p = _cachedPlayers[i];
+                if (p == null || !p.gameObject.activeInHierarchy || p.IsMountedVehicle) continue;
 
-                if (PlayerActionMapping.IsInteractPressed(src, pad))
+                Vector3 toNpc = transform.position - p.transform.position;
+                toNpc.y = 0f;
+                float dSqr = toNpc.sqrMagnitude;
+                if (dSqr <= interactDistance * interactDistance && dSqr > 0.001f)
                 {
-                    OpenTutorialUI(nearestPlayer);
+                    // Facing check: pemain harus menghadap ke arah NPC
+                    float dot = Vector3.Dot(p.transform.forward, toNpc.normalized);
+                    if (dot >= 0.25f)
+                    {
+                        InputSourceType src = p.GetEffectiveInputSource();
+                        Gamepad pad = p.GetEffectiveGamepad();
+
+                        if (PlayerActionMapping.IsInteractPressed(src, pad))
+                        {
+                            OpenTutorialUI(p);
+                            break;
+                        }
+                    }
                 }
             }
         }
 
         public void OpenTutorialUI(BasePlayerController player)
         {
-            TutorialGuideUI.Instance.Open(npcTitle, pages, player);
+            TutorialGuideUI.Instance.Open(npcTitle, pages, player, HandleDialogClosed);
+        }
+
+        private void HandleDialogClosed()
+        {
+            OnDialogClosed?.Invoke();
         }
 
         private void OnDrawGizmosSelected()

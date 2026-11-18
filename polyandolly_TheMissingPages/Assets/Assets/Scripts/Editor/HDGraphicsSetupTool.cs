@@ -232,7 +232,7 @@ namespace PolyAndOlly.EditorTools
             }
 
             uac.renderPostProcessing = true;
-            uac.antialiasing = AntialiasingMode.TemporalAntiAliasing;
+            uac.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             uac.antialiasingQuality = AntialiasingQuality.High;
 
             // Konfigurasi TAA Settings

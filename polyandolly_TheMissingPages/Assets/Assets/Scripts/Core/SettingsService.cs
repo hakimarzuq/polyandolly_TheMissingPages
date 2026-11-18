@@ -331,7 +331,7 @@ namespace PolyAndOlly.Core
                     break;
 
                 case QualityPresetUltra:
-                    _aaModeIndex = 3; // TAA High
+                    _aaModeIndex = 2; // SMAA High (bebas konflik jitter TAA+MSAA)
                     _msaaIndex = 3;   // 8x MSAA
                     _renderScaleIndex = 2; // 120% Supersampling
                     _shadowQualityIndex = 3; // Ultra (120m)
@@ -605,7 +605,15 @@ namespace PolyAndOlly.Core
             }
 
             uac.renderPostProcessing = true;
-            uac.antialiasing = AntiAliasingModes[Mathf.Clamp(_aaModeIndex, 0, AntiAliasingModes.Length - 1)];
+            AntialiasingMode requestedAA = AntiAliasingModes[Mathf.Clamp(_aaModeIndex, 0, AntiAliasingModes.Length - 1)];
+            var activeUrp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            bool msaaActive = (_msaaIndex > 0) || (activeUrp != null && activeUrp.msaaSampleCount > 1);
+            // URP melarang TAA bersamaan dengan MSAA karena memicu jitter layar tanpa resolve pass; dialihkan otomatis ke SMAA.
+            if (msaaActive && requestedAA == AntialiasingMode.TemporalAntiAliasing)
+            {
+                requestedAA = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            }
+            uac.antialiasing = requestedAA;
             uac.antialiasingQuality = AntialiasingQuality.High;
 
             if (uac.antialiasing == AntialiasingMode.TemporalAntiAliasing)

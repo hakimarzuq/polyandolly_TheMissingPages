@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -7,7 +8,20 @@ namespace Chapter3.NetFolding
     {
         Cuboid,             // Balok Panjang (Pondasi Rumah, misal Z = 3.5, X = 2.0, Y = 2.0)
         Cube,               // Kubus 1:1:1 (Backward compatibility)
-        TriangularPrism     // Prisma Segitiga (Atap Rumah)
+        TriangularPrism,    // Prisma Segitiga (Atap Rumah)
+        Cylinder,           // Tabung (Pilar Jembatan & Badan Menara Istana)
+        Cone,               // Kerucut (Atap Menara Istana)
+        SquarePyramid       // Limas Segiempat (Pengecoh)
+    }
+
+    [System.Serializable]
+    public class FoldPiece
+    {
+        public Transform piece;
+        public Vector3 flatPos;
+        public Vector3 foldedPos;
+        public Quaternion flatRot = Quaternion.identity;
+        public Quaternion foldedRot = Quaternion.identity;
     }
 
     /// <summary>
@@ -78,6 +92,25 @@ namespace Chapter3.NetFolding
         [SerializeField] private Transform hingeSlopeRight;
         [SerializeField] private Transform hingeTriangleFront;
         [SerializeField] private Transform hingeTriangleBack;
+
+        [Header("Chain-Roll Hinges (Cylinder & Cone)")]
+        [SerializeField] private Transform chainAnchorHinge;
+        [SerializeField] private float fullAnchorFoldAngle = 90f;
+        [SerializeField] private float fullChainStepAngle = 24f;
+        [SerializeField] private List<Transform> leftChainHinges = new List<Transform>();
+        [SerializeField] private List<Transform> rightChainHinges = new List<Transform>();
+
+        [Header("Square Pyramid Hinges (4 Sisi)")]
+        [SerializeField] private Transform hingeNorth;
+        [SerializeField] private Transform hingeSouth;
+        [SerializeField] private Transform hingeEast;
+        [SerializeField] private Transform hingeWest;
+        [SerializeField] private float fullPyramidFoldAngle = 122f;
+
+        [Header("Piece-Based Net Folding (Legacy Fallback)")]
+        [SerializeField] private List<FoldPiece> foldPieces = new List<FoldPiece>();
+        [SerializeField] private Transform hingeTopCircle;
+        [SerializeField] private Transform hingeBottomCircle;
 
         [Header("Visual Feedback & Solid Object")]
         [SerializeField] private GameObject foldCreasesVisual;
@@ -222,6 +255,80 @@ namespace Chapter3.NetFolding
                     hingeTriangleBack.localRotation = Quaternion.Euler(angle, 0f, 0f);
                 }
             }
+            else if (shapeType == NetShapeType.SquarePyramid &&
+                     (hingeNorth != null || hingeSouth != null || hingeEast != null || hingeWest != null))
+            {
+                float pyrAngle = Mathf.Lerp(0f, fullPyramidFoldAngle, t);
+                if (hingeNorth != null) hingeNorth.localRotation = Quaternion.Euler(-pyrAngle, 0f, 0f);
+                if (hingeSouth != null) hingeSouth.localRotation = Quaternion.Euler(pyrAngle, 0f, 0f);
+                if (hingeEast != null)  hingeEast.localRotation  = Quaternion.Euler(0f, 0f, pyrAngle);
+                if (hingeWest != null)  hingeWest.localRotation  = Quaternion.Euler(0f, 0f, -pyrAngle);
+            }
+            else if ((shapeType == NetShapeType.Cylinder || shapeType == NetShapeType.Cone) &&
+                     (chainAnchorHinge != null ||
+                      (leftChainHinges != null && leftChainHinges.Count > 0) ||
+                      (rightChainHinges != null && rightChainHinges.Count > 0)))
+            {
+                if (chainAnchorHinge != null)
+                {
+                    float anchorAngle = Mathf.Lerp(0f, fullAnchorFoldAngle, t);
+                    chainAnchorHinge.localRotation = Quaternion.Euler(anchorAngle, 0f, 0f);
+                }
+
+                float stepAngle = Mathf.Lerp(0f, fullChainStepAngle, t);
+                ApplyChainRotations(leftChainHinges, -stepAngle);
+                ApplyChainRotations(rightChainHinges, stepAngle);
+
+                if (hingeTopCircle != null)
+                {
+                    float angle = Mathf.Lerp(0f, 90f, t);
+                    hingeTopCircle.localRotation = Quaternion.Euler(angle, 0f, 0f);
+                }
+                if (hingeBottomCircle != null)
+                {
+                    float angle = Mathf.Lerp(0f, -90f, t);
+                    hingeBottomCircle.localRotation = Quaternion.Euler(angle, 0f, 0f);
+                }
+            }
+            else if (shapeType == NetShapeType.Cylinder || shapeType == NetShapeType.Cone || (foldPieces != null && foldPieces.Count > 0))
+            {
+                if (foldPieces != null)
+                {
+                    for (int i = 0; i < foldPieces.Count; i++)
+                    {
+                        var p = foldPieces[i];
+                        if (p != null && p.piece != null)
+                        {
+                            p.piece.localPosition = Vector3.Lerp(p.flatPos, p.foldedPos, t);
+                            p.piece.localRotation = Quaternion.Slerp(p.flatRot, p.foldedRot, t);
+                        }
+                    }
+                }
+
+                if (hingeTopCircle != null)
+                {
+                    float angle = Mathf.Lerp(0f, 90f, t);
+                    hingeTopCircle.localRotation = Quaternion.Euler(angle, 0f, 0f);
+                }
+                if (hingeBottomCircle != null)
+                {
+                    float angle = Mathf.Lerp(0f, -90f, t);
+                    hingeBottomCircle.localRotation = Quaternion.Euler(angle, 0f, 0f);
+                }
+            }
+        }
+
+        private static void ApplyChainRotations(List<Transform> hinges, float zAngle)
+        {
+            if (hinges == null) return;
+            Quaternion rot = Quaternion.Euler(0f, 0f, zAngle);
+            for (int i = 0; i < hinges.Count; i++)
+            {
+                if (hinges[i] != null)
+                {
+                    hinges[i].localRotation = rot;
+                }
+            }
         }
 
         /// <summary>
@@ -233,6 +340,11 @@ namespace Chapter3.NetFolding
             _currentVisualProgress = 100f;
             ApplyFoldAngle(100f);
 
+            if (foldCreasesVisual != null)
+            {
+                foldCreasesVisual.SetActive(false);
+            }
+
             if (solid3DVisual != null)
             {
                 solid3DVisual.SetActive(true);
@@ -241,5 +353,29 @@ namespace Chapter3.NetFolding
             Debug.Log($"<color=green>[GeometricNet]</color> '{gameObject.name}' ({shapeType}) SELESAI 100% TERLIPAT!");
             OnNetFullyFolded?.Invoke();
         }
+
+        public List<FoldPiece> FoldPieces => foldPieces;
+        public void SetFoldPieces(List<FoldPiece> pieces) { foldPieces = pieces; }
+        public void SetLidHinges(Transform top, Transform bottom) { hingeTopCircle = top; hingeBottomCircle = bottom; }
+        public void SetChainHinges(Transform anchor, float anchorFoldAngle, float chainStepAngle, List<Transform> leftHinges, List<Transform> rightHinges)
+        {
+            chainAnchorHinge = anchor;
+            fullAnchorFoldAngle = anchorFoldAngle;
+            fullChainStepAngle = chainStepAngle;
+            leftChainHinges = leftHinges ?? new List<Transform>();
+            rightChainHinges = rightHinges ?? new List<Transform>();
+        }
+        public void SetPyramidHinges(Transform north, Transform south, Transform east, Transform west, float foldAngle)
+        {
+            hingeNorth = north;
+            hingeSouth = south;
+            hingeEast = east;
+            hingeWest = west;
+            fullPyramidFoldAngle = foldAngle;
+        }
+        public void SetSolidVisual(GameObject solid) { solid3DVisual = solid; }
+        public void SetCreasesVisual(GameObject creases) { foldCreasesVisual = creases; }
+        public void SetShapeType(NetShapeType type) { shapeType = type; }
+        public void SetShapeDimensions(Vector3 dims) { shapeDimensions = dims; }
     }
 }

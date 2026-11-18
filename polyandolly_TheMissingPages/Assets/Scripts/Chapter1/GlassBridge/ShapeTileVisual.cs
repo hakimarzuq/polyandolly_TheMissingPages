@@ -4,18 +4,24 @@ using Chapter1.Common;
 
 namespace Chapter1.GlassBridge
 {
+    // =========================================================================
+    // INI REVISI DARI DOSEN, JANGAN DIUBAH!
+    // Ukuran proporsional bangun datar (targetScaleDim = 1.20f) dan palet warna
+    // bangun datar kontras tinggi BEBAS dari warna ungu maupun pink (karena ungu dipakai ubin kaca).
+    // =========================================================================
+
     /// <summary>
     /// Menampilkan model 3D bangun datar dari FBX di atas ubin kaca jembatan Squid Game.
     /// Dilengkapi normalisasi ukuran otomatis agar pas dengan ukuran ubin,
     /// rotasi yang mempertahankan orientasi model FBX (telentang di ubin),
-    /// pewarnaan dinamis non-ungu dari palet warna game,
+    /// pewarnaan dinamis non-ungu & non-pink dari palet warna game,
     /// serta fallback prosedural jika prefab tidak tersedia (misal di unit test).
     /// </summary>
     public class ShapeTileVisual : MonoBehaviour
     {
         [Header("Shape Configuration")]
         [SerializeField] private Geometry2DShapeType shapeType = Geometry2DShapeType.Square;
-        [SerializeField] private float targetScaleDim = 0.82f;
+        [SerializeField] private float targetScaleDim = 1.20f;
 
         [Header("Visual Feedback Colors")]
         [SerializeField] private Color idleColor = new Color(0.15f, 0.85f, 1.0f, 0.95f);
@@ -34,43 +40,36 @@ namespace Chapter1.GlassBridge
         public GameObject CurrentModelInstance => currentModelInstance;
 
         /// <summary>
-        /// Mengembalikan warna cerah dari palet warna game khusus objek bangun ruang/datar,
-        /// dengan pengecualian warna ungu (karena ungu khusus untuk ubin kaca).
+        /// INI REVISI DARI DOSEN, JANGAN DIUBAH!
+        /// Mengembalikan warna persis dari palet 5 warna pilihan pengguna
+        /// (#8ecae6, #219ebc, #023047, #ffb703, #fb8500) bebas ungu & pink.
         /// </summary>
         public static Color GetShapePaletteColor(Geometry2DShapeType shape)
         {
             switch (shape)
             {
                 case Geometry2DShapeType.Circle:
-                case Geometry2DShapeType.Oval:
-                    return new Color(0.000f, 0.960f, 1.000f, 1.0f); // Neon Cyan (#00F5FF)
-
-                case Geometry2DShapeType.Square:
-                case Geometry2DShapeType.Rectangle:
-                    return new Color(1.000f, 0.840f, 0.100f, 1.0f); // Lemon Gold (#FFD700)
-
-                case Geometry2DShapeType.EquilateralTriangle:
-                case Geometry2DShapeType.IsoscelesTriangle:
                 case Geometry2DShapeType.RightTriangle:
-                    return new Color(0.537f, 0.953f, 0.212f, 1.0f); // Lime Green (#89F336)
+                case Geometry2DShapeType.Square:
+                    return new Color(0.557f, 0.792f, 0.902f, 1.0f); // #8ecae6 Sky Blue
 
-                case Geometry2DShapeType.ScaleneTriangle:
-                case Geometry2DShapeType.AcuteTriangle:
-                case Geometry2DShapeType.ObtuseTriangle:
-                    return new Color(0.220f, 0.655f, 0.067f, 1.0f); // Emerald Green (#38A711)
+                case Geometry2DShapeType.Ellipse:
+                case Geometry2DShapeType.EquilateralTriangle:
+                case Geometry2DShapeType.Rectangle:
+                    return new Color(0.129f, 0.620f, 0.737f, 1.0f); // #219ebc Teal Blue
 
-                case Geometry2DShapeType.Pentagon:
-                case Geometry2DShapeType.Rhombus:
                 case Geometry2DShapeType.Parallelogram:
-                    return new Color(0.949f, 0.208f, 0.596f, 1.0f); // Hot Pink (#F23598)
+                    return new Color(0.008f, 0.188f, 0.278f, 1.0f); // #023047 Deep Navy
 
+                case Geometry2DShapeType.Oval:
+                case Geometry2DShapeType.IsoscelesTriangle:
+                case Geometry2DShapeType.Rhombus:
+                    return new Color(1.000f, 0.718f, 0.012f, 1.0f); // #ffb703 Amber Gold
+
+                case Geometry2DShapeType.ObtuseTriangle:
                 case Geometry2DShapeType.Trapezoid:
-                case Geometry2DShapeType.Kite:
-                case Geometry2DShapeType.Annulus:
-                    return new Color(1.000f, 0.550f, 0.100f, 1.0f); // Tangerine Orange (#FF8C1A)
-
                 default:
-                    return new Color(1.000f, 0.840f, 0.100f, 1.0f); // Lemon Gold
+                    return new Color(0.984f, 0.522f, 0.000f, 1.0f); // #fb8500 Ut Orange
             }
         }
 
@@ -79,35 +78,27 @@ namespace Chapter1.GlassBridge
             switch (shape)
             {
                 case Geometry2DShapeType.Circle:
-                case Geometry2DShapeType.Oval:
-                    return "Mat_Shape_NeonCyan";
-
-                case Geometry2DShapeType.Square:
-                case Geometry2DShapeType.Rectangle:
-                    return "Mat_Shape_LemonGold";
-
-                case Geometry2DShapeType.EquilateralTriangle:
-                case Geometry2DShapeType.IsoscelesTriangle:
                 case Geometry2DShapeType.RightTriangle:
-                    return "Mat_Shape_LimeGreen";
+                case Geometry2DShapeType.Square:
+                    return "Mat_Shape_SkyBlue";
 
-                case Geometry2DShapeType.ScaleneTriangle:
-                case Geometry2DShapeType.AcuteTriangle:
-                case Geometry2DShapeType.ObtuseTriangle:
-                    return "Mat_Shape_EmeraldGreen";
+                case Geometry2DShapeType.Ellipse:
+                case Geometry2DShapeType.EquilateralTriangle:
+                case Geometry2DShapeType.Rectangle:
+                    return "Mat_Shape_TealBlue";
 
-                case Geometry2DShapeType.Pentagon:
-                case Geometry2DShapeType.Rhombus:
                 case Geometry2DShapeType.Parallelogram:
-                    return "Mat_Shape_HotPink";
+                    return "Mat_Shape_DeepNavy";
 
+                case Geometry2DShapeType.Oval:
+                case Geometry2DShapeType.IsoscelesTriangle:
+                case Geometry2DShapeType.Rhombus:
+                    return "Mat_Shape_AmberGold";
+
+                case Geometry2DShapeType.ObtuseTriangle:
                 case Geometry2DShapeType.Trapezoid:
-                case Geometry2DShapeType.Kite:
-                case Geometry2DShapeType.Annulus:
-                    return "Mat_Shape_Tangerine";
-
                 default:
-                    return "Mat_Shape_LemonGold";
+                    return "Mat_Shape_UtOrange";
             }
         }
 

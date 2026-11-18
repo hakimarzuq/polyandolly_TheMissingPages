@@ -31,13 +31,14 @@ namespace PolyAndOlly.EditorTools
         private const string SplitScreenPrefabPath = "Assets/Assets/Prefabs/Characters/CoopSplitScreen_System.prefab";
         private const string PauseMenuPrefabPath = "Assets/Assets/Prefabs/UI/PauseMenuCanvas.prefab";
 
-        private const float BridgeAX = -4.6f;
-        private const float BridgeBX = 4.6f;
-        private const float StepSpacingZ = 3.6f;
+        // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Ukuran tile 2.50x2.50m, jarak samping 0.10m, jarak maju 1.10m)
+        public const float BridgeAX = -5.0f;
+        public const float BridgeBX = 5.0f;
+        public const float StepSpacingZ = 3.60f;
         private const float IslandLengthZ = 10.0f;
-        private const float LaneOffset = 1.50f;
-        private const float TileWidthX = 1.35f;
-        private const float TileLengthZ = 1.55f;
+        public const float LaneOffset = 2.60f;
+        public const float TileWidthX = 2.50f;
+        public const float TileLengthZ = 2.50f;
 
         [MenuItem("Tools/Poly & Olly/Build Chapter 1 Revisi Glass Bridge", priority = 16)]
         public static void BuildSceneFromMenu()
@@ -733,14 +734,15 @@ namespace PolyAndOlly.EditorTools
                 float totalSpanZ = GlassBridgeManager.StepsPerPhase * StepSpacingZ;
                 float bridgeCenterZ = currentIsland.z + (IslandLengthZ * 0.5f) + (totalSpanZ * 0.5f);
 
+                // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Rel neon mengikuti lebar jembatan BridgeAX/BX ± 4.00m untuk tile 2.50x2.50m)
                 // Rel Neon Samping & Pembatas Tengah (Aksen Khas Squid Game Glass Bridge)
-                // Bridge A (Poly): X = -4.6m, batas luar X = -6.75m, batas dalam X = -2.45m
-                CreateNeonRailing(bridgesRoot.transform, new Vector3(BridgeAX - 2.15f, 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, totalSpanZ), bridgeRailPink);
-                CreateNeonRailing(bridgesRoot.transform, new Vector3(BridgeAX + 2.15f, 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, totalSpanZ), bridgeRailCyan);
+                // Bridge A (Poly): X = -5.0m, batas luar X = -9.00m, batas dalam X = -1.00m
+                CreateNeonRailing(bridgesRoot.transform, new Vector3(BridgeAX - 4.00f, 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, totalSpanZ), bridgeRailPink);
+                CreateNeonRailing(bridgesRoot.transform, new Vector3(BridgeAX + 4.00f, 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, totalSpanZ), bridgeRailCyan);
 
-                // Bridge B (Olly): X = +4.6m, batas dalam X = +2.45m, batas luar X = +6.75m
-                CreateNeonRailing(bridgesRoot.transform, new Vector3(BridgeBX - 2.15f, 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, totalSpanZ), bridgeRailCyan);
-                CreateNeonRailing(bridgesRoot.transform, new Vector3(BridgeBX + 2.15f, 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, totalSpanZ), bridgeRailPink);
+                // Bridge B (Olly): X = +5.0m, batas dalam X = +1.00m, batas luar X = +9.00m
+                CreateNeonRailing(bridgesRoot.transform, new Vector3(BridgeBX - 4.00f, 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, totalSpanZ), bridgeRailCyan);
+                CreateNeonRailing(bridgesRoot.transform, new Vector3(BridgeBX + 4.00f, 0.12f, bridgeCenterZ), new Vector3(0.12f, 0.24f, totalSpanZ), bridgeRailPink);
 
                 for (int s = 0; s < GlassBridgeManager.StepsPerPhase; s++)
                 {
@@ -806,20 +808,22 @@ namespace PolyAndOlly.EditorTools
                 hintGO.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 hintGO.transform.localScale = Vector3.one;
 
+                // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Hint besar namun tetap di dalam tile 2.50x2.50m + Outline SDF agar kontras)
                 RectTransform hintRt = hintGO.GetComponent<RectTransform>();
-                hintRt.sizeDelta = new Vector2(1.25f, 1.45f);
+                hintRt.sizeDelta = new Vector2(1.50f, 2.20f);
 
                 TextMeshPro tmp = hintGO.GetComponent<TextMeshPro>();
+                Material hintSdfMat = EnsureHintTextSdfMaterial();
+                if (hintSdfMat != null) tmp.fontSharedMaterial = hintSdfMat;
                 tmp.enableAutoSizing = true;
-                tmp.fontSizeMin = 0.35f;
-                tmp.fontSizeMax = 1.4f;
+                tmp.fontSizeMin = 1.40f;
+                tmp.fontSizeMax = 4.30f;
                 tmp.alignment = TextAlignmentOptions.Center;
                 tmp.fontStyle = FontStyles.Bold;
                 tmp.textWrappingMode = TextWrappingModes.Normal;
-                tmp.margin = new Vector4(0.04f, 0.04f, 0.04f, 0.04f);
+                tmp.overflowMode = TextOverflowModes.Truncate;
+                tmp.margin = new Vector4(0.06f, 0.06f, 0.06f, 0.06f);
                 tmp.color = Color.white;
-                tmp.outlineColor = new Color32(10, 15, 25, 255);
-                tmp.outlineWidth = 0.25f;
                 tmp.text = "";
                 hintGO.SetActive(false);
 
@@ -838,9 +842,12 @@ namespace PolyAndOlly.EditorTools
             }
         }
 
+        // INI REVISI DARI DOSEN, JANGAN DIUBAH!
         [MenuItem("Tools/Poly & Olly/Update Tile Dimensions in Scene")]
         public static void UpdateTileDimensionsInScene()
         {
+            EnsureShapePaletteMaterials();
+
             var tiles = UnityEngine.Object.FindObjectsByType<GlassBridgeTile>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             if (tiles == null || tiles.Length == 0)
             {
@@ -848,13 +855,18 @@ namespace PolyAndOlly.EditorTools
                 return;
             }
 
+            Material hintSdfMat = EnsureHintTextSdfMaterial();
+
             int count = 0;
             foreach (var tile in tiles)
             {
-                // Update posisi X ubin sesuai LaneOffset baru (1.50m)
+                // Update posisi X ubin sesuai LaneOffset (1.80m) & BridgeAX/BX (±5.0m)
+                float stageShiftX = (tile.transform.parent != null && tile.transform.parent.name.StartsWith("Step_"))
+                    ? tile.transform.parent.position.x
+                    : 0f;
                 float centerX = (tile.BridgeId == 0) ? BridgeAX : BridgeBX;
                 Vector3 curPos = tile.transform.position;
-                float newX = centerX + ((tile.LaneIndex - 1) * LaneOffset);
+                float newX = stageShiftX + centerX + ((tile.LaneIndex - 1) * LaneOffset);
                 tile.transform.position = new Vector3(newX, curPos.y, curPos.z);
 
                 // Update GlassPlate mesh
@@ -880,25 +892,74 @@ namespace PolyAndOlly.EditorTools
                     }
                 }
 
-                // Update HintText rect
+                // Update HintText rect, material outline SDF, & auto-sizing (besar namun aman di dalam tile 2.50x2.50m)
                 var hintGO = tile.transform.Find("HintText");
                 if (hintGO != null)
                 {
                     var rt = hintGO.GetComponent<RectTransform>();
-                    if (rt != null) rt.sizeDelta = new Vector2(1.25f, 1.45f);
+                    if (rt != null) rt.sizeDelta = new Vector2(1.50f, 2.20f);
                     var tmp = hintGO.GetComponent<TextMeshPro>();
                     if (tmp != null)
                     {
-                        tmp.fontSizeMin = 0.35f;
-                        tmp.fontSizeMax = 1.4f;
+                        if (hintSdfMat != null) tmp.fontSharedMaterial = hintSdfMat;
+                        tmp.enableAutoSizing = true;
+                        tmp.fontSizeMin = 1.40f;
+                        tmp.fontSizeMax = 4.30f;
+                        tmp.fontStyle = FontStyles.Bold;
+                        tmp.textWrappingMode = TextWrappingModes.Normal;
+                        tmp.overflowMode = TextOverflowModes.Truncate;
+                        tmp.margin = new Vector4(0.06f, 0.06f, 0.06f, 0.06f);
+                        EditorUtility.SetDirty(tmp);
                     }
+                }
+
+                // Update skala model 3D bangun datar menjadi 1.20m agar proporsional di tile besar
+                var visual = tile.GetComponentInChildren<ShapeTileVisual>(true);
+                if (visual != null)
+                {
+                    SerializedObject visSo = new SerializedObject(visual);
+                    SerializedProperty dimProp = visSo.FindProperty("targetScaleDim");
+                    if (dimProp != null)
+                    {
+                        dimProp.floatValue = 1.20f;
+                        visSo.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                    EditorUtility.SetDirty(visual);
                 }
 
                 EditorUtility.SetDirty(tile);
                 count++;
             }
 
-            // Update Railing posisi jika ada
+            // Update Spawn_P1/P2 & CirclePad_Left/Right pada pulau puzzle ke ±5.0m (tanpa menyentuh Adventure Sub-Checkpoints)
+            string[] platformNames = { "Platform_0_Start", "Platform_1_Phase1End", "Platform_2_Phase2End", "Platform_3_Phase3End" };
+            foreach (string pName in platformNames)
+            {
+                GameObject pGO = GameObject.Find(pName);
+                if (pGO == null) continue;
+                var cp = pGO.GetComponentInChildren<SimpleCheckpoint>(true);
+                if (cp != null)
+                {
+                    Transform sp1 = cp.transform.Find("Spawn_P1");
+                    Transform sp2 = cp.transform.Find("Spawn_P2");
+                    if (sp1 != null) sp1.localPosition = new Vector3(BridgeAX, sp1.localPosition.y, sp1.localPosition.z);
+                    if (sp2 != null) sp2.localPosition = new Vector3(BridgeBX, sp2.localPosition.y, sp2.localPosition.z);
+                }
+
+                var pads = pGO.GetComponentsInChildren<CheckpointCircleZone>(true);
+                foreach (var pad in pads)
+                {
+                    if (pad.name == "CirclePad_Left")
+                        pad.transform.localPosition = new Vector3(BridgeAX, pad.transform.localPosition.y, pad.transform.localPosition.z);
+                    else if (pad.name == "CirclePad_Right")
+                        pad.transform.localPosition = new Vector3(BridgeBX, pad.transform.localPosition.y, pad.transform.localPosition.z);
+
+                    Transform padLabel = pad.transform.Find("PadLabel");
+                    if (padLabel != null) UnityEngine.Object.DestroyImmediate(padLabel.gameObject);
+                }
+            }
+
+            // Update Railing posisi jika ada (mode kanonik SquidGame_GlassBridges)
             var bridgesRoot = GameObject.Find("SquidGame_GlassBridges");
             if (bridgesRoot != null)
             {
@@ -908,18 +969,27 @@ namespace PolyAndOlly.EditorTools
                     if (r.name.Contains("NeonRailing"))
                     {
                         Vector3 pos = r.position;
-                        if (pos.x < -4.0f)
+                        if (pos.x < -1.0f)
                         {
-                            if (pos.x < -4.6f) r.position = new Vector3(BridgeAX - 2.15f, pos.y, pos.z);
-                            else r.position = new Vector3(BridgeAX + 2.15f, pos.y, pos.z);
+                            if (pos.x < BridgeAX) r.position = new Vector3(BridgeAX - 4.00f, pos.y, pos.z);
+                            else r.position = new Vector3(BridgeAX + 4.00f, pos.y, pos.z);
                         }
-                        else if (pos.x > 4.0f)
+                        else if (pos.x > 1.0f)
                         {
-                            if (pos.x < 4.6f) r.position = new Vector3(BridgeBX - 2.15f, pos.y, pos.z);
-                            else r.position = new Vector3(BridgeBX + 2.15f, pos.y, pos.z);
+                            if (pos.x < BridgeBX) r.position = new Vector3(BridgeBX - 4.00f, pos.y, pos.z);
+                            else r.position = new Vector3(BridgeBX + 4.00f, pos.y, pos.z);
                         }
                     }
                 }
+            }
+
+            // Refresh puzzle saat ini agar warna bangun datar, warna hint, dan pool bentuk aktif ter-update di scene
+            var bridgeMgr = UnityEngine.Object.FindAnyObjectByType<GlassBridgeManager>();
+            if (bridgeMgr != null)
+            {
+                bridgeMgr.InitializeAllPhases();
+                bridgeMgr.SetCurrentPhase(0);
+                EditorUtility.SetDirty(bridgeMgr);
             }
 
             var scene = EditorSceneManager.GetActiveScene();
@@ -1168,16 +1238,16 @@ namespace PolyAndOlly.EditorTools
             Debug.Log("<color=green>[Chapter1RevisiBuilder]</color> Berhasil menerapkan Gerbang Checkpoint, Jurnal & Study Guide UI, Ubin Ungu Seragam, dan Model Geometri Warna-Warni!");
         }
 
+        // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Palet 5 warna pilihan pengguna TANPA warna ungu & pink agar tidak sama dengan tile)
         public static void EnsureShapePaletteMaterials()
         {
             var mats = new (string name, Color col)[]
             {
-                ("Mat_Shape_NeonCyan", new Color(0.000f, 0.960f, 1.000f, 1.0f)),
-                ("Mat_Shape_LemonGold", new Color(1.000f, 0.840f, 0.100f, 1.0f)),
-                ("Mat_Shape_LimeGreen", new Color(0.537f, 0.953f, 0.212f, 1.0f)),
-                ("Mat_Shape_EmeraldGreen", new Color(0.220f, 0.655f, 0.067f, 1.0f)),
-                ("Mat_Shape_HotPink", new Color(0.949f, 0.208f, 0.596f, 1.0f)),
-                ("Mat_Shape_Tangerine", new Color(1.000f, 0.550f, 0.100f, 1.0f))
+                ("Mat_Shape_SkyBlue", new Color(0.557f, 0.792f, 0.902f, 1.0f)),   // #8ecae6
+                ("Mat_Shape_TealBlue", new Color(0.129f, 0.620f, 0.737f, 1.0f)),  // #219ebc
+                ("Mat_Shape_DeepNavy", new Color(0.008f, 0.188f, 0.278f, 1.0f)),  // #023047
+                ("Mat_Shape_AmberGold", new Color(1.000f, 0.718f, 0.012f, 1.0f)), // #ffb703
+                ("Mat_Shape_UtOrange", new Color(0.984f, 0.522f, 0.000f, 1.0f))   // #fb8500
             };
 
             Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
@@ -1186,23 +1256,52 @@ namespace PolyAndOlly.EditorTools
             {
                 string p = $"Assets/Materials/Cardboard/{m.name}.mat";
                 var existing = AssetDatabase.LoadAssetAtPath<Material>(p);
-                if (existing == null)
+                Material targetMat = existing;
+                if (targetMat == null)
                 {
-                    var mat = new Material(shader);
-                    mat.name = m.name;
-                    mat.color = m.col;
-                    if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", m.col);
-                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.45f);
-                    if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.05f);
-                    AssetDatabase.CreateAsset(mat, p);
+                    targetMat = new Material(shader);
+                    targetMat.name = m.name;
+                    AssetDatabase.CreateAsset(targetMat, p);
                 }
-                else
+
+                targetMat.color = m.col;
+                if (targetMat.HasProperty("_BaseColor")) targetMat.SetColor("_BaseColor", m.col);
+                if (targetMat.HasProperty("_Smoothness")) targetMat.SetFloat("_Smoothness", 0.35f);
+                if (targetMat.HasProperty("_Metallic")) targetMat.SetFloat("_Metallic", 0.0f);
+                if (targetMat.HasProperty("_EmissionColor"))
                 {
-                    existing.color = m.col;
-                    if (existing.HasProperty("_BaseColor")) existing.SetColor("_BaseColor", m.col);
-                    EditorUtility.SetDirty(existing);
+                    targetMat.EnableKeyword("_EMISSION");
+                    targetMat.SetColor("_EmissionColor", m.col * 0.18f);
                 }
+                EditorUtility.SetDirty(targetMat);
             }
+        }
+
+        // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Material bersama untuk HintText 3D dengan OUTLINE_ON + UNDERLAY_ON agar warna tetap murni di atas kaca ungu)
+        public static Material EnsureHintTextSdfMaterial()
+        {
+            const string matPath = "Assets/Materials/Cardboard/Mat_HintText_SDF.mat";
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                Material srcMat = (TMP_Settings.defaultFontAsset != null) ? TMP_Settings.defaultFontAsset.material : null;
+                if (srcMat == null) return null;
+                mat = new Material(srcMat);
+                mat.name = "Mat_HintText_SDF";
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+
+            mat.EnableKeyword("OUTLINE_ON");
+            mat.EnableKeyword("UNDERLAY_ON");
+            if (mat.HasProperty("_OutlineColor")) mat.SetColor("_OutlineColor", new Color(0.02f, 0.03f, 0.07f, 1.0f));
+            if (mat.HasProperty("_OutlineWidth")) mat.SetFloat("_OutlineWidth", 0.30f);
+            if (mat.HasProperty("_FaceDilate")) mat.SetFloat("_FaceDilate", 0.14f);
+            if (mat.HasProperty("_UnderlayColor")) mat.SetColor("_UnderlayColor", new Color(0.01f, 0.02f, 0.05f, 0.90f));
+            if (mat.HasProperty("_UnderlayDilate")) mat.SetFloat("_UnderlayDilate", 0.25f);
+            if (mat.HasProperty("_UnderlaySoftness")) mat.SetFloat("_UnderlaySoftness", 0.10f);
+            mat.renderQueue = 3000;
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         public static PhaseCheckpointGateController BuildPhaseCheckpointGate(GameObject island, int phaseIndex)
@@ -1350,17 +1449,7 @@ namespace PolyAndOlly.EditorTools
             triggerCol.center = new Vector3(0f, 0.75f, 0f);
             triggerCol.size = new Vector3(2.4f, 1.5f, 2.4f);
 
-            // Label Teks di Lantai Lingkaran
-            GameObject labelGO = new GameObject("PadLabel", typeof(TextMeshPro));
-            labelGO.transform.SetParent(padGO.transform, false);
-            labelGO.transform.localPosition = new Vector3(0f, 0.05f, 0f);
-            labelGO.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            TextMeshPro labelTMP = labelGO.GetComponent<TextMeshPro>();
-            labelTMP.text = "<b>BERDIRI DI SINI</b>";
-            labelTMP.fontSize = 1.6f;
-            labelTMP.alignment = TextAlignmentOptions.Center;
-            labelTMP.color = Color.white;
-
+            // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Tanpa tulisan "BERDIRI DI SINI" pada Circle Pad)
             CheckpointCircleZone zone = padGO.AddComponent<CheckpointCircleZone>();
             zone.ConfigureVisual(ringRend, padColor, new Color(0.2f, 1.0f, 0.35f, 1.0f));
 

@@ -190,6 +190,7 @@ namespace Chapter1.GlassBridge
         {
             _isMaterialShowing = false;
             _isGateOpened = true;
+            LockPadsGreen();
 
             Debug.Log($"<color=green>[PhaseCheckpointGateController]</color> Materi Fase {phaseIndex + 1} selesai dibaca. Membuka akses kapsul & pintu!");
 
@@ -253,6 +254,7 @@ namespace Chapter1.GlassBridge
         {
             _isGateOpened = true;
             _isMaterialShowing = false;
+            LockPadsGreen();
             if (gateDoorTransform != null)
             {
                 gateDoorTransform.localPosition = _initialLocalPos + new Vector3(0f, loweredYOffset, 0f);
@@ -263,6 +265,23 @@ namespace Chapter1.GlassBridge
             }
         }
 
+        // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Kunci warna kedua circle pad hijau permanen setelah materi selesai dibaca)
+        private void LockPadsGreen()
+        {
+            if (circlePadLeft == null)
+            {
+                var t = transform.Find("CirclePad_Left");
+                if (t != null) circlePadLeft = t.GetComponent<CheckpointCircleZone>();
+            }
+            if (circlePadRight == null)
+            {
+                var t = transform.Find("CirclePad_Right");
+                if (t != null) circlePadRight = t.GetComponent<CheckpointCircleZone>();
+            }
+            if (circlePadLeft != null) circlePadLeft.LockGreen();
+            if (circlePadRight != null) circlePadRight.LockGreen();
+        }
+
         public void ResetGate()
         {
             StopAllCoroutines();
@@ -270,6 +289,8 @@ namespace Chapter1.GlassBridge
             _isMaterialShowing = false;
             _coopStandTimer = 0f;
             _initGraceTimer = 0.5f;
+            if (circlePadLeft != null) circlePadLeft.UnlockAndReset();
+            if (circlePadRight != null) circlePadRight.UnlockAndReset();
             if (gateDoorTransform != null)
             {
                 gateDoorTransform.localPosition = _initialLocalPos;

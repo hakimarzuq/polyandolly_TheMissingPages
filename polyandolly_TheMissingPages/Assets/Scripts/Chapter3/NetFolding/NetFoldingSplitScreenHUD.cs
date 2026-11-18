@@ -36,11 +36,15 @@ namespace Chapter3.NetFolding
             public RectTransform orangeZoneRect;
             public RectTransform needleRect;
             public Image panelBackground;
+            public RawImage gradientGaugeImage;
 
             [System.NonSerialized] public float currentNeedleNorm = 0.5f;
+            [System.NonSerialized] public float currentTargetCenterNorm = 0.5f;
             [System.NonSerialized] public float gaugeWidth = 360f;
             [System.NonSerialized] public Coroutine feedbackRoutine;
             [System.NonSerialized] public bool isLockedPenalty = false;
+            [System.NonSerialized] public Texture2D gradientTexture;
+            [System.NonSerialized] public Color32[] gradientPixels;
         }
 
         [Header("Player HUD Views")]
@@ -73,10 +77,14 @@ namespace Chapter3.NetFolding
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            if (polyView != null && polyView.gradientTexture != null) Destroy(polyView.gradientTexture);
+            if (ollyView != null && ollyView.gradientTexture != null) Destroy(ollyView.gradientTexture);
         }
 
         public void ShowHUD(PlayerType player, string shapeTitle, int currentStep, int totalSteps, float greenTolerance, float orangeTolerance)
         {
+            EnsureCanvasAndViews();
+
             PlayerHUDView view = GetView(player);
             if (view == null) return;
 
@@ -93,7 +101,7 @@ namespace Chapter3.NetFolding
             }
 
             SetStepProgress(player, currentStep, totalSteps);
-            UpdateZoneSizes(view, greenTolerance, orangeTolerance);
+            UpdateZoneSizes(view, greenTolerance, orangeTolerance, view.currentTargetCenterNorm);
 
             if (view.promptHintText != null)
             {
@@ -106,6 +114,15 @@ namespace Chapter3.NetFolding
             }
 
             view.isLockedPenalty = false;
+        }
+
+        public void SetPromptHint(PlayerType player, string hintText)
+        {
+            PlayerHUDView view = GetView(player);
+            if (view != null && view.promptHintText != null && !string.IsNullOrEmpty(hintText))
+            {
+                view.promptHintText.text = hintText;
+            }
         }
 
         public void HideHUD(PlayerType player)
@@ -211,23 +228,108 @@ namespace Chapter3.NetFolding
             view.feedbackRoutine = null;
         }
 
-        private void UpdateZoneSizes(PlayerHUDView view, float greenTolerance, float orangeTolerance)
+        public void SetTargetCenter(PlayerType player, float targetCenterNorm, float greenTolerance, float orangeTolerance)
+        {
+            PlayerHUDView view = GetView(player);
+            if (view == null) return;
+
+            UpdateZoneSizes(view, greenTolerance, orangeTolerance, targetCenterNorm);
+        }
+
+        private void UpdateZoneSizes(PlayerHUDView view, float greenTolerance, float orangeTolerance, float targetCenterNorm = 0.5f)
         {
             if (view.gaugeBarRect == null) return;
 
             view.gaugeWidth = view.gaugeBarRect.rect.width > 10f ? view.gaugeBarRect.rect.width : 360f;
+            view.currentTargetCenterNorm = Mathf.Clamp(targetCenterNorm, 0.08f, 0.92f);
+
+            float halfWidth = view.gaugeWidth * 0.5f;
+            float targetOffsetX = Mathf.Lerp(-halfWidth, halfWidth, view.currentTargetCenterNorm);
 
             if (view.greenZoneRect != null)
             {
                 float greenWidth = view.gaugeWidth * (greenTolerance * 2f);
-                view.greenZoneRect.sizeDelta = new Vector2(greenWidth, view.gaugeBarRect.rect.height);
+                view.greenZoneRect.sizeDelta = new Vector2(greenWidth, view.gaugeBarRect.rect.height + 6f);
+                Vector2 gPos = view.greenZoneRect.anchoredPosition;
+                gPos.x = targetOffsetX;
+                view.greenZoneRect.anchoredPosition = gPos;
             }
 
             if (view.orangeZoneRect != null)
             {
                 float orangeWidth = view.gaugeWidth * (orangeTolerance * 2f);
                 view.orangeZoneRect.sizeDelta = new Vector2(orangeWidth, view.gaugeBarRect.rect.height);
+                Vector2 oPos = view.orangeZoneRect.anchoredPosition;
+                oPos.x = targetOffsetX;
+                view.orangeZoneRect.anchoredPosition = oPos;
             }
+
+            RegenerateGradientTexture(view, view.currentTargetCenterNorm, greenTolerance, orangeTolerance);
+        }
+
+        private void RegenerateGradientTexture(PlayerHUDView view, float centerNorm, float greenTol, float orangeTol)
+        {
+            if (view == null || view.gradientGaugeImage == null) return;
+
+            const int width = 256;
+            if (view.gradientTexture == null)
+            {
+                view.gradientTexture = new Texture2D(width, 1, TextureFormat.RGBA32, false)
+                {
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear
+                };
+                view.gradientPixels = new Color32[width];
+                view.gradientGaugeImage.texture = view.gradientTexture;
+            }
+
+            Color deepRed = new Color(0.68f, 0.10f, 0.16f, 1f);
+            Color midRed = new Color(0.92f, 0.24f, 0.18f, 1f);
+            Color warmOrange = new Color(1.00f, 0.62f, 0.12f, 1f);
+            Color goldYellow = new Color(0.86f, 0.94f, 0.24f, 1f);
+            Color neonGreen = new Color(0.14f, 0.98f, 0.42f, 1f);
+
+            float gCore = Mathf.Max(0.01f, greenTol * 0.55f);
+            float gEdge = Mathf.Max(gCore + 0.01f, greenTol * 1.15f);
+            float oEdge = Mathf.Max(gEdge + 0.02f, orangeTol);
+            float rEdge = Mathf.Min(0.95f, oEdge + 0.18f);
+
+            for (int i = 0; i < width; i++)
+            {
+                float u = i / (float)(width - 1);
+                float d = Mathf.Abs(u - centerNorm);
+
+                Color c;
+                if (d <= gCore)
+                {
+                    c = neonGreen;
+                }
+                else if (d <= gEdge)
+                {
+                    float t = Mathf.SmoothStep(0f, 1f, (d - gCore) / (gEdge - gCore));
+                    c = Color.Lerp(neonGreen, goldYellow, t);
+                }
+                else if (d <= oEdge)
+                {
+                    float t = Mathf.SmoothStep(0f, 1f, (d - gEdge) / (oEdge - gEdge));
+                    c = Color.Lerp(goldYellow, warmOrange, t);
+                }
+                else if (d <= rEdge)
+                {
+                    float t = Mathf.SmoothStep(0f, 1f, (d - oEdge) / (rEdge - oEdge));
+                    c = Color.Lerp(warmOrange, midRed, t);
+                }
+                else
+                {
+                    float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - rEdge) / 0.25f));
+                    c = Color.Lerp(midRed, deepRed, t);
+                }
+
+                view.gradientPixels[i] = c;
+            }
+
+            view.gradientTexture.SetPixels32(view.gradientPixels);
+            view.gradientTexture.Apply(false, false);
         }
 
         public PlayerHUDView GetView(PlayerType player)
@@ -252,9 +354,10 @@ namespace Chapter3.NetFolding
             if (scaler == null)
             {
                 scaler = gameObject.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
             }
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
 
             if (GetComponent<GraphicRaycaster>() == null)
             {
@@ -314,19 +417,30 @@ namespace Chapter3.NetFolding
             stepTmp.color = Color.yellow;
             stepTmp.raycastTarget = false;
 
-            // Gauge Bar Root
+            // Gauge Bar Root (bingkai gelap halus)
             GameObject gaugeRoot = new GameObject("GaugeBar");
             gaugeRoot.transform.SetParent(root.transform, false);
             RectTransform gaugeRt = gaugeRoot.AddComponent<RectTransform>();
             gaugeRt.anchoredPosition = new Vector2(0f, -4f);
-            gaugeRt.sizeDelta = new Vector2(360f, 24f);
+            gaugeRt.sizeDelta = new Vector2(360f, 26f);
 
-            // Red Zone (Full Background)
-            Image redImg = gaugeRoot.AddComponent<Image>();
-            redImg.color = redZoneColor;
-            redImg.raycastTarget = false;
+            Image gaugeFrameImg = gaugeRoot.AddComponent<Image>();
+            gaugeFrameImg.color = new Color(0.03f, 0.04f, 0.07f, 0.95f);
+            gaugeFrameImg.raycastTarget = false;
 
-            // Orange Zone
+            // Smooth Gradient Bar (RawImage berbasis Texture2D 256x1 halus)
+            GameObject gradientGo = new GameObject("GradientBar");
+            gradientGo.transform.SetParent(gaugeRoot.transform, false);
+            RectTransform gradRt = gradientGo.AddComponent<RectTransform>();
+            gradRt.anchorMin = Vector2.zero;
+            gradRt.anchorMax = Vector2.one;
+            gradRt.offsetMin = new Vector2(2f, 2f);
+            gradRt.offsetMax = new Vector2(-2f, -2f);
+            RawImage gradientImg = gradientGo.AddComponent<RawImage>();
+            gradientImg.color = Color.white;
+            gradientImg.raycastTarget = false;
+
+            // Orange Zone (transparan tipis hanya untuk referensi posisi internal)
             GameObject orangeGo = new GameObject("OrangeZone");
             orangeGo.transform.SetParent(gaugeRoot.transform, false);
             RectTransform orangeRt = orangeGo.AddComponent<RectTransform>();
@@ -334,22 +448,22 @@ namespace Chapter3.NetFolding
             orangeRt.anchorMax = new Vector2(0.5f, 0.5f);
             orangeRt.pivot = new Vector2(0.5f, 0.5f);
             orangeRt.anchoredPosition = Vector2.zero;
-            orangeRt.sizeDelta = new Vector2(180f, 24f);
+            orangeRt.sizeDelta = new Vector2(180f, 22f);
             Image orangeImg = orangeGo.AddComponent<Image>();
-            orangeImg.color = orangeZoneColor;
+            orangeImg.color = new Color(1f, 1f, 1f, 0f);
             orangeImg.raycastTarget = false;
 
-            // Green Zone (Sweet Spot)
-            GameObject greenGo = new GameObject("GreenZone");
+            // Green Zone Bracket (penanda halus sweet spot bergerak kiri/tengah/kanan)
+            GameObject greenGo = new GameObject("GreenZoneMarker");
             greenGo.transform.SetParent(gaugeRoot.transform, false);
             RectTransform greenRt = greenGo.AddComponent<RectTransform>();
             greenRt.anchorMin = new Vector2(0.5f, 0.5f);
             greenRt.anchorMax = new Vector2(0.5f, 0.5f);
             greenRt.pivot = new Vector2(0.5f, 0.5f);
             greenRt.anchoredPosition = Vector2.zero;
-            greenRt.sizeDelta = new Vector2(50f, 24f);
+            greenRt.sizeDelta = new Vector2(50f, 30f);
             Image greenImg = greenGo.AddComponent<Image>();
-            greenImg.color = greenZoneColor;
+            greenImg.color = new Color(0.25f, 1.0f, 0.48f, 0.22f);
             greenImg.raycastTarget = false;
 
             // Needle Indicator
@@ -360,9 +474,9 @@ namespace Chapter3.NetFolding
             needleRt.anchorMax = new Vector2(0.5f, 0.5f);
             needleRt.pivot = new Vector2(0.5f, 0.5f);
             needleRt.anchoredPosition = Vector2.zero;
-            needleRt.sizeDelta = new Vector2(6f, 34f);
+            needleRt.sizeDelta = new Vector2(6f, 36f);
             Image needleImg = needleGo.AddComponent<Image>();
-            needleImg.color = needleColor;
+            needleImg.color = Color.white;
             needleImg.raycastTarget = false;
 
             // Feedback Text
@@ -400,6 +514,7 @@ namespace Chapter3.NetFolding
             targetView.greenZoneRect = greenRt;
             targetView.needleRect = needleRt;
             targetView.panelBackground = panelBg;
+            targetView.gradientGaugeImage = gradientImg;
             targetView.gaugeWidth = 360f;
 
             return root;

@@ -69,13 +69,15 @@ namespace Chapter1.GlassBridge
         public float Phase3HintDuration { get => phase3HintDuration; set => phase3HintDuration = value; }
         public float Phase4HintDuration { get => phase4HintDuration; set => phase4HintDuration = value; }
 
-        // Palet Warna Hint Kaca Kontras Tinggi non-ungu (#89F336, #FFD700, #F23598, #00F5FF)
+        // INI REVISI DARI DOSEN, JANGAN DIUBAH!
+        // Palet 5 Warna Pilihan Pengguna bebas ungu & pink (#8ecae6, #219ebc, #023047, #ffb703, #fb8500)
         public static readonly Color[] GlassPaletteColors = new Color[]
         {
-            new Color(0.537f, 0.953f, 0.212f, 1f), // 0: Lime Green (#89F336)
-            new Color(1.000f, 0.840f, 0.100f, 1f), // 1: Lemon Gold (#FFD700)
-            new Color(0.949f, 0.208f, 0.596f, 1f), // 2: Hot Pink (#F23598)
-            new Color(0.000f, 0.960f, 1.000f, 1f)  // 3: Neon Cyan (#00F5FF)
+            new Color(0.557f, 0.792f, 0.902f, 1f), // 0: Sky Blue (#8ecae6)
+            new Color(0.129f, 0.620f, 0.737f, 1f), // 1: Teal Blue (#219ebc)
+            new Color(0.008f, 0.188f, 0.278f, 1f), // 2: Deep Navy (#023047)
+            new Color(1.000f, 0.718f, 0.012f, 1f), // 3: Amber Gold (#ffb703)
+            new Color(0.984f, 0.522f, 0.000f, 1f)  // 4: Ut Orange (#fb8500)
         };
 
         // Runtime Puzzle State per Step (Target shape & correct lane)
@@ -368,9 +370,10 @@ namespace Chapter1.GlassBridge
         }
 
         /// <summary>
+        /// INI REVISI DARI DOSEN, JANGAN DIUBAH!
         /// Mengacak ulang dan menyiapkan susunan ubin & hint untuk fase tertentu.
         /// Terjamin 100% selalu ada 1 ubin benar dan 2 pengecoh berbeda,
-        /// serta jawaban Player A dan Player B tidak pernah sama secara berurutan.
+        /// serta bangun datar antar-giliran Player A -> Player B maupun berurutan TIDAK PERNAH SAMA.
         /// </summary>
         public void GeneratePhasePuzzle(int phase)
         {
@@ -393,8 +396,13 @@ namespace Chapter1.GlassBridge
             }
 
             List<Geometry2DShapeType> pool = Geometry2DDatabase.GetShapesByFamily(family);
+            if (phase == 3)
+            {
+                pool = BuildUniqueColorMixPool(pool);
+            }
             int startStep = phase * StepsPerPhase;
             int endStep = startStep + StepsPerPhase;
+            int k = GetStepsPerTurnForPhase(phase);
 
             // Simpan pertanyaan (target shape) dan jawaban (correct lane) semua 8 langkah sebelumnya pada fase ini
             Geometry2DShapeType[] prevTargets = new Geometry2DShapeType[StepsPerPhase];
@@ -406,28 +414,33 @@ namespace Chapter1.GlassBridge
             }
 
             Geometry2DShapeType lastTargetShape = (startStep > 0) ? _puzzleSteps[startStep - 1].targetShape : Geometry2DShapeType.Square;
+            HashSet<Geometry2DShapeType> prevTurnShapes = new HashSet<Geometry2DShapeType>();
+            HashSet<Geometry2DShapeType> currentTurnShapes = new HashSet<Geometry2DShapeType>();
 
             for (int s = startStep; s < endStep; s++)
             {
                 int localIdx = s - startStep;
+                if (localIdx > 0 && localIdx % k == 0)
+                {
+                    prevTurnShapes = new HashSet<Geometry2DShapeType>(currentTurnShapes);
+                    currentTurnShapes.Clear();
+                }
 
                 // Giliran pelompat sesuai fase: Fase 1 = 1x, Fase 2 = 2x, Fase 3 = 3x, Fase 4 = 4x
                 int jumper = GetJumperForPhaseAndStep(phase, localIdx);
 
-                // Pilih 1 bentuk target benar dari pool keluarga fase
-                Geometry2DShapeType target = pool[UnityEngine.Random.Range(0, pool.Count)];
-
-                // SYARAT 3: Jawaban Player A dan Player B maupun antar langkah berturut-turut TIDAK BOLEH SAMA
-                if (pool.Count > 1)
+                // Filter kandidat deterministik agar bentuk Player A -> Player B & dalam satu giliran tidak pernah berulang
+                List<Geometry2DShapeType> candidates = FilterShapeCandidates(
+                    pool, lastTargetShape, prevTurnShapes, currentTurnShapes, prevTargets[localIdx], localIdx, true);
+                if (candidates.Count == 0)
                 {
-                    int attempts = 0;
-                    while ((target == lastTargetShape || target == prevTargets[localIdx]) && attempts < 30)
-                    {
-                        target = pool[UnityEngine.Random.Range(0, pool.Count)];
-                        attempts++;
-                    }
+                    candidates = FilterShapeCandidates(
+                        pool, lastTargetShape, prevTurnShapes, currentTurnShapes, prevTargets[localIdx], localIdx, false);
                 }
+
+                Geometry2DShapeType target = candidates[UnityEngine.Random.Range(0, candidates.Count)];
                 lastTargetShape = target;
+                currentTurnShapes.Add(target);
 
                 // Pilih 2 distractor berbeda dari keluarga yang sama (atau fallback mix jika keluarga < 3 bentuk)
                 List<Geometry2DShapeType> distractors = new List<Geometry2DShapeType>(pool);
@@ -477,6 +490,74 @@ namespace Chapter1.GlassBridge
             ApplyTilesForPhase(phase);
         }
 
+        // INI REVISI DARI DOSEN, JANGAN DIUBAH!
+        // Pada Fase 4 (Mix), pilih tepat 1 bangun datar per warna (5 bentuk berbeda dari Fase 1, 2, & 3)
+        // agar seluruh bentuk campuran dalam Fase 4 tidak ada yang memiliki warna sama.
+        private static List<Geometry2DShapeType> BuildUniqueColorMixPool(List<Geometry2DShapeType> mixPool)
+        {
+            var byColor = new Dictionary<string, List<Geometry2DShapeType>>();
+            for (int i = 0; i < mixPool.Count; i++)
+            {
+                string matKey = ShapeTileVisual.GetMaterialNameForShape(mixPool[i]);
+                if (!byColor.TryGetValue(matKey, out var list))
+                {
+                    list = new List<Geometry2DShapeType>();
+                    byColor[matKey] = list;
+                }
+                list.Add(mixPool[i]);
+            }
+
+            List<Geometry2DShapeType> selected = new List<Geometry2DShapeType>();
+            for (int attempt = 0; attempt < 40; attempt++)
+            {
+                selected.Clear();
+                bool hasCircle = false, hasTri = false, hasQuad = false;
+
+                foreach (var kv in byColor)
+                {
+                    var group = kv.Value;
+                    var pick = group[UnityEngine.Random.Range(0, group.Count)];
+                    selected.Add(pick);
+
+                    var fam = Geometry2DDatabase.GetData(pick).family;
+                    if (fam == ShapeFamily2D.CircleAndCurves) hasCircle = true;
+                    else if (fam == ShapeFamily2D.Triangle) hasTri = true;
+                    else if (fam == ShapeFamily2D.Quadrilateral) hasQuad = true;
+                }
+
+                if (hasCircle && hasTri && hasQuad) return selected;
+            }
+
+            return selected.Count >= 3 ? selected : mixPool;
+        }
+
+        private static List<Geometry2DShapeType> FilterShapeCandidates(
+            List<Geometry2DShapeType> pool,
+            Geometry2DShapeType lastTargetShape,
+            HashSet<Geometry2DShapeType> prevTurnShapes,
+            HashSet<Geometry2DShapeType> currentTurnShapes,
+            Geometry2DShapeType prevStepTarget,
+            int localIdx,
+            bool avoidPrevTurn)
+        {
+            List<Geometry2DShapeType> strict = new List<Geometry2DShapeType>();
+            List<Geometry2DShapeType> relaxedPrevStep = new List<Geometry2DShapeType>();
+            bool enforceNotLast = localIdx > 0 || pool.Count > 1;
+
+            for (int i = 0; i < pool.Count; i++)
+            {
+                Geometry2DShapeType candidate = pool[i];
+                if (enforceNotLast && candidate == lastTargetShape) continue;
+                if (currentTurnShapes.Contains(candidate)) continue;
+                if (avoidPrevTurn && prevTurnShapes.Contains(candidate)) continue;
+
+                relaxedPrevStep.Add(candidate);
+                if (candidate != prevStepTarget) strict.Add(candidate);
+            }
+
+            return strict.Count > 0 ? strict : relaxedPrevStep;
+        }
+
         private void ApplyTilesForPhase(int phase)
         {
             int startStep = phase * StepsPerPhase;
@@ -517,9 +598,9 @@ namespace Chapter1.GlassBridge
                     var targetData = Geometry2DDatabase.GetData(shape);
                     string singleHintText = targetData != null ? targetData.displayName : shape.ToString();
 
-                    int tilePaletteIndex = (s + 1) % GlassPaletteColors.Length;
-                    int textPaletteIndex = (tilePaletteIndex + 2) % GlassPaletteColors.Length;
-                    Color hintColor = GlassPaletteColors[textPaletteIndex];
+                    // INI REVISI DARI DOSEN, JANGAN DIUBAH!
+                    // Warna tulisan hint SELALU mengikuti warna palet bangun datarnya (non-ungu & non-pink).
+                    Color hintColor = ShapeTileVisual.GetShapePaletteColor(shape);
 
                     for (int l = 0; l < 3; l++)
                     {

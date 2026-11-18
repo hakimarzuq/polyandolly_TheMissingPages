@@ -432,11 +432,12 @@ namespace Chapter1.StudyMonument
                 activeMode = studyMode;
             }
 
+            // INI REVISI DARI DOSEN, JANGAN DIUBAH!
             if (headerTitleText != null)
             {
                 headerTitleText.text = (activeMode == StudyGuideMode.BangunRuang3D)
                     ? "ENSIKLOPEDIA GEOMETRI RUANG (7 BANGUN RUANG 3D)"
-                    : "ENSIKLOPEDIA GEOMETRI MATEMATIKA (17 BANGUN DATAR)";
+                    : "ENSIKLOPEDIA GEOMETRI MATEMATIKA (12 BANGUN DATAR)";
             }
 
             if (activeMode == StudyGuideMode.BangunRuang3D)
@@ -718,16 +719,17 @@ namespace Chapter1.StudyMonument
                                            "• Memiliki simetri lipat dan simetri putar tak terhingga.\n\n" +
                                            "<color=#FFE600><i>(Opsional: Masukkan Sprite gambar pada slot Halaman " + (_currentPageIndex + 1) + " di Inspector)</i></color>";
                             break;
+                        // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Segitiga Sembarang & Layang-Layang dihapus sesuai revisi dosen)
                         case 1:
                             phaseDetails = "<b>GEOMETRI FASE 2: KELUARGA SEGITIGA (3 SISI)</b>\n\n" +
-                                           "• <b>Sama Kaki, Sama Sisi, Siku-Siku, Tumpul, Sembarang:</b> Bangun datar bersisi 3.\n" +
+                                           "• <b>Sama Kaki, Sama Sisi, Siku-Siku, Tumpul:</b> Bangun datar bersisi 3.\n" +
                                            "• <b>Total Sudut:</b> Selalu berjumlah tepat <color=#00F5FF>180°</color>.\n" +
                                            "• <b>Rumus Luas:</b> <color=#00F5FF>L = ½ × alas × tinggi</color>   |   <b>Pythagoras:</b> <color=#00F5FF>a² + b² = c²</color>\n\n" +
                                            "<color=#FFE600><i>(Opsional: Masukkan Sprite gambar pada slot Halaman " + (_currentPageIndex + 1) + " di Inspector)</i></color>";
                             break;
                         case 2:
                             phaseDetails = "<b>GEOMETRI FASE 3: KELUARGA SEGI EMPAT (4 SISI)</b>\n\n" +
-                                           "• <b>Persegi, Persegi Panjang, Jajar Genjang, Belah Ketupat, Layang-Layang, Trapesium.</b>\n" +
+                                           "• <b>Persegi, Persegi Panjang, Jajar Genjang, Belah Ketupat, Trapesium.</b>\n" +
                                            "• <b>Total Sudut:</b> Selalu berjumlah tepat <color=#00F5FF>360°</color>.\n" +
                                            "• <b>Rumus Luas:</b> Persegi = <color=#00F5FF>s²</color>   |   Persegi Panjang = <color=#00F5FF>p × l</color>   |   Trapesium = <color=#00F5FF>½(a+b)t</color>\n\n" +
                                            "<color=#FFE600><i>(Opsional: Masukkan Sprite gambar pada slot Halaman " + (_currentPageIndex + 1) + " di Inspector)</i></color>";

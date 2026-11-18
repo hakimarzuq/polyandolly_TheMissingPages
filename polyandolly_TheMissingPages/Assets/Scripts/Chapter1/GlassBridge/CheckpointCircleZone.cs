@@ -21,6 +21,8 @@ namespace Chapter1.GlassBridge
         [SerializeField] private float detectionHeight = 3.0f;
 
         private Material _runtimeMat;
+        private Renderer _discRenderer;
+        private bool _isLockedGreen = false;
         private BasePlayerController _triggerOccupant;
         private BasePlayerController _proximityOccupant;
         private BasePlayerController _currentOccupant;
@@ -29,6 +31,7 @@ namespace Chapter1.GlassBridge
 
         public bool IsOccupied => _currentOccupant != null;
         public BasePlayerController Occupant => _currentOccupant;
+        public bool IsLockedGreen => _isLockedGreen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
@@ -39,17 +42,40 @@ namespace Chapter1.GlassBridge
 
         private void Awake()
         {
-            if (ringRenderer == null) ringRenderer = GetComponentInChildren<Renderer>();
+            if (ringRenderer == null)
+            {
+                Transform ringTr = transform.Find("GlowRing");
+                ringRenderer = ringTr != null ? ringTr.GetComponent<Renderer>() : GetComponentInChildren<Renderer>();
+            }
             if (ringRenderer != null)
             {
                 _runtimeMat = ringRenderer.material;
-                SetColor(idleColor);
             }
+
+            Transform discTr = transform.Find("DiscMesh");
+            if (discTr != null)
+            {
+                _discRenderer = discTr.GetComponent<Renderer>();
+                if (_discRenderer != null)
+                {
+                    // Nonaktifkan renderer DiscMesh yang bertumpuk di dalam GlowRing untuk mencegah Z-fighting/kedip
+                    _discRenderer.enabled = false;
+                }
+            }
+
+            // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Hapus label "BERDIRI DI SINI" jika masih ada sisa di scene/prefab)
+            Transform padLabel = transform.Find("PadLabel");
+            if (padLabel != null)
+            {
+                padLabel.gameObject.SetActive(false);
+            }
+
+            ApplyVisualState(_isLockedGreen);
         }
 
         private void OnEnable()
         {
-            SetColor(_currentOccupant != null ? activeColor : idleColor);
+            ApplyVisualState(_isLockedGreen || _currentOccupant != null);
         }
 
         private void Update()
@@ -163,8 +189,30 @@ namespace Chapter1.GlassBridge
             if (_currentOccupant != effectiveOccupant)
             {
                 _currentOccupant = effectiveOccupant;
-                SetColor(_currentOccupant != null ? activeColor : idleColor);
+                if (!_isLockedGreen)
+                {
+                    ApplyVisualState(_currentOccupant != null);
+                }
             }
+        }
+
+        // INI REVISI DARI DOSEN, JANGAN DIUBAH!
+        // Mengunci warna circle pad tetap hijau permanen setelah kedua player membaca materi (kebal saat mati/respawn/injak ulang).
+        public void LockGreen()
+        {
+            _isLockedGreen = true;
+            ApplyVisualState(true);
+        }
+
+        public void UnlockAndReset()
+        {
+            _isLockedGreen = false;
+            ApplyVisualState(_currentOccupant != null);
+        }
+
+        private void ApplyVisualState(bool green)
+        {
+            SetColor(green ? activeColor : idleColor);
         }
 
         public void SetColor(Color c)
@@ -186,10 +234,10 @@ namespace Chapter1.GlassBridge
             ringRenderer = rend;
             idleColor = idleCol;
             activeColor = activeCol;
-            if (ringRenderer != null)
+            if (ringRenderer != null && Application.isPlaying)
             {
                 _runtimeMat = ringRenderer.material;
-                SetColor(idleColor);
+                ApplyVisualState(_isLockedGreen);
             }
         }
     }

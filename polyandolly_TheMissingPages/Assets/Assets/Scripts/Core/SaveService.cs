@@ -8,7 +8,7 @@ namespace PolyAndOlly.Core
     public class SaveData
     {
         public int version = 1;
-        public string chapterScene = "SC_Chapter1";
+        public string chapterScene = "SC_Chapter1-Revisi";
         public int checkpointIndex = 0;
         public string timestamp = "";
         public System.Collections.Generic.List<string> unlockedJournalIds = new System.Collections.Generic.List<string>();
@@ -78,7 +78,7 @@ namespace PolyAndOlly.Core
                 var data = new SaveData
                 {
                     version = 1,
-                    chapterScene = string.IsNullOrEmpty(chapterScene) ? "SC_Chapter1" : chapterScene,
+                    chapterScene = string.IsNullOrEmpty(chapterScene) ? "SC_Chapter1-Revisi" : chapterScene,
                     checkpointIndex = Mathf.Max(0, checkpointIndex),
                     timestamp = DateTime.UtcNow.ToString("o"),
                     unlockedJournalIds = existing != null && existing.unlockedJournalIds != null
