@@ -594,8 +594,15 @@ namespace Chapter1.StudyMonument
 
                 if (pageImageDisplay == null && mainPanel != null)
                 {
-                    var foundImg = mainPanel.transform.Find("CardContainer/PageImageDisplay");
-                    if (foundImg != null) pageImageDisplay = foundImg.GetComponent<Image>();
+                    Transform cardParent = mainPanel.transform.Find("CardContainer") ?? mainPanel.transform;
+                    var foundImg = cardParent.Find("PageImageDisplay");
+                    if (foundImg == null)
+                    {
+                        var imgGo = new GameObject("PageImageDisplay", typeof(Image));
+                        imgGo.transform.SetParent(cardParent, false);
+                        foundImg = imgGo.transform;
+                    }
+                    pageImageDisplay = foundImg.GetComponent<Image>();
                 }
 
                 if (pageImageDisplay != null)

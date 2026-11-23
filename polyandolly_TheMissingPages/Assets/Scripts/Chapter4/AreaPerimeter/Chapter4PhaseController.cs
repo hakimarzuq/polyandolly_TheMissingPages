@@ -32,6 +32,10 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private bool showHUD = false;
 
         private int _activePhaseIndex = 0;
+        private Vector3 _barrierClosedLocalPos;
+        private bool _barrierInitPosRecorded;
+        private bool _tunnelUnlocked;
+        private Coroutine _barrierRoutine;
 
         public int ActivePhaseIndex => _activePhaseIndex;
         public Chapter4PhaseInstance ActivePhase =>
@@ -65,6 +69,10 @@ namespace Chapter4.AreaPerimeter
             {
                 portalToChapter5 = GameObject.Find("Tunnel_PortalCore") ?? GameObject.Find("Portal_To_SC_Chapter5-Revisi");
             }
+            if (tunnelLockBarrier == null)
+            {
+                tunnelLockBarrier = GameObject.Find("Tunnel_WoodenBarrier");
+            }
         }
 
         private void Start()
@@ -73,13 +81,23 @@ namespace Chapter4.AreaPerimeter
             {
                 portalToChapter5.SetActive(true);
             }
+
             if (tunnelLockBarrier != null)
             {
-                tunnelLockBarrier.SetActive(false);
+                _barrierClosedLocalPos = tunnelLockBarrier.transform.localPosition;
+                _barrierInitPosRecorded = true;
+                tunnelLockBarrier.SetActive(true);
+                SetBarrierCollidersEnabled(true);
             }
 
             BindListeners();
             _activePhaseIndex = 0;
+            _tunnelUnlocked = IsTunnelUnlocked();
+            if (_tunnelUnlocked && tunnelLockBarrier != null)
+            {
+                tunnelLockBarrier.transform.localPosition = _barrierClosedLocalPos + Vector3.up * 2.6f;
+                SetBarrierCollidersEnabled(false);
+            }
             RefreshTunnelStatusLabel();
         }
 
@@ -154,19 +172,41 @@ namespace Chapter4.AreaPerimeter
             {
                 _activePhaseIndex = phase.PhaseIndex;
             }
+
+            if (!IsTunnelUnlocked() && _tunnelUnlocked)
+            {
+                _tunnelUnlocked = false;
+                if (_barrierRoutine != null) { StopCoroutine(_barrierRoutine); _barrierRoutine = null; }
+                if (tunnelLockBarrier != null && _barrierInitPosRecorded)
+                {
+                    tunnelLockBarrier.transform.localPosition = _barrierClosedLocalPos;
+                    SetBarrierCollidersEnabled(true);
+                }
+                RefreshTunnelStatusLabel();
+            }
         }
 
         private void HandlePhaseCompleted(Chapter4PhaseInstance phase)
         {
             if (phase == null) return;
 
-            if (AreAllPhasesCompleted())
+            if (IsTunnelUnlocked())
             {
                 if (portalToChapter5 != null) portalToChapter5.SetActive(true);
-                if (tunnelLockBarrier != null) tunnelLockBarrier.SetActive(false);
+                UnlockAndLiftTunnelBarrier();
             }
 
             RefreshTunnelStatusLabel();
+        }
+
+        public bool IsTunnelUnlocked()
+        {
+            if (phases == null || phases.Count == 0) return true;
+            if (AreAllPhasesCompleted()) return true;
+
+            // Terowongan Chapter 5 tepat berada di belakang Fase 3 (Kolam Ikan Segitiga)
+            Chapter4PhaseInstance pondPhase = phases[phases.Count - 1];
+            return pondPhase != null && pondPhase.CurrentState == PhaseProgressState.Completed;
         }
 
         public bool AreAllPhasesCompleted()
@@ -182,10 +222,74 @@ namespace Chapter4.AreaPerimeter
             return true;
         }
 
+        private void UnlockAndLiftTunnelBarrier()
+        {
+            if (_tunnelUnlocked) return;
+            _tunnelUnlocked = true;
+
+            if (tunnelLockBarrier == null) return;
+            if (!_barrierInitPosRecorded)
+            {
+                _barrierClosedLocalPos = tunnelLockBarrier.transform.localPosition;
+                _barrierInitPosRecorded = true;
+            }
+            SetBarrierCollidersEnabled(false);
+
+            if (_barrierRoutine != null) StopCoroutine(_barrierRoutine);
+            _barrierRoutine = StartCoroutine(LiftTunnelBarrierRoutine());
+        }
+
+        private System.Collections.IEnumerator LiftTunnelBarrierRoutine()
+        {
+            if (tunnelLockBarrier == null) yield break;
+
+            AudioSource sfx = GetComponent<AudioSource>();
+            if (sfx == null)
+            {
+                sfx = gameObject.AddComponent<AudioSource>();
+            }
+            sfx.playOnAwake = false;
+            sfx.spatialBlend = 0f;
+            AudioClip openClip = Chapter4AudioSynth.GetPhaseCompleteClip();
+            if (openClip != null) sfx.PlayOneShot(openClip, 0.75f);
+            Vector3 startPos = tunnelLockBarrier.transform.localPosition;
+            Vector3 targetPos = _barrierClosedLocalPos + Vector3.up * 2.6f;
+            float duration = 0.85f;
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float ease = 1f - Mathf.Pow(1f - t, 3f);
+                tunnelLockBarrier.transform.localPosition = Vector3.LerpUnclamped(startPos, targetPos, ease);
+                yield return null;
+            }
+
+            tunnelLockBarrier.transform.localPosition = targetPos;
+            _barrierRoutine = null;
+        }
+
+        private void SetBarrierCollidersEnabled(bool enabled)
+        {
+            if (tunnelLockBarrier == null) return;
+            foreach (Collider col in tunnelLockBarrier.GetComponentsInChildren<Collider>(true))
+            {
+                if (col != null) col.enabled = enabled;
+            }
+        }
+
         private void RefreshTunnelStatusLabel()
         {
             if (tunnelStatusText == null) return;
-            tunnelStatusText.text = "<color=#7CFF7C>TEROWONGAN TERBUKA!\nMasuk ke dalam untuk menuju Chapter 5 Revisi!</color>";
+            if (IsTunnelUnlocked() || tunnelLockBarrier == null)
+            {
+                tunnelStatusText.text = "<color=#7CFF7C>TEROWONGAN TERBUKA!\nMasuk ke dalam untuk menuju Chapter 5 Revisi!</color>";
+            }
+            else
+            {
+                tunnelStatusText.text = "<color=#FFD84D>GERBANG TERKUNCI</color>\nSelesaikan Kolam Ikan Segitiga dahulu!";
+            }
         }
     }
 }

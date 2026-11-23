@@ -20,8 +20,8 @@ namespace PolyAndOlly.EditorTools
         public const string PrefabDir = "Assets/Assets/Prefabs/StudyMonument";
         public const string StudyCirclePrefabPath = "Assets/Assets/Prefabs/StudyMonument/PhaseStudyCircle_System.prefab";
         public const string PauseMenuPrefabPath = "Assets/Assets/Prefabs/UI/PauseMenuCanvas.prefab";
-        public const string Materi1Path = "Assets/Assets/Prefabs/materi/bangunruang_1.jpg";
-        public const string Materi2Path = "Assets/Assets/Prefabs/materi/bangunruang_2.jpg";
+        public const string Materi1Path = "Assets/Assets/Prefabs/materi/ch_2/bangunruang_1.jpg";
+        public const string Materi2Path = "Assets/Assets/Prefabs/materi/ch_2/bangunruang_2.jpg";
 
         [MenuItem("Tools/Poly & Olly/Chapter 2: Apply Study Circles & Single Pod Middle Lane", priority = 18)]
         public static void ApplyAll()

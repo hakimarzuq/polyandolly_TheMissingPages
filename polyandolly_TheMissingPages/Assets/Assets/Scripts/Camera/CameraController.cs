@@ -89,7 +89,22 @@ namespace PolyAndOlly.Cameras
         private float currentPitch = 20f;
         private float currentDistance = 6.5f;
 
+        // External cinematic / aiming camera override (Chapter 5 Vacuum Hose P2 aim & Ending Cutscene)
+        private bool hasExternalOverride = false;
+        private Transform overridePositionAnchor;
+        private Transform overrideLookTarget;
+        private Vector3 overrideWorldPosition;
+        private Vector3 overrideWorldLookTarget;
+        private float overrideBlendRate = 8.0f;
+
+        // Additive trauma-based screen shake (per game-feel skill: squared trauma * smooth Perlin noise)
+        private float shakeTrauma = 0f;
+        private float shakeSeed = 13.7f;
+        private Vector3 lastAppliedShakeOffset = Vector3.zero;
+        private Quaternion lastAppliedShakeRot = Quaternion.identity;
+
         public Camera CameraComponent => cam;
+        public bool HasExternalOverride => hasExternalOverride;
         public Transform Target
         {
             get => target;
@@ -164,6 +179,22 @@ namespace PolyAndOlly.Cameras
         {
             if (cam != null && !cam.enabled) return;
 
+            // Remove previous frame's additive shake before updating base follow/override pose
+            if (lastAppliedShakeOffset.sqrMagnitude > 0f || lastAppliedShakeRot != Quaternion.identity)
+            {
+                transform.position -= lastAppliedShakeOffset;
+                transform.rotation = transform.rotation * Quaternion.Inverse(lastAppliedShakeRot);
+                lastAppliedShakeOffset = Vector3.zero;
+                lastAppliedShakeRot = Quaternion.identity;
+            }
+
+            if (hasExternalOverride)
+            {
+                HandleExternalCameraOverride();
+                ApplyAdditiveTraumaShake();
+                return;
+            }
+
             if (target == null)
             {
                 if (screenSide == ScreenSide.LeftHalf)
@@ -198,6 +229,98 @@ namespace PolyAndOlly.Cameras
             {
                 HandleStaticFollow();
             }
+
+            ApplyAdditiveTraumaShake();
+        }
+
+        /// <summary>
+        /// Smoothly overrides this camera toward a dynamic world anchor & look target (e.g. Vacuum Hose aim or Ending Cutscene).
+        /// Uses framerate-independent exponential damping: 1 - exp(-rate * dt).
+        /// </summary>
+        public void SetExternalCameraOverride(Transform positionAnchor, Transform lookTarget, float blendRate = 8.0f)
+        {
+            hasExternalOverride = true;
+            overridePositionAnchor = positionAnchor;
+            overrideLookTarget = lookTarget;
+            overrideBlendRate = Mathf.Max(0.5f, blendRate);
+        }
+
+        /// <summary>
+        /// Smoothly overrides this camera toward static/updated world coordinates.
+        /// </summary>
+        public void SetExternalCameraOverrideWorld(Vector3 worldPos, Vector3 worldLookAt, float blendRate = 8.0f)
+        {
+            hasExternalOverride = true;
+            overridePositionAnchor = null;
+            overrideLookTarget = null;
+            overrideWorldPosition = worldPos;
+            overrideWorldLookTarget = worldLookAt;
+            overrideBlendRate = Mathf.Max(0.5f, blendRate);
+        }
+
+        /// <summary>
+        /// Releases external override and syncs FreeLook yaw/pitch seamlessly to the current camera orientation.
+        /// </summary>
+        public void ClearExternalCameraOverride()
+        {
+            if (!hasExternalOverride) return;
+            hasExternalOverride = false;
+            overridePositionAnchor = null;
+            overrideLookTarget = null;
+
+            float pitch = transform.eulerAngles.x;
+            if (pitch > 180f) pitch -= 360f;
+            currentPitch = Mathf.Clamp(pitch, 12f, 36f);
+            currentYaw = transform.eulerAngles.y;
+        }
+
+        /// <summary>
+        /// Adds additive trauma-based camera shake [0..1] (squared falloff + Perlin noise).
+        /// </summary>
+        public void AddShakeTrauma(float amount)
+        {
+            shakeTrauma = Mathf.Clamp01(shakeTrauma + Mathf.Abs(amount));
+        }
+
+        private void HandleExternalCameraOverride()
+        {
+            Vector3 desiredPos = overridePositionAnchor != null ? overridePositionAnchor.position : overrideWorldPosition;
+            Vector3 lookPos = overrideLookTarget != null ? overrideLookTarget.position : overrideWorldLookTarget;
+
+            float blend = 1f - Mathf.Exp(-overrideBlendRate * Time.deltaTime);
+            transform.position = Vector3.Lerp(transform.position, desiredPos, blend);
+
+            Vector3 dir = lookPos - transform.position;
+            if (dir.sqrMagnitude > 0.0001f)
+            {
+                Quaternion desiredRot = Quaternion.LookRotation(dir.normalized, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, desiredRot, blend);
+            }
+        }
+
+        private void ApplyAdditiveTraumaShake()
+        {
+            if (shakeTrauma <= 0.001f)
+            {
+                shakeTrauma = 0f;
+                return;
+            }
+
+            float shake = shakeTrauma * shakeTrauma;
+            float t = Time.unscaledTime * 22f;
+            float nx = (Mathf.PerlinNoise(shakeSeed, t) - 0.5f) * 2f;
+            float ny = (Mathf.PerlinNoise(shakeSeed + 31.4f, t) - 0.5f) * 2f;
+            float nr = (Mathf.PerlinNoise(shakeSeed + 77.2f, t) - 0.5f) * 2f;
+
+            Vector3 offset = (transform.right * nx + transform.up * ny) * (0.28f * shake);
+            Quaternion rotOffset = Quaternion.Euler(ny * 1.4f * shake, nx * 1.4f * shake, nr * 2.2f * shake);
+
+            transform.position += offset;
+            transform.rotation = transform.rotation * rotOffset;
+            lastAppliedShakeOffset = offset;
+            lastAppliedShakeRot = rotOffset;
+
+            shakeTrauma = Mathf.Max(0f, shakeTrauma - Time.deltaTime * 1.65f);
         }
 
         /// <summary>

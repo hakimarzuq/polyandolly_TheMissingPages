@@ -68,6 +68,8 @@ namespace PolyAndOlly.UI
         private TMP_Text _pageContentText;
         private TMP_Text _pageIndicatorText;
         private TMP_Text _promptFooterText;
+        private RectTransform _dividerRect;
+        private RectTransform _contentRect;
         private Button _closeButton;
         private Button _nextButton;
 
@@ -211,8 +213,23 @@ namespace PolyAndOlly.UI
 
             var page = _currentPages[Mathf.Clamp(_currentPageIndex, 0, _currentPages.Count - 1)];
 
-            if (_npcTitleText != null) _npcTitleText.text = $"<color=#00E5FF>✦ {_npcTitle.ToUpper()} ✦</color>";
-            if (_pageTitleText != null) _pageTitleText.text = $"<b>{page.pageTitle}</b>";
+            if (_npcTitleText != null) _npcTitleText.text = $"<color=#00E5FF>{_npcTitle.ToUpper()}</color>";
+            bool hasSubTitle = !string.IsNullOrWhiteSpace(page.pageTitle);
+            if (_pageTitleText != null)
+            {
+                _pageTitleText.gameObject.SetActive(hasSubTitle);
+                _pageTitleText.text = hasSubTitle ? $"<b>{page.pageTitle}</b>" : string.Empty;
+            }
+            if (_dividerRect != null)
+            {
+                _dividerRect.anchorMin = new Vector2(0.06f, hasSubTitle ? 0.72f : 0.835f);
+                _dividerRect.anchorMax = new Vector2(0.94f, hasSubTitle ? 0.725f : 0.84f);
+            }
+            if (_contentRect != null)
+            {
+                _contentRect.anchorMin = new Vector2(0.06f, 0.22f);
+                _contentRect.anchorMax = new Vector2(0.94f, hasSubTitle ? 0.70f : 0.80f);
+            }
 
             // Format teks dengan substitusi placeholder dinamis jika ada
             string content = page.pageContent;
@@ -347,7 +364,7 @@ namespace PolyAndOlly.UI
                 _npcTitleText.alignment = TextAlignmentOptions.Left;
                 _npcTitleText.fontSize = 24f;
                 _npcTitleText.fontStyle = FontStyles.Bold;
-                _npcTitleText.text = "✦ PANDUAN CARA BERMAIN ✦";
+                _npcTitleText.text = "PANDUAN CARA BERMAIN";
 
                 // Close (X) Button di Pojok Kanan Atas
                 var closeBtnGO = new GameObject("Close_Button");
@@ -373,7 +390,7 @@ namespace PolyAndOlly.UI
                 xTmp.alignment = TextAlignmentOptions.Center;
                 xTmp.fontSize = 22f;
                 xTmp.fontStyle = FontStyles.Bold;
-                xTmp.text = "✕";
+                xTmp.text = "X";
                 xTmp.color = Color.white;
 
                 // 4. Page Subtitle
@@ -389,7 +406,7 @@ namespace PolyAndOlly.UI
                 _pageTitleText.fontSize = 28f;
                 _pageTitleText.fontStyle = FontStyles.Bold;
                 _pageTitleText.color = new Color(1f, 0.88f, 0.4f, 1f); // Warm gold title
-                _pageTitleText.text = "Judul Petunjuk";
+                _pageTitleText.text = string.Empty;
 
                 // 5. Divider Line
                 var divider = new GameObject("Divider");
@@ -401,6 +418,7 @@ namespace PolyAndOlly.UI
                 rtDiv.offsetMax = Vector2.zero;
                 var divImg = divider.AddComponent<Image>();
                 divImg.color = new Color(1f, 1f, 1f, 0.15f);
+                _dividerRect = rtDiv;
 
                 // 6. Content Text Area
                 var contentGO = new GameObject("Page_Content_TMP");
@@ -410,6 +428,7 @@ namespace PolyAndOlly.UI
                 rtContent.anchorMax = new Vector2(0.94f, 0.70f);
                 rtContent.offsetMin = Vector2.zero;
                 rtContent.offsetMax = Vector2.zero;
+                _contentRect = rtContent;
                 _pageContentText = contentGO.AddComponent<TextMeshProUGUI>();
                 _pageContentText.alignment = TextAlignmentOptions.TopLeft;
                 _pageContentText.fontSize = 24f;

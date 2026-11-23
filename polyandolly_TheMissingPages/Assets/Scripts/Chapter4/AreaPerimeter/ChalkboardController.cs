@@ -20,14 +20,24 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private Transform checkMarkRoot;
         [SerializeField] private Transform wrongMarkRoot;
 
+        [Header("Blueprint Mode (Fase 2 Sumur)")]
+        [SerializeField] private Renderer blueprintQuadRenderer;
+        [SerializeField] private Material blueprintStage1Material;
+        [SerializeField] private Material blueprintStage2Material;
+        [SerializeField] private TextMeshPro blueprintAnswerText;
+
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
 
         private Coroutine _markAnimCoroutine;
+        private static readonly Color InkNavyColor = new Color(0.06f, 0.17f, 0.36f, 1f);
+        private static readonly Color InkCorrectColor = new Color(0.04f, 0.48f, 0.16f, 1f);
+        private static readonly Color InkWrongColor = new Color(0.75f, 0.10f, 0.10f, 1f);
 
         public string CurrentHeaderText => headerText != null ? headerText.text : string.Empty;
         public string CurrentFormulaText => formulaText != null ? formulaText.text : string.Empty;
         public string CurrentFeedbackText => feedbackText != null ? feedbackText.text : string.Empty;
+        public string CurrentBlueprintAnswerText => blueprintAnswerText != null ? blueprintAnswerText.text : string.Empty;
         public bool IsCheckmarkShowing => checkMarkRoot != null && checkMarkRoot.gameObject.activeSelf;
 
         public void ConfigureReferences(
@@ -45,6 +55,24 @@ namespace Chapter4.AreaPerimeter
             HideMarks();
         }
 
+        public void ConfigureBlueprintReferences(
+            Renderer quadRenderer,
+            Material stage1Mat,
+            Material stage2Mat,
+            TextMeshPro answerText)
+        {
+            blueprintQuadRenderer = quadRenderer;
+            blueprintStage1Material = stage1Mat;
+            blueprintStage2Material = stage2Mat;
+            blueprintAnswerText = answerText;
+        }
+
+        public void SetBlueprintMaterials(Material stage1Mat, Material stage2Mat)
+        {
+            blueprintStage1Material = stage1Mat;
+            blueprintStage2Material = stage2Mat;
+        }
+
         private void Awake()
         {
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
@@ -60,9 +88,89 @@ namespace Chapter4.AreaPerimeter
         public void SetLockedDisplay(string phaseTitle, string npcName)
         {
             HideMarks();
+            SetBlueprintActive(false, 0);
             if (headerText != null) headerText.text = phaseTitle;
             if (formulaText != null) formulaText.text = "TERKUNCI";
-            if (feedbackText != null) feedbackText.text = $"Tanya {npcName} terlebih dahulu!";
+            if (feedbackText != null) feedbackText.text = "Bicara dengan paman terlebih dulu!";
+        }
+
+        public void SetBlueprintLockedDisplay(string phaseTitle, string npcName)
+        {
+            HideMarks();
+            SetBlueprintActive(true, 0);
+            if (headerText != null) headerText.text = phaseTitle;
+            if (formulaText != null) formulaText.text = "TERKUNCI";
+            if (blueprintAnswerText != null)
+            {
+                blueprintAnswerText.text = "?";
+                blueprintAnswerText.color = InkNavyColor;
+            }
+            if (feedbackText != null) feedbackText.text = "Bicara dengan paman terlebih dulu!";
+        }
+
+        public void SetBlueprintHiddenLockedDisplay(string headerTitle, string feedbackMessage)
+        {
+            HideMarks();
+            SetBlueprintActive(false, 0);
+            if (headerText != null) headerText.text = headerTitle;
+            if (formulaText != null) formulaText.text = "Terkunci";
+            if (feedbackText != null) feedbackText.text = feedbackMessage;
+        }
+
+        public void SetBlueprintPromptDisplay(int stageIndex, string headerTitle, string typedDigits, string hintLine, string statusFormula = null)
+        {
+            HideMarks();
+            SetBlueprintActive(true, stageIndex);
+            if (headerText != null) headerText.text = headerTitle;
+            if (formulaText != null) formulaText.text = statusFormula ?? string.Empty;
+            if (blueprintAnswerText != null)
+            {
+                blueprintAnswerText.text = string.IsNullOrEmpty(typedDigits) ? "..." : typedDigits;
+                blueprintAnswerText.color = InkNavyColor;
+            }
+            if (feedbackText != null) feedbackText.text = hintLine;
+        }
+
+        public void ShowBlueprintCorrect(int stageIndex, string finalDigits, string praiseLine, string statusFormula = null)
+        {
+            SetBlueprintActive(true, stageIndex);
+            if (blueprintAnswerText != null)
+            {
+                blueprintAnswerText.text = finalDigits;
+                blueprintAnswerText.color = InkCorrectColor;
+            }
+            ShowCorrect(statusFormula ?? string.Empty, praiseLine);
+        }
+
+        public void ShowBlueprintWrong(int stageIndex, string attemptedDigits, string correctionHint, string statusFormula = null)
+        {
+            SetBlueprintActive(true, stageIndex);
+            if (blueprintAnswerText != null)
+            {
+                blueprintAnswerText.text = string.IsNullOrEmpty(attemptedDigits) ? "?" : attemptedDigits;
+                blueprintAnswerText.color = InkWrongColor;
+            }
+            ShowWrong(statusFormula ?? string.Empty, correctionHint);
+        }
+
+        private void SetBlueprintActive(bool active, int stageIndex)
+        {
+            if (blueprintQuadRenderer != null)
+            {
+                blueprintQuadRenderer.gameObject.SetActive(active);
+                if (active)
+                {
+                    Material targetMat = stageIndex == 0 ? blueprintStage1Material : blueprintStage2Material;
+                    if (targetMat != null)
+                    {
+                        blueprintQuadRenderer.sharedMaterial = targetMat;
+                    }
+                }
+            }
+            if (blueprintAnswerText != null)
+            {
+                blueprintAnswerText.gameObject.SetActive(active);
+            }
         }
 
         public void SetPromptDisplay(string phaseTitle, string formulaLine, string hintLine)
@@ -71,6 +179,39 @@ namespace Chapter4.AreaPerimeter
             if (headerText != null) headerText.text = phaseTitle;
             if (formulaText != null) formulaText.text = formulaLine;
             if (feedbackText != null) feedbackText.text = hintLine;
+        }
+
+        public void PreviewBlueprintMarkImmediate(
+            int stageIndex,
+            string headerTitle,
+            string digits,
+            string statusFormula,
+            string feedbackLine,
+            bool showCheckmark,
+            bool showCrossmark)
+        {
+            HideMarks();
+            SetBlueprintActive(true, stageIndex);
+            if (headerText != null) headerText.text = headerTitle ?? string.Empty;
+            if (formulaText != null) formulaText.text = statusFormula ?? string.Empty;
+            if (feedbackText != null) feedbackText.text = feedbackLine ?? string.Empty;
+            if (blueprintAnswerText != null)
+            {
+                blueprintAnswerText.text = string.IsNullOrEmpty(digits) ? "..." : digits;
+                blueprintAnswerText.color = showCheckmark
+                    ? InkCorrectColor
+                    : (showCrossmark ? InkWrongColor : InkNavyColor);
+            }
+            if (checkMarkRoot != null)
+            {
+                checkMarkRoot.localScale = Vector3.one;
+                checkMarkRoot.gameObject.SetActive(showCheckmark);
+            }
+            if (wrongMarkRoot != null)
+            {
+                wrongMarkRoot.localScale = Vector3.one;
+                wrongMarkRoot.gameObject.SetActive(showCrossmark);
+            }
         }
 
         public void ShowCorrect(string completedEquation, string praiseLine)
@@ -83,10 +224,13 @@ namespace Chapter4.AreaPerimeter
             if (checkMarkRoot != null)
             {
                 checkMarkRoot.gameObject.SetActive(true);
-                _markAnimCoroutine = StartCoroutine(PopMarkRoutine(checkMarkRoot, 0f));
+                if (Application.isPlaying)
+                    _markAnimCoroutine = StartCoroutine(PopMarkRoutine(checkMarkRoot, 0f));
+                else
+                    checkMarkRoot.localScale = Vector3.one;
             }
 
-            if (audioSource != null)
+            if (Application.isPlaying && audioSource != null)
             {
                 audioSource.pitch = 1f;
                 audioSource.PlayOneShot(Chapter4AudioSynth.GetChalkSuccessClip(), 0.85f);
@@ -103,10 +247,13 @@ namespace Chapter4.AreaPerimeter
             if (wrongMarkRoot != null)
             {
                 wrongMarkRoot.gameObject.SetActive(true);
-                _markAnimCoroutine = StartCoroutine(PopMarkRoutine(wrongMarkRoot, 1.55f));
+                if (Application.isPlaying)
+                    _markAnimCoroutine = StartCoroutine(PopMarkRoutine(wrongMarkRoot, 1.55f));
+                else
+                    wrongMarkRoot.localScale = Vector3.one;
             }
 
-            if (audioSource != null)
+            if (Application.isPlaying && audioSource != null)
             {
                 audioSource.pitch = 1f;
                 audioSource.PlayOneShot(Chapter4AudioSynth.GetChalkWrongClip(), 0.8f);

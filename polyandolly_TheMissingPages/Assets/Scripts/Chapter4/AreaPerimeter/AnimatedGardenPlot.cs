@@ -61,6 +61,12 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private float waterInterval = 0.08f;
         [SerializeField] private float waterGrowDuration = 0.30f;
 
+        [Header("Dynamic Rectangular Grid Pool (Fase 1 Acak)")]
+        [SerializeField] private bool isDynamicRectangularPlot = false;
+        [SerializeField] private float dynamicCellSize = 2.55f;
+        [SerializeField] private int activeWidth = 5;
+        [SerializeField] private int activeHeight = 5;
+
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
 
@@ -71,7 +77,12 @@ namespace Chapter4.AreaPerimeter
         private int _focusAreaSubStep = 0;
 
         public int CellCount => cells != null ? cells.Count : 0;
-        public int FenceSegmentCount => orderedFenceSegments != null ? orderedFenceSegments.Count : 0;
+        public int ActiveWidth => activeWidth;
+        public int ActiveHeight => activeHeight;
+        public bool IsDynamicRectangularPlot => isDynamicRectangularPlot;
+        public int FenceSegmentCount => isDynamicRectangularPlot
+            ? Mathf.Min(orderedFenceSegments != null ? orderedFenceSegments.Count : 0, 2 * (activeWidth + activeHeight))
+            : (orderedFenceSegments != null ? orderedFenceSegments.Count : 0);
         public bool FencesBuilt => _fencesBuilt;
         public bool CropsGrown => _cropsGrown;
 
@@ -115,6 +126,147 @@ namespace Chapter4.AreaPerimeter
             zoneBBanner = bannerB;
             heightGuideRoot = heightGuide;
             ApplyStageVisuals(_focusState, _focusAreaSubStep);
+        }
+
+        public void ConfigureDynamicPool(bool enabled, float cellSize, int defaultWidth, int defaultHeight)
+        {
+            isDynamicRectangularPlot = enabled;
+            dynamicCellSize = cellSize;
+            activeWidth = Mathf.Max(1, defaultWidth);
+            activeHeight = Mathf.Max(1, defaultHeight);
+            if (isDynamicRectangularPlot)
+            {
+                ApplyDynamicGridSize(activeWidth, activeHeight, false);
+            }
+        }
+
+        private bool IsCellInActiveBounds(GardenCellRef cell)
+        {
+            if (!isDynamicRectangularPlot) return true;
+            return cell.gridCoord.x >= 0 && cell.gridCoord.x < activeWidth &&
+                   cell.gridCoord.y >= 0 && cell.gridCoord.y < activeHeight;
+        }
+
+        /// <summary>
+        /// Mengatur ulang ukuran kebun persegi/persegi panjang secara dinamis dari pool 8x8,
+        /// menyusun ulang pagar keliling & tiang sudut, serta menentukan apakah pagar sudah terpasang sejak awal tahap.
+        /// </summary>
+        public void ApplyDynamicGridSize(
+            int widthX,
+            int heightZ,
+            bool fencesAlreadyBuilt,
+            string bottomStakeText = null,
+            string rightStakeText = null)
+        {
+            if (!isDynamicRectangularPlot) return;
+
+            if (_activeRoutine != null)
+            {
+                StopCoroutine(_activeRoutine);
+                _activeRoutine = null;
+            }
+
+            activeWidth = Mathf.Max(1, widthX);
+            activeHeight = Mathf.Max(1, heightZ);
+            _fencesBuilt = fencesAlreadyBuilt;
+            _cropsGrown = false;
+
+            if (cells != null)
+            {
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    GardenCellRef c = cells[i];
+                    bool inside = IsCellInActiveBounds(c);
+                    Transform cellRoot = c.borderRenderer != null ? c.borderRenderer.transform.parent : (c.soilRenderer != null ? c.soilRenderer.transform.parent : null);
+                    if (cellRoot != null) cellRoot.gameObject.SetActive(inside);
+
+                    if (inside)
+                    {
+                        if (c.soilRenderer != null && drySoilMat != null) c.soilRenderer.sharedMaterial = drySoilMat;
+                        ApplyNormalBorderMaterial(c);
+                        if (c.drySprout != null)
+                        {
+                            c.drySprout.gameObject.SetActive(true);
+                            c.drySprout.localScale = Vector3.one;
+                        }
+                        if (c.grownCrop != null)
+                        {
+                            c.grownCrop.gameObject.SetActive(false);
+                            c.grownCrop.localScale = Vector3.zero;
+                        }
+                    }
+                }
+            }
+
+            // Susun ulang segmen pagar searah jarum jam mengelilingi widthX x heightZ
+            int neededFences = 2 * (activeWidth + activeHeight);
+            if (orderedFenceSegments != null)
+            {
+                int idx = 0;
+                void PlaceFenceEdge(Vector3 localPos, float yawDeg)
+                {
+                    if (idx >= orderedFenceSegments.Count || orderedFenceSegments[idx] == null) { idx++; return; }
+                    Transform seg = orderedFenceSegments[idx++];
+                    seg.localPosition = localPos;
+                    seg.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
+                    seg.localScale = Vector3.one;
+                    seg.gameObject.SetActive(fencesAlreadyBuilt);
+                }
+
+                // Atas (+Z): x = 0..width-1
+                for (int x = 0; x < activeWidth; x++)
+                    PlaceFenceEdge(new Vector3((x + 0.5f) * dynamicCellSize, 0.08f, activeHeight * dynamicCellSize), 0f);
+                // Kanan (+X): y = height-1..0
+                for (int y = activeHeight - 1; y >= 0; y--)
+                    PlaceFenceEdge(new Vector3(activeWidth * dynamicCellSize, 0.08f, (y + 0.5f) * dynamicCellSize), 90f);
+                // Bawah (-Z): x = width-1..0
+                for (int x = activeWidth - 1; x >= 0; x--)
+                    PlaceFenceEdge(new Vector3((x + 0.5f) * dynamicCellSize, 0.08f, 0f), 180f);
+                // Kiri (-X): y = 0..height-1
+                for (int y = 0; y < activeHeight; y++)
+                    PlaceFenceEdge(new Vector3(0f, 0.08f, (y + 0.5f) * dynamicCellSize), -90f);
+
+                for (int rest = neededFences; rest < orderedFenceSegments.Count; rest++)
+                {
+                    if (orderedFenceSegments[rest] != null) orderedFenceSegments[rest].gameObject.SetActive(false);
+                }
+            }
+
+            // Posisikan 4 tiang sudut tepat pada keempat pojok persegi/persegi panjang aktif
+            if (cornerPosts != null && cornerPosts.Count >= 4)
+            {
+                Vector3[] corners =
+                {
+                    new Vector3(0f, 0.08f, activeHeight * dynamicCellSize),
+                    new Vector3(activeWidth * dynamicCellSize, 0.08f, activeHeight * dynamicCellSize),
+                    new Vector3(activeWidth * dynamicCellSize, 0.08f, 0f),
+                    new Vector3(0f, 0.08f, 0f)
+                };
+                for (int i = 0; i < 4; i++)
+                {
+                    if (cornerPosts[i] == null) continue;
+                    cornerPosts[i].localPosition = corners[i];
+                    cornerPosts[i].localScale = Vector3.one;
+                    cornerPosts[i].gameObject.SetActive(true);
+                }
+            }
+
+            // Posisikan patok sisi mengikuti ukuran aktif (tanpa angka agar pemain menghitung sendiri)
+            if (dimensionStakes != null)
+            {
+                if (dimensionStakes.Count > 0 && dimensionStakes[0].labelText != null)
+                {
+                    Transform stake0 = dimensionStakes[0].labelText.transform.parent;
+                    if (stake0 != null) stake0.localPosition = new Vector3(activeWidth * 0.5f * dynamicCellSize, 0f, -0.58f * dynamicCellSize);
+                    if (!string.IsNullOrEmpty(bottomStakeText)) dimensionStakes[0].labelText.text = bottomStakeText;
+                }
+                if (dimensionStakes.Count > 1 && dimensionStakes[1].labelText != null)
+                {
+                    Transform stake1 = dimensionStakes[1].labelText.transform.parent;
+                    if (stake1 != null) stake1.localPosition = new Vector3((activeWidth + 0.58f) * dynamicCellSize, 0f, activeHeight * 0.5f * dynamicCellSize);
+                    if (!string.IsNullOrEmpty(rightStakeText)) dimensionStakes[1].labelText.text = rightStakeText;
+                }
+            }
         }
 
         private void Awake()
@@ -169,6 +321,14 @@ namespace Chapter4.AreaPerimeter
                 for (int i = 0; i < cells.Count; i++)
                 {
                     GardenCellRef c = cells[i];
+                    bool inside = IsCellInActiveBounds(c);
+                    Transform cellRoot = c.borderRenderer != null ? c.borderRenderer.transform.parent : (c.soilRenderer != null ? c.soilRenderer.transform.parent : null);
+                    if (isDynamicRectangularPlot && cellRoot != null)
+                    {
+                        cellRoot.gameObject.SetActive(inside);
+                    }
+                    if (!inside) continue;
+
                     if (c.soilRenderer != null && drySoilMat != null) c.soilRenderer.sharedMaterial = drySoilMat;
                     ApplyNormalBorderMaterial(c);
                     if (c.drySprout != null)
@@ -312,11 +472,13 @@ namespace Chapter4.AreaPerimeter
             {
                 for (int i = 0; i < cells.Count; i++)
                 {
+                    if (!IsCellInActiveBounds(cells[i])) continue;
                     if (cells[i].borderRenderer != null) cells[i].borderRenderer.sharedMaterial = gridBorderErrorMat;
                 }
                 yield return new WaitForSeconds(0.22f);
                 for (int i = 0; i < cells.Count; i++)
                 {
+                    if (!IsCellInActiveBounds(cells[i])) continue;
                     ApplyNormalBorderMaterial(cells[i]);
                 }
                 yield return new WaitForSeconds(0.16f);
@@ -325,7 +487,7 @@ namespace Chapter4.AreaPerimeter
 
         private IEnumerator FenceBuildRoutine(Action onCompleted)
         {
-            int total = orderedFenceSegments != null ? orderedFenceSegments.Count : 0;
+            int total = FenceSegmentCount;
             if (progressFloatingText != null)
             {
                 progressFloatingText.gameObject.SetActive(false);
@@ -385,6 +547,7 @@ namespace Chapter4.AreaPerimeter
             {
                 for (int i = 0; i < cells.Count; i++)
                 {
+                    if (!IsCellInActiveBounds(cells[i])) continue;
                     if (targetZone < 0 || cells[i].zoneIndex == targetZone)
                     {
                         matching.Add(cells[i]);
@@ -422,6 +585,7 @@ namespace Chapter4.AreaPerimeter
             {
                 for (int i = 0; i < cells.Count; i++)
                 {
+                    if (!IsCellInActiveBounds(cells[i])) continue;
                     if (cells[i].grownCrop != null && !cells[i].grownCrop.gameObject.activeSelf)
                     {
                         allGrown = false;

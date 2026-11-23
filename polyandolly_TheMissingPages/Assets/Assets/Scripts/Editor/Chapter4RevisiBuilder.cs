@@ -17,6 +17,16 @@ namespace Chapter4.Editor
     {
         private const string ScenePath = "Assets/Scenes/SC_Chapter4-Revisi.unity";
         private const string TexDir = "Assets/Assets/Textures/Chapter4";
+        private const string WellTexDir = "Assets/Assets/Textures/Chapter4/Well";
+        private const string WellFbxPath = "Assets/Assets/Models/Chapter4/Well_Sumur_Parts.fbx";
+        private const string Sumur1TexPath = "Assets/Assets/Prefabs/materi/ch_4/sumur_1.png";
+        private const string Sumur2TexPath = "Assets/Assets/Prefabs/materi/ch_4/sumur_2.png";
+        private const string PondTexDir = "Assets/Assets/Textures/Chapter4/Pond";
+        private const string PondFbxPath = "Assets/Assets/Models/Chapter4/Pond_Kolam_Parts.fbx";
+        private const string PondSiku1TexPath = "Assets/Assets/Textures/Chapter4/Pond/Tex_Blueprint_Kolam_Siku_1.png";
+        private const string PondSiku2TexPath = "Assets/Assets/Textures/Chapter4/Pond/Tex_Blueprint_Kolam_Siku_2.png";
+        private const string PondSamaKaki1TexPath = "Assets/Assets/Textures/Chapter4/Pond/Tex_Blueprint_Kolam_SamaKaki_1.png";
+        private const string PondSamaKaki2TexPath = "Assets/Assets/Textures/Chapter4/Pond/Tex_Blueprint_Kolam_SamaKaki_2.png";
         private const string MatDir = "Assets/Assets/Materials/Chapter4Revisi";
         private const string MeshDir = "Assets/Assets/Meshes/Chapter4Revisi";
 
@@ -62,20 +72,103 @@ namespace Chapter4.Editor
             public Material tunnelVoid;
             public Material tunnelVortex;
             public Material lanternWarmGlow;
+            public Material blueprintSumur1;
+            public Material blueprintSumur2;
+            public Material blueprintPondSiku1;
+            public Material blueprintPondSiku2;
+            public Material blueprintPondSamaKaki1;
+            public Material blueprintPondSamaKaki2;
+            public Material keyBackspaceBg;
+            public Material keyEnterBg;
+            public Material keyIconWhite;
+            public Material wellEarth;
+            public Material wellWater;
+            public Material wellStoneWarm;
+            public Material wellStoneCool;
+            public Material wellStoneRim;
+            public Material wellMortar;
+            public Material wellWoodWarm;
+            public Material wellWoodDark;
+            public Material wellWoodShingle;
+            public Material wellRope;
+            public Material wellIron;
+            public Material pondMudDeep;
+            public Material pondConcrete;
+            public Material pondConcreteCurb;
+            public Material liquidWater;
+            public Material pondMarkerYellow;
+            public Material pondFishOrange;
+            public Material pondFishGold;
+            public Material pondFishCyan;
+            public Material pondFishWhite;
+            public Material pondFishEye;
+            public Material pondPumpBlue;
+            public Material pondPumpCyan;
+            public Material pondPumpLight;
+            public Material pondCardboard;
+            public Material pondPumpArrow;
+            public Material pondPumpHose;
         }
 
         [MenuItem("Tools/Chapter4/Build All Chapter 4 Revisi")]
         public static void BuildAll()
         {
             EnsureDirectory(TexDir);
+            EnsureDirectory(WellTexDir);
+            EnsureDirectory(PondTexDir);
             EnsureDirectory(MatDir);
             EnsureDirectory(MeshDir);
 
             Texture2D pencilTex = EnsurePencilCircleTexture();
             Texture2D paperTex = EnsureNotebookGridTexture();
+            ConfigureBlueprintTextureImport(Sumur1TexPath);
+            ConfigureBlueprintTextureImport(Sumur2TexPath);
+            ConfigureBlueprintTextureImport(PondSiku1TexPath);
+            ConfigureBlueprintTextureImport(PondSiku2TexPath);
+            ConfigureBlueprintTextureImport(PondSamaKaki1TexPath);
+            ConfigureBlueprintTextureImport(PondSamaKaki2TexPath);
+            ConfigureModelFbxImport(WellFbxPath);
+            ConfigureModelFbxImport(PondFbxPath);
             MaterialPalette mats = BuildMaterials(pencilTex, paperTex);
 
             BuildScene(mats);
+        }
+
+        private static void ConfigureBlueprintTextureImport(string texPath)
+        {
+            TextureImporter ti = AssetImporter.GetAtPath(texPath) as TextureImporter;
+            if (ti == null) return;
+            bool changed = false;
+            if (ti.textureType != TextureImporterType.Default) { ti.textureType = TextureImporterType.Default; changed = true; }
+            if (!ti.alphaIsTransparency) { ti.alphaIsTransparency = true; changed = true; }
+            if (!ti.sRGBTexture) { ti.sRGBTexture = true; changed = true; }
+            if (ti.wrapMode != TextureWrapMode.Clamp) { ti.wrapMode = TextureWrapMode.Clamp; changed = true; }
+            if (ti.npotScale != TextureImporterNPOTScale.None) { ti.npotScale = TextureImporterNPOTScale.None; changed = true; }
+            if (changed) ti.SaveAndReimport();
+        }
+
+        private static void ConfigureModelFbxImport(string fbxPath)
+        {
+            ModelImporter mi = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+            if (mi == null) return;
+            bool changed = false;
+            if (!Mathf.Approximately(mi.globalScale, 1f)) { mi.globalScale = 1f; changed = true; }
+            if (!mi.useFileScale) { mi.useFileScale = true; changed = true; }
+            if (mi.addCollider) { mi.addCollider = false; changed = true; }
+            if (changed) mi.SaveAndReimport();
+        }
+
+        private static Texture2D EnsureRepeatTexture(string texPath)
+        {
+            TextureImporter ti = AssetImporter.GetAtPath(texPath) as TextureImporter;
+            if (ti != null)
+            {
+                bool changed = false;
+                if (!ti.sRGBTexture) { ti.sRGBTexture = true; changed = true; }
+                if (ti.wrapMode != TextureWrapMode.Repeat) { ti.wrapMode = TextureWrapMode.Repeat; changed = true; }
+                if (changed) ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
         }
 
         private static Texture2D EnsurePencilCircleTexture()
@@ -142,6 +235,18 @@ namespace Chapter4.Editor
             Texture2D vortexTex = AssetDatabase.LoadAssetAtPath<Texture2D>(vortexTexPath);
             Material portalGlowMat = EnsureUnlitSolidMat("Mat_Ch4_PortalGlow", new Color(0.32f, 0.86f, 1.0f));
 
+            Texture2D sumur1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Sumur1TexPath);
+            Texture2D sumur2Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Sumur2TexPath);
+            Texture2D pondSiku1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondSiku1TexPath);
+            Texture2D pondSiku2Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondSiku2TexPath);
+            Texture2D pondSamaKaki1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondSamaKaki1TexPath);
+            Texture2D pondSamaKaki2Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondSamaKaki2TexPath);
+            Texture2D wellStoneTex = EnsureRepeatTexture($"{WellTexDir}/Tex_Well_StoneGrain.png");
+            Texture2D wellWoodTex = EnsureRepeatTexture($"{WellTexDir}/Tex_Well_WoodGrain.png");
+            Texture2D wellRopeTex = EnsureRepeatTexture($"{WellTexDir}/Tex_Well_Rope.png");
+            Texture2D wellWaterTex = EnsureRepeatTexture($"{WellTexDir}/Tex_Well_Water.png");
+            Texture2D wellEarthTex = EnsureRepeatTexture($"{WellTexDir}/Tex_Well_Earth.png");
+
             MaterialPalette p = new MaterialPalette
             {
                 meadowGrass = EnsureLitMat("Mat_Ch4_MeadowGrass", new Color(0.28f, 0.70f, 0.30f)),
@@ -185,7 +290,43 @@ namespace Chapter4.Editor
                 tunnelVortex = vortexTex != null
                     ? EnsureTransparentMat("Mat_Ch4_TunnelVortex", vortexTex, Color.white, true)
                     : portalGlowMat,
-                lanternWarmGlow = EnsureUnlitSolidMat("Mat_Ch4_LanternWarm", new Color(1.0f, 0.86f, 0.38f))
+                lanternWarmGlow = EnsureUnlitSolidMat("Mat_Ch4_LanternWarm", new Color(1.0f, 0.86f, 0.38f)),
+                blueprintSumur1 = EnsureTransparentMat("Mat_Ch4_Blueprint_Sumur1", sumur1Tex, Color.white, true),
+                blueprintSumur2 = EnsureTransparentMat("Mat_Ch4_Blueprint_Sumur2", sumur2Tex, Color.white, true),
+                blueprintPondSiku1 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSiku1", pondSiku1Tex, Color.white, true),
+                blueprintPondSiku2 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSiku2", pondSiku2Tex, Color.white, true),
+                blueprintPondSamaKaki1 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSamaKaki1", pondSamaKaki1Tex, Color.white, true),
+                blueprintPondSamaKaki2 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSamaKaki2", pondSamaKaki2Tex, Color.white, true),
+                keyBackspaceBg = EnsureUnlitSolidMat("Mat_Ch4_KeyBackspaceBg", new Color(0.86f, 0.24f, 0.22f)),
+                keyEnterBg = EnsureUnlitSolidMat("Mat_Ch4_KeyEnterBg", new Color(0.14f, 0.62f, 0.28f)),
+                keyIconWhite = EnsureUnlitSolidMat("Mat_Ch4_KeyIconWhite", Color.white),
+                wellEarth = EnsureLitTexturedMat("Mat_Ch4_WellEarth", wellEarthTex, new Color(0.76f, 0.70f, 0.64f), new Vector2(3f, 3f)),
+                wellWater = EnsureLitTexturedMat("Mat_Ch4_WellWater", wellWaterTex, new Color(0.75f, 0.98f, 1.0f), new Vector2(2f, 2f), smoothness: 0.90f),
+                wellStoneWarm = EnsureLitTexturedMat("Mat_Ch4_WellStoneWarm", wellStoneTex, new Color(0.86f, 0.82f, 0.76f), Vector2.one, smoothness: 0.16f),
+                wellStoneCool = EnsureLitTexturedMat("Mat_Ch4_WellStoneCool", wellStoneTex, new Color(0.70f, 0.73f, 0.77f), Vector2.one, smoothness: 0.16f),
+                wellStoneRim = EnsureLitTexturedMat("Mat_Ch4_WellStoneRim", wellStoneTex, new Color(0.92f, 0.88f, 0.81f), Vector2.one, smoothness: 0.18f),
+                wellMortar = EnsureLitMat("Mat_Ch4_WellMortar", new Color(0.16f, 0.15f, 0.14f)),
+                wellWoodWarm = EnsureLitTexturedMat("Mat_Ch4_WellWoodWarm", wellWoodTex, new Color(0.92f, 0.82f, 0.72f), Vector2.one, smoothness: 0.26f),
+                wellWoodDark = EnsureLitTexturedMat("Mat_Ch4_WellWoodDark", wellWoodTex, new Color(0.64f, 0.56f, 0.48f), Vector2.one, smoothness: 0.22f),
+                wellWoodShingle = EnsureLitTexturedMat("Mat_Ch4_WellWoodShingle", wellWoodTex, new Color(0.98f, 0.88f, 0.78f), Vector2.one, smoothness: 0.24f),
+                wellRope = EnsureLitTexturedMat("Mat_Ch4_WellRope", wellRopeTex, new Color(0.98f, 0.92f, 0.84f), new Vector2(3f, 1f), smoothness: 0.10f),
+                wellIron = EnsureLitMat("Mat_Ch4_WellIron", new Color(0.14f, 0.14f, 0.16f)),
+                pondMudDeep = EnsureLitTexturedMat("Mat_Ch4_PondMudDeep", wellEarthTex, new Color(0.56f, 0.48f, 0.41f), new Vector2(3.5f, 3.5f)),
+                pondConcrete = EnsureLitTexturedMat("Mat_Ch4_PondConcrete", wellStoneTex, new Color(0.84f, 0.85f, 0.88f), new Vector2(2.4f, 2.4f), smoothness: 0.28f),
+                pondConcreteCurb = EnsureLitMat("Mat_Ch4_PondConcreteCurb", new Color(0.52f, 0.54f, 0.57f)),
+                liquidWater = EnsureLiquidWaterMat("Mat_Ch4_LiquidWater", wellWaterTex),
+                pondMarkerYellow = EnsureLitMat("Mat_Ch4_PondMarkerYellow", new Color(0.98f, 0.82f, 0.18f)),
+                pondFishOrange = EnsureLitMat("Mat_Ch4_PondFishOrange", new Color(0.96f, 0.42f, 0.12f)),
+                pondFishGold = EnsureLitMat("Mat_Ch4_PondFishGold", new Color(0.99f, 0.78f, 0.18f)),
+                pondFishCyan = EnsureLitMat("Mat_Ch4_PondFishCyan", new Color(0.16f, 0.76f, 0.88f)),
+                pondFishWhite = EnsureLitMat("Mat_Ch4_PondFishWhite", new Color(0.97f, 0.97f, 0.95f)),
+                pondFishEye = EnsureLitMat("Mat_Ch4_PondFishEye", new Color(0.06f, 0.07f, 0.09f)),
+                pondPumpBlue = EnsureLitMat("Mat_Ch4_PondPumpBlue", new Color(0.20f, 0.48f, 0.80f)),
+                pondPumpCyan = EnsureLitMat("Mat_Ch4_PondPumpCyan", new Color(0.16f, 0.70f, 0.86f)),
+                pondPumpLight = EnsureLitMat("Mat_Ch4_PondPumpLight", new Color(0.58f, 0.82f, 0.98f)),
+                pondCardboard = EnsureLitMat("Mat_Ch4_PondCardboard", new Color(0.64f, 0.49f, 0.33f)),
+                pondPumpArrow = EnsureLitMat("Mat_Ch4_PondPumpArrow", new Color(0.95f, 0.74f, 0.60f)),
+                pondPumpHose = EnsureLitMat("Mat_Ch4_PondPumpHose", new Color(0.12f, 0.42f, 0.60f))
             };
             AssetDatabase.SaveAssets();
             return p;
@@ -202,11 +343,13 @@ namespace Chapter4.Editor
             GameObject worldRoot = new GameObject("Chapter4_World_Root");
             GameObject managersRoot = new GameObject("Chapter4_Managers");
 
-            // Setup Danau Air Bawah & 3 Pulau Kebun Luas (Pulau 3 diperpanjang utk 10x10 & Terowongan ujung)
+            // Setup Danau Air Bawah & 3 Pulau Kebun Luas (Pulau 2 punya lubang pit air sumur di (4.5, 69.0), Pulau 3 punya cekungan kolam ikan segitiga di (11.0, 128.0))
+            Vector3 phase2WellCenter = new Vector3(4.5f, 0f, 69.0f);
+            Vector3 phase3PondCenter = new Vector3(11.0f, 0f, 128.0f);
             CreateWaterLake(worldRoot.transform, mats.waterLake);
             CreateIslandPlatform(worldRoot.transform, "Island_Phase1", new Vector3(0f, -0.5f, 12f), new Vector3(54f, 1f, 46f), mats);
-            CreateIslandPlatform(worldRoot.transform, "Island_Phase2", new Vector3(0f, -0.5f, 70f), new Vector3(54f, 1f, 46f), mats);
-            CreateIslandPlatform(worldRoot.transform, "Island_Phase3", new Vector3(0f, -0.5f, 133.0f), new Vector3(56f, 1f, 56f), mats);
+            CreateIslandPlatformWithPit(worldRoot.transform, "Island_Phase2", new Vector3(0f, -0.5f, 70f), new Vector3(54f, 1f, 46f), phase2WellCenter, new Vector2(4.8f, 4.8f), mats);
+            CreateIslandPlatformWithPit(worldRoot.transform, "Island_Phase3", new Vector3(0f, -0.5f, 133.0f), new Vector3(56f, 1f, 56f), phase3PondCenter, new Vector2(13.6f, 11.6f), mats);
 
             // Setup Jembatan Terbuka Permanen sejak awal (tanpa barrier & tanpa mekanik muncul jembatan)
             CreatePermanentOpenBridge(worldRoot.transform, "Bridge_1to2", new Vector3(0f, -0.05f, 41f), 12f, mats);
@@ -223,84 +366,65 @@ namespace Chapter4.Editor
                 "Pak Tani Budi - Fase 1",
                 new[]
                 {
-                    "Halo Poly dan Olly! Selamat datang di Kebun Persegi Panjang 5x8!\n\nDi fase ini kita akan belajar KELILING dan LUAS lewat kerja sama tim.",
-                    "BAGI TUGAS BERDUA:\nKebun di depan sangat luas (8 petak mendatar x 5 petak ke depan) agar kalian berbagi tugas menghitung!\nSatu pemain berjalan menghitung sisi PANJANG (p), dan temanmu menghitung sisi LEBAR (l).",
-                    "LANGKAH 1 - KELILING (PENJUMLAHAN):\nDiskusikan ukuran p & l lalu berdiri di Lembaran Kertas 1-20!\nJumlahkan 2 sisi panjang (p + p) pada satu angka, dan 2 sisi lebar (l + l) pada angka lainnya.\nRumus: K = (p + p) + (l + l).",
-                    "LANGKAH 2 - LUAS (OTOMATIS DARI p & l):\nSetelah pagar keliling terpasang, kalian tinggal mengisi nilai Panjang (p) & Lebar (l) di kertas — papan tulis akan otomatis menghitung Luas = p x l dan menyirami seluruh tanaman!"
+                    "Halo Poly dan Olly! Di depan kalian ada kebun dengan ukuran acak.\n\nAyo berdiskusi dan hitung Keliling serta Luasnya!",
+                    "Ayo bantu paman membuat pagar kebun, untuk itu kita perlu tahu panjang seluruh sisi kebun!\n\nK = 4 × s\nInjak angka 0-9 di kertas keypad, tekan HAPUS jika salah, lalu injak ENTER untuk memasang pagar.",
+                    "Setelah membuat pagar, paman perlu menyiram seluruh tanaman. Jadi bantu paman menghitung luas permukaan tanah yang akan disiram!\n\nHitung Panjang (p) dan Lebar (l) yang baru, hitung L = p × l, ketik di keypad, lalu injak ENTER."
                 });
 
             TutorialNpc npc2 = SetupFarmerNpc("NPC_Petani_2", new Vector3(0f, 0f, 57.5f), npcPrefab, mats,
                 "Pak Tani Sari - Fase 2",
                 new[]
                 {
-                    "Hebat! Kalian kini tiba di Kebun TRAPESIUM SAMA KAKI!\n\nTrapesium memiliki sepasang sisi sejajar tidak sama panjang (Atas a & Bawah b) serta dua sisi miring sama panjang (m1 & m2).",
-                    "LANGKAH 1 - KELILING TRAPESIUM (PENJUMLAHAN):\nBagi tugas! Satu pemain jumlahkan Sisi Atas + Sisi Bawah (a + b).\nTemanmu hitung kedua Sisi Miring dari 5 ruas patok tepi (m ≈ 5 m per sisi) lalu jumlahkan (m1 + m2)!\nBerdirilah di Kertas 1-20 untuk K = (a + b) + (m1 + m2).",
-                    "LANGKAH 2 - LUAS TRAPESIUM (2 TAHAP CO-OP):\nSetelah pagar terpasang:\n• Tahap 1: Isi Sisi Atas (a) & Sisi Bawah (b) di Kertas agar papan tulis hitung (a + b).\n• Tahap 2: Satu pemain jawab pembagian : 2 di dalam kurung, temanmu masukkan tinggi (t), lalu mesin hitung Luasnya!"
+                    "Halo Poly dan Olly! Di depan sana ada lubang mata air yang masih terbuka.\n\nAyo amankan air desa dengan membangun Dinding Sumur dan Penutup Sumur!",
+                    "Untuk membuat dinding sumur, paman perlu menghitung keliling sumur itu. Coba lihat pada papan tulis, mungkin informasi di sana dapat membantumu!",
+                    "Setelah membuat dinding sumur, paman perlu membuat penutup sumur itu. Bantu paman menghitung luas sumur itu, coba lihat pada papan tulis, mungkin informasi di sana dapat membantumu!"
                 });
 
-            TutorialNpc npc3 = SetupFarmerNpc("NPC_Petani_3", new Vector3(-3.2f, 0f, 114.2f), npcPrefab, mats,
-                "Pak Tani Jaya - Fase 3",
+            TutorialNpc npc3 = SetupFarmerNpc("NPC_Petani_3", new Vector3(-5.2f, 0f, 115.5f), npcPrefab, mats,
+                "Pak Tani Eko - Fase 3",
                 new[]
                 {
-                    "Luar biasa! Tantangan puncak: Kebun PERSEGI 10 m yang terbagi menjadi 2 TRAPESIUM IDENTIK (dengan 2 segitiga putih kosong di sudut)!\n\nLihat tanda garis strip (|) di sisi persegi: semua 8 segmen setengah sisi sama panjang (10 : 2 = 5 m)!",
-                    "LANGKAH 1 - KELILING DAERAH ARSIR (PENJUMLAHAN):\nHitung seluruh tepi LUAR kebun berwarna cokelat saja (garis tengah TIDAK dipagar!):\n• Pemain 1: Jumlahkan 4 sisi lurus luar (5 + 5 + 5 + 5).\n• Pemain 2: Hitung 2 sisi miring dari 7 ruas patok kuning (m ≈ 7 m per sisi) lalu jumlahkan (m1 + m2)!",
-                    "LANGKAH 2 - LUAS 2 TRAPESIUM (2 TAHAP CO-OP):\nRumus 2 Trapesium Identik: L = 2 x ((a + b) : 2) x t = (a + b) x t.\n• Tahap 1: Isi Sisi Pendek (a = 5) & Garis Tengah (b = 10) di Kertas agar disimpan!\n• Tahap 2: Satu pemain jawab penjumlahan di dalam kurung (a + b), temanmu masukkan Tinggi (t), lalu mesin hitung Luasnya!"
+                    "Halo Poly dan Olly! Di depan sana ada kolam ikan yang hancur. Paman harus membuatnya kembali!",
+                    "Paman perlu membuat dinding kolam agar air dapat ditampung di kolam. Untuk itu bantu paman hitung keliling kolam ikan itu!",
+                    "Setelah membuat dinding kolam, paman perlu membuat dasaran kolam untuk menampung air. Untuk itu bantu paman hitung luas dasaran kolam ikan itu!"
                 });
 
             // Bangun Puzzle Lengkap Fase 1, Fase 2, Fase 3
             var phaseInstances = new List<Chapter4PhaseInstance>();
 
-            // --- FASE 1: Persegi Panjang 5x8 (8 mendatar x 5 ke depan = 40 petak; K = 16+10 = 26 m; L = 8x5 = 40 m^2) ---
-            phaseInstances.Add(BuildPhaseStage(
-                managersRoot.transform, worldRoot.transform, mats,
+            // --- FASE 1: Persegi Acak (Keliling) -> Persegi Panjang Acak Berpagar (Luas) + Keypad 1-9/0/Hapus/Enter ---
+            phaseInstances.Add(BuildDynamicRandomPhaseStage(
+                managersRoot.transform,
+                worldRoot.transform,
+                mats,
                 phaseIndex: 0,
-                phaseTitle: "FASE 1 : PERSEGI PANJANG",
+                phaseTitle: "FASE 1 : PERSEGI & PERSEGI PANJANG",
                 npcDisplayName: "Pak Tani Budi",
                 npc: npc1,
-                shapeType: PhaseShapeType.Rectangle,
-                baseZ: 12.0f,
-                gardenPos: new Vector3(-4.0f, 0.04f, 10.5f),
-                periA: 16, periB: 10, expPerim: 26,
-                areaA: 8, areaB: 5, expArea: 40,
-                hasSubArea: false, subAreaA: 0, subAreaB: 0,
-                areaFormulaPrompt: "Luas = p x l",
-                areaPraise: "Pas 40 m²! Semua wortel tumbuh subur!",
-                cells: BuildRectangleCells(8, 5),
-                stakes: new[]
-                {
-                    new StakeSpec { coordPos = new Vector2(4.0f, -0.52f), hiddenText = "Sisi Panjang (p) <->\nHitung jumlah petak!", revealedText = "Panjang (p) = 8 m\n(p + p = 16 m)", startsRevealed = false, yaw = 0f },
-                    new StakeSpec { coordPos = new Vector2(8.52f, 2.5f), hiddenText = "Sisi Lebar (l) ^\nHitung jumlah petak!", revealedText = "Lebar (l) = 5 m\n(l + l = 10 m)", startsRevealed = false, yaw = 0f }
-                }
+                keypadBasePos: new Vector3(-13.0f, 0.03f, 11.2f),
+                chalkboardPos: new Vector3(-13.0f, 0f, 17.6f),
+                gardenPos: new Vector3(-2.5f, 0.04f, 4.5f),
+                areaPraise: "Benar! Seluruh tanaman kebun akan segera disiram!"
             ));
 
-            // --- FASE 2: Trapesium Sama Kaki (a=4, b=8, t=5, m≈5 & 5; K = 12+10 = 22 m; L = ((4+8)/2)x5 = 30 m^2) ---
-            phaseInstances.Add(BuildPhaseStage(
-                managersRoot.transform, worldRoot.transform, mats,
+            // --- FASE 2: Membangun Sumur dari Lubang Air (r = 7 cm, d = 14 cm; Keliling = 44 cm -> Dinding Sumur; Luas = 154 cm² -> Penutup Sumur) ---
+            phaseInstances.Add(BuildWellPhaseStage(
+                managersRoot.transform,
+                worldRoot.transform,
+                mats,
                 phaseIndex: 1,
-                phaseTitle: "FASE 2 : TRAPESIUM",
+                phaseTitle: "FASE 2 : MEMBANGUN SUMUR",
                 npcDisplayName: "Pak Tani Sari",
                 npc: npc2,
-                shapeType: PhaseShapeType.Trapezoid,
-                baseZ: 68.0f,
-                gardenPos: new Vector3(-4.0f, 0.04f, 65.5f),
-                periA: 12, periB: 10, expPerim: 22,
-                areaA: 4, areaB: 8, expArea: 30,
-                hasSubArea: false, subAreaA: 0, subAreaB: 0,
-                areaFormulaPrompt: "Luas = ((a + b) : 2) x t",
-                areaPraise: "Pas 30 m²! Bunga matahari trapesium mekar cerah!",
-                cells: null,
-                stakes: new[]
-                {
-                    new StakeSpec { coordPos = new Vector2(4.6f, -0.58f), hiddenText = "Sisi Bawah (b) <->\nHitung petak alas!", revealedText = "Bawah (b) = 8 m\nAtas + Bawah = 4 + 8 = 12 m", startsRevealed = false, yaw = 0f },
-                    new StakeSpec { coordPos = new Vector2(4.0f, 5.58f), hiddenText = "Sisi Atas (a) <->\nHitung petak atas!", revealedText = "Atas (a) = 4 m\nSimpan a & b di Tahap 1!", startsRevealed = false, yaw = 0f },
-                    new StakeSpec { coordPos = new Vector2(0.05f, 2.75f), hiddenText = "Sisi Miring Kiri (m1) /\nHitung ruas patok tepi!", revealedText = "Miring Kiri (m1) ≈ 5 m\n(5 ruas patok, dibulatkan dr 5,4 m)", startsRevealed = false, yaw = 0f },
-                    new StakeSpec { coordPos = new Vector2(7.95f, 2.75f), hiddenText = "Sisi Miring Kanan (m2) \\\nHitung ruas patok tepi!", revealedText = "Miring ≈ 5 + 5 = 10 m\nUntuk Luas pakai Tinggi (t)!", startsRevealed = false, yaw = 0f },
-                    new StakeSpec { coordPos = new Vector2(1.75f, -0.58f), hiddenText = "Garis Tinggi (t) |\nHitung petak tegak 90°!", revealedText = "Tinggi (t) = 5 m\nPasangkan dgn (12 : 2)!", startsRevealed = false, yaw = 0f }
-                },
-                trapHeight: 5
+                keypadBasePos: new Vector3(-13.0f, 0.03f, 67.2f),
+                chalkboardPos: new Vector3(-13.0f, 0f, 73.8f),
+                wellWorldPos: phase2WellCenter,
+                expPerim: 44,
+                expArea: 154,
+                areaPraise: "Benar! Penutup sumur akan segera dipasang!"
             ));
 
-            // --- FASE 3: Persegi 10 m Terbagi 2 Trapesium Identik (a=5, b=10, t=5, m≈7; K = 20+14 = 34 m; L = (5+10)x5 = 75 m^2) ---
+            // --- FASE 3: Kolam Ikan Segitiga (Siku-Siku -> Keliling Tanggul Batu -> Cor Beton -> 2 Pompa Air + Ikan Papercraft -> Angkat Palang Terowongan) ---
             GameObject tunnelPortalCore = SetupTunnelToChapter5(
                 worldRoot.transform,
                 new Vector3(0f, 0f, 151.0f),
@@ -308,29 +432,18 @@ namespace Chapter4.Editor
                 out GameObject tunnelLockBarrier,
                 out TextMeshPro tunnelStatusLabel);
 
-            phaseInstances.Add(BuildPhaseStage(
-                managersRoot.transform, worldRoot.transform, mats,
+            phaseInstances.Add(BuildPondPhaseStage(
+                managersRoot.transform,
+                worldRoot.transform,
+                mats,
                 phaseIndex: 2,
-                phaseTitle: "FASE 3 : 2 TRAPESIUM",
-                npcDisplayName: "Pak Tani Jaya",
+                phaseTitle: "FASE 3 : KOLAM IKAN SEGITIGA",
+                npcDisplayName: "Pak Tani Eko",
                 npc: npc3,
-                shapeType: PhaseShapeType.DualTrapezoid,
-                baseZ: 126.0f,
-                gardenPos: new Vector3(-2.0f, 0.04f, 118.0f),
-                periA: 20, periB: 14, expPerim: 34,
-                areaA: 5, areaB: 10, expArea: 75,
-                hasSubArea: false, subAreaA: 0, subAreaB: 0,
-                areaFormulaPrompt: "Luas = 2 x ((a + b) : 2) x t",
-                areaPraise: "Panen Raya 75 m²! Semua Fase Kebun Chapter 4 Tuntas!",
-                cells: null,
-                stakes: new[]
-                {
-                    new StakeSpec { coordPos = new Vector2(5.0f, -0.72f), hiddenText = "Sisi Persegi = 10 m\nTiap tanda | = 5 m", revealedText = "4 Sisi Lurus = 20 m\n4 x 5 m = 20 m", startsRevealed = false, yaw = 0f },
-                    new StakeSpec { coordPos = new Vector2(-1.55f, 4.3f), hiddenText = "Garis Tengah (b)\nPemisah 2 trapesium!", revealedText = "Garis Tengah b = 10m\nSisi Pendek a = 5 m", startsRevealed = false, yaw = 0f },
-                    new StakeSpec { coordPos = new Vector2(8.6f, 8.2f), hiddenText = "Sisi Miring (m1 & m2)\nHitung 7 patok kuning!", revealedText = "2 Miring: 7 + 7 = 14 m\nTotal = 20+14 = 34 m", startsRevealed = false, yaw = 0f },
-                    new StakeSpec { coordPos = new Vector2(2.4f, 10.65f), hiddenText = "Garis Tinggi (t) |\nHitung petak tegak!", revealedText = "Tinggi (t) = 5 m\nPasangkan dgn (5+10)!", startsRevealed = false, yaw = 0f }
-                },
-                trapHeight: 5
+                keypadBasePos: new Vector3(-13.5f, 0.03f, 124.0f),
+                chalkboardPos: new Vector3(-13.5f, 0f, 131.0f),
+                pondWorldPos: phase3PondCenter,
+                areaPraise: string.Empty
             ));
 
             // Daftarkan Master Phase Controller
@@ -341,7 +454,7 @@ namespace Chapter4.Editor
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("<color=green>[Chapter4RevisiBuilder]</color> BERHASIL membangun Chapter 4 Revisi (Fase 2 Trapesium, Tanpa UI Kiri Atas Selesai Luas, Fase 3 Jelas, Tanpa Muncul Jembatan, Terowongan Chapter 5)!");
+            Debug.Log("<color=green>[Chapter4RevisiBuilder]</color> BERHASIL membangun Chapter 4 Revisi (Fase 1 Acak -> Fase 2 Sumur -> Fase 3 Kolam Ikan Segitiga + Palang Gerbang Chapter 5)!");
         }
 
         private struct StakeSpec
@@ -351,6 +464,894 @@ namespace Chapter4.Editor
             public string revealedText;
             public bool startsRevealed;
             public float yaw;
+        }
+
+        private static Chapter4PhaseInstance BuildDynamicRandomPhaseStage(
+            Transform managersParent,
+            Transform worldParent,
+            MaterialPalette mats,
+            int phaseIndex,
+            string phaseTitle,
+            string npcDisplayName,
+            TutorialNpc npc,
+            Vector3 keypadBasePos,
+            Vector3 chalkboardPos,
+            Vector3 gardenPos,
+            string areaPraise)
+        {
+            GameObject phaseObj = new GameObject($"Phase_{phaseIndex + 1}_Manager");
+            phaseObj.transform.SetParent(managersParent, false);
+            var instance = phaseObj.AddComponent<Chapter4PhaseInstance>();
+
+            GameObject stageRoot = new GameObject($"Stage_Phase_{phaseIndex + 1}");
+            stageRoot.transform.SetParent(worldParent, false);
+
+            // 1. Kertas Keypad (Angka 1-9, 0, Ikon Backspace/HAPUS, dan Ikon ENTER) seperti di Fase 2
+            PaperNumberGrid paperGrid = BuildKeypadPaperGrid(stageRoot.transform, $"PaperGrid_Phase{phaseIndex + 1}", keypadBasePos, mats);
+
+            // 2. Papan Tulis (tanpa kalkulasi otomatis — pemain menghitung sendiri)
+            ChalkboardController chalkboard = BuildChalkboard(stageRoot.transform, $"Chalkboard_Phase{phaseIndex + 1}", chalkboardPos, mats);
+
+            // 3. Kebun Dinamis Pool 8x8 (Mulai Persegi s x s -> Berubah Persegi Panjang Acak Berpagar p x l saat Luas)
+            const float cellSize = 2.55f;
+            var stakes = System.Array.Empty<StakeSpec>();
+            AnimatedGardenPlot gardenPlot = BuildGardenPlot(
+                stageRoot.transform,
+                $"GardenPlot_Phase{phaseIndex + 1}",
+                gardenPos,
+                phaseIndex,
+                BuildRectangleCells(8, 8),
+                stakes,
+                mats,
+                cellSize
+            );
+            gardenPlot.ConfigureDynamicPool(true, cellSize, 5, 5);
+
+            instance.ConfigurePhase(
+                phaseIndex, phaseTitle, npcDisplayName, PhaseShapeType.RandomSquareThenRectangle,
+                5, 5, 20,
+                7, 4, 28,
+                false, 0, 0,
+                "Luas = p x l", areaPraise,
+                npc, paperGrid, chalkboard, gardenPlot
+            );
+
+            return instance;
+        }
+
+        private static Chapter4PhaseInstance BuildWellPhaseStage(
+            Transform managersParent,
+            Transform worldParent,
+            MaterialPalette mats,
+            int phaseIndex,
+            string phaseTitle,
+            string npcDisplayName,
+            TutorialNpc npc,
+            Vector3 keypadBasePos,
+            Vector3 chalkboardPos,
+            Vector3 wellWorldPos,
+            int expPerim,
+            int expArea,
+            string areaPraise)
+        {
+            GameObject phaseObj = new GameObject($"Phase_{phaseIndex + 1}_Manager");
+            phaseObj.transform.SetParent(managersParent, false);
+            var instance = phaseObj.AddComponent<Chapter4PhaseInstance>();
+
+            GameObject stageRoot = new GameObject($"Stage_Phase_{phaseIndex + 1}");
+            stageRoot.transform.SetParent(worldParent, false);
+
+            // 1. Kertas Keypad (Angka 1-9, 0, Ikon Backspace, dan Ikon Enter)
+            PaperNumberGrid paperGrid = BuildKeypadPaperGrid(stageRoot.transform, $"PaperGrid_Phase{phaseIndex + 1}", keypadBasePos, mats);
+
+            // 2. Papan Tulis Blueprint (sumur_1.png -> Dinding Sumur, sumur_2.png -> Penutup Sumur)
+            ChalkboardController chalkboard = BuildBlueprintChalkboard(stageRoot.transform, $"Chalkboard_Phase{phaseIndex + 1}", chalkboardPos, mats);
+
+            // 3. Model 3D Sumur Modular dari Blender (Lubang Air -> Dinding Sumur -> Penutup & Atap Sumur)
+            AnimatedWellPlot wellPlot = BuildWellPlot(stageRoot.transform, $"WellPlot_Phase{phaseIndex + 1}", wellWorldPos, mats);
+
+            instance.ConfigurePhase(
+                phaseIndex, phaseTitle, npcDisplayName, PhaseShapeType.CircleWell,
+                0, 0, expPerim,
+                7, 7, expArea,
+                false, 0, 0,
+                "Luas = pi x r^2", areaPraise,
+                npc, paperGrid, chalkboard, null,
+                0, wellPlot
+            );
+
+            return instance;
+        }
+
+        private static Chapter4PhaseInstance BuildPondPhaseStage(
+            Transform managersParent,
+            Transform worldParent,
+            MaterialPalette mats,
+            int phaseIndex,
+            string phaseTitle,
+            string npcDisplayName,
+            TutorialNpc npc,
+            Vector3 keypadBasePos,
+            Vector3 chalkboardPos,
+            Vector3 pondWorldPos,
+            string areaPraise)
+        {
+            GameObject phaseObj = new GameObject($"Phase_{phaseIndex + 1}_Manager");
+            phaseObj.transform.SetParent(managersParent, false);
+            var instance = phaseObj.AddComponent<Chapter4PhaseInstance>();
+
+            GameObject stageRoot = new GameObject($"Stage_Phase_{phaseIndex + 1}");
+            stageRoot.transform.SetParent(worldParent, false);
+
+            // 1. Kertas Keypad Raksasa (1-9, 0, Hapus, Enter)
+            PaperNumberGrid paperGrid = BuildKeypadPaperGrid(stageRoot.transform, $"PaperGrid_Phase{phaseIndex + 1}", keypadBasePos, mats);
+
+            // 2. Papan Tulis Blueprint Kolam (Siku-Siku / Sama Kaki akan di-swap otomatis saat Random Preset terpilih)
+            ChalkboardController chalkboard = BuildBlueprintChalkboard(
+                stageRoot.transform,
+                $"Chalkboard_Phase{phaseIndex + 1}",
+                chalkboardPos,
+                mats,
+                mats.blueprintPondSiku1,
+                mats.blueprintPondSiku2);
+
+            if (mats.blueprintPondSamaKaki1 != null)
+            {
+                mats.blueprintPondSamaKaki1.renderQueue = 2900;
+                EditorUtility.SetDirty(mats.blueprintPondSamaKaki1);
+            }
+            if (mats.blueprintPondSamaKaki2 != null)
+            {
+                mats.blueprintPondSamaKaki2.renderQueue = 2900;
+                EditorUtility.SetDirty(mats.blueprintPondSamaKaki2);
+            }
+
+            // 3. Model 3D Kolam Ikan Segitiga (Blender FBX: Pond_Siku + Pond_SamaKaki + Sluice + 5 Origami Fish + Stakes)
+            AnimatedPondPlot pondPlot = BuildPondPlot(stageRoot.transform, $"PondPlot_Phase{phaseIndex + 1}", pondWorldPos, mats);
+
+            instance.ConfigurePhase(
+                phaseIndex, phaseTitle, npcDisplayName, PhaseShapeType.TrianglePond,
+                12, 9, 36,
+                12, 9, 54,
+                false, 0, 0,
+                "L = 1/2 x a x t", areaPraise,
+                npc, paperGrid, chalkboard, null
+            );
+            instance.ConfigurePondAssets(
+                pondPlot,
+                mats.blueprintPondSiku1,
+                mats.blueprintPondSiku2,
+                mats.blueprintPondSamaKaki1,
+                mats.blueprintPondSamaKaki2);
+
+            return instance;
+        }
+
+        private static PaperNumberGrid BuildKeypadPaperGrid(Transform parent, string name, Vector3 pos, MaterialPalette mats)
+        {
+            const int cols = 3;
+            const int rows = 4;
+            const float tileW = 2.15f;
+            const float tileZ = 1.65f;
+            float totalW = cols * tileW; // 6.45f
+            float totalZ = rows * tileZ; // 6.60f
+
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+
+            GameObject boardBase = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            boardBase.name = "DeskBacking";
+            boardBase.transform.SetParent(root.transform, false);
+            boardBase.transform.localPosition = new Vector3(0f, -0.02f, 0f);
+            boardBase.transform.localScale = new Vector3(totalW + 0.65f, 0.06f, totalZ + 0.60f);
+            boardBase.GetComponent<Renderer>().sharedMaterial = mats.warmWood;
+
+            GameObject paperSheet = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            paperSheet.name = "PaperSheetMesh";
+            paperSheet.transform.SetParent(root.transform, false);
+            paperSheet.transform.localPosition = new Vector3(0f, 0.015f, 0f);
+            paperSheet.transform.localScale = new Vector3(totalW + 0.20f, 0.03f, totalZ + 0.16f);
+            paperSheet.GetComponent<Renderer>().sharedMaterial = mats.notebookPaper;
+
+            for (int c = 0; c <= cols; c++)
+            {
+                float x = -totalW * 0.5f + c * tileW;
+                GameObject vLine = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                vLine.name = $"GridVLine_{c}";
+                vLine.transform.SetParent(root.transform, false);
+                vLine.transform.localPosition = new Vector3(x, 0.033f, 0f);
+                vLine.transform.localScale = new Vector3(0.055f, 0.01f, totalZ + 0.05f);
+                vLine.GetComponent<Renderer>().sharedMaterial = mats.tileLine;
+                Object.DestroyImmediate(vLine.GetComponent<Collider>());
+            }
+            for (int r = 0; r <= rows; r++)
+            {
+                float z = -totalZ * 0.5f + r * tileZ;
+                GameObject hLine = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                hLine.name = $"GridHLine_{r}";
+                hLine.transform.SetParent(root.transform, false);
+                hLine.transform.localPosition = new Vector3(0f, 0.033f, z);
+                hLine.transform.localScale = new Vector3(totalW + 0.05f, 0.01f, 0.055f);
+                hLine.GetComponent<Renderer>().sharedMaterial = mats.tileLine;
+                Object.DestroyImmediate(hLine.GetComponent<Collider>());
+            }
+
+            // Susunan Keypad 4x3:
+            // Baris 0 (+Z): 1, 2, 3
+            // Baris 1     : 4, 5, 6
+            // Baris 2     : 7, 8, 9
+            // Baris 3 (-Z): Backspace (-1), 0, Enter (-2)
+            int[] layout =
+            {
+                1, 2, 3,
+                4, 5, 6,
+                7, 8, 9,
+                PaperNumberTile.BackspaceKeyCode, 0, PaperNumberTile.EnterKeyCode
+            };
+
+            var tiles = new List<PaperNumberTile>(layout.Length);
+            for (int idx = 0; idx < layout.Length; idx++)
+            {
+                int keyCode = layout[idx];
+                int col = idx % cols;
+                int row = idx / cols;
+                float x = (col - (cols - 1) * 0.5f) * tileW;
+                float z = ((rows - 1) * 0.5f - row) * tileZ;
+
+                string tileName = keyCode == PaperNumberTile.BackspaceKeyCode
+                    ? "Tile_Backspace"
+                    : (keyCode == PaperNumberTile.EnterKeyCode ? "Tile_Enter" : $"Tile_{keyCode}");
+
+                GameObject tileGo = new GameObject(tileName);
+                tileGo.transform.SetParent(root.transform, false);
+                tileGo.transform.localPosition = new Vector3(x, 0.035f, z);
+
+                TextMeshPro tmp = null;
+                if (keyCode >= 0)
+                {
+                    GameObject numGo = new GameObject("NumberText");
+                    numGo.transform.SetParent(tileGo.transform, false);
+                    numGo.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                    numGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    tmp = numGo.AddComponent<TextMeshPro>();
+                    tmp.text = keyCode.ToString();
+                    tmp.fontSize = 9.5f;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.color = new Color(0.14f, 0.22f, 0.34f);
+                    tmp.alignment = TextAlignmentOptions.Center;
+                    tmp.rectTransform.sizeDelta = new Vector2(1.65f, 1.45f);
+                }
+                else
+                {
+                    bool isEnter = keyCode == PaperNumberTile.EnterKeyCode;
+                    GameObject badge = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    badge.name = "KeyColorPatch";
+                    badge.transform.SetParent(tileGo.transform, false);
+                    badge.transform.localPosition = new Vector3(0f, -0.002f, 0f);
+                    badge.transform.localScale = new Vector3(tileW * 0.84f, 0.008f, tileZ * 0.78f);
+                    badge.GetComponent<Renderer>().sharedMaterial = isEnter ? mats.keyEnterBg : mats.keyBackspaceBg;
+                    Object.DestroyImmediate(badge.GetComponent<Collider>());
+
+                    if (isEnter)
+                    {
+                        CreateEnterKeyIcon(tileGo.transform, new Vector3(0f, 0.010f, 0.14f), mats.keyIconWhite);
+                    }
+                    else
+                    {
+                        CreateBackspaceKeyIcon(tileGo.transform, new Vector3(0f, 0.010f, 0.14f), mats.keyIconWhite, mats.keyBackspaceBg);
+                    }
+
+                    GameObject labelGo = new GameObject("ActionText");
+                    labelGo.transform.SetParent(tileGo.transform, false);
+                    labelGo.transform.localPosition = new Vector3(0f, 0.013f, -0.44f);
+                    labelGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    tmp = labelGo.AddComponent<TextMeshPro>();
+                    tmp.text = isEnter ? "ENTER" : "HAPUS";
+                    tmp.fontSize = 3.2f;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.color = Color.white;
+                    tmp.alignment = TextAlignmentOptions.Center;
+                    tmp.rectTransform.sizeDelta = new Vector2(1.80f, 0.45f);
+                }
+
+                Transform polyHolder = CreatePencilCircleOverlay(tileGo.transform, "PencilCircle_Poly", 0.025f, mats.pencilPoly);
+                Transform ollyHolder = CreatePencilCircleOverlay(tileGo.transform, "PencilCircle_Olly", 0.036f, mats.pencilOlly);
+
+                PaperNumberTile tile = tileGo.AddComponent<PaperNumberTile>();
+                string overrideTxt = keyCode == PaperNumberTile.BackspaceKeyCode ? "HAPUS" : (keyCode == PaperNumberTile.EnterKeyCode ? "ENTER" : null);
+                tile.Configure(keyCode, new Vector2(tileW * 0.48f, tileZ * 0.48f), polyHolder, ollyHolder, tmp, overrideTxt);
+                tiles.Add(tile);
+            }
+
+            PaperNumberGrid grid = root.AddComponent<PaperNumberGrid>();
+            grid.SetTiles(tiles);
+            grid.SetKeypadMode(true);
+            return grid;
+        }
+
+        private static void CreateBackspaceKeyIcon(Transform parent, Vector3 localPos, Material iconWhiteMat, Material cutCoralMat)
+        {
+            GameObject root = new GameObject("Icon_Backspace");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = localPos;
+
+            // Badan kotak ikon menghadap ke atas (+Y pada kertas horizontal)
+            CreateFlatKeyBar(root.transform, "Body", new Vector3(0.10f, 0f, 0f), new Vector3(0.62f, 0.01f, 0.46f), 0f, iconWhiteMat);
+
+            // Ujung panah menunjuk ke kiri (-X): segitiga dibentuk dari bujur sangkar berotasi 45 deg
+            CreateFlatKeyBar(root.transform, "LeftTip", new Vector3(-0.20f, 0f, 0f), new Vector3(0.325f, 0.01f, 0.325f), 45f, iconWhiteMat);
+
+            // Huruf silang (X) di dalam ikon
+            CreateFlatKeyBar(root.transform, "CrossA", new Vector3(0.12f, 0.004f, 0f), new Vector3(0.30f, 0.01f, 0.08f), 45f, cutCoralMat);
+            CreateFlatKeyBar(root.transform, "CrossB", new Vector3(0.12f, 0.004f, 0f), new Vector3(0.30f, 0.01f, 0.08f), -45f, cutCoralMat);
+        }
+
+        private static void CreateEnterKeyIcon(Transform parent, Vector3 localPos, Material iconWhiteMat)
+        {
+            GameObject root = new GameObject("Icon_Enter");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = localPos;
+
+            // Ikon panah Enter (L-return ke bawah lalu ke kiri):
+            // 1. Batang vertikal kanan (dari +Z ke -Z)
+            CreateFlatKeyBar(root.transform, "VertStem", new Vector3(0.28f, 0f, 0.12f), new Vector3(0.12f, 0.01f, 0.36f), 0f, iconWhiteMat);
+            // 2. Batang horizontal bawah menuju ke kiri (-X)
+            CreateFlatKeyBar(root.transform, "HorizShaft", new Vector3(0.06f, 0f, -0.06f), new Vector3(0.56f, 0.01f, 0.12f), 0f, iconWhiteMat);
+            // 3. Kepala panah di kiri (-X) dari dua bilah miring +-45 deg
+            CreateFlatKeyBar(root.transform, "HeadTop", new Vector3(-0.18f, 0f, 0.03f), new Vector3(0.26f, 0.01f, 0.10f), 42f, iconWhiteMat);
+            CreateFlatKeyBar(root.transform, "HeadBot", new Vector3(-0.18f, 0f, -0.15f), new Vector3(0.26f, 0.01f, 0.10f), -42f, iconWhiteMat);
+        }
+
+        private static void CreateFlatKeyBar(Transform parent, string name, Vector3 localPos, Vector3 localScale, float yawDeg, Material mat)
+        {
+            GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bar.name = name;
+            bar.transform.SetParent(parent, false);
+            bar.transform.localPosition = localPos;
+            bar.transform.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
+            bar.transform.localScale = localScale;
+            bar.GetComponent<Renderer>().sharedMaterial = mat;
+            Object.DestroyImmediate(bar.GetComponent<Collider>());
+        }
+
+        private static ChalkboardController BuildBlueprintChalkboard(
+            Transform parent,
+            string name,
+            Vector3 pos,
+            MaterialPalette mats,
+            Material bpStage1Override = null,
+            Material bpStage2Override = null)
+        {
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+
+            // Tiang kaki kayu kiri & kanan
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject leg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                leg.name = $"Leg_{(side < 0 ? "L" : "R")}";
+                leg.transform.SetParent(root.transform, false);
+                leg.transform.localPosition = new Vector3(side * 3.55f, 3.05f, 0f);
+                leg.transform.localScale = new Vector3(0.28f, 6.1f, 0.28f);
+                leg.GetComponent<Renderer>().sharedMaterial = mats.darkWood;
+            }
+
+            // Bingkai luar papan tulis lebar agar memuat blueprint sumur 1:1 secara jelas
+            GameObject frame = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            frame.name = "ChalkboardFrame";
+            frame.transform.SetParent(root.transform, false);
+            frame.transform.localPosition = new Vector3(0f, 3.55f, 0f);
+            frame.transform.localScale = new Vector3(7.90f, 5.75f, 0.22f);
+            frame.GetComponent<Renderer>().sharedMaterial = mats.warmWood;
+
+            GameObject slate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            slate.name = "ChalkboardSlate";
+            slate.transform.SetParent(root.transform, false);
+            slate.transform.localPosition = new Vector3(0f, 3.55f, -0.09f);
+            slate.transform.localScale = new Vector3(7.42f, 5.26f, 0.08f);
+            slate.GetComponent<Renderer>().sharedMaterial = mats.chalkSlate;
+
+            // Panel Blueprint 1:1 di kiri papan agar kolom kanan leluasa memuat rumus & pecahan 22/7 bertumpuk
+            const float bpSize = 4.25f;
+            Vector3 bpCenter = new Vector3(-1.22f, 3.74f, -0.145f);
+
+            // 4 Paku pin kuningan di sudut kartu blueprint
+            float pinX = bpSize * 0.43f;
+            float pinY = bpSize * 0.35f;
+            for (int px = -1; px <= 1; px += 2)
+            {
+                for (int py = -1; py <= 1; py += 2)
+                {
+                    GameObject pin = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    pin.name = $"BlueprintPin_{px}_{py}";
+                    pin.transform.SetParent(root.transform, false);
+                    pin.transform.localPosition = bpCenter + new Vector3(px * pinX, py * pinY, -0.01f);
+                    pin.transform.localScale = Vector3.one * 0.11f;
+                    pin.GetComponent<Renderer>().sharedMaterial = mats.goldPost;
+                    Object.DestroyImmediate(pin.GetComponent<Collider>());
+                }
+            }
+
+            GameObject bpQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            bpQuad.name = "BlueprintQuad";
+            bpQuad.transform.SetParent(root.transform, false);
+            bpQuad.transform.localPosition = bpCenter;
+            bpQuad.transform.localScale = new Vector3(bpSize, bpSize, 1f);
+            Renderer bpRend = bpQuad.GetComponent<Renderer>();
+            Material bp1 = bpStage1Override != null ? bpStage1Override : mats.blueprintSumur1;
+            Material bp2 = bpStage2Override != null ? bpStage2Override : mats.blueprintSumur2;
+            if (bp1 != null)
+            {
+                bp1.renderQueue = 2900;
+                EditorUtility.SetDirty(bp1);
+            }
+            if (bp2 != null)
+            {
+                bp2.renderQueue = 2900;
+                EditorUtility.SetDirty(bp2);
+            }
+            bpRend.sharedMaterial = bp1;
+            bpRend.sortingOrder = 0;
+            Object.DestroyImmediate(bpQuad.GetComponent<Collider>());
+
+            // Teks Jawaban Dinamis tepat di dalam kotak putus-putus "Jawaban: [ ... ]" (U=0.728, Vtop=0.783)
+            Vector3 answerLocalPos = bpCenter + new Vector3(0.228f * bpSize, -0.281f * bpSize, -0.025f);
+            TextMeshPro answerTxt = CreateBoardText(root.transform, "BlueprintAnswerText", answerLocalPos, 2.8f, new Color(0.06f, 0.17f, 0.36f), new Vector2(0.82f, 0.23f));
+            answerTxt.fontSizeMin = 1.5f;
+            answerTxt.sortingOrder = 10;
+            answerTxt.text = "...";
+
+            // Kolom Kanan: Judul Tahap, Rumus & Pecahan, serta Centang/Silang 3D
+            TextMeshPro headerTxt = CreateBoardText(root.transform, "HeaderText", new Vector3(2.30f, 5.15f, -0.15f), 2.55f, new Color(1f, 0.88f, 0.40f), new Vector2(2.60f, 0.85f));
+            TextMeshPro formulaTxt = CreateBoardText(root.transform, "FormulaText", new Vector3(2.30f, 3.65f, -0.15f), 2.60f, Color.white, new Vector2(2.60f, 2.05f));
+            formulaTxt.fontSizeMin = 1.35f;
+            TextMeshPro feedbackTxt = CreateBoardText(root.transform, "FeedbackText", new Vector3(0f, 1.14f, -0.15f), 1.65f, new Color(0.86f, 0.96f, 0.90f), new Vector2(7.05f, 0.68f));
+            feedbackTxt.fontSizeMin = 1.15f;
+
+            Transform checkRoot = Create3DCheckmark(root.transform, new Vector3(2.30f, 2.15f, -0.20f), mats.chalkCheck);
+            Transform wrongRoot = Create3DCrossmark(root.transform, new Vector3(2.30f, 2.15f, -0.20f), mats.chalkWrong);
+
+            var ctrl = root.AddComponent<ChalkboardController>();
+            ctrl.ConfigureReferences(headerTxt, formulaTxt, feedbackTxt, checkRoot, wrongRoot);
+            ctrl.ConfigureBlueprintReferences(bpRend, bp1, bp2, answerTxt);
+            return ctrl;
+        }
+
+        private static AnimatedWellPlot BuildWellPlot(Transform parent, string name, Vector3 wellWorldPos, MaterialPalette mats)
+        {
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = wellWorldPos;
+
+            GameObject fbxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WellFbxPath);
+            if (fbxPrefab == null)
+            {
+                Debug.LogError($"[Chapter4RevisiBuilder] FBX sumur tidak ditemukan di {WellFbxPath}!");
+                return root.AddComponent<AnimatedWellPlot>();
+            }
+
+            GameObject modelPivot = new GameObject("Well_YUpPivot");
+            modelPivot.transform.SetParent(root.transform, false);
+            modelPivot.transform.localPosition = Vector3.zero;
+            modelPivot.transform.localRotation = Quaternion.Euler(0f, 168f, 0f);
+
+            GameObject fbxGo = (GameObject)PrefabUtility.InstantiatePrefab(fbxPrefab);
+            fbxGo.name = "Well_BlenderModel";
+            fbxGo.transform.SetParent(modelPivot.transform, false);
+            fbxGo.transform.localPosition = Vector3.zero;
+            fbxGo.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+
+            // Terapkan material URP Lit & tekstur 512x512 proyek ke seluruh mesh hasil Blender
+            var matMap = new Dictionary<string, Material>(System.StringComparer.OrdinalIgnoreCase)
+            {
+                { "Mat_Well_Grass", mats.meadowGrass },
+                { "Mat_Well_EarthPit", mats.wellEarth },
+                { "Mat_Well_Water", mats.wellWater },
+                { "Mat_Well_StoneWarm", mats.wellStoneWarm },
+                { "Mat_Well_StoneCool", mats.wellStoneCool },
+                { "Mat_Well_StoneRim", mats.wellStoneRim },
+                { "Mat_Well_Mortar", mats.wellMortar },
+                { "Mat_Well_WoodWarm", mats.wellWoodWarm },
+                { "Mat_Well_WoodDark", mats.wellWoodDark },
+                { "Mat_Well_WoodShingle", mats.wellWoodShingle },
+                { "Mat_Well_Rope", mats.wellRope },
+                { "Mat_Well_Iron", mats.wellIron },
+            };
+
+            foreach (Renderer rend in fbxGo.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] shared = rend.sharedMaterials;
+                bool changed = false;
+                for (int m = 0; m < shared.Length; m++)
+                {
+                    if (shared[m] == null) continue;
+                    string key = shared[m].name;
+                    int instIdx = key.IndexOf(" (Instance)", System.StringComparison.Ordinal);
+                    if (instIdx >= 0) key = key.Substring(0, instIdx);
+                    if (matMap.TryGetValue(key, out Material replacement))
+                    {
+                        shared[m] = replacement;
+                        changed = true;
+                    }
+                }
+                if (changed) rend.sharedMaterials = shared;
+            }
+
+            Transform whTransform = FindDeepChild(fbxGo.transform, "Well_WaterHole");
+            Transform waterSurf = FindDeepChild(fbxGo.transform, "WH_WaterSurface");
+            Transform wallTransform = FindDeepChild(fbxGo.transform, "Well_StoneWall");
+            Transform roofTransform = FindDeepChild(fbxGo.transform, "Well_RoofCover");
+
+            var orderedWallLayers = new List<Transform>();
+            AddIfFound(orderedWallLayers, wallTransform, "SW_BaseFlagstones");
+            AddIfFound(orderedWallLayers, wallTransform, "SW_MortarCore");
+            AddIfFound(orderedWallLayers, wallTransform, "SW_Course_01");
+            AddIfFound(orderedWallLayers, wallTransform, "SW_Course_02");
+            AddIfFound(orderedWallLayers, wallTransform, "SW_Course_03");
+            AddIfFound(orderedWallLayers, wallTransform, "SW_Course_04");
+            AddIfFound(orderedWallLayers, wallTransform, "SW_TopCopingStones");
+
+            var orderedRoofLayers = new List<Transform>();
+            AddIfFound(orderedRoofLayers, roofTransform, "RC_WellLid");
+            AddIfFound(orderedRoofLayers, roofTransform, "RC_TimberFrame");
+            AddIfFound(orderedRoofLayers, roofTransform, "RC_WinchAndPulley");
+            AddIfFound(orderedRoofLayers, roofTransform, "RC_ShingleRoof");
+            AddIfFound(orderedRoofLayers, roofTransform, "RC_WoodenBucket");
+
+            // Collider lantai dangkal di dalam lubang air agar pemain yang masuk ke genangan tetap aman & mudah melompat keluar
+            GameObject pitFloor = new GameObject("WellPit_ShallowFloorCollider");
+            pitFloor.transform.SetParent(root.transform, false);
+            pitFloor.transform.localPosition = new Vector3(0f, -0.40f, 0f);
+            BoxCollider pitCol = pitFloor.AddComponent<BoxCollider>();
+            pitCol.size = new Vector3(4.2f, 0.25f, 4.2f);
+
+            // Collider dinding sumur (aktif saat Well_StoneWall selesai dibangun)
+            GameObject wallColRoot = new GameObject("WellStoneWall_Colliders");
+            wallColRoot.transform.SetParent(root.transform, false);
+            const int wallSegCols = 10;
+            const float wallColR = 1.46f;
+            for (int c = 0; c < wallSegCols; c++)
+            {
+                float ang = (Mathf.PI * 2f * c) / wallSegCols;
+                GameObject seg = new GameObject($"WallCol_{c:00}");
+                seg.transform.SetParent(wallColRoot.transform, false);
+                seg.transform.localPosition = new Vector3(Mathf.Cos(ang) * wallColR, 0.88f, Mathf.Sin(ang) * wallColR);
+                seg.transform.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg, 0f);
+                var bc = seg.AddComponent<BoxCollider>();
+                bc.size = new Vector3(0.45f, 1.76f, 0.96f);
+            }
+
+            // Collider penutup sumur (aktif saat Well_RoofCover selesai dibangun)
+            GameObject coverColRoot = new GameObject("WellCover_Colliders");
+            coverColRoot.transform.SetParent(root.transform, false);
+            GameObject lidCol = new GameObject("CoverLidCollider");
+            lidCol.transform.SetParent(coverColRoot.transform, false);
+            lidCol.transform.localPosition = new Vector3(0f, 1.76f, 0f);
+            var lidBox = lidCol.AddComponent<BoxCollider>();
+            lidBox.size = new Vector3(2.90f, 0.20f, 2.90f);
+
+            // Panduan Garis Diameter (d = 14 cm) & Jari-Jari (r = 7 cm) + Cincin Keliling di sekitar lubang air
+            GameObject guideRoot = new GameObject("Well_MeasurementGuides");
+            guideRoot.transform.SetParent(root.transform, false);
+            var guideRenderers = new List<Renderer>();
+
+            const int ringDots = 24;
+            const float guideRingR = 1.98f;
+            for (int d = 0; d < ringDots; d++)
+            {
+                float a = (Mathf.PI * 2f * d) / ringDots;
+                GameObject dash = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                dash.name = $"CircumDash_{d:00}";
+                dash.transform.SetParent(guideRoot.transform, false);
+                dash.transform.localPosition = new Vector3(Mathf.Cos(a) * guideRingR, 0.08f, Mathf.Sin(a) * guideRingR);
+                dash.transform.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);
+                dash.transform.localScale = new Vector3(0.08f, 0.04f, 0.30f);
+                Renderer r = dash.GetComponent<Renderer>();
+                r.sharedMaterial = mats.guideYellow;
+                guideRenderers.Add(r);
+                Object.DestroyImmediate(dash.GetComponent<Collider>());
+            }
+
+            // Garis diameter melintas tepat di permukaan air (d = 14 cm)
+            GameObject diamBar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            diamBar.name = "Guide_DiameterBar";
+            diamBar.transform.SetParent(guideRoot.transform, false);
+            diamBar.transform.localPosition = new Vector3(0f, 0.04f, -0.02f);
+            diamBar.transform.localScale = new Vector3(2.70f, 0.03f, 0.09f);
+            Renderer diamR = diamBar.GetComponent<Renderer>();
+            diamR.sharedMaterial = mats.guideCyan;
+            guideRenderers.Add(diamR);
+            Object.DestroyImmediate(diamBar.GetComponent<Collider>());
+
+            // Patok penanda dimensi r = 7 cm & d = 14 cm di samping kiri & kanan lubang air agar tidak menghalangi pandangan ke dalam air
+            StakeSpec[] wellStakes =
+            {
+                new StakeSpec
+                {
+                    coordPos = new Vector2(-4.25f, 0.25f),
+                    hiddenText = "Lubang Air Terbuka\nBicara ke Pak Tani Sari!",
+                    revealedText = "Jari-jari (r) = 7 cm\nDiameter (d) = 14 cm",
+                    startsRevealed = false,
+                    yaw = 12f
+                },
+                new StakeSpec
+                {
+                    coordPos = new Vector2(4.25f, 0.25f),
+                    hiddenText = "Sumur Belum Jadi\nButuh Dinding & Penutup",
+                    revealedText = "Dinding = Keliling (cm)\nPenutup = Luas (cm²)",
+                    startsRevealed = false,
+                    yaw = -12f
+                }
+            };
+            List<AnimatedGardenPlot.DimensionStakeRef> stakeRefs = CreateDimensionStakes(root.transform, 1f, wellStakes, mats, 3.35f, 1.15f);
+
+            AnimatedWellPlot plot = root.AddComponent<AnimatedWellPlot>();
+            plot.ConfigureReferences(
+                whTransform != null ? whTransform.gameObject : null,
+                waterSurf,
+                wallTransform != null ? wallTransform.gameObject : null,
+                orderedWallLayers,
+                roofTransform != null ? roofTransform.gameObject : null,
+                orderedRoofLayers,
+                wallColRoot,
+                coverColRoot,
+                guideRoot,
+                guideRenderers,
+                mats.guideYellow,
+                mats.cellError,
+                stakeRefs
+            );
+
+            return plot;
+        }
+
+        private static AnimatedPondPlot BuildPondPlot(Transform parent, string name, Vector3 pondWorldPos, MaterialPalette mats)
+        {
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = pondWorldPos;
+
+            GameObject fbxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PondFbxPath);
+            if (fbxPrefab == null)
+            {
+                Debug.LogError($"[Chapter4RevisiBuilder] FBX kolam tidak ditemukan di {PondFbxPath}!");
+                return root.AddComponent<AnimatedPondPlot>();
+            }
+
+            GameObject modelPivot = new GameObject("Pond_YUpPivot");
+            modelPivot.transform.SetParent(root.transform, false);
+            modelPivot.transform.localPosition = Vector3.zero;
+            modelPivot.transform.localRotation = Quaternion.identity;
+
+            GameObject fbxGo = (GameObject)PrefabUtility.InstantiatePrefab(fbxPrefab);
+            fbxGo.name = "Pond_BlenderModel";
+            fbxGo.transform.SetParent(modelPivot.transform, false);
+            fbxGo.transform.localPosition = Vector3.zero;
+            fbxGo.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+
+            var matMap = new Dictionary<string, Material>(System.StringComparer.OrdinalIgnoreCase)
+            {
+                { "Mat_Pond_Grass", mats.meadowGrass },
+                { "Mat_Pond_Earth", mats.wellEarth },
+                { "Mat_Pond_MudDeep", mats.pondMudDeep },
+                { "Mat_Pond_Concrete", mats.pondConcrete },
+                { "Mat_Pond_ConcreteCurb", mats.pondConcreteCurb },
+                { "Mat_Pond_Water", mats.liquidWater },
+                { "Mat_Pond_StoneWarm", mats.wellStoneWarm },
+                { "Mat_Pond_StoneCool", mats.wellStoneCool },
+                { "Mat_Pond_StoneRim", mats.wellStoneRim },
+                { "Mat_Pond_WoodWarm", mats.wellWoodWarm },
+                { "Mat_Pond_WoodDark", mats.wellWoodDark },
+                { "Mat_Pond_Rope", mats.wellRope },
+                { "Mat_Pond_MarkerYellow", mats.pondMarkerYellow },
+                { "Mat_Pond_FishOrange", mats.pondFishOrange },
+                { "Mat_Pond_FishGold", mats.pondFishGold },
+                { "Mat_Pond_FishCyan", mats.pondFishCyan },
+                { "Mat_Pond_FishWhite", mats.pondFishWhite },
+                { "Mat_Pond_FishEye", mats.pondFishEye },
+                { "Mat_Pond_PumpBlue", mats.pondPumpBlue },
+                { "Mat_Pond_PumpCyan", mats.pondPumpCyan },
+                { "Mat_Pond_PumpLight", mats.pondPumpLight },
+                { "Mat_Pond_Cardboard", mats.pondCardboard },
+                { "Mat_Pond_PumpArrow", mats.pondPumpArrow },
+                { "Mat_Pond_Hose", mats.pondPumpHose },
+            };
+
+            foreach (Renderer rend in fbxGo.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] shared = rend.sharedMaterials;
+                bool changed = false;
+                for (int m = 0; m < shared.Length; m++)
+                {
+                    if (shared[m] == null) continue;
+                    string key = shared[m].name;
+                    int instIdx = key.IndexOf(" (Instance)", System.StringComparison.Ordinal);
+                    if (instIdx >= 0) key = key.Substring(0, instIdx);
+                    if (matMap.TryGetValue(key, out Material replacement))
+                    {
+                        shared[m] = replacement;
+                        changed = true;
+                    }
+                }
+                if (changed) rend.sharedMaterials = shared;
+
+                if (rend.name.Contains("WaterVolume") || rend.name.Contains("WaterJet"))
+                {
+                    rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    rend.receiveShadows = false;
+                }
+            }
+
+            AnimatedPondPlot.VariantRefs sikuRefs = ExtractPondVariantRefs(fbxGo.transform, "Pond_Siku");
+            AnimatedPondPlot.VariantRefs samaKakiRefs = ExtractPondVariantRefs(fbxGo.transform, "Pond_SamaKaki");
+
+            // Jaring pengaman dasar kolam jika pemain turun ke cekungan tanah
+            GameObject basinFloor = new GameObject("PondPit_SafetyFloorCollider");
+            basinFloor.transform.SetParent(root.transform, false);
+            basinFloor.transform.localPosition = new Vector3(0f, -0.95f, 0f);
+            var pitBox = basinFloor.AddComponent<BoxCollider>();
+            pitBox.size = new Vector3(13.2f, 0.25f, 11.2f);
+
+            // Patok-patok ukuran Segitiga Siku-Siku di sekeliling kolam (Sama Kaki & Papan Pompa dihapus sesuai permintaan)
+            GameObject sikuStakesRoot = new GameObject("Stakes_Siku");
+            sikuStakesRoot.transform.SetParent(root.transform, false);
+            TextMeshPro[] sikuA = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeA", new Vector3(-2.65f, 0f, -5.05f), 0f, mats, scale: 0.76f);
+            TextMeshPro[] sikuT = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeT", new Vector3(-5.85f, 0f, 0.25f), -42f, mats, scale: 0.78f);
+            TextMeshPro[] sikuC = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeC", new Vector3(3.85f, 0f, -3.15f), 42f, mats, scale: 0.78f);
+
+            AnimatedPondPlot plot = root.AddComponent<AnimatedPondPlot>();
+            plot.ConfigureReferences(
+                sikuRefs,
+                samaKakiRefs,
+                sikuStakesRoot,
+                null,
+                sikuA,
+                sikuT,
+                sikuC,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
+            plot.ApplyEditModePreview(true, false);
+            return plot;
+        }
+
+        private static AnimatedPondPlot.VariantRefs ExtractPondVariantRefs(Transform fbxRoot, string prefix)
+        {
+            Transform vRoot = FindDeepChild(fbxRoot, prefix);
+            if (vRoot == null) return new AnimatedPondPlot.VariantRefs();
+
+            // Tambahkan static MeshCollider di GroundCollar & ConcreteFloor agar pinggir rumput, lereng, & dasar beton padat dipijak
+            Transform collar = FindDeepChild(vRoot, $"{prefix}_GroundCollar");
+            if (collar != null && collar.GetComponent<Collider>() == null)
+            {
+                var mf = collar.GetComponent<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null)
+                {
+                    var mc = collar.gameObject.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mf.sharedMesh;
+                }
+            }
+
+            Transform concreteFloor = FindDeepChild(vRoot, $"{prefix}_ConcreteFloor");
+            if (concreteFloor != null && concreteFloor.GetComponent<Collider>() == null)
+            {
+                var mfC = concreteFloor.GetComponent<MeshFilter>();
+                if (mfC != null && mfC.sharedMesh != null)
+                {
+                    var mcC = concreteFloor.gameObject.AddComponent<MeshCollider>();
+                    mcC.sharedMesh = mfC.sharedMesh;
+                }
+            }
+
+            var edges = new Transform[3];
+            for (int i = 0; i < 3; i++)
+                edges[i] = FindDeepChild(vRoot, $"{prefix}_EmbEdge_{i}");
+
+            var pumpPads = new PondJumpPumpPad[2];
+            for (int p = 0; p < 2; p++)
+            {
+                string pumpPrefix = $"{prefix}_Pump_{p + 1:00}";
+                Transform pumpTransform = FindDeepChild(vRoot, pumpPrefix);
+                if (pumpTransform == null) continue;
+
+                BoxCollider barrelCol = pumpTransform.gameObject.AddComponent<BoxCollider>();
+                barrelCol.center = new Vector3(0f, 0f, 0.25f);
+                barrelCol.size = new Vector3(1.18f, 1.18f, 0.50f);
+
+                Transform bellows = FindDeepChild(pumpTransform, $"{pumpPrefix}_Bellows");
+                Transform topCap = FindDeepChild(pumpTransform, $"{pumpPrefix}_TopCap");
+                Transform waterJet = FindDeepChild(pumpTransform, $"{pumpPrefix}_WaterJet");
+
+                BoxCollider capCol = null;
+                if (topCap != null)
+                {
+                    capCol = topCap.gameObject.AddComponent<BoxCollider>();
+                    capCol.center = new Vector3(0f, 0f, 0.085f);
+                    capCol.size = new Vector3(1.42f, 1.42f, 0.17f);
+                }
+
+                PondJumpPumpPad pad = pumpTransform.gameObject.AddComponent<PondJumpPumpPad>();
+                pad.ConfigurePump(bellows, topCap, waterJet, barrelCol, capCol);
+                pumpPads[p] = pad;
+            }
+
+            var fishes = new Transform[5];
+            for (int f = 0; f < 5; f++)
+                fishes[f] = FindDeepChild(vRoot, $"{prefix}_Fish_{f:00}");
+
+            return new AnimatedPondPlot.VariantRefs
+            {
+                variantRoot = vRoot,
+                dryBasinGroup = FindDeepChild(vRoot, $"{prefix}_DryBasin"),
+                heightMarkersGroup = FindDeepChild(vRoot, $"{prefix}_HeightMarkers"),
+                embankmentEdges = edges,
+                concreteFloor = concreteFloor,
+                pumpGroupRoot = FindDeepChild(vRoot, $"{prefix}_PumpGroup"),
+                pumpPads = pumpPads,
+                waterVolume = FindDeepChild(vRoot, $"{prefix}_WaterVolume"),
+                fishes = fishes,
+            };
+        }
+
+        private static TextMeshPro[] CreateDoubleSidedPondStake(
+            Transform parent,
+            string name,
+            Vector3 localPos,
+            float yawDeg,
+            MaterialPalette mats,
+            float scale = 1f)
+        {
+            GameObject stakeGo = new GameObject(name);
+            stakeGo.transform.SetParent(parent, false);
+            stakeGo.transform.localPosition = localPos;
+            stakeGo.transform.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
+            stakeGo.transform.localScale = Vector3.one * scale;
+
+            GameObject post = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            post.name = "Post";
+            post.transform.SetParent(stakeGo.transform, false);
+            post.transform.localPosition = new Vector3(0f, 0.62f, 0f);
+            post.transform.localScale = new Vector3(0.14f, 1.24f, 0.14f);
+            post.GetComponent<Renderer>().sharedMaterial = mats.darkWood;
+            Object.DestroyImmediate(post.GetComponent<Collider>());
+
+            const float plateWidth = 2.65f;
+            const float plateHeight = 1.18f;
+            GameObject signBg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            signBg.name = "SignPlate";
+            signBg.transform.SetParent(stakeGo.transform, false);
+            signBg.transform.localPosition = new Vector3(0f, 1.18f, 0f);
+            signBg.transform.localScale = new Vector3(plateWidth, plateHeight, 0.14f);
+            signBg.GetComponent<Renderer>().sharedMaterial = mats.darkWood;
+            Object.DestroyImmediate(signBg.GetComponent<Collider>());
+
+            TextMeshPro front = CreateBoardText(stakeGo.transform, "StakeText_Front", new Vector3(0f, 1.18f, -0.09f), 3.6f, Color.white, new Vector2(plateWidth - 0.18f, plateHeight - 0.12f));
+            TextMeshPro back = CreateBoardText(stakeGo.transform, "StakeText_Back", new Vector3(0f, 1.18f, 0.09f), 3.6f, Color.white, new Vector2(plateWidth - 0.18f, plateHeight - 0.12f));
+            back.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            return new[] { front, back };
+        }
+
+        private static Transform FindDeepChild(Transform root, string targetName)
+        {
+            if (root == null) return null;
+            if (root.name == targetName) return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform res = FindDeepChild(root.GetChild(i), targetName);
+                if (res != null) return res;
+            }
+            return null;
+        }
+
+        private static void AddIfFound(List<Transform> list, Transform parent, string childName)
+        {
+            Transform found = FindDeepChild(parent, childName);
+            if (found != null) list.Add(found);
         }
 
         private static Chapter4PhaseInstance BuildPhaseStage(
@@ -557,11 +1558,13 @@ namespace Chapter4.Editor
             slate.GetComponent<Renderer>().sharedMaterial = mats.chalkSlate;
 
             // Teks Header (margin nyaman di dalam papan)
-            TextMeshPro headerTxt = CreateBoardText(root.transform, "HeaderText", new Vector3(0f, 4.20f, -0.14f), 3.1f, new Color(1f, 0.88f, 0.40f), new Vector2(5.85f, 0.56f));
-            // Teks Rumus Utama
-            TextMeshPro formulaTxt = CreateBoardText(root.transform, "FormulaText", new Vector3(-0.35f, 3.14f, -0.14f), 4.1f, Color.white, new Vector2(5.05f, 1.45f));
-            // Teks Feedback / Petunjuk Bawah
-            TextMeshPro feedbackTxt = CreateBoardText(root.transform, "FeedbackText", new Vector3(0f, 2.06f, -0.14f), 2.55f, new Color(0.84f, 0.95f, 0.88f), new Vector2(5.80f, 0.66f));
+            TextMeshPro headerTxt = CreateBoardText(root.transform, "HeaderText", new Vector3(0f, 4.28f, -0.14f), 2.95f, new Color(1f, 0.88f, 0.40f), new Vector2(5.85f, 0.50f));
+            // Teks Rumus Utama (muat rumus + keterangan variabel + jawaban)
+            TextMeshPro formulaTxt = CreateBoardText(root.transform, "FormulaText", new Vector3(-0.35f, 3.22f, -0.14f), 3.35f, Color.white, new Vector2(5.15f, 1.55f));
+            formulaTxt.fontSizeMin = 1.6f;
+            // Teks Feedback / Petunjuk Bawah (font diperkecil agar lega & tidak sesak)
+            TextMeshPro feedbackTxt = CreateBoardText(root.transform, "FeedbackText", new Vector3(0f, 1.98f, -0.14f), 1.65f, new Color(0.84f, 0.95f, 0.88f), new Vector2(6.05f, 0.68f));
+            feedbackTxt.fontSizeMin = 1.15f;
 
             // Ikon Centang Hijau 3D (✓) & Silang Merah 3D (✗)
             Transform checkRoot = Create3DCheckmark(root.transform, new Vector3(2.48f, 3.15f, -0.18f), mats.chalkCheck);
@@ -1067,7 +2070,11 @@ namespace Chapter4.Editor
             var tutPages = new List<TutorialPage>();
             for (int i = 0; i < pages.Length; i++)
             {
-                string pageHead = i == 0 ? "Ikhtisar Ladang" : (i == 1 ? "Misi Kerjasama" : "Cara Bermain");
+                string pageHead = i == 0
+                    ? "Pengenalan Misi"
+                    : (i == 1
+                        ? "Tahap 1: Keliling"
+                        : (title.Contains("Fase 3") ? "Tahap 2 & 3: Cor & Pompa" : "Tahap 2: Luas"));
                 tutPages.Add(new TutorialPage(pageHead, pages[i]));
             }
             var fPages = typeof(TutorialNpc).GetField("pages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -1783,17 +2790,39 @@ namespace Chapter4.Editor
                 lantern.GetComponent<Renderer>().sharedMaterial = mats.lanternWarmGlow;
             }
 
-            CreateBoxWall(archVisuals.transform, "TunnelTitleFrame", new Vector3(0f, 5.55f, -halfLenZ - 0.20f), new Vector3(6.8f, 1.15f, 0.22f), mats.darkWood);
-            TextMeshPro titleLabel = CreateBoardText(archVisuals.transform, "TunnelTitleLabel", new Vector3(0f, 5.55f, -halfLenZ - 0.34f), 4.4f, new Color(1f, 0.94f, 0.45f), new Vector2(6.4f, 0.95f));
-            titleLabel.text = "TEROWONGAN KE CHAPTER 5";
-
-            CreateBoxWall(archVisuals.transform, "TunnelStatusBacking", new Vector3(0f, 4.45f, -halfLenZ - 0.24f), new Vector3(6.4f, 0.88f, 0.16f), mats.darkWood);
-            tunnelStatusLabel = CreateBoardText(archVisuals.transform, "TunnelStatusLabel", new Vector3(0f, 4.45f, -halfLenZ - 0.35f), 2.8f, Color.white, new Vector2(6.1f, 0.80f));
-            tunnelStatusLabel.text = "<color=#7CFF7C>TEROWONGAN TERBUKA!\nMasuk ke dalam untuk menuju Chapter 5 Revisi!</color>";
+            // Papan tulisan & status terowongan dihapus sesuai permintaan (hanya arsitektur terowongan & lentera)
+            tunnelStatusLabel = null;
 
             StripAllColliders(archVisuals);
 
-            tunnelLockBarrier = null;
+            // 2. Palang Kayu Penghalang Gerbang Terowongan (tertutup awal & terangkat otomatis saat Fase 3 Kolam Ikan tuntas)
+            GameObject woodenBarrier = new GameObject("Tunnel_WoodenBarrier");
+            woodenBarrier.transform.SetParent(tunnelRoot.transform, false);
+            woodenBarrier.transform.localPosition = new Vector3(0f, 0f, -halfLenZ - 0.55f);
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreateBoxWall(woodenBarrier.transform, $"BarrierPost_{(side < 0 ? "L" : "R")}", new Vector3(side * 2.82f, 1.25f, 0f), new Vector3(0.26f, 2.50f, 0.26f), mats.darkWood);
+            }
+            CreateBoxWall(woodenBarrier.transform, "BarrierCrossbar_Top", new Vector3(0f, 1.82f, 0f), new Vector3(5.85f, 0.34f, 0.18f), mats.warmWood);
+            CreateBoxWall(woodenBarrier.transform, "BarrierCrossbar_Low", new Vector3(0f, 0.96f, 0f), new Vector3(5.85f, 0.34f, 0.18f), mats.warmWood);
+
+            // Aksen garis kuning-oranye di palang atas agar kontras jelas sebagai gerbang tertutup
+            for (int st = -2; st <= 2; st++)
+            {
+                GameObject stripe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                stripe.name = $"BarrierStripe_{st + 2}";
+                stripe.transform.SetParent(woodenBarrier.transform, false);
+                stripe.transform.localPosition = new Vector3(st * 1.08f, 1.82f, -0.10f);
+                stripe.transform.localScale = new Vector3(0.32f, 0.36f, 0.04f);
+                stripe.GetComponent<Renderer>().sharedMaterial = mats.guideOrange;
+                Object.DestroyImmediate(stripe.GetComponent<Collider>());
+            }
+
+            var barrierCollider = woodenBarrier.AddComponent<BoxCollider>();
+            barrierCollider.center = new Vector3(0f, 1.35f, 0f);
+            barrierCollider.size = new Vector3(5.65f, 2.70f, 0.45f);
+            tunnelLockBarrier = woodenBarrier;
 
             // 2. Inti Portal Dimensi di Dalam Terowongan (selalu aktif sejak awal tanpa perlu menyelesaikan puzzle)
             GameObject portalCore = new GameObject("Tunnel_PortalCore");
@@ -1994,6 +3023,56 @@ namespace Chapter4.Editor
             Object.DestroyImmediate(rim.GetComponent<Collider>());
         }
 
+        private static void CreateIslandPlatformWithPit(
+            Transform parent,
+            string name,
+            Vector3 center,
+            Vector3 size,
+            Vector3 pitWorldCenter,
+            Vector2 pitSize,
+            MaterialPalette mats)
+        {
+            GameObject islandRoot = new GameObject(name);
+            islandRoot.transform.SetParent(parent, false);
+
+            float minX = center.x - size.x * 0.5f;
+            float maxX = center.x + size.x * 0.5f;
+            float minZ = center.z - size.z * 0.5f;
+            float maxZ = center.z + size.z * 0.5f;
+
+            float pitMinX = Mathf.Clamp(pitWorldCenter.x - pitSize.x * 0.5f, minX + 1f, maxX - 1f);
+            float pitMaxX = Mathf.Clamp(pitWorldCenter.x + pitSize.x * 0.5f, minX + 1f, maxX - 1f);
+            float pitMinZ = Mathf.Clamp(pitWorldCenter.z - pitSize.y * 0.5f, minZ + 1f, maxZ - 1f);
+            float pitMaxZ = Mathf.Clamp(pitWorldCenter.z + pitSize.y * 0.5f, minZ + 1f, maxZ - 1f);
+
+            void SpawnStrip(string stripName, float x0, float x1, float z0, float z1)
+            {
+                float w = x1 - x0;
+                float d = z1 - z0;
+                if (w <= 0.05f || d <= 0.05f) return;
+
+                GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                slab.name = stripName;
+                slab.transform.SetParent(islandRoot.transform, false);
+                slab.transform.position = new Vector3((x0 + x1) * 0.5f, center.y, (z0 + z1) * 0.5f);
+                slab.transform.localScale = new Vector3(w, size.y, d);
+                slab.GetComponent<Renderer>().sharedMaterial = mats.meadowGrass;
+
+                GameObject rim = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                rim.name = $"{stripName}_EarthUnder";
+                rim.transform.SetParent(slab.transform, false);
+                rim.transform.localPosition = new Vector3(0f, -0.45f, 0f);
+                rim.transform.localScale = new Vector3(1.0f, 0.75f, 1.0f);
+                rim.GetComponent<Renderer>().sharedMaterial = mats.meadowRim;
+                Object.DestroyImmediate(rim.GetComponent<Collider>());
+            }
+
+            SpawnStrip("Strip_Left", minX, pitMinX, minZ, maxZ);
+            SpawnStrip("Strip_Right", pitMaxX, maxX, minZ, maxZ);
+            SpawnStrip("Strip_Front", pitMinX, pitMaxX, minZ, pitMinZ);
+            SpawnStrip("Strip_Back", pitMinX, pitMaxX, pitMaxZ, maxZ);
+        }
+
         private static void CreatePermanentOpenBridge(Transform parent, string name, Vector3 pos, float lengthZ, MaterialPalette mats)
         {
             GameObject bridge = new GameObject(name);
@@ -2114,6 +3193,15 @@ namespace Chapter4.Editor
                     bc.size = new Vector3(220f, 4f, 280f);
                 }
             }
+
+            foreach (TMP_Text tmp in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include))
+            {
+                if (tmp != null && tmp.name == "PortalLabel")
+                {
+                    tmp.text = string.Empty;
+                    tmp.gameObject.SetActive(false);
+                }
+            }
         }
 
         private static Material EnsureLitMat(string name, Color color)
@@ -2136,9 +3224,10 @@ namespace Chapter4.Editor
             return mat;
         }
 
-        private static Material EnsureLitTexturedMat(string name, Texture2D tex, Color tint, Vector2 tiling)
+        private static Material EnsureLitTexturedMat(string name, Texture2D tex, Color tint, Vector2 tiling, float smoothness = 0.25f)
         {
             Material mat = EnsureLitMat(name, tint);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
             if (tex != null)
             {
                 if (mat.HasProperty("_BaseMap"))
@@ -2150,6 +3239,31 @@ namespace Chapter4.Editor
                 mat.mainTextureScale = tiling;
                 EditorUtility.SetDirty(mat);
             }
+            return mat;
+        }
+
+        private static Material EnsureUnlitTexturedMat(string name, Texture2D tex, Color tint)
+        {
+            string path = $"{MatDir}/{name}.mat";
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture") ?? Shader.Find("Standard");
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader && shader != null)
+            {
+                mat.shader = shader;
+            }
+            if (tex != null)
+            {
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+                mat.mainTexture = tex;
+            }
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
+            mat.color = tint;
+            EditorUtility.SetDirty(mat);
             return mat;
         }
 
@@ -2165,6 +3279,38 @@ namespace Chapter4.Editor
             }
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
             mat.color = color;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material EnsureLiquidWaterMat(string name, Texture2D rippleTex)
+        {
+            string path = $"{MatDir}/{name}.mat";
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader shader = Shader.Find("Chapter4/StylizedLiquidWater")
+                ?? Shader.Find("Universal Render Pipeline/Lit")
+                ?? Shader.Find("Standard");
+
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader && shader != null)
+            {
+                mat.shader = shader;
+            }
+
+            if (mat.HasProperty("_MainTex") && rippleTex != null) mat.SetTexture("_MainTex", rippleTex);
+            if (mat.HasProperty("_ShallowColor")) mat.SetColor("_ShallowColor", new Color(0.14f, 0.78f, 0.94f, 1f));
+            if (mat.HasProperty("_DeepColor")) mat.SetColor("_DeepColor", new Color(0.04f, 0.44f, 0.68f, 1f));
+            if (mat.HasProperty("_FoamColor")) mat.SetColor("_FoamColor", new Color(0.84f, 0.98f, 1f, 1f));
+            if (mat.HasProperty("_BaseAlpha")) mat.SetFloat("_BaseAlpha", 0.60f);
+            if (mat.HasProperty("_WaveAmplitude")) mat.SetFloat("_WaveAmplitude", 0.032f);
+            if (mat.HasProperty("_WaveFrequency")) mat.SetFloat("_WaveFrequency", 2.2f);
+            if (mat.HasProperty("_WaveSpeed")) mat.SetFloat("_WaveSpeed", 2.1f);
+            if (mat.HasProperty("_TexScale")) mat.SetFloat("_TexScale", 0.35f);
+            mat.renderQueue = 3000;
             EditorUtility.SetDirty(mat);
             return mat;
         }

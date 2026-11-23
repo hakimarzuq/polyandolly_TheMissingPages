@@ -1,13 +1,17 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using PolyAndOlly.Lobby;
+using PolyAndOlly.Player;
+using PolyAndOlly.UI;
 
 namespace Chapter5.Ending
 {
     /// <summary>
-    /// Item Halaman Buku yang Hilang (The Missing Pages) berwana emas berkilau.
-    /// Melayang turun dari ledakan UFO ke kawah bulan.
-    /// Saat disentuh oleh pemain, memicu sekuens kemenangan dan ending cerita game!
+    /// Item Halaman Buku yang Hilang (The Missing Pages) berwarna emas berkilau.
+    /// Mendukung mode sentuh langsung (legacy) maupun mode interaktif eksplisit (Chapter 5 Revisi:
+    /// tersangkut di Pohon Raksasa -> tersedot Vacuum -> keluar dari moncong depan -> Interact untuk tamat!).
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class TheMissingPagesItem : MonoBehaviour
@@ -16,9 +20,14 @@ namespace Chapter5.Ending
         [SerializeField] private Transform pagesMesh;
         [SerializeField] private ParticleSystem goldenSparkles;
         [SerializeField] private Light goldenGlowLight;
-        [SerializeField] private float bobAmplitude = 0.25f;
-        [SerializeField] private float bobFrequency = 2.0f;
-        [SerializeField] private float rotateSpeed = 60f;
+        [SerializeField] private float bobAmplitude = 0.22f;
+        [SerializeField] private float bobFrequency = 2.2f;
+        [SerializeField] private float rotateSpeed = 65f;
+
+        [Header("Explicit Interact Mode (Chapter 5 Vacuum Finale)")]
+        [SerializeField] private bool requireExplicitInteract = false;
+        [SerializeField] private float interactRadius = 4.6f;
+        [SerializeField] private string interactLabel = "Ambil Kertas Ajaib";
 
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
@@ -26,26 +35,155 @@ namespace Chapter5.Ending
 
         private bool _isDrifting = false;
         private bool _isCollected = false;
+        private bool _isSnaggedOnTree = false;
+        private bool _isInteractableReady = true;
+        private float _readyAtTime = -1f;
         private Vector3 _groundPos;
+        private Collider _cachedCollider;
+        private InteractableUI _interactUI;
+        private float _baseLightIntensity = 3.2f;
 
         public bool IsCollected => _isCollected;
+        public bool IsSnaggedOnTree => _isSnaggedOnTree;
+        public bool IsInteractableReady => _isInteractableReady;
+        public bool RequireExplicitInteract => requireExplicitInteract;
         public event Action OnPagesCollected;
+
+        public void ConfigureVisualReferences(Transform mesh, Light glowLight = null, ParticleSystem sparkles = null)
+        {
+            pagesMesh = mesh;
+            goldenGlowLight = glowLight;
+            goldenSparkles = sparkles;
+            if (goldenGlowLight != null)
+            {
+                _baseLightIntensity = Mathf.Max(2.2f, goldenGlowLight.intensity);
+            }
+        }
+
+        public void ConfigureExplicitInteractMode(bool explicitInteract, float radius = 4.6f, string label = "Ambil Kertas Ajaib")
+        {
+            requireExplicitInteract = explicitInteract;
+            interactRadius = Mathf.Max(2.2f, radius);
+            interactLabel = string.IsNullOrEmpty(label) ? "Ambil Kertas Ajaib" : label;
+        }
+
+        public void SetSnaggedOnTree(bool snagged)
+        {
+            _isSnaggedOnTree = snagged;
+            _isInteractableReady = !snagged && !requireExplicitInteract;
+            if (_cachedCollider == null) _cachedCollider = GetComponent<Collider>();
+            if (_cachedCollider != null) _cachedCollider.enabled = !snagged;
+            if (_interactUI != null) _interactUI.enabled = false;
+        }
+
+        public void SetInteractableReady(bool ready)
+        {
+            _isSnaggedOnTree = false;
+            _isInteractableReady = ready;
+            _readyAtTime = Time.time + 0.2f;
+            if (_cachedCollider == null) _cachedCollider = GetComponent<Collider>();
+            if (_cachedCollider != null) _cachedCollider.enabled = ready;
+
+            if (ready && requireExplicitInteract)
+            {
+                _interactUI = InteractableUI.EnsureAttached(gameObject, ActionPromptType.Interact, interactLabel, interactRadius);
+                if (_interactUI != null)
+                {
+                    _interactUI.TargetPlayer = PromptTargetPlayer.Anyone;
+                    _interactUI.ActionLabel = interactLabel;
+                    _interactUI.MaxDistance = interactRadius;
+                    _interactUI.PromptOffset = new Vector3(0f, 1.55f, 0f);
+                    _interactUI.enabled = true;
+                }
+            }
+            else if (_interactUI != null)
+            {
+                _interactUI.enabled = false;
+            }
+        }
 
         private void Awake()
         {
+            _cachedCollider = GetComponent<Collider>();
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (goldenGlowLight != null) _baseLightIntensity = Mathf.Max(2.2f, goldenGlowLight.intensity);
         }
 
         private void Update()
         {
             if (_isCollected) return;
 
-            // Efek melayang dan berputar anggun
+            // Efek melayang / berkilau
             if (!_isDrifting && pagesMesh != null)
             {
-                pagesMesh.Rotate(0f, rotateSpeed * Time.deltaTime, 0f);
-                float yOffset = Mathf.Sin(Time.time * bobFrequency) * bobAmplitude;
-                pagesMesh.localPosition = Vector3.up * yOffset;
+                if (_isSnaggedOnTree)
+                {
+                    // Saat tersangkut di pohon: berkibar lembut menghadap ke depan tanpa berputar 360° agar selalu terbaca dari jauh
+                    float flutter = Mathf.Sin(Time.time * 2.8f) * 5.5f;
+                    pagesMesh.localRotation = Quaternion.Euler(-8f, flutter, Mathf.Sin(Time.time * 1.9f) * 3.5f);
+                    pagesMesh.localPosition = Vector3.up * (Mathf.Sin(Time.time * 2.1f) * 0.08f);
+                }
+                else
+                {
+                    pagesMesh.Rotate(0f, rotateSpeed * Time.deltaTime, 0f);
+                    float yOffset = Mathf.Sin(Time.time * bobFrequency) * bobAmplitude;
+                    pagesMesh.localPosition = Vector3.up * yOffset;
+                }
+            }
+
+            if (goldenGlowLight != null)
+            {
+                goldenGlowLight.intensity = _baseLightIntensity * (0.85f + 0.25f * Mathf.Sin(Time.time * 3.8f));
+            }
+
+            // Explicit Interact check (E / F / X / Gamepad West/South) saat sudah keluar dari moncong Vacuum
+            if (requireExplicitInteract && _isInteractableReady && !_isDrifting && Time.time >= _readyAtTime)
+            {
+                CheckPlayerInteractInput();
+            }
+        }
+
+        private void CheckPlayerInteractInput()
+        {
+            var players = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < players.Length; i++)
+            {
+                BasePlayerController p = players[i];
+                if (p == null || !p.gameObject.activeInHierarchy || p.IsMountedVehicle) continue;
+
+                Vector3 delta = p.transform.position - transform.position;
+                float flatDist = new Vector2(delta.x, delta.z).magnitude;
+                if (flatDist > interactRadius || Mathf.Abs(delta.y) > 3.5f) continue;
+
+                InputSourceType src = p.GetEffectiveInputSource();
+                Gamepad pad = p.GetEffectiveGamepad();
+                bool pressed = PlayerActionMapping.IsInteractPressed(src, pad);
+
+                if (!pressed)
+                {
+                    Keyboard kb = Keyboard.current;
+                    if (kb != null && (kb.eKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame))
+                        pressed = true;
+                }
+
+                if (!pressed)
+                {
+                    for (int g = 0; g < Gamepad.all.Count; g++)
+                    {
+                        Gamepad gp = Gamepad.all[g];
+                        if (gp != null && (gp.buttonWest.wasPressedThisFrame || gp.buttonSouth.wasPressedThisFrame))
+                        {
+                            pressed = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (pressed)
+                {
+                    CollectPages();
+                    return;
+                }
             }
         }
 
@@ -68,9 +206,8 @@ namespace Chapter5.Ending
             {
                 elapsed += Time.deltaTime;
                 float t = elapsed / duration;
-                t = t * t * (3f - 2f * t); // Smoothstep
+                t = t * t * (3f - 2f * t);
 
-                // Meluncur turun sambil melayang ke kiri-kanan
                 float sway = Mathf.Sin(elapsed * 4f) * 1.5f;
                 transform.position = Vector3.Lerp(startPos, _groundPos, t) + Vector3.right * sway;
                 transform.Rotate(0f, 45f * Time.deltaTime, 20f * Time.deltaTime);
@@ -81,14 +218,15 @@ namespace Chapter5.Ending
             transform.position = _groundPos;
             transform.rotation = Quaternion.identity;
             _isDrifting = false;
-            Debug.Log("[TheMissingPages] Halaman buku mendarat di tanah kawah bulan! Siap diambil.");
+            Debug.Log("[TheMissingPages] Halaman buku mendarat! Siap diambil.");
         }
 
         private void OnTriggerEnter(Collider other)
         {
-            if (_isCollected || _isDrifting) return;
+            if (_isCollected || _isDrifting || _isSnaggedOnTree || requireExplicitInteract) return;
 
-            if (other.CompareTag("Player") || other.name.ToLower().Contains("player"))
+            string lowerName = other.name.ToLowerInvariant();
+            if (other.CompareTag("Player") || lowerName.Contains("player") || lowerName.Contains("poly") || lowerName.Contains("olly"))
             {
                 CollectPages();
             }
@@ -98,15 +236,17 @@ namespace Chapter5.Ending
         {
             if (_isCollected) return;
             _isCollected = true;
+            _isInteractableReady = false;
 
-            Debug.Log("[TheMissingPages] PLAYER MENGAMBIL THE MISSING PAGES! MEMULAI ENDING...");
+            if (_interactUI != null) _interactUI.enabled = false;
+
+            Debug.Log("[TheMissingPages] PLAYER MENGAMBIL KERTAS AJAIB (THE MISSING PAGES)! MEMULAI CUTSCENE TAMAT...");
 
             if (audioSource != null && pageCollectChime != null)
             {
                 audioSource.PlayOneShot(pageCollectChime);
             }
 
-            // Cari VictoryEndingManager di scene
             var endingMgr = FindAnyObjectByType<VictoryEndingManager>();
             if (endingMgr != null)
             {
