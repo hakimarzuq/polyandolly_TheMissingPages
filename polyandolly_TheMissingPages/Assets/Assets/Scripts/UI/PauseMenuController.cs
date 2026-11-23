@@ -283,22 +283,22 @@ namespace PolyAndOlly.UI
                 });
             }
 
-            Debug.Log("<color=yellow>[PauseMenuController]</color> Jurnal dibuka langsung via shortcut Y.");
+            Debug.Log("<color=yellow>[PauseMenuController]</color> Jurnal dibuka langsung via shortcut L1 / Y.");
             OnPauseStateChanged?.Invoke(true);
         }
 
         private static bool IsJournalShortcutPressed()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.yKey.wasPressedThisFrame) return true;
+            if (kb != null && (kb.yKey.wasPressedThisFrame || kb.jKey.wasPressedThisFrame)) return true;
 
             var pad = Gamepad.current;
-            if (pad != null && pad.buttonNorth.wasPressedThisFrame) return true;
+            if (pad != null && pad.leftShoulder.wasPressedThisFrame) return true;
 
             for (int i = 0; i < Gamepad.all.Count; i++)
             {
                 var g = Gamepad.all[i];
-                if (g != null && g.buttonNorth.wasPressedThisFrame) return true;
+                if (g != null && g.leftShoulder.wasPressedThisFrame) return true;
             }
 
             return false;

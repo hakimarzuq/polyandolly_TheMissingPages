@@ -207,7 +207,7 @@ namespace Chapter1.CliffClimbing
             }
 
             Gamepad rawPad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-            if (rawPad != null && rawPad.rightShoulder.wasPressedThisFrame)
+            if (rawPad != null && (rawPad.buttonNorth.wasPressedThisFrame || rawPad.buttonWest.wasPressedThisFrame))
             {
                 return true;
             }

@@ -50,6 +50,13 @@ namespace PolyAndOlly.Player
         [Tooltip("Legacy fallback for recovery/stun duration.")]
         [SerializeField] private float landStunDuration = 0.4f;
 
+        [Header("Impact Animation Sync")]
+        [Tooltip("Jika aktif, animasi slam ditahan pada fase ancang-ancang saat masih meluncur di udara lalu disinkronkan ke frame hantaman tepat saat menyentuh tanah.")]
+        [SerializeField] private bool syncAnimationToImpact = false;
+        [SerializeField] private string slamStateName = "Slam_Action";
+        [SerializeField, Range(0.05f, 0.45f)] private float airHoldNormalizedTime = 0.19f;
+        [SerializeField, Range(0.10f, 0.50f)] private float impactNormalizedTime = 0.235f;
+
         [Header("Puzzle Button Detection")]
         [Tooltip("Radius of the sphere check at character feet to detect puzzle buttons upon impact.")]
         [SerializeField] private float impactRadius = 1.2f;
@@ -200,6 +207,21 @@ namespace PolyAndOlly.Player
             if (enableStandaloneFallback && currentState == SlamState.Idle)
             {
                 PollStandaloneFallbackInput();
+            }
+
+            if (syncAnimationToImpact && (currentState == SlamState.Hanging || currentState == SlamState.Descending))
+            {
+                HoldMidAirSlamPose();
+            }
+        }
+
+        private void HoldMidAirSlamPose()
+        {
+            if (animator == null) return;
+            AnimatorStateInfo st = animator.GetCurrentAnimatorStateInfo(0);
+            if (st.IsName(slamStateName) && st.normalizedTime >= airHoldNormalizedTime)
+            {
+                animator.speed = 0f;
             }
         }
 
@@ -513,6 +535,17 @@ namespace PolyAndOlly.Player
 
             if (animator != null)
             {
+                if (syncAnimationToImpact)
+                {
+                    animator.speed = 1f;
+                    AnimatorStateInfo st = animator.GetCurrentAnimatorStateInfo(0);
+                    if (!st.IsName(slamStateName) || st.normalizedTime < impactNormalizedTime)
+                    {
+                        float clipLen = (st.IsName(slamStateName) && st.length > 0.05f) ? st.length : 1.68f;
+                        animator.CrossFadeInFixedTime(slamStateName, 0.04f, 0, impactNormalizedTime * clipLen);
+                    }
+                }
+
                 // Update grounded parameter di Animator saat membentur tanah
                 if (hasIsGroundedBool) animator.SetBool(isGroundedBoolHash, true);
                 if (hasLowercaseGroundedBool) animator.SetBool("isGrounded", true);
@@ -677,6 +710,7 @@ namespace PolyAndOlly.Player
 
                 if (animator != null)
                 {
+                    animator.speed = 1f;
                     animator.SetTrigger(endSlamTriggerParam);
                     if (hasIsSlammingBool) animator.SetBool(isSlammingBoolHash, false);
                     if (hasIsGroundedBool) animator.SetBool(isGroundedBoolHash, true);

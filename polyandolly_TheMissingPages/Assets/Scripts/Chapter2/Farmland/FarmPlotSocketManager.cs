@@ -781,10 +781,10 @@ namespace Chapter2.Farmland
             }
 
 
-            // 2. Gamepad [RB] (Right Shoulder)
+            // 2. Gamepad [Y / X] (Telekinesis Drop / Pick Up)
             var pad = UnityEngine.InputSystem.Gamepad.all.Count > 0 ? UnityEngine.InputSystem.Gamepad.all[0] : UnityEngine.InputSystem.Gamepad.current;
-            if (pad != null && pad.rightShoulder.wasPressedThisFrame) return true;
-            if (UnityEngine.InputSystem.Gamepad.all.Count > 1 && UnityEngine.InputSystem.Gamepad.all[1].rightShoulder.wasPressedThisFrame) return true;
+            if (pad != null && (pad.buttonNorth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame)) return true;
+            if (UnityEngine.InputSystem.Gamepad.all.Count > 1 && (UnityEngine.InputSystem.Gamepad.all[1].buttonNorth.wasPressedThisFrame || UnityEngine.InputSystem.Gamepad.all[1].buttonWest.wasPressedThisFrame)) return true;
 
 
             return false;

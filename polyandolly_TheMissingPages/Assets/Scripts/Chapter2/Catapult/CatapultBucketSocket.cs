@@ -165,13 +165,13 @@ namespace Chapter2.Catapult
             if (Gamepad.all.Count > 1)
             {
                 var pad2 = Gamepad.all[1];
-                if (pad2 != null && (pad2.rightShoulder.wasPressedThisFrame || pad2.buttonSouth.wasPressedThisFrame)) return true;
+                if (pad2 != null && (pad2.buttonNorth.wasPressedThisFrame || pad2.buttonWest.wasPressedThisFrame || pad2.buttonSouth.wasPressedThisFrame)) return true;
             }
             else if (Gamepad.all.Count == 1)
             {
                 if (PolyAndOlly.Core.GameData.SelectedPlayerType == PlayerType.Olly)
                 {
-                    if (Gamepad.all[0].rightShoulder.wasPressedThisFrame || Gamepad.all[0].buttonSouth.wasPressedThisFrame) return true;
+                    if (Gamepad.all[0].buttonNorth.wasPressedThisFrame || Gamepad.all[0].buttonWest.wasPressedThisFrame || Gamepad.all[0].buttonSouth.wasPressedThisFrame) return true;
                 }
             }
 

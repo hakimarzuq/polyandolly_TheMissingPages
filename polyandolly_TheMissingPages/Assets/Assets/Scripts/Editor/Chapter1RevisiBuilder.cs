@@ -31,10 +31,10 @@ namespace PolyAndOlly.EditorTools
         private const string SplitScreenPrefabPath = "Assets/Assets/Prefabs/Characters/CoopSplitScreen_System.prefab";
         private const string PauseMenuPrefabPath = "Assets/Assets/Prefabs/UI/PauseMenuCanvas.prefab";
 
-        // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Ukuran tile 2.50x2.50m, jarak samping 0.10m, jarak maju 1.10m)
+        // Konfigurasi dimensi Glass Bridge: tile 2.50x2.50m, jarak samping 0.10m, jarak maju antar-ubin 2.15m (Walk Jump Olly nyaman & anti-skip 2 ubin)
         public const float BridgeAX = -5.0f;
         public const float BridgeBX = 5.0f;
-        public const float StepSpacingZ = 3.60f;
+        public const float StepSpacingZ = 4.65f;
         private const float IslandLengthZ = 10.0f;
         public const float LaneOffset = 2.60f;
         public const float TileWidthX = 2.50f;

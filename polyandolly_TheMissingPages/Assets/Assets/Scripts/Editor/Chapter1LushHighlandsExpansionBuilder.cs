@@ -282,10 +282,11 @@ namespace PolyAndOlly.EditorTools
             stepGroup.rotation = Quaternion.identity;
             stepGroup.localScale = Vector3.one;
 
-            // INI REVISI DARI DOSEN, JANGAN DIUBAH!
+            // Hitung posisi baris kanonik mengikuti Chapter1RevisiBuilder.StepSpacingZ (2.15m gap = 4.65m spacing)
             int phase = stepIndex / 8;
             int localStep = stepIndex % 8;
-            float stepZ = (phase * 38.8f) + 6.8f + (localStep * Chapter1RevisiBuilder.StepSpacingZ);
+            float phaseSpan = 10.0f + (1.70f * 2f) + (8 * Chapter1RevisiBuilder.TileLengthZ) + (7 * (Chapter1RevisiBuilder.StepSpacingZ - Chapter1RevisiBuilder.TileLengthZ));
+            float stepZ = (phase * phaseSpan) + 5.0f + 1.70f + (Chapter1RevisiBuilder.TileLengthZ * 0.5f) + (localStep * Chapter1RevisiBuilder.StepSpacingZ);
             float centerX = (bridgeId == 0) ? Chapter1RevisiBuilder.BridgeAX : Chapter1RevisiBuilder.BridgeBX;
 
             for (int i = 0; i < stepGroup.childCount; i++)

@@ -28,7 +28,7 @@ namespace PolyAndOlly.Player
     {
         [Header("Poly Special Ability - Double Jump")]
         [Tooltip("Force applied on the second (mid-air) jump. If <= 0, jumpForce is used.")]
-        [SerializeField] private float doubleJumpForce = 8.5f;
+        [SerializeField] private float doubleJumpForce = 3.2f;
 
         [Header("Poly Special Ability - Size Shifting (Small / Normal / Large)")]
         [Tooltip("If true, Poly can change body size between Small, Normal, and Large.")]
@@ -40,15 +40,15 @@ namespace PolyAndOlly.Player
         [Tooltip("Scale multiplier when in Large state.")]
         [SerializeField] private float largeScaleMultiplier = 1.5f;
         [Tooltip("Speed at which Poly interpolates toward the target size scale.")]
-        [SerializeField] private float sizeTransitionSpeed = 10.0f;
+        [SerializeField] private float sizeTransitionSpeed = 4.5f;
         [Tooltip("Current active size state of Poly.")]
         [SerializeField] private PolySizeState currentSizeState = PolySizeState.Normal;
         [Tooltip("Max time window (seconds) between taps on R1/RB to register a Double Tap (Grow).")]
         [SerializeField] private float doubleTapThreshold = 0.28f;
-        [Tooltip("Delay (seconds) after triggering SizeShift animation before applying scale change.")]
-        [SerializeField] private float sizeShiftPreDelay = 0.25f;
-        [Tooltip("Brief movement lock duration (seconds) after scale change starts.")]
-        [SerializeField] private float sizeShiftPostLockDuration = 0.1f;
+        [Tooltip("Delay (seconds) fallback after triggering SizeShift animation before applying scale change.")]
+        [SerializeField] private float sizeShiftPreDelay = 1.15f;
+        [Tooltip("Brief movement lock duration (seconds) after scale change completes.")]
+        [SerializeField] private float sizeShiftPostLockDuration = 0.12f;
 
         [Header("Poly Animator Parameters")]
         [SerializeField] private string walkJumpTriggerParam = "WalkJump";
@@ -105,17 +105,17 @@ namespace PolyAndOlly.Player
             playerType = PlayerType.Poly;
             maxJumps = 2;
             jumpForce = 8.0f;
-            doubleJumpForce = 8.5f;
+            doubleJumpForce = 3.2f;
             groundDistance = 0.2f;
             enableSizeShifting = true;
             smallScaleMultiplier = 1f / 3f;
             normalScaleMultiplier = 1.0f;
             largeScaleMultiplier = 1.5f;
-            sizeTransitionSpeed = 10.0f;
+            sizeTransitionSpeed = 4.5f;
             currentSizeState = PolySizeState.Normal;
             doubleTapThreshold = 0.28f;
-            sizeShiftPreDelay = 0.25f;
-            sizeShiftPostLockDuration = 0.1f;
+            sizeShiftPreDelay = 1.15f;
+            sizeShiftPostLockDuration = 0.12f;
         }
 
         protected virtual void OnDisable()
@@ -129,6 +129,10 @@ namespace PolyAndOlly.Player
             {
                 isSizeShiftRoutineRunning = false;
                 isMovementLocked = false;
+            }
+            if (animator != null)
+            {
+                animator.speed = 1f;
             }
             r1TapCount = 0;
             r1TapTimer = 0f;
@@ -174,51 +178,71 @@ namespace PolyAndOlly.Player
         }
 
         /// <summary>
-        /// Polls Gamepad R1/RB (Single Tap = Shrink 1 step, Double Tap = Grow 1 step) and Keyboard equivalents.
+        /// Polls Gamepad X (Shrink 1 step: Large -> Normal -> Small) & Y (Grow 1 step: Small -> Normal -> Large) and Keyboard equivalents.
         /// </summary>
         protected virtual void PollSizeShiftInput()
         {
-            if (!enableSizeShifting || !IsInputActive || isMovementLocked || isMountedVehicle || isSizeShiftRoutineRunning)
+            if (!enableSizeShifting || !IsInputActive || isMovementLocked || isMountedVehicle || isSizeShiftRoutineRunning || Time.timeScale == 0f)
             {
                 r1TapCount = 0;
                 r1TapTimer = 0f;
+                return;
+            }
+
+            if (PolyAndOlly.UI.TutorialGuideUI.IsOpen ||
+                (Chapter1.StudyMonument.GeometryStudyGuideUI.Instance != null && Chapter1.StudyMonument.GeometryStudyGuideUI.Instance.IsOpen))
+            {
                 return;
             }
 
             InputSourceType src = GetEffectiveInputSource();
             Gamepad pad = GetEffectiveGamepad();
 
-            if (r1TapCount == 1)
-            {
-                r1TapTimer -= Time.deltaTime;
-                if (PlayerActionMapping.IsSizeGrowOrCyclePressed(src, pad))
-                {
-                    r1TapCount = 0;
-                    r1TapTimer = 0f;
-                    TriggerSizeShiftWithAnim(grow: true);
-                    return;
-                }
-                if (r1TapTimer <= 0f)
-                {
-                    r1TapCount = 0;
-                    r1TapTimer = 0f;
-                    TriggerSizeShiftWithAnim(grow: false);
-                    return;
-                }
-            }
-            else if (PlayerActionMapping.IsSizeGrowOrCyclePressed(src, pad))
-            {
-                r1TapCount = 1;
-                r1TapTimer = Mathf.Max(0.05f, doubleTapThreshold);
-                return;
-            }
-
+            // Mengecil dengan tombol X (Gamepad) / C (Keyboard Profile 1)
             if (PlayerActionMapping.IsSizeShrinkPressed(src, pad))
             {
+                // Jangan mengecil jika pemain menekan X tepat di depan NPC Tutorial untuk berbicara
+                if (IsFacingInteractiveTutorialNpc())
+                {
+                    return;
+                }
                 r1TapCount = 0;
                 r1TapTimer = 0f;
                 TriggerSizeShiftWithAnim(grow: false);
+                return;
             }
+
+            // Membesar dengan tombol Y (Gamepad) / F atau R (Keyboard Profile 1)
+            if (PlayerActionMapping.IsSizeGrowOrCyclePressed(src, pad))
+            {
+                r1TapCount = 0;
+                r1TapTimer = 0f;
+                TriggerSizeShiftWithAnim(grow: true);
+            }
+        }
+
+        private bool IsFacingInteractiveTutorialNpc()
+        {
+            var npcs = FindObjectsByType<PolyAndOlly.UI.TutorialNpc>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < npcs.Length; i++)
+            {
+                var npc = npcs[i];
+                if (npc == null || !npc.gameObject.activeInHierarchy) continue;
+                if (npc.UseProximityPopIn && !npc.IsManifested) continue;
+
+                Vector3 toNpc = npc.transform.position - transform.position;
+                toNpc.y = 0f;
+                float dSqr = toNpc.sqrMagnitude;
+                float maxDist = npc.InteractDistance;
+                if (dSqr <= maxDist * maxDist && dSqr > 0.001f)
+                {
+                    if (Vector3.Dot(transform.forward, toNpc.normalized) >= 0.20f)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private bool CanTriggerSizeShift(bool grow)
@@ -269,9 +293,47 @@ namespace PolyAndOlly.Player
                 SafeSetTrigger(sizeShiftTriggerParam);
             }
 
-            if (sizeShiftPreDelay > 0f)
+            // Play Size Shifting up to the final arms-outstretched pose, then hold that pose while scaling
+            float minPreDelay = Mathf.Max(0f, sizeShiftPreDelay);
+            bool holdingPose = false;
+            if (animator != null && animator.runtimeAnimatorController != null && animator.gameObject.activeInHierarchy)
             {
-                yield return new WaitForSeconds(sizeShiftPreDelay);
+                bool enteredSizeShiftState = false;
+                float elapsed = 0f;
+                float maxWait = Mathf.Max(minPreDelay + 0.65f, 2.0f);
+
+                while (elapsed < maxWait)
+                {
+                    yield return null;
+                    elapsed += Time.deltaTime;
+
+                    AnimatorStateInfo currentInfo = animator.GetCurrentAnimatorStateInfo(0);
+                    AnimatorStateInfo nextInfo = animator.GetNextAnimatorStateInfo(0);
+                    bool inSizeShift = currentInfo.IsName("Size Shifting") || nextInfo.IsName("Size Shifting");
+
+                    if (inSizeShift)
+                    {
+                        enteredSizeShiftState = true;
+                        if (currentInfo.IsName("Size Shifting") && !animator.IsInTransition(0) && currentInfo.normalizedTime >= 0.88f)
+                        {
+                            animator.speed = 0f;
+                            holdingPose = true;
+                            break;
+                        }
+                    }
+                    else if (enteredSizeShiftState && !animator.IsInTransition(0))
+                    {
+                        break;
+                    }
+                    else if (!enteredSizeShiftState && elapsed >= minPreDelay)
+                    {
+                        break;
+                    }
+                }
+            }
+            else if (minPreDelay > 0f)
+            {
+                yield return new WaitForSeconds(minPreDelay);
             }
 
             if (grow)
@@ -279,14 +341,48 @@ namespace PolyAndOlly.Player
             else
                 ShrinkSize(false);
 
+            // Hold the arms-outstretched pose until Poly finishes changing size
+            float scaleWaitElapsed = 0f;
+            const float maxScaleWait = 1.25f;
+            while (scaleWaitElapsed < maxScaleWait)
+            {
+                Vector3 target = GetScaleForState(currentSizeState);
+                if ((transform.localScale - target).sqrMagnitude <= 0.0001f)
+                {
+                    transform.localScale = target;
+                    break;
+                }
+                yield return null;
+                scaleWaitElapsed += Time.deltaTime;
+            }
+
             if (sizeShiftPostLockDuration > 0f)
             {
                 yield return new WaitForSeconds(sizeShiftPostLockDuration);
             }
 
+            if (holdingPose && animator != null)
+            {
+                animator.speed = 1f;
+            }
+
             isMovementLocked = false;
             isSizeShiftRoutineRunning = false;
             sizeShiftCoroutine = null;
+        }
+
+        protected override void HandleRotation()
+        {
+            if (isMovementLocked || isMountedVehicle || isSizeShiftRoutineRunning) return;
+
+            if (desiredMoveDirection.sqrMagnitude > 0.001f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(desiredMoveDirection, Vector3.up);
+                float effectiveRotSpeed = (!isGrounded && jumpCount >= 2)
+                    ? rotationSpeed * 0.35f
+                    : rotationSpeed;
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, effectiveRotSpeed * Time.fixedDeltaTime);
+            }
         }
 
         protected override void UpdateAnimation()
@@ -315,7 +411,7 @@ namespace PolyAndOlly.Player
             {
                 float speed = Mathf.Max(1f, sizeTransitionSpeed);
                 transform.localScale = Vector3.Lerp(transform.localScale, target, Time.deltaTime * speed);
-                if ((transform.localScale - target).sqrMagnitude <= 0.0001f)
+                if ((transform.localScale - target).sqrMagnitude <= 0.00001f)
                 {
                     transform.localScale = target;
                 }
@@ -506,8 +602,7 @@ namespace PolyAndOlly.Player
         }
 
         /// <summary>
-        /// Poly override: can jump if isGrounded (Ground Jump) OR if airborne after a Sprint jump (Double Jump).
-        /// Idle/Walk jumps strictly disallow mid-air double jump.
+        /// Poly override: can jump if isGrounded (Ground Jump) OR if airborne after any Walk/Sprint jump (Double Jump).
         /// </summary>
         public override bool CanJump()
         {
@@ -522,13 +617,13 @@ namespace PolyAndOlly.Player
                 return true;
             }
 
-            // Double Jump: ONLY allowed if airborne AND first jump started from Sprint
-            return startedJumpFromSprint && jumpCount >= 1 && jumpCount < maxJumps;
+            // Double Jump: allowed whenever airborne (both Walk and Sprint jumps) up to maxJumps
+            return jumpCount >= 1 && jumpCount < maxJumps;
         }
 
         /// <summary>
-        /// Executes Poly's jump. Fires WalkJump when jumping from Idle/Walk (single jump only),
-        /// SprintJump when jumping from Sprint (unlocks double jump), and SprintDoubleJump on the 2nd jump.
+        /// Executes Poly's jump. Fires WalkJump when jumping from Idle/Walk,
+        /// SprintJump when jumping from Sprint, and SprintDoubleJump on the 2nd mid-air jump from either state.
         /// </summary>
         public override void ExecuteJump()
         {
@@ -548,7 +643,6 @@ namespace PolyAndOlly.Player
             string triggerToFire;
             if (isDoubleJump)
             {
-                startedJumpFromSprint = false;
                 triggerToFire = sprintDoubleJumpTriggerParam;
             }
             else
@@ -571,9 +665,14 @@ namespace PolyAndOlly.Player
             if (showDebugInput)
             {
                 string jumpType = isDoubleJump
-                    ? "Sprint Double Jump"
+                    ? (startedJumpFromSprint ? "Sprint Double Jump" : "Walk Double Jump")
                     : (startedJumpFromSprint ? "Sprint First Jump" : "Walk Jump");
                 Debug.Log($"<color=cyan>[Poly] {jumpType} executed! jumpCount: {jumpCount}, isGrounded: {isGrounded}, startedFromSprint: {startedJumpFromSprint}, force: {force}</color>");
+            }
+
+            if (isDoubleJump)
+            {
+                startedJumpFromSprint = false;
             }
         }
 

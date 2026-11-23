@@ -322,16 +322,16 @@ namespace PolyAndOlly.UI
                 }
             }
 
-            // 1. Back input (Esc, Y, atau Gamepad B/East, Gamepad Y/North, Gamepad X/West)
-            bool backPressed = (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.yKey.wasPressedThisFrame)) ||
-                               (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame));
+            // 1. Back input (Keyboard: Esc / Y / J, atau Gamepad: L1 / leftShoulder atau B / buttonEast pada kedua pemain)
+            bool backPressed = (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.yKey.wasPressedThisFrame || kb.jKey.wasPressedThisFrame)) ||
+                               (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame));
 
             if (!backPressed)
             {
                 for (int i = 0; i < Gamepad.all.Count; i++)
                 {
                     var g = Gamepad.all[i];
-                    if (g != null && (g.buttonEast.wasPressedThisFrame || g.buttonWest.wasPressedThisFrame || g.buttonNorth.wasPressedThisFrame))
+                    if (g != null && (g.leftShoulder.wasPressedThisFrame || g.buttonEast.wasPressedThisFrame))
                     {
                         backPressed = true;
                         break;
@@ -345,12 +345,25 @@ namespace PolyAndOlly.UI
                 return;
             }
 
-            // 2. Ganti Materi (Tab): Q / E atau Gamepad LB / RB
-            if ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame))
+            // 2. Ganti Materi (Tab): Q / E atau Gamepad LT / RT (atau D-Pad Atas / Bawah)
+            bool prevTabPad = pad != null && ((pad.leftTrigger != null && pad.leftTrigger.wasPressedThisFrame) || pad.dpad.up.wasPressedThisFrame);
+            bool nextTabPad = pad != null && ((pad.rightTrigger != null && pad.rightTrigger.wasPressedThisFrame) || pad.dpad.down.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame);
+            if (!prevTabPad && !nextTabPad)
+            {
+                for (int i = 0; i < Gamepad.all.Count; i++)
+                {
+                    var g = Gamepad.all[i];
+                    if (g == null) continue;
+                    if ((g.leftTrigger != null && g.leftTrigger.wasPressedThisFrame) || g.dpad.up.wasPressedThisFrame) { prevTabPad = true; break; }
+                    if ((g.rightTrigger != null && g.rightTrigger.wasPressedThisFrame) || g.dpad.down.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame) { nextTabPad = true; break; }
+                }
+            }
+
+            if ((kb != null && kb.qKey.wasPressedThisFrame) || prevTabPad)
             {
                 PrevMaterial();
             }
-            else if ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame))
+            else if ((kb != null && kb.eKey.wasPressedThisFrame) || nextTabPad)
             {
                 NextMaterial();
             }
@@ -359,13 +372,24 @@ namespace PolyAndOlly.UI
             var mat = GetActiveMaterial();
             if (mat != null && mat.tombolGeserKiriKanan && mat.jumlahHalaman > 1)
             {
-                if ((kb != null && (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)) ||
-                    (pad != null && pad.dpad.left.wasPressedThisFrame))
+                bool prevPagePad = pad != null && pad.dpad.left.wasPressedThisFrame;
+                bool nextPagePad = pad != null && pad.dpad.right.wasPressedThisFrame;
+                if (!prevPagePad && !nextPagePad)
+                {
+                    for (int i = 0; i < Gamepad.all.Count; i++)
+                    {
+                        var g = Gamepad.all[i];
+                        if (g == null) continue;
+                        if (g.dpad.left.wasPressedThisFrame) { prevPagePad = true; break; }
+                        if (g.dpad.right.wasPressedThisFrame) { nextPagePad = true; break; }
+                    }
+                }
+
+                if ((kb != null && (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)) || prevPagePad)
                 {
                     PrevPage();
                 }
-                else if ((kb != null && (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)) ||
-                         (pad != null && pad.dpad.right.wasPressedThisFrame))
+                else if ((kb != null && (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)) || nextPagePad)
                 {
                     NextPage();
                 }
@@ -378,7 +402,7 @@ namespace PolyAndOlly.UI
             {
                 if (_isGamepadActive)
                 {
-                    footerHintText.text = "<color=#FFE066>[D-Pad]:</color> Halaman   |   <color=#FFE066>[LB/RB]:</color> Ganti Materi   |   <color=#FFE066>[Y] / [B]:</color> Tutup";
+                    footerHintText.text = "<color=#FFE066>[D-Pad]:</color> Halaman   |   <color=#FFE066>[LT/RT]:</color> Ganti Materi   |   <color=#FFE066>[L1] / [B]:</color> Tutup";
                 }
                 else
                 {
@@ -388,7 +412,7 @@ namespace PolyAndOlly.UI
 
             if (backButtonLabel != null)
             {
-                backButtonLabel.text = "<b>[Y] TUTUP</b>";
+                backButtonLabel.text = _isGamepadActive ? "<b>[L1] TUTUP</b>" : "<b>[Y] TUTUP</b>";
             }
         }
 

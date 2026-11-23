@@ -484,9 +484,9 @@ namespace Chapter3.HouseAssembly
                 }
             }
 
-            // 1. Gamepad Right Shoulder [RB] atau South Button [A]
+            // 1. Gamepad Telekinesis Drop [Y] / Pick Up [X] atau South Button [A]
             Gamepad rawPad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-            if (rawPad != null && (rawPad.rightShoulder.wasPressedThisFrame || rawPad.buttonSouth.wasPressedThisFrame))
+            if (rawPad != null && (rawPad.buttonNorth.wasPressedThisFrame || rawPad.buttonWest.wasPressedThisFrame || rawPad.buttonSouth.wasPressedThisFrame))
             {
                 return true;
             }

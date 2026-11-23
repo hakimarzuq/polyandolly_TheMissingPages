@@ -118,6 +118,10 @@ namespace Chapter1.GlassBridge
                 if (initialMaterial == null) initialMaterial = glassRenderer.sharedMaterial;
                 glassRenderer.enabled = true;
                 if (initialMaterial != null) glassRenderer.sharedMaterial = initialMaterial;
+                foreach (var r in glassRenderer.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.enabled = true;
+                }
             }
 
             if (shapeVisual == null) shapeVisual = GetComponentInChildren<ShapeTileVisual>();
@@ -398,7 +402,14 @@ namespace Chapter1.GlassBridge
             }
 
             if (glassRenderer == null) glassRenderer = GetComponentInChildren<Renderer>();
-            if (glassRenderer != null) glassRenderer.enabled = false;
+            if (glassRenderer != null)
+            {
+                glassRenderer.enabled = false;
+                foreach (var r in glassRenderer.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.enabled = false;
+                }
+            }
             if (shapeVisual != null) shapeVisual.SetShatteredVisual();
             if (hintTileText != null) hintTileText.gameObject.SetActive(false);
 
