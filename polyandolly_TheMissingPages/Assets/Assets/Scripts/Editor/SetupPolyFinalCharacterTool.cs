@@ -502,6 +502,8 @@ namespace PolyAndOlly.EditorTools
             if (poly == null) return;
 
             SerializedObject so = new SerializedObject(poly);
+            SerializedProperty dblJumpProp = so.FindProperty("doubleJumpForce");
+            if (dblJumpProp != null) dblJumpProp.floatValue = 3.2f;
             SerializedProperty speedProp = so.FindProperty("sizeTransitionSpeed");
             if (speedProp != null) speedProp.floatValue = 4.5f;
             SerializedProperty preDelayProp = so.FindProperty("sizeShiftPreDelay");

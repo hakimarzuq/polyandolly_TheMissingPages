@@ -28,7 +28,7 @@ namespace PolyAndOlly.Player
     {
         [Header("Poly Special Ability - Double Jump")]
         [Tooltip("Force applied on the second (mid-air) jump. If <= 0, jumpForce is used.")]
-        [SerializeField] private float doubleJumpForce = 8.5f;
+        [SerializeField] private float doubleJumpForce = 3.2f;
 
         [Header("Poly Special Ability - Size Shifting (Small / Normal / Large)")]
         [Tooltip("If true, Poly can change body size between Small, Normal, and Large.")]
@@ -105,7 +105,7 @@ namespace PolyAndOlly.Player
             playerType = PlayerType.Poly;
             maxJumps = 2;
             jumpForce = 8.0f;
-            doubleJumpForce = 8.5f;
+            doubleJumpForce = 3.2f;
             groundDistance = 0.2f;
             enableSizeShifting = true;
             smallScaleMultiplier = 1f / 3f;
@@ -178,51 +178,71 @@ namespace PolyAndOlly.Player
         }
 
         /// <summary>
-        /// Polls Gamepad R1/RB (Single Tap = Shrink 1 step, Double Tap = Grow 1 step) and Keyboard equivalents.
+        /// Polls Gamepad X (Shrink 1 step: Large -> Normal -> Small) & Y (Grow 1 step: Small -> Normal -> Large) and Keyboard equivalents.
         /// </summary>
         protected virtual void PollSizeShiftInput()
         {
-            if (!enableSizeShifting || !IsInputActive || isMovementLocked || isMountedVehicle || isSizeShiftRoutineRunning)
+            if (!enableSizeShifting || !IsInputActive || isMovementLocked || isMountedVehicle || isSizeShiftRoutineRunning || Time.timeScale == 0f)
             {
                 r1TapCount = 0;
                 r1TapTimer = 0f;
+                return;
+            }
+
+            if (PolyAndOlly.UI.TutorialGuideUI.IsOpen ||
+                (Chapter1.StudyMonument.GeometryStudyGuideUI.Instance != null && Chapter1.StudyMonument.GeometryStudyGuideUI.Instance.IsOpen))
+            {
                 return;
             }
 
             InputSourceType src = GetEffectiveInputSource();
             Gamepad pad = GetEffectiveGamepad();
 
-            if (r1TapCount == 1)
-            {
-                r1TapTimer -= Time.deltaTime;
-                if (PlayerActionMapping.IsSizeGrowOrCyclePressed(src, pad))
-                {
-                    r1TapCount = 0;
-                    r1TapTimer = 0f;
-                    TriggerSizeShiftWithAnim(grow: true);
-                    return;
-                }
-                if (r1TapTimer <= 0f)
-                {
-                    r1TapCount = 0;
-                    r1TapTimer = 0f;
-                    TriggerSizeShiftWithAnim(grow: false);
-                    return;
-                }
-            }
-            else if (PlayerActionMapping.IsSizeGrowOrCyclePressed(src, pad))
-            {
-                r1TapCount = 1;
-                r1TapTimer = Mathf.Max(0.05f, doubleTapThreshold);
-                return;
-            }
-
+            // Mengecil dengan tombol X (Gamepad) / C (Keyboard Profile 1)
             if (PlayerActionMapping.IsSizeShrinkPressed(src, pad))
             {
+                // Jangan mengecil jika pemain menekan X tepat di depan NPC Tutorial untuk berbicara
+                if (IsFacingInteractiveTutorialNpc())
+                {
+                    return;
+                }
                 r1TapCount = 0;
                 r1TapTimer = 0f;
                 TriggerSizeShiftWithAnim(grow: false);
+                return;
             }
+
+            // Membesar dengan tombol Y (Gamepad) / F atau R (Keyboard Profile 1)
+            if (PlayerActionMapping.IsSizeGrowOrCyclePressed(src, pad))
+            {
+                r1TapCount = 0;
+                r1TapTimer = 0f;
+                TriggerSizeShiftWithAnim(grow: true);
+            }
+        }
+
+        private bool IsFacingInteractiveTutorialNpc()
+        {
+            var npcs = FindObjectsByType<PolyAndOlly.UI.TutorialNpc>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < npcs.Length; i++)
+            {
+                var npc = npcs[i];
+                if (npc == null || !npc.gameObject.activeInHierarchy) continue;
+                if (npc.UseProximityPopIn && !npc.IsManifested) continue;
+
+                Vector3 toNpc = npc.transform.position - transform.position;
+                toNpc.y = 0f;
+                float dSqr = toNpc.sqrMagnitude;
+                float maxDist = npc.InteractDistance;
+                if (dSqr <= maxDist * maxDist && dSqr > 0.001f)
+                {
+                    if (Vector3.Dot(transform.forward, toNpc.normalized) >= 0.20f)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private bool CanTriggerSizeShift(bool grow)

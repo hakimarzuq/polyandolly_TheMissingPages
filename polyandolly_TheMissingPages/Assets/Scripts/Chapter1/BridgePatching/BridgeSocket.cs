@@ -200,11 +200,11 @@ namespace Chapter1.BridgePatching
             var olly = Object.FindAnyObjectByType<OllyController>();
             Gamepad activePad = olly != null ? olly.GetEffectiveGamepad() : (Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current);
 
-            // 1. Gamepad: Right Shoulder [RB] or Interact [ButtonWest / X]
-            // JANGAN gunakan buttonSouth (A / Cross / Jump) agar melompat tidak memicu snap!
+            // 1. Gamepad: Telekinesis Drop [ButtonNorth / Y] or Pick Up / Interact [ButtonWest / X]
+            // JANGAN gunakan buttonSouth (A / Cross / Jump) atau rightShoulder (R1 / Sprint) agar melompat/lari tidak memicu snap!
             if (activePad != null)
             {
-                if (activePad.rightShoulder.wasPressedThisFrame || activePad.buttonWest.wasPressedThisFrame)
+                if (activePad.buttonNorth.wasPressedThisFrame || activePad.buttonWest.wasPressedThisFrame)
                 {
                     return true;
                 }

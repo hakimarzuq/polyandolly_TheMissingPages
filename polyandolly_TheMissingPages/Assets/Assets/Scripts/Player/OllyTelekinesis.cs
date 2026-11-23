@@ -642,6 +642,37 @@ namespace PolyAndOlly.Player
         }
 
         /// <summary>
+        /// Explicitly attempts to pick up a nearby telekinesable object (triggered by X on Gamepad).
+        /// Does nothing if already holding an object.
+        /// </summary>
+        public void TryPickupObject()
+        {
+            if (isHolding) return;
+            if (Time.time - lastToggleTime < TOGGLE_COOLDOWN || Time.time < grabCooldownUntil) return;
+
+            lastToggleTime = Time.time;
+            TryGrabObject();
+        }
+
+        /// <summary>
+        /// Explicitly drops/releases the currently held telekinesable object or snaps it into a nearby ready socket (triggered by Y on Gamepad).
+        /// Does nothing if not currently holding an object.
+        /// </summary>
+        public void TryReleaseOrSnapObject()
+        {
+            if (!isHolding) return;
+            if (Time.time - lastToggleTime < TOGGLE_COOLDOWN) return;
+
+            lastToggleTime = Time.time;
+            if (TryConfirmNearbySocketSnap())
+            {
+                return;
+            }
+
+            ReleaseObject();
+        }
+
+        /// <summary>
         /// Toggles between grabbing a nearby telekinesable object and releasing the currently held object.
         /// </summary>
         public void ToggleTelekinesis()
@@ -1046,7 +1077,7 @@ namespace PolyAndOlly.Player
         #region New Input System Callbacks
 
         /// <summary>
-        /// Callback for Telekinesis toggle (Right Shoulder / RB).
+        /// Callback for Telekinesis input action (Pick Up = X / buttonWest, Drop = Y / buttonNorth, Keyboard = F).
         /// </summary>
         public void OnTelekinesis(InputValue value)
         {
@@ -1054,11 +1085,23 @@ namespace PolyAndOlly.Player
 
             if (value.isPressed)
             {
-                // Isolasi ketat: Abaikan jika input berasal dari Poly (Keyboard Poly: Space, E, WASD)
                 if (Keyboard.current != null && (Keyboard.current.eKey.isPressed || Keyboard.current.spaceKey.isPressed))
                 {
                     return;
                 }
+
+                Gamepad pad = (playerController != null) ? playerController.GetEffectiveGamepad() : Gamepad.current;
+                if (pad != null && pad.buttonWest.wasPressedThisFrame)
+                {
+                    TryPickupObject();
+                    return;
+                }
+                if (pad != null && pad.buttonNorth.wasPressedThisFrame)
+                {
+                    TryReleaseOrSnapObject();
+                    return;
+                }
+
                 ToggleTelekinesis();
             }
         }
@@ -1069,14 +1112,29 @@ namespace PolyAndOlly.Player
 
             if (context.performed)
             {
-                // Isolasi ketat: Abaikan jika input berasal dari Poly (Keyboard Poly: Space, E, WASD)
                 if (context.control != null && context.control.device is Keyboard)
                 {
                     if (Keyboard.current != null && (Keyboard.current.eKey.isPressed || Keyboard.current.spaceKey.isPressed))
                     {
                         return;
                     }
+                    ToggleTelekinesis();
+                    return;
                 }
+
+                if (context.control != null && context.control.device is Gamepad gpad)
+                {
+                    if (context.control == gpad.buttonWest)
+                    {
+                        TryPickupObject();
+                    }
+                    else if (context.control == gpad.buttonNorth)
+                    {
+                        TryReleaseOrSnapObject();
+                    }
+                    return;
+                }
+
                 ToggleTelekinesis();
             }
         }
@@ -1160,10 +1218,20 @@ namespace PolyAndOlly.Player
                 ? playerController.GetEffectiveGamepad()
                 : Gamepad.current;
 
-            // 1. Telekinesis Toggle
-            if (PolyAndOlly.Lobby.PlayerActionMapping.IsTelekinesisTogglePressed(src, pad))
+            // 1. Telekinesis Pick Up (X / buttonWest) & Drop (Y / buttonNorth)
+            if (!isHolding)
             {
-                ToggleTelekinesis();
+                if (PolyAndOlly.Lobby.PlayerActionMapping.IsTelekinesisGrabPressed(src, pad))
+                {
+                    TryPickupObject();
+                }
+            }
+            else
+            {
+                if (PolyAndOlly.Lobby.PlayerActionMapping.IsTelekinesisDropPressed(src, pad))
+                {
+                    TryReleaseOrSnapObject();
+                }
             }
 
             // 2. Read MoveTelekinesisXY

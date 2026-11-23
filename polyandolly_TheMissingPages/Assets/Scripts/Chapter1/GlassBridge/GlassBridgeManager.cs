@@ -745,6 +745,14 @@ namespace Chapter1.GlassBridge
                 return;
             }
 
+            // Anti-skip guard: mencegah pemain melompati 2 baris sekaligus (mis. Sprint + Double Jump melewati baris aktif)
+            if (tile.StepIndex > currentGlobalStep)
+            {
+                Debug.LogWarning($"<color=red>[GlassBridgeManager]</color> {player.name} mencoba melompati langkah {currentGlobalStep + 1} langsung ke langkah {tile.StepIndex + 1}! Anti-skip aktif.");
+                TriggerWrongTileShatter(tile, player);
+                return;
+            }
+
             // 3. UBIN BENAR DI BAGIAN PERTANYAAN:
             tile.ConfirmSafe();
 

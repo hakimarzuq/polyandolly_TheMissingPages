@@ -958,10 +958,7 @@ namespace PolyAndOlly.Player
                     bool isPolyShift = (Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed);
 
                     Gamepad pad = GetEffectiveGamepad();
-                    bool isPolyGamepad = (pad != null &&
-                                          (pad.leftStickButton.isPressed ||
-                                           pad.leftShoulder.isPressed ||
-                                           (pad.leftTrigger != null && pad.leftTrigger.isPressed)));
+                    bool isPolyGamepad = (pad != null && pad.rightShoulder.isPressed);
 
                     if (!isPolyShift && !isPolyGamepad)
                     {
@@ -974,10 +971,7 @@ namespace PolyAndOlly.Player
                     bool isOllyShift = (Keyboard.current != null && Keyboard.current.rightShiftKey.isPressed);
 
                     Gamepad pad = GetEffectiveGamepad();
-                    bool isOllyGamepad = (pad != null &&
-                                          (pad.leftStickButton.isPressed ||
-                                           pad.leftShoulder.isPressed ||
-                                           (pad.leftTrigger != null && pad.leftTrigger.isPressed)));
+                    bool isOllyGamepad = (pad != null && pad.rightShoulder.isPressed);
 
                     if (!isOllyShift && !isOllyGamepad)
                     {

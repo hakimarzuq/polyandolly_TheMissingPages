@@ -10,14 +10,14 @@ namespace PolyAndOlly.UI
 {
     /// <summary>
     /// Komponen NPC interaktif penunjuk arah / pemandu tutorial.
-    /// Dilengkapi dengan InteractableUI badge yang secara dinamis menampilkan tombol [X] (Gamepad) atau [E]/[F] (Keyboard)
-    /// serta memutar badan menghadap pemain dan membuka UI dialog panduan saat pemain menekan tombol interaksi.
+    /// Dilengkapi InteractableUI badge dinamis serta mekanisme Proximity Sparkle Pop-In
+    /// sehingga Mr. Kalkulator muncul mendadak disertai percikan cahaya saat pemain mendekati radiusnya.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class TutorialNpc : MonoBehaviour
     {
         [Header("NPC Identity & Content")]
-        [Tooltip("Nama/Gelar NPC yang tampil di bagian atas UI panduan (contoh: 'PANDUAN CHAPTER 1: JEMBATAN KACA').")]
+        [Tooltip("Nama/Gelar NPC yang tampil di bagian atas UI panduan.")]
         [SerializeField] private string npcTitle = "PANDUAN CARA BERMAIN";
 
         [Tooltip("Daftar halaman penjelasan petunjuk cara bermain yang akan ditampilkan secara berurutan.")]
@@ -25,39 +25,83 @@ namespace PolyAndOlly.UI
 
         [Header("Interaction Settings")]
         [Tooltip("Jarak maksimal pemain dapat menekan tombol interaksi untuk berbicara dengan NPC.")]
-        [SerializeField] private float interactDistance = 3.5f;
+        [SerializeField] private float interactDistance = 3.8f;
 
         [Tooltip("Offset vertikal badge tombol di atas kepala NPC.")]
-        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 2.4f, 0f);
+        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 2.65f, 0f);
+
+        [Header("Proximity Sparkle Pop-In")]
+        [Tooltip("Jika aktif, Guide tersembunyi dulu lalu muncul mendadak disertai percikan saat pemain masuk radius.")]
+        [SerializeField] private bool useProximityPopIn = true;
+
+        [Tooltip("Radius pemain mendekat agar Mr. Kalkulator muncul dengan efek percikan.")]
+        [SerializeField] private float appearRadius = 6.8f;
+
+        [Tooltip("Radius pemain menjauh sebelum Mr. Kalkulator menghilang kembali (hysteresis).")]
+        [SerializeField] private float disappearRadius = 11.5f;
+
+        [Tooltip("Durasi animasi membal saat muncul.")]
+        [SerializeField] private float popDuration = 0.38f;
+
+        [Tooltip("Tampilkan kilauan partikel kecil halus di lokasi Guide sebelum pemain masuk radius.")]
+        [SerializeField] private bool showIdleFloorBeacon = true;
 
         [Header("Visual Elements")]
-        [Tooltip("Bagian kepala NPC yang akan menoleh menghadap pemain.")]
+        [Tooltip("Root visual NPC yang menghadap pemain dan diskalakan saat Pop-In.")]
         [SerializeField] private Transform headTransform;
 
         [Tooltip("Ikon tanda tanya (?) yang melayang di atas kepala NPC.")]
         [SerializeField] private Transform questionMarkIcon;
 
         [Tooltip("Kecepatan rotasi NPC saat menoleh ke arah pemain.")]
-        [SerializeField] private float turnSpeed = 6.0f;
+        [SerializeField] private float turnSpeed = 6.5f;
 
         [Header("Events")]
         public UnityEvent OnDialogClosed = new UnityEvent();
 
         private InteractableUI _interactUI;
+        private Collider _solidCollider;
         private BasePlayerController[] _cachedPlayers;
         private Vector3 _initialQuestionLocalPos;
+        private Vector3 _baseVisualScale = Vector3.one;
+
+        // Proximity Pop-In Runtime State
+        private bool _isManifested = true;
+        private float _popAnimTimer = 0f;
+        private int _popAnimDir = 0; // 1 = pop in, -1 = pop out, 0 = steady
+        private ParticleSystem _burstParticles;
+        private ParticleSystem _beaconParticles;
+        private AudioSource _sfxSource;
+        private static Material _sharedSparkMaterial;
+        private static AudioClip _sharedPopClip;
 
         public string NpcTitle { get => npcTitle; set => npcTitle = value; }
         public List<TutorialPage> Pages => pages;
         public float InteractDistance { get => interactDistance; set => interactDistance = value; }
+        public bool UseProximityPopIn { get => useProximityPopIn; set => useProximityPopIn = value; }
+        public float AppearRadius { get => appearRadius; set => appearRadius = value; }
+        public bool IsManifested => _isManifested;
 
         private void Awake()
         {
+            _solidCollider = GetComponent<Collider>();
             EnsureInteractUI();
+
+            if (headTransform != null)
+            {
+                _baseVisualScale = headTransform.localScale;
+                if (_baseVisualScale.sqrMagnitude < 0.001f) _baseVisualScale = Vector3.one;
+            }
 
             if (questionMarkIcon != null)
             {
                 _initialQuestionLocalPos = questionMarkIcon.localPosition;
+            }
+
+            if (useProximityPopIn)
+            {
+                EnsureSparkleEffects();
+                SetManifestedImmediate(false);
             }
         }
 
@@ -65,6 +109,11 @@ namespace PolyAndOlly.UI
         {
             EnsureInteractUI();
             _cachedPlayers = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+
+            if (useProximityPopIn && !_isManifested && _interactUI != null)
+            {
+                _interactUI.enabled = false;
+            }
         }
 
         public void EnsureInteractUI()
@@ -81,12 +130,18 @@ namespace PolyAndOlly.UI
                 _interactUI.TargetPlayer = PromptTargetPlayer.Anyone;
                 _interactUI.MaxDistance = interactDistance;
                 _interactUI.PromptOffset = promptOffset;
-                _interactUI.enabled = true;
+                _interactUI.enabled = !useProximityPopIn || _isManifested;
             }
         }
 
         private void Update()
         {
+            // Update animasi skala membal Pop-In / Pop-Out
+            if (useProximityPopIn)
+            {
+                UpdatePopAnimation();
+            }
+
             // Jangan buka atau respon saat game sedang paused atau UI lain sedang terbuka
             bool isAnyUIOpen = TutorialGuideUI.IsOpen || (GeometryStudyGuideUI.Instance != null && GeometryStudyGuideUI.Instance.IsOpen);
             if (isAnyUIOpen || Time.timeScale == 0f)
@@ -98,17 +153,13 @@ namespace PolyAndOlly.UI
                 return;
             }
 
-            if (_interactUI != null && !_interactUI.enabled)
+            if (_interactUI != null)
             {
-                _interactUI.enabled = true;
-            }
-
-            // Animasi melayang ringan tanda tanya (?)
-            if (questionMarkIcon != null)
-            {
-                float bob = Mathf.Sin(Time.time * 2.5f) * 0.12f;
-                questionMarkIcon.localPosition = _initialQuestionLocalPos + new Vector3(0f, bob, 0f);
-                questionMarkIcon.Rotate(Vector3.up, 40f * Time.deltaTime, Space.World);
+                bool shouldEnablePrompt = !useProximityPopIn || (_isManifested && _popAnimDir >= 0);
+                if (_interactUI.enabled != shouldEnablePrompt)
+                {
+                    _interactUI.enabled = shouldEnablePrompt;
+                }
             }
 
             // Refresh cache pemain jika diperlukan
@@ -118,7 +169,7 @@ namespace PolyAndOlly.UI
                 if (_cachedPlayers == null || _cachedPlayers.Length == 0) return;
             }
 
-            // Cari pemain terdekat
+            // Cari pemain terdekat (cek jarak horizontal / 3D)
             BasePlayerController nearestPlayer = null;
             float nearestDistSqr = float.MaxValue;
             Vector3 myPos = transform.position;
@@ -140,11 +191,34 @@ namespace PolyAndOlly.UI
 
             float nearestDist = Mathf.Sqrt(nearestDistSqr);
 
-            // 1. Menoleh menghadap pemain jika berada dalam jangkauan wajar (≤ 8 meter)
-            if (nearestDist <= 8.0f)
+            // Proximity Sparkle Pop-In Trigger
+            if (useProximityPopIn)
+            {
+                if (!_isManifested && nearestDist <= appearRadius)
+                {
+                    TriggerPopIn(nearestPlayer);
+                }
+                else if (_isManifested && _popAnimDir != -1 && nearestDist > disappearRadius)
+                {
+                    TriggerPopOut();
+                }
+
+                if (!_isManifested) return;
+            }
+
+            // Animasi melayang ringan tanda tanya (?)
+            if (questionMarkIcon != null && questionMarkIcon.gameObject.activeSelf)
+            {
+                float bob = Mathf.Sin(Time.time * 2.5f) * 0.12f;
+                questionMarkIcon.localPosition = _initialQuestionLocalPos + new Vector3(0f, bob, 0f);
+                questionMarkIcon.Rotate(Vector3.up, 40f * Time.deltaTime, Space.World);
+            }
+
+            // 1. Menoleh menghadap pemain jika berada dalam jangkauan wajar
+            if (nearestDist <= Mathf.Max(8.0f, appearRadius + 1.5f))
             {
                 Vector3 lookDir = nearestPlayer.transform.position - transform.position;
-                lookDir.y = 0f; // Rotasi horizontal saja
+                lookDir.y = 0f;
                 if (lookDir.sqrMagnitude > 0.01f)
                 {
                     Quaternion targetRot = Quaternion.LookRotation(lookDir);
@@ -153,8 +227,7 @@ namespace PolyAndOlly.UI
                 }
             }
 
-            // 2. Deteksi input interaksi: hanya buka panduan jika pemain berada dalam jangkauan,
-            // SEDANG MENGHADAP KE NPC (Vector3.Dot >= 0.25f), dan menekan tombol interaksi miliknya sendiri.
+            // 2. Deteksi input interaksi saat pemain berada dekat & menghadap ke NPC
             for (int i = 0; i < _cachedPlayers.Length; i++)
             {
                 var p = _cachedPlayers[i];
@@ -165,9 +238,8 @@ namespace PolyAndOlly.UI
                 float dSqr = toNpc.sqrMagnitude;
                 if (dSqr <= interactDistance * interactDistance && dSqr > 0.001f)
                 {
-                    // Facing check: pemain harus menghadap ke arah NPC
                     float dot = Vector3.Dot(p.transform.forward, toNpc.normalized);
-                    if (dot >= 0.25f)
+                    if (dot >= 0.20f)
                     {
                         InputSourceType src = p.GetEffectiveInputSource();
                         Gamepad pad = p.GetEffectiveGamepad();
@@ -184,6 +256,10 @@ namespace PolyAndOlly.UI
 
         public void OpenTutorialUI(BasePlayerController player)
         {
+            if (useProximityPopIn && !_isManifested)
+            {
+                TriggerPopIn(player);
+            }
             TutorialGuideUI.Instance.Open(npcTitle, pages, player, HandleDialogClosed);
         }
 
@@ -192,10 +268,304 @@ namespace PolyAndOlly.UI
             OnDialogClosed?.Invoke();
         }
 
+        // ---------------------------------------------------------------------------
+        // Proximity Sparkle Pop-In Implementation
+        // ---------------------------------------------------------------------------
+
+        public void TriggerPopIn(BasePlayerController facingTarget = null)
+        {
+            _isManifested = true;
+            _popAnimDir = 1;
+            _popAnimTimer = 0f;
+
+            if (facingTarget != null)
+            {
+                Vector3 lookDir = facingTarget.transform.position - transform.position;
+                lookDir.y = 0f;
+                if (lookDir.sqrMagnitude > 0.01f)
+                {
+                    Transform rotTarget = (headTransform != null) ? headTransform : transform;
+                    rotTarget.rotation = Quaternion.LookRotation(lookDir);
+                }
+            }
+
+            if (headTransform != null)
+            {
+                headTransform.gameObject.SetActive(true);
+                headTransform.localScale = Vector3.zero;
+            }
+            if (questionMarkIcon != null)
+            {
+                questionMarkIcon.gameObject.SetActive(true);
+                questionMarkIcon.localScale = Vector3.zero;
+            }
+            if (_solidCollider != null) _solidCollider.enabled = true;
+            if (_interactUI != null) _interactUI.enabled = true;
+
+            if (_beaconParticles != null && _beaconParticles.isPlaying)
+            {
+                _beaconParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+
+            EmitSparkleBurst(38);
+            PlaySparklePopSound();
+        }
+
+        private void TriggerPopOut()
+        {
+            _popAnimDir = -1;
+            _popAnimTimer = 0f;
+            if (_interactUI != null) _interactUI.enabled = false;
+            EmitSparkleBurst(16);
+        }
+
+        private void SetManifestedImmediate(bool visible)
+        {
+            _isManifested = visible;
+            _popAnimDir = 0;
+
+            if (headTransform != null)
+            {
+                headTransform.localScale = visible ? _baseVisualScale : Vector3.zero;
+                headTransform.gameObject.SetActive(visible);
+            }
+            if (questionMarkIcon != null)
+            {
+                questionMarkIcon.localScale = visible ? Vector3.one : Vector3.zero;
+                questionMarkIcon.gameObject.SetActive(visible);
+            }
+            if (_solidCollider != null) _solidCollider.enabled = visible;
+            if (_interactUI != null) _interactUI.enabled = visible;
+
+            if (_beaconParticles != null)
+            {
+                if (!visible && showIdleFloorBeacon) _beaconParticles.Play();
+                else _beaconParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+        }
+
+        private void UpdatePopAnimation()
+        {
+            if (_popAnimDir == 0) return;
+
+            if (_popAnimDir == 1)
+            {
+                _popAnimTimer += Time.deltaTime;
+                float u = Mathf.Clamp01(_popAnimTimer / Mathf.Max(0.12f, popDuration));
+                // Ease-Out Back membal ceria (overshoot hingga ~1.14x lalu stabil ke 1.0x)
+                const float c1 = 1.95f;
+                const float c3 = c1 + 1f;
+                float scaleFactor = 1f + c3 * Mathf.Pow(u - 1f, 3f) + c1 * Mathf.Pow(u - 1f, 2f);
+                scaleFactor = Mathf.Max(0f, scaleFactor);
+
+                if (headTransform != null) headTransform.localScale = _baseVisualScale * scaleFactor;
+                if (questionMarkIcon != null) questionMarkIcon.localScale = Vector3.one * Mathf.Clamp01(u * 1.25f);
+
+                if (u >= 1f)
+                {
+                    if (headTransform != null) headTransform.localScale = _baseVisualScale;
+                    if (questionMarkIcon != null) questionMarkIcon.localScale = Vector3.one;
+                    _popAnimDir = 0;
+                }
+            }
+            else if (_popAnimDir == -1)
+            {
+                _popAnimTimer += Time.deltaTime;
+                float u = Mathf.Clamp01(_popAnimTimer / 0.22f);
+                float scaleFactor = 1f - (u * u);
+
+                if (headTransform != null) headTransform.localScale = _baseVisualScale * scaleFactor;
+                if (questionMarkIcon != null) questionMarkIcon.localScale = Vector3.one * scaleFactor;
+
+                if (u >= 1f)
+                {
+                    SetManifestedImmediate(false);
+                }
+            }
+        }
+
+        private void EmitSparkleBurst(int count)
+        {
+            EnsureSparkleEffects();
+            if (_burstParticles != null)
+            {
+                _burstParticles.Emit(count);
+            }
+        }
+
+        private void EnsureSparkleEffects()
+        {
+            Material mat = GetOrCreateSparkleMaterial();
+
+            if (_burstParticles == null)
+            {
+                var burstGo = new GameObject("Sparkle_PopBurst");
+                burstGo.transform.SetParent(transform, false);
+                burstGo.transform.localPosition = new Vector3(0f, 1.05f, 0f);
+
+                _burstParticles = burstGo.AddComponent<ParticleSystem>();
+                _burstParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = _burstParticles.main;
+                main.playOnAwake = false;
+                main.loop = false;
+                main.duration = 0.9f;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.85f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(2.4f, 5.2f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.34f);
+                main.gravityModifier = -0.18f;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(1.0f, 0.88f, 0.22f, 1f),
+                    new Color(0.25f, 0.95f, 1.0f, 1f)
+                );
+
+                var emission = _burstParticles.emission;
+                emission.enabled = false;
+
+                var shape = _burstParticles.shape;
+                shape.enabled = true;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = 0.35f;
+
+                var sizeOverLife = _burstParticles.sizeOverLifetime;
+                sizeOverLife.enabled = true;
+                sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
+
+                var pr = burstGo.GetComponent<ParticleSystemRenderer>();
+                if (pr != null && mat != null) pr.sharedMaterial = mat;
+            }
+
+            if (_beaconParticles == null && showIdleFloorBeacon)
+            {
+                var beaconGo = new GameObject("Sparkle_IdleBeacon");
+                beaconGo.transform.SetParent(transform, false);
+                beaconGo.transform.localPosition = new Vector3(0f, 0.22f, 0f);
+
+                _beaconParticles = beaconGo.AddComponent<ParticleSystem>();
+                _beaconParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = _beaconParticles.main;
+                main.playOnAwake = false;
+                main.loop = true;
+                main.duration = 2.0f;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.45f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.25f, 0.65f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.16f);
+                main.gravityModifier = -0.08f;
+                main.maxParticles = 18;
+                main.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(1.0f, 0.90f, 0.35f, 0.85f),
+                    new Color(0.35f, 0.95f, 1.0f, 0.85f)
+                );
+
+                var emission = _beaconParticles.emission;
+                emission.enabled = true;
+                emission.rateOverTime = 6.5f;
+
+                var shape = _beaconParticles.shape;
+                shape.enabled = true;
+                shape.shapeType = ParticleSystemShapeType.Circle;
+                shape.radius = 0.55f;
+                shape.rotation = new Vector3(-90f, 0f, 0f);
+
+                var sizeOverLife = _beaconParticles.sizeOverLifetime;
+                sizeOverLife.enabled = true;
+                sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                    new Keyframe(0f, 0f),
+                    new Keyframe(0.35f, 1f),
+                    new Keyframe(1f, 0f)));
+
+                var pr = beaconGo.GetComponent<ParticleSystemRenderer>();
+                if (pr != null && mat != null) pr.sharedMaterial = mat;
+            }
+        }
+
+        private static Material GetOrCreateSparkleMaterial()
+        {
+            if (_sharedSparkMaterial != null) return _sharedSparkMaterial;
+
+            Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (sh == null) sh = Shader.Find("Particles/Standard Unlit");
+            if (sh == null) sh = Shader.Find("Universal Render Pipeline/Unlit");
+            if (sh == null) sh = Shader.Find("Sprites/Default");
+
+            var tex = new Texture2D(64, 64, TextureFormat.RGBA32, false)
+            {
+                name = "GuideSparkleStarTex",
+                wrapMode = TextureWrapMode.Clamp
+            };
+            Color32[] pixels = new Color32[64 * 64];
+            for (int y = 0; y < 64; y++)
+            {
+                for (int x = 0; x < 64; x++)
+                {
+                    float dx = (x - 31.5f) / 31.5f;
+                    float dy = (y - 31.5f) / 31.5f;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float glow = Mathf.Clamp01(1f - dist);
+                    // 4-point star sparkle flare
+                    float cross = Mathf.Clamp01(1f - Mathf.Min(Mathf.Abs(dx) * 4.5f, 1f) * Mathf.Min(Mathf.Abs(dy) * 4.5f, 1f));
+                    float alpha = Mathf.Clamp01(Mathf.Pow(glow, 2.2f) * 0.85f + cross * glow * 0.65f);
+                    byte a = (byte)Mathf.RoundToInt(alpha * 255f);
+                    pixels[y * 64 + x] = new Color32(255, 255, 255, a);
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+
+            var m = new Material(sh) { name = "GuideSparkleMat" };
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+            if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white);
+            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
+            if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 2f); // Additive
+            m.renderQueue = 3100;
+
+            _sharedSparkMaterial = m;
+            return _sharedSparkMaterial;
+        }
+
+        private void PlaySparklePopSound()
+        {
+            if (_sfxSource == null)
+            {
+                _sfxSource = GetComponent<AudioSource>();
+                if (_sfxSource == null) _sfxSource = gameObject.AddComponent<AudioSource>();
+                _sfxSource.spatialBlend = 0.7f;
+                _sfxSource.minDistance = 4f;
+                _sfxSource.maxDistance = 18f;
+                _sfxSource.volume = 0.22f;
+            }
+
+            if (_sharedPopClip == null)
+            {
+                int sr = 44100;
+                int samples = (int)(sr * 0.28f);
+                var clip = AudioClip.Create("GuideSparklePop", samples, 1, sr, false);
+                float[] data = new float[samples];
+                for (int i = 0; i < samples; i++)
+                {
+                    float t = i / (float)sr;
+                    float env = Mathf.Exp(-t * 11f);
+                    // C5 -> E5 -> G5 bright chime arpeggio
+                    float f = (t < 0.055f) ? 659.25f : (t < 0.115f ? 880.0f : 1174.66f);
+                    data[i] = Mathf.Sin(2f * Mathf.PI * f * t) * env * 0.4f;
+                }
+                clip.SetData(data, 0);
+                _sharedPopClip = clip;
+            }
+
+            _sfxSource.PlayOneShot(_sharedPopClip);
+        }
+
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(transform.position, interactDistance);
+            if (useProximityPopIn)
+            {
+                Gizmos.color = new Color(0.25f, 0.95f, 1f, 0.7f);
+                Gizmos.DrawWireSphere(transform.position, appearRadius);
+            }
         }
     }
 }

@@ -4191,16 +4191,16 @@ namespace PolyAndOlly.EditorTools
                 }
             });
 
-            Run("R79: PlayerActionMapping.IsTelekinesisTogglePressed accepts Gamepad RB directly regardless of input profile", () =>
+            Run("R79: PlayerActionMapping.IsTelekinesisGrabPressed & DropPressed map Gamepad X and Y cleanly", () =>
             {
                 // In standalone fallback without Gamepad connected, method executes safely
-                bool kb1 = PlayerActionMapping.IsTelekinesisTogglePressed(InputSourceType.KeyboardProfile1);
-                bool kb2 = PlayerActionMapping.IsTelekinesisTogglePressed(InputSourceType.KeyboardProfile2);
+                bool kb1 = PlayerActionMapping.IsTelekinesisGrabPressed(InputSourceType.KeyboardProfile1);
+                bool kb2 = PlayerActionMapping.IsTelekinesisDropPressed(InputSourceType.KeyboardProfile2);
                 Check(!kb1 || kb1, "KB1 check executes cleanly");
                 Check(!kb2 || kb2, "KB2 check executes cleanly");
 
-                // Verify ActionKeyName returns RB for Gamepad and F / Num 0 for Keyboard
-                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, InputSourceType.GamepadDevice) == "RB", "Gamepad key is RB");
+                // Verify ActionKeyName returns X for Gamepad and F for Keyboard
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, InputSourceType.GamepadDevice) == "X", "Gamepad key is X");
                 Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, InputSourceType.KeyboardProfile1) == "F", "KB1 key is F");
             });
 
