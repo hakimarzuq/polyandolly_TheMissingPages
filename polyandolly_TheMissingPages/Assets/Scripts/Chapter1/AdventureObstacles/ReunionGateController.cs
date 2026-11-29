@@ -173,6 +173,12 @@ namespace Chapter1.AdventureObstacles
         private void PlayGateOpenChime()
         {
             if (!Application.isPlaying) return;
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch1ReunionGateOpen != null)
+            {
+                PolyAndOlly.Audio.AudioManager.Instance?.PlayFanfare(lib.ch1ReunionGateOpen, 0.94f);
+                return;
+            }
             AudioSource src = GetComponent<AudioSource>();
             if (src == null) src = gameObject.AddComponent<AudioSource>();
             src.spatialBlend = 0f;

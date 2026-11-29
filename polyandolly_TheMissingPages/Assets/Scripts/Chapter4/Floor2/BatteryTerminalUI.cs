@@ -78,6 +78,7 @@ namespace Chapter4.Floor2
         private float _curVolume = 0f;
 
         private bool _isOpen = false;
+        private PolyAndOlly.UI.InputPromptMode? _lastFooterPromptMode;
         private int _selectedRowIndex = 0;
         private float _stickRepeatTimer = 0f;
         private const float StickRepeatDelay = 0.22f;
@@ -121,11 +122,28 @@ namespace Chapter4.Floor2
         {
             if (!_isOpen) return;
 
+            UpdateDynamicFooterHints(false);
+
             // Kunci posisi pemain setiap frame selama terminal terbuka
             EnforcePlayerLock();
 
             // Handle dual-player inputs (Keyboard P1 & P2, serta semua Gamepad)
             HandleDualPlayerInput();
+        }
+
+        private void UpdateDynamicFooterHints(bool force = false)
+        {
+            if (footerHintText == null) return;
+            PolyAndOlly.UI.InputPromptMode mode = PolyAndOlly.UI.ActiveInputDeviceTracker.GetSharedMenuMode();
+            if (!force && _lastFooterPromptMode.HasValue && _lastFooterPromptMode.Value == mode)
+            {
+                return;
+            }
+            _lastFooterPromptMode = mode;
+
+            footerHintText.text = mode == PolyAndOlly.UI.InputPromptMode.GamepadOnly
+                ? "P1/P2: [D-Pad / L-Stick] Pilih & Ubah   •   [A] Submit   •   [X] Keluar"
+                : "P1: [W/S, A/D]  •  P2: [Panah]   •   [Enter] Submit   •   [Esc] Keluar";
         }
 
         private void EnforcePlayerLock()
@@ -188,6 +206,7 @@ namespace Chapter4.Floor2
             UpdateThemeAndTexts();
             UpdateDisplayValues();
             UpdateRowHighlight();
+            UpdateDynamicFooterHints(true);
 
             if (feedbackText != null)
             {
@@ -670,7 +689,7 @@ namespace Chapter4.Floor2
             {
                 if (feedbackText != null)
                 {
-                    feedbackText.text = "<color=#00ff88><b>✔ SUKSES! Perhitungan Baterai Benar! Reaktor Menyala...</b></color>";
+                    feedbackText.text = "<color=#1B7A34><b>SUKSES! Perhitungan Baterai Benar! Reaktor Menyala...</b></color>";
                 }
                 if (_chargeAnimRoutine != null) StopCoroutine(_chargeAnimRoutine);
                 _chargeAnimRoutine = StartCoroutine(AnimateSuccessAndClose());
@@ -679,7 +698,7 @@ namespace Chapter4.Floor2
             {
                 if (feedbackText != null)
                 {
-                    feedbackText.text = "<color=#ff4444><b>⚠ GAGAL! Nilai dimensi atau hasil volume belum tepat. Cek kembali papan petunjuk!</b></color>";
+                    feedbackText.text = "<color=#B81D24><b>GAGAL! Nilai dimensi atau hasil volume belum tepat. Cek kembali papan petunjuk!</b></color>";
                 }
             }
         }
@@ -744,10 +763,19 @@ namespace Chapter4.Floor2
             modalRt.anchoredPosition = Vector2.zero;
 
             modalBackground = modalGo.GetComponent<Image>();
-            modalBackground.color = new Color(0.04f, 0.08f, 0.14f, 0.96f);
+            Sprite paperKraft = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite("InGameHUD/hud_paper_kraft");
+            if (paperKraft != null)
+            {
+                modalBackground.sprite = paperKraft;
+                modalBackground.color = new Color(0.95f, 0.92f, 0.88f, 0.98f);
+            }
+            else
+            {
+                modalBackground.color = new Color(0.18f, 0.13f, 0.10f, 0.97f);
+            }
 
             var outline = modalGo.GetComponent<Outline>();
-            outline.effectColor = new Color(0f, 0.85f, 1f, 0.9f);
+            outline.effectColor = new Color(0.96f, 0.78f, 0.24f, 0.85f);
             outline.effectDistance = new Vector2(3f, -3f);
             modalBorder = modalBackground;
 
@@ -951,14 +979,12 @@ namespace Chapter4.Floor2
             feedbackText.color = Color.white;
             feedbackText.text = "Masukkan parameter geometri alas, tinggi, dan tentukan volume baterai bulat.";
 
-            // 8. Action Buttons Row (Submit & Close) with Glowing Hover Colors
-            submitButton = CreateActionButton("BtnSubmit", modalGo.transform, new Vector2(-115f, 52f), "⚡ ISI DAYA BATERAI",
-                new Color(0f, 0.65f, 0.35f, 0.95f), new Color(0.1f, 1f, 0.55f, 1f), new Color(1f, 0.9f, 0f, 1f),
-                Submit, out _submitOutline);
+            // 8. Action Buttons Row (Submit & Close) with Unified Storybook Craft Buttons
+            submitButton = CreateActionButton("BtnSubmit", modalGo.transform, new Vector2(-120f, 52f), "ISI DAYA BATERAI",
+                PolyAndOlly.UI.PromptColorVariant.Green, Submit, out _submitOutline);
 
-            closeButton = CreateActionButton("BtnClose", modalGo.transform, new Vector2(165f, 52f), "✕ BATAL / KELUAR",
-                new Color(0.22f, 0.28f, 0.38f, 0.9f), new Color(0.9f, 0.3f, 0.3f, 1f), new Color(1f, 0.85f, 0f, 1f),
-                Close, out _closeOutline);
+            closeButton = CreateActionButton("BtnClose", modalGo.transform, new Vector2(160f, 52f), "BATAL / KELUAR",
+                PolyAndOlly.UI.PromptColorVariant.Crimson, Close, out _closeOutline);
 
             // 9. Navigation Footer Hints (TMP Sharp)
             var footerGo = new GameObject("FooterHintText", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -972,8 +998,8 @@ namespace Chapter4.Floor2
             footerHintText = footerGo.GetComponent<TextMeshProUGUI>();
             footerHintText.fontSize = 12;
             footerHintText.alignment = TextAlignmentOptions.Center;
-            footerHintText.color = new Color(0.65f, 0.8f, 0.95f, 0.85f);
-            footerHintText.text = "P1/P2: [W/S / Panah / D-Pad] Pilih Baris  •  [A/D / ◄ ►] Ubah Nilai  •  [ENTER / A] Submit  •  [X] Gamepad / [ESC / X] Keyboard Keluar";
+            footerHintText.color = PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream;
+            UpdateDynamicFooterHints(true);
 
             // Pastikan kondisi awal selalu non-aktif / tertutup
             if (cylinderControls != null) cylinderControls.SetActive(false);
@@ -1054,28 +1080,15 @@ namespace Chapter4.Floor2
             bRt.sizeDelta = size;
 
             var img = btnGo.GetComponent<Image>();
-            img.color = new Color(0.08f, 0.22f, 0.38f, 0.95f);
-
             var btn = btnGo.GetComponent<Button>();
-            btn.transition = Selectable.Transition.ColorTint;
-            btn.targetGraphic = img;
-
-            // Interactive ColorBlock: Cyan Hover, Gold Click, Electric Blue Selected
-            ColorBlock cb = btn.colors;
-            cb.normalColor = new Color(0.08f, 0.22f, 0.38f, 0.95f);
-            cb.highlightedColor = new Color(0f, 0.9f, 1f, 1f); // Neon Cyan Hover
-            cb.pressedColor = new Color(1f, 0.9f, 0.1f, 1f);   // Bright Gold Click
-            cb.selectedColor = new Color(0f, 0.7f, 1f, 1f);
-            cb.disabledColor = new Color(0.2f, 0.25f, 0.3f, 0.5f);
-            cb.colorMultiplier = 1.15f;
-            cb.fadeDuration = 0.08f;
-            btn.colors = cb;
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplyCraftButtonVisual(img, btn, PolyAndOlly.UI.PromptColorVariant.Cobalt);
 
             btn.onClick.AddListener(() => onClick?.Invoke());
 
             var outl = btnGo.GetComponent<Outline>();
-            outl.effectColor = new Color(0f, 0.85f, 1f, 0.7f);
+            outl.effectColor = PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream * 0.45f;
             outl.effectDistance = new Vector2(1f, -1f);
+            outl.enabled = (img.sprite == null);
 
             var tGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
             tGo.transform.SetParent(btnGo.transform, false);
@@ -1087,13 +1100,13 @@ namespace Chapter4.Floor2
             t.fontSize = 15;
             t.fontStyle = FontStyles.Bold;
             t.alignment = TextAlignmentOptions.Center;
-            t.color = Color.white;
+            t.color = PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream;
             t.text = text;
 
             return btn;
         }
 
-        private Button CreateActionButton(string name, Transform parent, Vector2 pos, string text, Color normalColor, Color hoverColor, Color clickColor, Action onClick, out Outline buttonOutline)
+        private Button CreateActionButton(string name, Transform parent, Vector2 pos, string text, PolyAndOlly.UI.PromptColorVariant variant, Action onClick, out Outline buttonOutline)
         {
             var btnGo = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
             btnGo.transform.SetParent(parent, false);
@@ -1102,27 +1115,16 @@ namespace Chapter4.Floor2
             bRt.anchorMax = new Vector2(0.5f, 0f);
             bRt.pivot = new Vector2(0.5f, 0f);
             bRt.anchoredPosition = pos;
-            bRt.sizeDelta = new Vector2(240f, 44f);
+            bRt.sizeDelta = new Vector2(246f, 52f);
 
             var img = btnGo.GetComponent<Image>();
-            img.color = normalColor;
+            var btn = btnGo.GetComponent<Button>();
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplyCraftButtonVisual(img, btn, variant);
 
             buttonOutline = btnGo.GetComponent<Outline>();
-            buttonOutline.effectColor = Color.white * 0.8f;
-            buttonOutline.effectDistance = new Vector2(1.5f, -1.5f);
-
-            var btn = btnGo.GetComponent<Button>();
-            btn.transition = Selectable.Transition.ColorTint;
-            btn.targetGraphic = img;
-
-            ColorBlock cb = btn.colors;
-            cb.normalColor = normalColor;
-            cb.highlightedColor = hoverColor;
-            cb.pressedColor = clickColor;
-            cb.selectedColor = hoverColor * 0.9f;
-            cb.colorMultiplier = 1.15f;
-            cb.fadeDuration = 0.08f;
-            btn.colors = cb;
+            buttonOutline.effectColor = PolyAndOlly.UI.TearawayHudThemeHelper.SunflowerGold;
+            buttonOutline.effectDistance = new Vector2(2f, -2f);
+            buttonOutline.enabled = false;
 
             btn.onClick.AddListener(() => onClick?.Invoke());
 
@@ -1133,10 +1135,10 @@ namespace Chapter4.Floor2
             tRt.anchorMax = Vector2.one;
             tRt.sizeDelta = Vector2.zero;
             var t = tGo.GetComponent<TextMeshProUGUI>();
-            t.fontSize = 15.5f;
+            t.fontSize = 16f;
             t.fontStyle = FontStyles.Bold;
             t.alignment = TextAlignmentOptions.Center;
-            t.color = Color.white;
+            t.color = PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream;
             t.text = text;
 
             return btn;

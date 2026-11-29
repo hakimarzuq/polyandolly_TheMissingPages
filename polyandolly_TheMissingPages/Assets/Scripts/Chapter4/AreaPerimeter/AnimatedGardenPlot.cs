@@ -569,9 +569,11 @@ namespace Chapter4.AreaPerimeter
 
                 if (audioSource != null)
                 {
+                    PolyAndOlly.Audio.AudioManager.RouteSourceToWorldMixer(audioSource, 0.7f);
                     float pitchT = stepTotal > 1 ? (float)i / (stepTotal - 1) : 0f;
                     audioSource.pitch = Mathf.Lerp(0.92f, 1.38f, pitchT);
-                    audioSource.PlayOneShot(Chapter4AudioSynth.GetWaterGrowClip(), 0.72f);
+                    var bloomClip = PolyAndOlly.Audio.AudioManager.Library?.ch4GardenBloom?.GetFirstValidClip() ?? Chapter4AudioSynth.GetWaterGrowClip();
+                    audioSource.PlayOneShot(bloomClip, 0.72f);
                 }
 
                 yield return new WaitForSeconds(stepWaterInterval);

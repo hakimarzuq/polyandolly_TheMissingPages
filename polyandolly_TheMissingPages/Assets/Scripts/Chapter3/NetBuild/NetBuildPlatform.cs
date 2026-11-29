@@ -102,6 +102,10 @@ namespace Chapter3.NetBuild
             if (NetBuildPhaseController.Instance != null)
             {
                 NetBuildPhaseController.Instance.RequestPlatformRespawn(this);
+                if (Application.isPlaying)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.ch3NetRespawnPop?.PlayAt(transform.position, 0.78f);
+                }
             }
         }
     }

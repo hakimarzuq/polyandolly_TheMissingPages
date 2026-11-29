@@ -3,6 +3,7 @@ using UnityEngine.Events;
 using Chapter1.Common;
 using Chapter1.BridgePatching;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.RiverCrossing
 {
@@ -93,6 +94,7 @@ namespace Chapter1.RiverCrossing
             {
                 audioSource.PlayOneShot(splashSound);
             }
+            VFXManager.Play(VFXId.WaterSplash, stone.transform.position + Vector3.up * 0.08f, Vector3.up, 0.95f);
 
             stone.RespawnToInitialPlace();
         }
@@ -130,6 +132,8 @@ namespace Chapter1.RiverCrossing
             {
                 audioSource.PlayOneShot(splashSound);
             }
+            VFXManager.Play(VFXId.WaterSplash, playerObj.transform.position + Vector3.up * 0.1f, Vector3.up, 1.15f);
+            GameFeelManager.AddCameraTrauma(0.22f, playerObj.transform.position, 18f, null);
 
             OnPlayerDrowned?.Invoke(playerObj);
 

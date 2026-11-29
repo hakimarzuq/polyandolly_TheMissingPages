@@ -53,6 +53,10 @@ namespace Chapter1.AdventureObstacles
             _isActivated = true;
             _targetRot = Quaternion.Euler(activeLocalEuler);
             if (solidCollider != null) solidCollider.enabled = true;
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.ch1BridgeCreak?.PlayAt(movingPart != null ? movingPart.position : transform.position, 0.86f);
+            }
         }
 
         public void ResetToInitial()

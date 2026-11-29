@@ -1,7 +1,9 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using PolyAndOlly.Audio;
 using PolyAndOlly.Puzzle;
+using PolyAndOlly.VFX;
 
 namespace PolyAndOlly.Player
 {
@@ -97,6 +99,7 @@ namespace PolyAndOlly.Player
         private Coroutine slamCoroutine;
         private Coroutine recoveryCoroutine;
         private bool originalUseGravity = true;
+        private GameObject _activeDescentTrail;
 
         // Cached Animator Parameter Hashes
         private int slamTriggerHash;
@@ -242,6 +245,7 @@ namespace PolyAndOlly.Player
         public void OnSlam(InputValue value)
         {
             if (!enabled || !gameObject.activeInHierarchy) return;
+            if (playerController != null && (playerController.HasExplicitInputProfile || enableStandaloneFallback)) return;
 
             if (value.isPressed)
             {
@@ -259,6 +263,7 @@ namespace PolyAndOlly.Player
         public void OnSlam(InputAction.CallbackContext context)
         {
             if (!enabled || !gameObject.activeInHierarchy) return;
+            if (playerController != null && (playerController.HasExplicitInputProfile || enableStandaloneFallback)) return;
 
             if (context.performed)
             {
@@ -271,45 +276,25 @@ namespace PolyAndOlly.Player
         }
 
         /// <summary>
-        /// Standalone polling fallback for testing when PlayerInput is disabled or bypassed.
-        /// Supports 'Q' on Keyboard and Button East ('B'/Circle) on Gamepad.
+        /// Authoritative polling via PlayerActionMapping (Q untuk Poly/Profile 1, . / Numpad 1 untuk Olly/Profile 2, B di Gamepad).
         /// </summary>
         private void PollStandaloneFallbackInput()
         {
             bool slamPressed = false;
 
-            // 1. Keyboard 'Q' Check (with crosstalk separation if needed)
-            if (Keyboard.current != null)
+            if (playerController != null)
             {
-                bool qPressed = Keyboard.current.qKey.wasPressedThisFrame;
-
-                if (filterKeyboardCrosstalk && playerController != null)
-                {
-                    if (playerController.Type == PlayerType.Poly && qPressed)
-                    {
-                        slamPressed = true;
-                    }
-                    else if (playerController.Type == PlayerType.Olly)
-                    {
-                        // Poly uses WASD/Q. Olly on shared keyboard can use Keypad 0, '/', or Q if solo
-                        if (Keyboard.current.numpad0Key.wasPressedThisFrame || Keyboard.current.slashKey.wasPressedThisFrame || qPressed)
-                        {
-                            slamPressed = true;
-                        }
-                    }
-                }
-                else if (qPressed)
+                PolyAndOlly.Lobby.InputSourceType src = playerController.GetEffectiveInputSource();
+                Gamepad pad = playerController.GetEffectiveGamepad();
+                slamPressed = PolyAndOlly.Lobby.PlayerActionMapping.IsSlamPressed(src, pad);
+            }
+            else
+            {
+                if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
                 {
                     slamPressed = true;
                 }
-            }
-
-            // 2. Gamepad Button East Check
-            if (!slamPressed)
-            {
-                Gamepad pad = (playerController != null) ? playerController.GetEffectiveGamepad() : (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
-
-                if (pad != null && pad.buttonEast.wasPressedThisFrame)
+                if (!slamPressed && Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
                 {
                     slamPressed = true;
                 }
@@ -415,6 +400,14 @@ namespace PolyAndOlly.Player
             }
 
             PlaySound(hangSound);
+            float slamScale = GetSlamSizeScale();
+            VFXManager.Play(VFXId.SlamHangFlash, transform.position + Vector3.up * 0.7f * slamScale, Vector3.up, slamScale);
+            var squash = GetComponent<JuiceSquashStretch>();
+            squash?.Pulse(new Vector3(0.78f, 1.32f, 0.78f), 260f, 15f);
+            if (playerController != null)
+            {
+                GameFeelManager.TriggerRumble(playerController.Type, 0.14f, 0.24f, 0.08f);
+            }
 
             float hangTimer = 0f;
             while (hangTimer < hangDuration)
@@ -432,6 +425,8 @@ namespace PolyAndOlly.Player
             {
                 descentParticles.Play();
             }
+            if (_activeDescentTrail != null) VFXManager.StopAndRelease(_activeDescentTrail);
+            _activeDescentTrail = VFXManager.AttachLoop(VFXId.SlamDescentTrail, transform, Vector3.up * 0.55f, slamScale);
 
             // Wait until impact occurs (handled in FixedUpdate / HandleDescentPhysics / OnCollisionEnter)
             while (currentState == SlamState.Descending)
@@ -525,6 +520,11 @@ namespace PolyAndOlly.Player
             {
                 descentParticles.Stop();
             }
+            if (_activeDescentTrail != null)
+            {
+                VFXManager.StopAndRelease(_activeDescentTrail);
+                _activeDescentTrail = null;
+            }
 
             if (impactParticles != null)
             {
@@ -532,6 +532,28 @@ namespace PolyAndOlly.Player
             }
 
             PlaySound(impactSound);
+
+            Vector3 feetPos = groundCheckPoint != null ? groundCheckPoint.position : transform.position;
+            float slamScale = GetSlamSizeScale();
+            bool isLarge = slamScale >= 1.25f;
+            PlayerType? pType = playerController != null ? playerController.Type : (PlayerType?)null;
+
+            VFXManager.Play(VFXId.SlamImpact, feetPos + Vector3.up * 0.04f, Vector3.up, slamScale);
+            GetComponent<JuiceSquashStretch>()?.PulseLand(isLarge ? 1.0f : 0.85f);
+            GameFeelManager.TriggerHitStop(isLarge ? 0.056f : 0.042f, 0.05f);
+            GameFeelManager.AddCameraTrauma(isLarge ? 0.54f : 0.36f, feetPos, 28f, null);
+            GameFeelManager.AddCameraFovPunch(isLarge ? 3.5f : 2.0f, pType);
+            GameFeelManager.TriggerRumble(pType, isLarge ? 0.72f : 0.45f, isLarge ? 0.85f : 0.58f, isLarge ? 0.20f : 0.14f);
+
+            var lib = AudioManager.Library;
+            if (lib != null && lib.vfxSlamSubImpact != null)
+            {
+                lib.vfxSlamSubImpact.PlayAt(feetPos, isLarge ? 1.0f : 0.82f, isLarge ? 0.88f : 1.0f);
+            }
+            if (isLarge && AudioManager.Instance != null)
+            {
+                AudioManager.Instance.DuckMusic(-4.5f, 0.18f, 0.35f);
+            }
 
             if (animator != null)
             {
@@ -722,6 +744,25 @@ namespace PolyAndOlly.Player
                     descentParticles.Stop();
                 }
             }
+            if (_activeDescentTrail != null)
+            {
+                VFXManager.StopAndRelease(_activeDescentTrail);
+                _activeDescentTrail = null;
+            }
+        }
+
+        private float GetSlamSizeScale()
+        {
+            var poly = playerController as PolyController;
+            if (poly != null)
+            {
+                switch (poly.CurrentSizeState)
+                {
+                    case PolySizeState.Large: return 1.45f;
+                    case PolySizeState.Small: return 0.70f;
+                }
+            }
+            return 1.0f;
         }
 
         #endregion

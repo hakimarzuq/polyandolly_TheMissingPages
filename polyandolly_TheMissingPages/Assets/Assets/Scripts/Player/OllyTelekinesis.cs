@@ -1,7 +1,9 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using PolyAndOlly.Audio;
 using PolyAndOlly.UI;
 using PolyAndOlly.Lobby;
+using PolyAndOlly.VFX;
 
 namespace PolyAndOlly.Player
 {
@@ -80,6 +82,14 @@ namespace PolyAndOlly.Player
         private bool hasTelekinesisParam = false;
         private bool hasTelekinesisTriggerParam = false;
 
+        // VFX Runtime Handles
+        private const int BeamSegments = 16;
+        private readonly Vector3[] _beamPoints = new Vector3[BeamSegments];
+        private GameObject _activeHoldOrbitVfx;
+        private GameObject _activeTargetRingVfx;
+        private Rigidbody _lastHighlightedRb;
+        private float _nextTargetScanTime = 0f;
+
         public bool IsHoldingObject => isHolding && targetedRb != null;
         public Rigidbody HeldRigidbody => targetedRb;
         public Rigidbody TargetedRigidbody => targetedRb;
@@ -100,7 +110,28 @@ namespace PolyAndOlly.Player
 
         private void OnDestroy()
         {
+            CleanupTelekinesisVFX();
             if (Instance == this) Instance = null;
+        }
+
+        private void OnDisable()
+        {
+            CleanupTelekinesisVFX();
+        }
+
+        private void CleanupTelekinesisVFX()
+        {
+            if (_activeHoldOrbitVfx != null)
+            {
+                VFXManager.StopAndRelease(_activeHoldOrbitVfx);
+                _activeHoldOrbitVfx = null;
+            }
+            if (_activeTargetRingVfx != null)
+            {
+                VFXManager.StopAndRelease(_activeTargetRingVfx);
+                _activeTargetRingVfx = null;
+            }
+            _lastHighlightedRb = null;
         }
 
         private void Awake()
@@ -218,10 +249,24 @@ namespace PolyAndOlly.Player
 
             if (isHolding && targetedRb != null)
             {
+                if (_activeTargetRingVfx != null)
+                {
+                    VFXManager.StopAndRelease(_activeTargetRingVfx);
+                    _activeTargetRingVfx = null;
+                    _lastHighlightedRb = null;
+                }
                 UpdateHoldPointAnchor();
                 UpdateAccumulatedOffset();
                 SmoothMoveObject();
                 UpdateVisualBeam();
+            }
+            else
+            {
+                if (beamLineRenderer != null && beamLineRenderer.enabled)
+                {
+                    beamLineRenderer.enabled = false;
+                }
+                UpdateTargetHighlightRing();
             }
         }
 
@@ -451,19 +496,14 @@ namespace PolyAndOlly.Player
                 + (camForward * currentLocalOffset.z);
 
             // Floor height clamp: prevent the telekinesis object from sinking into or below the floor
-            float halfExtentsY = 0.5f;
-            Collider heldCol = targetedRb.GetComponentInChildren<Collider>();
-            if (heldCol != null)
-            {
-                halfExtentsY = heldCol.bounds.extents.y;
-            }
+            float floorClearanceY = GetHeldFloorClearance(targetedRb);
 
             Vector3 rayStart = new Vector3(desiredTargetPosition.x, desiredTargetPosition.y + 4.0f, desiredTargetPosition.z);
             if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit groundHit, 12.0f, detectionLayer, QueryTriggerInteraction.Ignore))
             {
-                if (groundHit.rigidbody != targetedRb && !IsPlayerTarget(groundHit.collider))
+                if (!IsIgnoredHoldCollider(groundHit.collider))
                 {
-                    float minAllowedY = groundHit.point.y + halfExtentsY + 0.05f;
+                    float minAllowedY = groundHit.point.y + floorClearanceY + 0.05f;
                     if (desiredTargetPosition.y < minAllowedY)
                     {
                         desiredTargetPosition.y = minAllowedY;
@@ -480,6 +520,7 @@ namespace PolyAndOlly.Player
             );
 
             // Sweep test collision check: prevent moving through walls, obstacles, or environment
+            // while allowing objects resting on a floor/wall to lift cleanly away from contact surfaces.
             Vector3 currentPos = targetedRb.position;
             Vector3 moveDelta = nextPos - currentPos;
             float moveDist = moveDelta.magnitude;
@@ -488,33 +529,15 @@ namespace PolyAndOlly.Player
             {
                 Vector3 moveDir = moveDelta / moveDist;
                 RaycastHit[] hits = targetedRb.SweepTestAll(moveDir, moveDist, QueryTriggerInteraction.Ignore);
-                float closestDist = float.MaxValue;
-                RaycastHit closestHit = default;
-                bool hitObstacle = false;
 
-                for (int i = 0; i < hits.Length; i++)
-                {
-                    RaycastHit h = hits[i];
-                    if (h.collider == null || h.collider.isTrigger) continue;
-                    if (h.transform == transform || h.transform.IsChildOf(transform)) continue;
-                    if (IsPlayerTarget(h.collider)) continue; // Never blocked by players!
-
-                    if (h.distance < closestDist)
-                    {
-                        closestDist = h.distance;
-                        closestHit = h;
-                        hitObstacle = true;
-                    }
-                }
-
-                if (hitObstacle)
+                if (TryFindClosestSweepHit(hits, moveDir, moveDist, out RaycastHit closestHit))
                 {
                     // Stop right before the obstacle surface
-                    float allowedDist = Mathf.Max(0f, closestDist - 0.02f);
+                    float allowedDist = Mathf.Max(0f, closestHit.distance - 0.02f);
                     currentPos += moveDir * allowedDist;
 
                     // Slide along the surface of the obstacle
-                    Vector3 remaining = moveDir * (moveDist - closestDist);
+                    Vector3 remaining = moveDir * Mathf.Max(0f, moveDist - closestHit.distance);
                     Vector3 slide = Vector3.ProjectOnPlane(remaining, closestHit.normal);
                     float slideDist = slide.magnitude;
 
@@ -522,26 +545,9 @@ namespace PolyAndOlly.Player
                     {
                         Vector3 slideDir = slide / slideDist;
                         RaycastHit[] slideHits = targetedRb.SweepTestAll(slideDir, slideDist, QueryTriggerInteraction.Ignore);
-                        float closestSlideDist = slideDist;
-                        bool slideBlocked = false;
-
-                        for (int i = 0; i < slideHits.Length; i++)
+                        if (TryFindClosestSweepHit(slideHits, slideDir, slideDist, out RaycastHit closestSlideHit))
                         {
-                            RaycastHit sh = slideHits[i];
-                            if (sh.collider == null || sh.collider.isTrigger) continue;
-                            if (sh.transform == transform || sh.transform.IsChildOf(transform)) continue;
-                            if (IsPlayerTarget(sh.collider)) continue;
-
-                            if (sh.distance < closestSlideDist)
-                            {
-                                closestSlideDist = sh.distance;
-                                slideBlocked = true;
-                            }
-                        }
-
-                        if (slideBlocked)
-                        {
-                            currentPos += slideDir * Mathf.Max(0f, closestSlideDist - 0.02f);
+                            currentPos += slideDir * Mathf.Max(0f, closestSlideHit.distance - 0.02f);
                         }
                         else
                         {
@@ -555,42 +561,291 @@ namespace PolyAndOlly.Player
                 }
             }
 
-            // Failsafe depenetration against overlapping environment colliders
-            if (heldCol != null)
+            // Failsafe depenetration at currentPos using world-space AABB (skip self & players)
+            Collider[] heldCols = targetedRb.GetComponentsInChildren<Collider>();
+            if (heldCols != null && heldCols.Length > 0 && TryComputeHeldWorldBounds(heldCols, out Bounds heldBounds))
             {
-                Collider[] overlaps = Physics.OverlapBox(heldCol.bounds.center, heldCol.bounds.extents, targetedRb.rotation, detectionLayer, QueryTriggerInteraction.Ignore);
+                Vector3 posShift = currentPos - targetedRb.position;
+                Vector3 queryCenter = heldBounds.center + posShift;
+                Collider[] overlaps = Physics.OverlapBox(queryCenter, heldBounds.extents, Quaternion.identity, detectionLayer, QueryTriggerInteraction.Ignore);
+
                 for (int i = 0; i < overlaps.Length; i++)
                 {
                     Collider other = overlaps[i];
-                    if (other == null || other == heldCol || other.isTrigger) continue;
-                    if (other.transform == transform || other.transform.IsChildOf(transform)) continue;
-                    if (IsPlayerTarget(other)) continue; // ignore players
+                    if (IsIgnoredHoldCollider(other)) continue;
 
-                    if (Physics.ComputePenetration(heldCol, currentPos, targetedRb.rotation,
-                                                   other, other.transform.position, other.transform.rotation,
-                                                   out Vector3 depenDir, out float depenDist))
+                    for (int c = 0; c < heldCols.Length; c++)
                     {
-                        currentPos += depenDir * depenDist;
+                        Collider heldCol = heldCols[c];
+                        if (heldCol == null || !heldCol.enabled || heldCol.isTrigger) continue;
+                        if (heldCol is MeshCollider mc && !mc.convex) continue;
+
+                        Vector3 heldColTargetPos = heldCol.transform.position + posShift;
+                        if (Physics.ComputePenetration(heldCol, heldColTargetPos, heldCol.transform.rotation,
+                                                       other, other.transform.position, other.transform.rotation,
+                                                       out Vector3 depenDir, out float depenDist))
+                        {
+                            currentPos += depenDir * depenDist;
+                            posShift = currentPos - targetedRb.position;
+                        }
                     }
                 }
             }
 
             targetedRb.position = currentPos;
             targetedRb.transform.position = currentPos;
+            Physics.SyncTransforms();
+        }
+
+        private bool IsIgnoredHoldCollider(Collider col)
+        {
+            if (col == null || col.isTrigger) return true;
+            if (col.transform == transform || col.transform.IsChildOf(transform)) return true;
+            if (targetedRb != null &&
+                (col.attachedRigidbody == targetedRb || col.transform == targetedRb.transform || col.transform.IsChildOf(targetedRb.transform)))
+            {
+                return true;
+            }
+            if (IsPlayerTarget(col)) return true;
+            return false;
+        }
+
+        private bool TryFindClosestSweepHit(RaycastHit[] hits, Vector3 moveDir, float maxDist, out RaycastHit closestHit)
+        {
+            closestHit = default;
+            if (hits == null || hits.Length == 0) return false;
+
+            float closestDist = maxDist;
+            bool found = false;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                RaycastHit h = hits[i];
+                if (IsIgnoredHoldCollider(h.collider)) continue;
+
+                // Ignore resting/leaving contacts (distance ~ 0 when object is lifting/moving away from surface)
+                if (h.distance <= 0.005f && Vector3.Dot(moveDir, h.normal) > -0.02f) continue;
+
+                if (h.distance < closestDist)
+                {
+                    closestDist = h.distance;
+                    closestHit = h;
+                    found = true;
+                }
+            }
+
+            return found;
+        }
+
+        private static bool TryComputeHeldWorldBounds(Collider[] heldCols, out Bounds combined)
+        {
+            combined = default;
+            bool initialized = false;
+            for (int i = 0; i < heldCols.Length; i++)
+            {
+                Collider col = heldCols[i];
+                if (col == null || !col.enabled || col.isTrigger) continue;
+                if (!initialized)
+                {
+                    combined = col.bounds;
+                    initialized = true;
+                }
+                else
+                {
+                    combined.Encapsulate(col.bounds);
+                }
+            }
+            return initialized;
+        }
+
+        private float GetHeldFloorClearance(Rigidbody heldRb)
+        {
+            if (heldRb == null) return 0.5f;
+            Collider[] cols = heldRb.GetComponentsInChildren<Collider>();
+            if (cols != null && cols.Length > 0 && TryComputeHeldWorldBounds(cols, out Bounds b))
+            {
+                return Mathf.Clamp(heldRb.position.y - b.min.y, 0.1f, 3.0f);
+            }
+            return 0.5f;
+        }
+
+        private void EnsureVisualBeamRenderer()
+        {
+            if (beamLineRenderer == null)
+            {
+                beamLineRenderer = GetComponent<LineRenderer>();
+            }
+            if (beamLineRenderer == null)
+            {
+                beamLineRenderer = gameObject.AddComponent<LineRenderer>();
+                beamLineRenderer.useWorldSpace = true;
+                beamLineRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                beamLineRenderer.receiveShadows = false;
+                beamLineRenderer.numCapVertices = 4;
+                beamLineRenderer.numCornerVertices = 4;
+                beamLineRenderer.textureMode = LineTextureMode.Tile;
+                AnimationCurve widthCurve = new AnimationCurve(
+                    new Keyframe(0f, 0.14f),
+                    new Keyframe(0.5f, 0.22f),
+                    new Keyframe(1f, 0.10f)
+                );
+                beamLineRenderer.widthCurve = widthCurve;
+            }
+            var vfxLib = VFXManager.Library;
+            if (vfxLib != null && vfxLib.telekinesisBeamMaterial != null &&
+                (beamLineRenderer.sharedMaterial == null || beamLineRenderer.sharedMaterial.shader.name.Contains("Default")))
+            {
+                beamLineRenderer.sharedMaterial = vfxLib.telekinesisBeamMaterial;
+            }
+            if (beamLineRenderer.positionCount != BeamSegments)
+            {
+                beamLineRenderer.positionCount = BeamSegments;
+            }
         }
 
         private void UpdateVisualBeam()
         {
+            EnsureVisualBeamRenderer();
             if (beamLineRenderer != null)
             {
                 beamLineRenderer.enabled = isHolding;
                 if (isHolding && targetedRb != null)
                 {
-                    Vector3 origin = transform.position + Vector3.up * 1.2f;
-                    beamLineRenderer.SetPosition(0, origin);
-                    beamLineRenderer.SetPosition(1, targetedRb.position);
+                    Vector3 p0 = transform.position + transform.forward * 0.45f + Vector3.up * 1.15f;
+                    Vector3 p2 = targetedRb.worldCenterOfMass;
+                    Vector3 mid = (p0 + p2) * 0.5f;
+                    float sway = Mathf.Sin(Time.time * 4.5f) * 0.18f;
+                    Vector3 p1 = mid + Vector3.up * (0.45f + sway) + transform.right * (Mathf.Cos(Time.time * 3.2f) * 0.15f);
+
+                    for (int i = 0; i < BeamSegments; i++)
+                    {
+                        float t = i / (float)(BeamSegments - 1);
+                        float omt = 1f - t;
+                        _beamPoints[i] = (omt * omt * p0) + (2f * omt * t * p1) + (t * t * p2);
+                    }
+                    beamLineRenderer.SetPositions(_beamPoints);
                 }
             }
+        }
+
+        private void UpdateTargetHighlightRing()
+        {
+            if (Time.unscaledTime < _nextTargetScanTime) return;
+            _nextTargetScanTime = Time.unscaledTime + 0.12f;
+
+            if (playerController != null && !playerController.IsInputActive)
+            {
+                if (_activeTargetRingVfx != null)
+                {
+                    VFXManager.StopAndRelease(_activeTargetRingVfx);
+                    _activeTargetRingVfx = null;
+                    _lastHighlightedRb = null;
+                }
+                return;
+            }
+
+            Rigidbody candidate = FindClosestGrabbableCandidate(allowUnsnapSnapped: false);
+            if (candidate != _lastHighlightedRb)
+            {
+                if (_activeTargetRingVfx != null)
+                {
+                    VFXManager.StopAndRelease(_activeTargetRingVfx);
+                    _activeTargetRingVfx = null;
+                }
+                _lastHighlightedRb = candidate;
+                if (candidate != null)
+                {
+                    _activeTargetRingVfx = VFXManager.AttachLoop(VFXId.TkTargetRing, candidate.transform, Vector3.up * 0.1f, 1.0f);
+                    AudioManager.Library?.vfxTkTargetLock?.PlayAt(candidate.position, 0.55f);
+                }
+            }
+        }
+
+        private Rigidbody FindClosestGrabbableCandidate(bool allowUnsnapSnapped = false, bool ensurePrompts = false)
+        {
+            Collider[] colliders = Physics.OverlapSphere(transform.position, detectionRadius, detectionLayer);
+            Rigidbody closestRb = null;
+            float closestDistance = float.MaxValue;
+
+            foreach (Collider col in colliders)
+            {
+                if (col == null) continue;
+                if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
+                if (IsPlayerTarget(col)) continue;
+
+                // Verify tag or chapter puzzle components
+                bool isTelekinesable = col.CompareTag(targetTag) || col.transform.root.CompareTag(targetTag);
+                if (!isTelekinesable)
+                {
+                    if ((col.GetComponent<Chapter3.HouseAssembly.HousePart>() ?? col.GetComponentInParent<Chapter3.HouseAssembly.HousePart>()) != null) isTelekinesable = true;
+                    else if ((col.GetComponent<Chapter4.Tiles.UfoFloorTile>() ?? col.GetComponentInParent<Chapter4.Tiles.UfoFloorTile>()) != null) isTelekinesable = true;
+                    else if ((col.GetComponent<Chapter5.Rocket.RocketComponentPart>() ?? col.GetComponentInParent<Chapter5.Rocket.RocketComponentPart>()) != null) isTelekinesable = true;
+                    else if ((col.GetComponent<Chapter1.AdventureObstacles.TelekinesisAnchorItem>() ?? col.GetComponentInParent<Chapter1.AdventureObstacles.TelekinesisAnchorItem>()) != null) isTelekinesable = true;
+                }
+                if (!isTelekinesable) continue;
+
+                Rigidbody rb = col.attachedRigidbody;
+                if (rb == null || IsPlayerTarget(rb)) continue;
+
+                var ufoTile = rb.GetComponent<Chapter4.Tiles.UfoFloorTile>() ?? rb.GetComponentInParent<Chapter4.Tiles.UfoFloorTile>();
+                if (ensurePrompts && ufoTile == null)
+                {
+                    InteractableUI.EnsureAttached(rb.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+                }
+
+                // Chapter 1: Snapped BridgeStone & RampBlock (allow unsnap only when explicitly grabbing after cooldown)
+                var gs = rb.GetComponent<Chapter1.BridgePatching.GeometricStone>() ?? rb.GetComponentInParent<Chapter1.BridgePatching.GeometricStone>();
+                if (gs != null && gs.IsSnapped)
+                {
+                    if (!allowUnsnapSnapped || Time.time < grabCooldownUntil) continue;
+                }
+
+                var bb = rb.GetComponent<Chapter1.CliffClimbing.BuildableBlock>() ?? rb.GetComponentInParent<Chapter1.CliffClimbing.BuildableBlock>();
+                if (bb != null && bb.IsSnapped)
+                {
+                    if (!allowUnsnapSnapped || Time.time < grabCooldownUntil) continue;
+                }
+
+                // Chapter 1 Adventure Obstacles: Anchored relic / energy ball once locked in target
+                var anchorItem = rb.GetComponent<Chapter1.AdventureObstacles.TelekinesisAnchorItem>() ?? rb.GetComponentInParent<Chapter1.AdventureObstacles.TelekinesisAnchorItem>();
+                if (anchorItem != null && anchorItem.IsSnapped) continue;
+
+                // Chapter 2: Crafted Fence & Grass snapped to farm plots
+                var fence = rb.GetComponent<Chapter2.Farmland.CraftedFence>() ?? rb.GetComponentInParent<Chapter2.Farmland.CraftedFence>();
+                if (fence != null && fence.IsSnapped) continue;
+
+                var grass = rb.GetComponent<Chapter2.Farmland.CraftedGrass>() ?? rb.GetComponentInParent<Chapter2.Farmland.CraftedGrass>();
+                if (grass != null && grass.IsSnapped) continue;
+
+                // Chapter 2: Catapult Boulder (only loose boulders can be grabbed by Olly)
+                var boulder = rb.GetComponent<Chapter2.Catapult.CatapultBoulder>() ?? rb.GetComponentInParent<Chapter2.Catapult.CatapultBoulder>();
+                if (boulder != null && (boulder.State != Chapter2.Catapult.BoulderState.Loose || Time.time < grabCooldownUntil)) continue;
+
+                // Chapter 3: House parts (Door & Windows)
+                var housePart = rb.GetComponent<Chapter3.HouseAssembly.HousePart>() ?? rb.GetComponentInParent<Chapter3.HouseAssembly.HousePart>();
+                if (housePart != null && housePart.IsSnapped) continue;
+
+                // Chapter 4: UfoFloorTile (hanya ubin yang belum terpasang dan sudah selesai transit conveyor)
+                if (ufoTile != null)
+                {
+                    if (ufoTile.IsSnapped) continue;
+                    var conveyor = Object.FindAnyObjectByType<Chapter4.Printer.PrinterConveyorBelt>();
+                    if (conveyor != null && conveyor.IsRunning && conveyor.CurrentCarriedObject == rb.transform) continue;
+                }
+
+                // Chapter 5: Rocket parts
+                var rocketPart = rb.GetComponent<Chapter5.Rocket.RocketComponentPart>() ?? rb.GetComponentInParent<Chapter5.Rocket.RocketComponentPart>();
+                if (rocketPart != null && rocketPart.IsSnapped) continue;
+
+                float d = Vector3.Distance(transform.position, rb.position);
+                if (d < closestDistance)
+                {
+                    closestDistance = d;
+                    closestRb = rb;
+                }
+            }
+
+            return closestRb;
         }
 
         /// <summary>
@@ -637,8 +892,15 @@ namespace PolyAndOlly.Player
             {
                 beamLineRenderer.enabled = false;
             }
+            if (_activeHoldOrbitVfx != null)
+            {
+                VFXManager.StopAndRelease(_activeHoldOrbitVfx);
+                _activeHoldOrbitVfx = null;
+            }
+            VFXManager.Play(VFXId.TkRelease, transform.position + Vector3.up * 1.0f, Vector3.up, 0.9f);
 
             PlaySound(releaseSound);
+            GameFeelManager.TriggerRumble(PlayerType.Olly, 0.10f, 0.16f, 0.06f);
         }
 
         /// <summary>
@@ -840,108 +1102,7 @@ namespace PolyAndOlly.Player
                 return;
             }
 
-            Collider[] colliders = Physics.OverlapSphere(transform.position, detectionRadius, detectionLayer);
-            Rigidbody closestRb = null;
-            float closestDistance = float.MaxValue;
-
-            foreach (Collider col in colliders)
-            {
-                if (col == null) continue;
-
-                // Ignore self
-                if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
-
-                // Strictly ignore Player characters (Poly and Olly)
-                if (IsPlayerTarget(col)) continue;
-
-                // Verify tag or chapter puzzle components (HousePart, UfoFloorTile, RocketComponentPart)
-                bool isTelekinesable = col.CompareTag(targetTag) || col.transform.root.CompareTag(targetTag);
-                if (!isTelekinesable)
-                {
-                    var hpCheck = col.GetComponent<Chapter3.HouseAssembly.HousePart>() ?? col.GetComponentInParent<Chapter3.HouseAssembly.HousePart>();
-                    if (hpCheck != null) isTelekinesable = true;
-                    else if (col.GetComponent<Chapter4.Tiles.UfoFloorTile>() != null || col.GetComponentInParent<Chapter4.Tiles.UfoFloorTile>() != null) isTelekinesable = true;
-                    else if (col.GetComponent<Chapter5.Rocket.RocketComponentPart>() != null || col.GetComponentInParent<Chapter5.Rocket.RocketComponentPart>() != null) isTelekinesable = true;
-                }
-                if (!isTelekinesable) continue;
-
-                Rigidbody rb = col.attachedRigidbody;
-                if (rb != null)
-                {
-                    // Strictly ignore Player Rigidbody
-                    if (IsPlayerTarget(rb)) continue;
-
-                    // Ensure dynamic InteractableUI prompt is attached to nearby interactive object (kecuali UfoFloorTile Chapter 4 sesuai preferensi UI bersih)
-                    var ufoTile = rb.GetComponent<Chapter4.Tiles.UfoFloorTile>() ?? rb.GetComponentInParent<Chapter4.Tiles.UfoFloorTile>();
-                    if (ufoTile == null)
-                    {
-                        InteractableUI.EnsureAttached(rb.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
-                    }
-
-                    // If object is currently snapped, check if grabCooldown is active
-                    var gs = rb.GetComponent<Chapter1.BridgePatching.GeometricStone>() ?? rb.GetComponentInParent<Chapter1.BridgePatching.GeometricStone>();
-                    if (gs != null && gs.IsSnapped)
-                    {
-                        if (Time.time < grabCooldownUntil) continue;
-                    }
-
-                    var bb = rb.GetComponent<Chapter1.CliffClimbing.BuildableBlock>() ?? rb.GetComponentInParent<Chapter1.CliffClimbing.BuildableBlock>();
-                    if (bb != null && bb.IsSnapped)
-                    {
-                        if (Time.time < grabCooldownUntil) continue;
-                    }
-
-                    // Chapter 2: Crafted Fence & Grass snapped to farm plots
-                    var fence = rb.GetComponent<Chapter2.Farmland.CraftedFence>() ?? rb.GetComponentInParent<Chapter2.Farmland.CraftedFence>();
-                    if (fence != null && fence.IsSnapped)
-                    {
-                        continue;
-                    }
-
-                    var grass = rb.GetComponent<Chapter2.Farmland.CraftedGrass>() ?? rb.GetComponentInParent<Chapter2.Farmland.CraftedGrass>();
-                    if (grass != null && grass.IsSnapped)
-                    {
-                        continue;
-                    }
-
-                    // Chapter 2: Catapult Boulder (only loose boulders can be grabbed by Olly)
-                    var boulder = rb.GetComponent<Chapter2.Catapult.CatapultBoulder>() ?? rb.GetComponentInParent<Chapter2.Catapult.CatapultBoulder>();
-                    if (boulder != null && boulder.State != Chapter2.Catapult.BoulderState.Loose)
-                    {
-                        continue;
-                    }
-                    if (boulder != null && Time.time < grabCooldownUntil)
-                    {
-                        continue;
-                    }
-
-                    // Chapter 3: House parts (Door & Windows)
-                    var housePart = rb.GetComponent<Chapter3.HouseAssembly.HousePart>() ?? rb.GetComponentInParent<Chapter3.HouseAssembly.HousePart>();
-                    if (housePart != null && housePart.IsSnapped)
-                    {
-                        continue;
-                    }
-
-                    // Chapter 4: UfoFloorTile (hanya ubin yang belum terpasang dan sudah selesai transit conveyor)
-                    if (ufoTile != null)
-                    {
-                        if (ufoTile.IsSnapped) continue;
-
-                        var conveyor = Object.FindAnyObjectByType<Chapter4.Printer.PrinterConveyorBelt>();
-                        if (conveyor != null && conveyor.IsRunning && conveyor.CurrentCarriedObject == rb.transform)
-                        {
-                            continue;
-                        }
-                    }
-
-                    float dist = Vector3.Distance(transform.position, rb.position);
-                    if (dist < closestDistance)
-                    {
-                        closestDistance = dist;
-                        closestRb = rb;
-                    }
-                }
-            }
+            Rigidbody closestRb = FindClosestGrabbableCandidate(allowUnsnapSnapped: true, ensurePrompts: true);
 
             if (closestRb != null)
             {
@@ -978,17 +1139,22 @@ namespace PolyAndOlly.Player
             targetedRb.transform.SetParent(null, true);
             targetedRb.SendMessage("OnTelekinesisGrab", SendMessageOptions.DontRequireReceiver);
 
+            // Zero velocities before switching to kinematic (avoids Unity kinematic velocity warnings)
+            if (!targetedRb.isKinematic)
+            {
+#if UNITY_6000_0_OR_NEWER
+                targetedRb.linearVelocity = Vector3.zero;
+                targetedRb.angularVelocity = Vector3.zero;
+#else
+                targetedRb.velocity = Vector3.zero;
+                targetedRb.angularVelocity = Vector3.zero;
+#endif
+            }
+
             // Disable physics gravity and enable kinematic mode for stable airborne control
             targetedRb.isKinematic = true;
             targetedRb.useGravity = false;
             Physics.SyncTransforms();
-#if UNITY_6000_0_OR_NEWER
-            targetedRb.linearVelocity = Vector3.zero;
-            targetedRb.angularVelocity = Vector3.zero;
-#else
-            targetedRb.velocity = Vector3.zero;
-            targetedRb.angularVelocity = Vector3.zero;
-#endif
 
             // Reset offset to zero on new grab so the object centers at the base hold position
             currentLocalOffset = Vector3.zero;
@@ -1009,6 +1175,18 @@ namespace PolyAndOlly.Player
             }
 
             PlaySound(grabSound);
+            if (_activeTargetRingVfx != null)
+            {
+                VFXManager.StopAndRelease(_activeTargetRingVfx);
+                _activeTargetRingVfx = null;
+                _lastHighlightedRb = null;
+            }
+            VFXManager.Play(VFXId.TkGrab, targetedRb.worldCenterOfMass, Vector3.up, 1.0f);
+            if (_activeHoldOrbitVfx != null) VFXManager.StopAndRelease(_activeHoldOrbitVfx);
+            _activeHoldOrbitVfx = VFXManager.AttachLoop(VFXId.TkHoldOrbit, targetedRb.transform, Vector3.zero, 1.0f);
+            var targetSquash = targetedRb.GetComponent<JuiceSquashStretch>() ?? targetedRb.gameObject.AddComponent<JuiceSquashStretch>();
+            targetSquash.PulsePop(0.22f);
+            GameFeelManager.TriggerRumble(PlayerType.Olly, 0.16f, 0.28f, 0.08f);
 
             if (showDebugLogs)
             {
@@ -1024,6 +1202,13 @@ namespace PolyAndOlly.Player
         {
             if (targetedRb != null)
             {
+                Vector3 relPos = targetedRb.worldCenterOfMass;
+                if (_activeHoldOrbitVfx != null)
+                {
+                    VFXManager.StopAndRelease(_activeHoldOrbitVfx);
+                    _activeHoldOrbitVfx = null;
+                }
+                VFXManager.Play(VFXId.TkRelease, relPos, Vector3.up, 1.0f);
                 // Restore player collisions upon release
                 SetIgnorePlayerCollisions(targetedRb, false);
 
@@ -1070,8 +1255,14 @@ namespace PolyAndOlly.Player
             {
                 beamLineRenderer.enabled = false;
             }
+            if (_activeHoldOrbitVfx != null)
+            {
+                VFXManager.StopAndRelease(_activeHoldOrbitVfx);
+                _activeHoldOrbitVfx = null;
+            }
 
             PlaySound(releaseSound);
+            GameFeelManager.TriggerRumble(PlayerType.Olly, 0.10f, 0.16f, 0.06f);
         }
 
         #region New Input System Callbacks
@@ -1079,18 +1270,27 @@ namespace PolyAndOlly.Player
         /// <summary>
         /// Callback for Telekinesis input action (Pick Up = X / buttonWest, Drop = Y / buttonNorth, Keyboard = F).
         /// </summary>
+        private bool ShouldPollInputAuthoritatively()
+        {
+            return enableStandaloneFallback || (playerController != null && playerController.HasExplicitInputProfile);
+        }
+
+        private static bool IsBlockingUIOpen()
+        {
+            if (Time.timeScale == 0f) return true;
+            if (TutorialGuideUI.IsOpen) return true;
+            if (Chapter1.StudyMonument.GeometryStudyGuideUI.Instance != null && Chapter1.StudyMonument.GeometryStudyGuideUI.Instance.IsOpen) return true;
+            if (PauseMenuController.Instance != null && PauseMenuController.Instance.IsPaused) return true;
+            return false;
+        }
+
         public void OnTelekinesis(InputValue value)
         {
-            if (playerController != null && playerController.HasExplicitInputProfile) return;
+            if (ShouldPollInputAuthoritatively() || IsBlockingUIOpen()) return;
 
             if (value.isPressed)
             {
-                if (Keyboard.current != null && (Keyboard.current.eKey.isPressed || Keyboard.current.spaceKey.isPressed))
-                {
-                    return;
-                }
-
-                Gamepad pad = (playerController != null) ? playerController.GetEffectiveGamepad() : Gamepad.current;
+                Gamepad pad = (playerController != null) ? playerController.GetEffectiveGamepad() : null;
                 if (pad != null && pad.buttonWest.wasPressedThisFrame)
                 {
                     TryPickupObject();
@@ -1108,16 +1308,12 @@ namespace PolyAndOlly.Player
 
         public void OnTelekinesis(InputAction.CallbackContext context)
         {
-            if (playerController != null && playerController.HasExplicitInputProfile) return;
+            if (ShouldPollInputAuthoritatively() || IsBlockingUIOpen()) return;
 
             if (context.performed)
             {
                 if (context.control != null && context.control.device is Keyboard)
                 {
-                    if (Keyboard.current != null && (Keyboard.current.eKey.isPressed || Keyboard.current.spaceKey.isPressed))
-                    {
-                        return;
-                    }
                     ToggleTelekinesis();
                     return;
                 }
@@ -1144,14 +1340,14 @@ namespace PolyAndOlly.Player
         /// </summary>
         public void OnMoveTelekinesisXY(InputValue value)
         {
-            if (playerController != null && playerController.HasExplicitInputProfile) return;
+            if (ShouldPollInputAuthoritatively() || IsBlockingUIOpen()) return;
             Vector2 val = value.Get<Vector2>();
             currentInputXY = (val.sqrMagnitude < 0.001f) ? Vector2.zero : val;
         }
 
         public void OnMoveTelekinesisXY(InputAction.CallbackContext context)
         {
-            if (playerController != null && playerController.HasExplicitInputProfile) return;
+            if (ShouldPollInputAuthoritatively() || IsBlockingUIOpen()) return;
             Vector2 val = context.ReadValue<Vector2>();
             currentInputXY = (val.sqrMagnitude < 0.001f) ? Vector2.zero : val;
         }
@@ -1161,14 +1357,14 @@ namespace PolyAndOlly.Player
         /// </summary>
         public void OnMoveTelekinesisZ(InputValue value)
         {
-            if (playerController != null && playerController.HasExplicitInputProfile) return;
+            if (ShouldPollInputAuthoritatively() || IsBlockingUIOpen()) return;
             float val = value.Get<float>();
             currentInputZ = (Mathf.Abs(val) < 0.001f) ? 0f : val;
         }
 
         public void OnMoveTelekinesisZ(InputAction.CallbackContext context)
         {
-            if (playerController != null && playerController.HasExplicitInputProfile) return;
+            if (ShouldPollInputAuthoritatively() || IsBlockingUIOpen()) return;
             float val = context.ReadValue<float>();
             currentInputZ = (Mathf.Abs(val) < 0.001f) ? 0f : val;
         }
@@ -1178,14 +1374,14 @@ namespace PolyAndOlly.Player
         /// </summary>
         public void OnMoveTelekinesis(InputValue value)
         {
-            if (playerController != null && playerController.HasExplicitInputProfile) return;
+            if (ShouldPollInputAuthoritatively() || IsBlockingUIOpen()) return;
             Vector2 val = value.Get<Vector2>();
             currentInputXY = (val.sqrMagnitude < 0.001f) ? Vector2.zero : val;
         }
 
         public void OnMoveTelekinesis(InputAction.CallbackContext context)
         {
-            if (playerController != null && playerController.HasExplicitInputProfile) return;
+            if (ShouldPollInputAuthoritatively() || IsBlockingUIOpen()) return;
             Vector2 val = context.ReadValue<Vector2>();
             currentInputXY = (val.sqrMagnitude < 0.001f) ? Vector2.zero : val;
         }
@@ -1201,13 +1397,15 @@ namespace PolyAndOlly.Player
         /// </summary>
         private void PollInput()
         {
-            if (playerController != null && (!playerController.IsInputActive || playerController.IsMovementLocked || playerController.IsMountedVehicle))
+            if (!ShouldPollInputAuthoritatively() ||
+                IsBlockingUIOpen() ||
+                (playerController != null && (!playerController.IsInputActive || playerController.IsMovementLocked || playerController.IsMountedVehicle)))
             {
                 currentInputXY = Vector2.zero;
                 currentInputZ = 0f;
                 return;
             }
-             PollInputBody();
+            PollInputBody();
         }
         private void PollInputBody()
         {

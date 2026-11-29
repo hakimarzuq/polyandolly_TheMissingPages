@@ -595,20 +595,10 @@ namespace PolyAndOlly.EditorTools
             // Indikator lantai transparan arah hembusan angin
             GameObject stripe = CreatePrimitivePart(root.transform, "WindFloorIndicator", PrimitiveType.Cube, new Vector3(0f, 0.04f, 0f), new Vector3(4.8f, 0.04f, 9.0f), Palette.RiverCyan, removeCollider: true);
 
-            // Particle System garis angin
+            // Particle System pita angin & helai daun origami (zero default square quads)
             GameObject psGO = new GameObject("WindParticles");
             psGO.transform.SetParent(root.transform, false);
-            psGO.transform.localPosition = new Vector3(-3.2f, 1.4f, 0f);
-            psGO.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             ParticleSystem ps = psGO.AddComponent<ParticleSystem>();
-            var main = ps.main;
-            main.startLifetime = 0.85f;
-            main.startSpeed = 10f;
-            main.startSize = 0.25f;
-            main.startColor = new Color(0.85f, 0.98f, 1.0f, 0.8f);
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(8.5f, 2.2f, 0.5f);
 
             TextMeshPro statusTMP = CreateWorldLabel(root.transform, "WindStatusText", new Vector3(0f, 3.4f, 0f),
                 "<color=#00E5FF>ANGIN KENCANG TERUS-MENERUS!\nPoly Besar (1.5x) Jadi Perisai bagi Olly!</color>", 3.2f, Color.white);
@@ -1367,30 +1357,7 @@ namespace PolyAndOlly.EditorTools
             psUpGO.transform.localPosition = new Vector3(0f, -7.8f, 0f);
             psUpGO.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
             ParticleSystem updraftPs = psUpGO.AddComponent<ParticleSystem>();
-            var uMain = updraftPs.main;
-            uMain.playOnAwake = false;
-            uMain.startSpeed = 13.5f;
-            uMain.startLifetime = 1.25f;
-            uMain.startSize = 0.42f;
-            uMain.maxParticles = 120;
-            uMain.startColor = new Color(0.45f, 0.96f, 1.0f, 0.9f);
-            var uEmit = updraftPs.emission;
-            uEmit.rateOverTime = 55f;
-            var uShape = updraftPs.shape;
-            uShape.enabled = true;
-            uShape.shapeType = ParticleSystemShapeType.Circle;
-            uShape.radius = 3.8f;
-            var uRenderer = psUpGO.GetComponent<ParticleSystemRenderer>();
-            if (uRenderer != null)
-            {
-                Shader pShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit") ?? Shader.Find("Sprites/Default");
-                if (pShader != null)
-                {
-                    Material pMat = new Material(pShader);
-                    pMat.color = new Color(0.45f, 0.96f, 1.0f, 0.85f);
-                    uRenderer.sharedMaterial = pMat;
-                }
-            }
+            PolyAndOlly.VFX.StylizedWindVfxHelper.ConfigureVerticalUpdraft(updraftPs, updraftBox);
 
             TextMeshPro genLbl = CreateWorldLabel(root.transform, "DualSlamLabel", new Vector3(-50.0f, 32.8f, 422.5f),
                 "<b>KIPAS RAKSASA (PILAR TERPISAH)</b>\n<size=65%>Hitung 1-2-3 & <b>GROUND SLAM BERSAMAAN (1.8s)</b>!</size>", 3.0f, Color.white);

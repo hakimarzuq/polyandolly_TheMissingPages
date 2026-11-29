@@ -235,7 +235,12 @@ namespace Chapter4.AreaPerimeter
                 _jetHideTimer = jetDisplayDuration;
             }
 
-            if (audioSource != null)
+            if (Application.isPlaying && PolyAndOlly.Audio.AudioManager.Library?.ch4PumpBellows != null)
+            {
+                PolyAndOlly.Audio.AudioManager.Library.ch4PumpBellows.PlayAt(transform.position, 0.88f);
+                PolyAndOlly.Audio.AudioManager.Library.ch4PondFishSplash?.PlayAt(transform.position, 0.62f, 1.1f);
+            }
+            else if (audioSource != null)
             {
                 AudioClip pop = Chapter4AudioSynth.GetFencePopClip();
                 if (pop != null)

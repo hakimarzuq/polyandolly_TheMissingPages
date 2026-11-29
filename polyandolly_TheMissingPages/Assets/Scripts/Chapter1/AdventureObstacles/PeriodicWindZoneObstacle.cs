@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.AdventureObstacles
 {
@@ -34,6 +35,8 @@ namespace Chapter1.AdventureObstacles
 
         private BoxCollider _triggerBox;
         private bool _isWindActive = false;
+        private AudioSource _windLoopSource;
+        private bool _shieldedThisStep = false;
 
         public Vector3 LocalWindDirection { get => localWindDirection; set => localWindDirection = value; }
         public float PhaseOffset { get => phaseOffset; set => phaseOffset = value; }
@@ -45,6 +48,20 @@ namespace Chapter1.AdventureObstacles
             windParticles = particles;
             windStripeRenderer = stripeRend;
             statusText = label;
+            RefreshStylizedWindVisuals();
+        }
+
+        public void RefreshStylizedWindVisuals(Material windRibbonMat = null, Material paperMeshMat = null, Mesh paperMesh = null)
+        {
+            if (windParticles == null) return;
+            if (_triggerBox == null) _triggerBox = GetComponent<BoxCollider>();
+            StylizedWindVfxHelper.ConfigureHorizontalWind(
+                windParticles,
+                _triggerBox,
+                localWindDirection,
+                windRibbonMat,
+                paperMeshMat,
+                paperMesh);
         }
 
         private void Awake()
@@ -52,7 +69,23 @@ namespace Chapter1.AdventureObstacles
             _triggerBox = GetComponent<BoxCollider>();
             if (_triggerBox != null) _triggerBox.isTrigger = true;
             _isWindActive = alwaysActive;
+            RefreshStylizedWindVisuals();
             UpdateVisualState();
+        }
+
+        private void Start()
+        {
+            if (!Application.isPlaying) return;
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch1WindZoneLoop != null)
+            {
+                _windLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch1WindZoneLoop, 0f, 8f, 32f, 1.0f);
+                if (_isWindActive && _windLoopSource != null)
+                {
+                    _windLoopSource.volume = 0.45f;
+                    _windLoopSource.Play();
+                }
+            }
         }
 
         private void Update()
@@ -74,14 +107,25 @@ namespace Chapter1.AdventureObstacles
                 _isWindActive = activeNow;
                 UpdateVisualState();
             }
+
+            if (_windLoopSource != null)
+            {
+                float targetVol = !_isWindActive ? 0f : (_shieldedThisStep ? 0.22f : 0.45f);
+                if (_isWindActive && !_windLoopSource.isPlaying) _windLoopSource.Play();
+                _windLoopSource.volume = Mathf.MoveTowards(_windLoopSource.volume, targetVol, Time.deltaTime * 2.2f);
+                if (!_isWindActive && _windLoopSource.volume <= 0.01f && _windLoopSource.isPlaying)
+                {
+                    _windLoopSource.Stop();
+                }
+            }
         }
 
         private void UpdateVisualState()
         {
             if (windParticles != null)
             {
-                if (_isWindActive && !windParticles.isPlaying) windParticles.Play();
-                else if (!_isWindActive && windParticles.isPlaying) windParticles.Stop();
+                if (_isWindActive && !windParticles.isPlaying) windParticles.Play(true);
+                else if (!_isWindActive && windParticles.isPlaying) windParticles.Stop(true);
             }
 
             if (windStripeRenderer != null)
@@ -103,6 +147,7 @@ namespace Chapter1.AdventureObstacles
 
         private void FixedUpdate()
         {
+            _shieldedThisStep = false;
             if (!_isWindActive || _triggerBox == null) return;
 
             Vector3 worldDir = transform.TransformDirection(localWindDirection.normalized);
@@ -138,6 +183,7 @@ namespace Chapter1.AdventureObstacles
                     if (IsShieldedByLargePoly(player, poly, worldDir))
                     {
                         // Olly terlindung sempurna di balik collider Poly Raksasa
+                        _shieldedThisStep = true;
                         player.ClearPlatformVelocity();
                         continue;
                     }

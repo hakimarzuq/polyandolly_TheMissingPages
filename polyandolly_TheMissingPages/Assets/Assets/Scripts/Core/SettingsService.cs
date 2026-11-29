@@ -24,6 +24,13 @@ namespace PolyAndOlly.Core
         public const string KeyQuality = "SETTINGS_QUALITY";
         public const string KeyFullscreen = "SETTINGS_FULLSCREEN";
         public const string KeyCamSens = "SETTINGS_CAM_SENS";
+        public const string KeyMouseSens = "SETTINGS_MOUSE_SENS";
+        public const string KeyInvertY = "SETTINGS_INVERT_Y";
+        public const string KeyVibration = "SETTINGS_VIBRATION";
+        public const string KeyScreenShake = "SETTINGS_SCREEN_SHAKE";
+        public const string KeyReduceFlashing = "SETTINGS_REDUCE_FLASH";
+        public const float DefaultScreenShakeStrength = 1.0f;
+        public const bool DefaultReduceFlashing = false;
 
         // Advanced Graphics Keys
         public const string KeyResolutionIndex = "SETTINGS_RES_INDEX";
@@ -46,6 +53,11 @@ namespace PolyAndOlly.Core
         public const float DefaultCamSens = 1.00f;
         public const float MinCamSens = 0.50f;
         public const float MaxCamSens = 3.00f;
+        public const float DefaultMouseSens = 1.00f;
+        public const float MinMouseSens = 0.50f;
+        public const float MaxMouseSens = 2.00f;
+        public const bool DefaultInvertY = false;
+        public const bool DefaultVibration = true;
 
         // ----------------------------------------------------
         // Presets & Options Definitions
@@ -99,6 +111,7 @@ namespace PolyAndOlly.Core
         // Runtime State
         // ----------------------------------------------------
         private static bool _isInitialized = false;
+        public static bool ExternalMasterMixerActive { get; set; } = false;
 
         private static float _masterVolume = DefaultMasterVol;
         private static float _musicVolume = DefaultMusicVol;
@@ -106,6 +119,11 @@ namespace PolyAndOlly.Core
         private static int _qualityLevel = QualityPresetHigh;
         private static bool _isFullscreen = true;
         private static float _cameraSensitivity = DefaultCamSens;
+        private static float _mouseSensitivity = DefaultMouseSens;
+        private static bool _invertY = DefaultInvertY;
+        private static bool _controllerVibration = DefaultVibration;
+        private static float _screenShakeStrength = DefaultScreenShakeStrength;
+        private static bool _reduceFlashing = DefaultReduceFlashing;
 
         private static int _resolutionIndex = 0;
         private static int _displayModeIndex = 0;
@@ -127,6 +145,11 @@ namespace PolyAndOlly.Core
         public static int QualityLevel => _qualityLevel;
         public static bool IsFullscreen => _isFullscreen;
         public static float CameraSensitivity => _cameraSensitivity;
+        public static float MouseSensitivity => _mouseSensitivity;
+        public static bool InvertY => _invertY;
+        public static bool ControllerVibration => _controllerVibration;
+        public static float ScreenShakeStrength => _screenShakeStrength;
+        public static bool ReduceFlashing => _reduceFlashing;
 
         public static int ResolutionIndex => _resolutionIndex;
         public static int DisplayModeIndex => _displayModeIndex;
@@ -148,6 +171,11 @@ namespace PolyAndOlly.Core
         public static event Action<int> OnQualityLevelChanged;
         public static event Action<bool> OnFullscreenChanged;
         public static event Action<float> OnCameraSensitivityChanged;
+        public static event Action<float> OnMouseSensitivityChanged;
+        public static event Action<bool> OnInvertYChanged;
+        public static event Action<bool> OnVibrationChanged;
+        public static event Action<float> OnScreenShakeStrengthChanged;
+        public static event Action<bool> OnReduceFlashingChanged;
 
         public static event Action<int> OnResolutionChanged;
         public static event Action<int> OnDisplayModeChanged;
@@ -180,6 +208,11 @@ namespace PolyAndOlly.Core
             _isFullscreen = PlayerPrefs.GetInt(KeyFullscreen, defaultFsInt) == 1;
 
             _cameraSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(KeyCamSens, DefaultCamSens), MinCamSens, MaxCamSens);
+            _mouseSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(KeyMouseSens, DefaultMouseSens), MinMouseSens, MaxMouseSens);
+            _invertY = PlayerPrefs.GetInt(KeyInvertY, DefaultInvertY ? 1 : 0) == 1;
+            _controllerVibration = PlayerPrefs.GetInt(KeyVibration, DefaultVibration ? 1 : 0) == 1;
+            _screenShakeStrength = Mathf.Clamp01(PlayerPrefs.GetFloat(KeyScreenShake, DefaultScreenShakeStrength));
+            _reduceFlashing = PlayerPrefs.GetInt(KeyReduceFlashing, DefaultReduceFlashing ? 1 : 0) == 1;
 
             // Load Advanced Graphics
             _resolutionIndex = Mathf.Clamp(PlayerPrefs.GetInt(KeyResolutionIndex, GetDefaultResolutionIndex()), 0, Mathf.Max(0, AvailableResolutions.Count - 1));
@@ -252,7 +285,7 @@ namespace PolyAndOlly.Core
         {
             _masterVolume = Mathf.Clamp01(value);
             PlayerPrefs.SetFloat(KeyMasterVol, _masterVolume);
-            AudioListener.volume = _masterVolume;
+            AudioListener.volume = ExternalMasterMixerActive ? 1f : _masterVolume;
             OnMasterVolumeChanged?.Invoke(_masterVolume);
         }
 
@@ -275,6 +308,54 @@ namespace PolyAndOlly.Core
             _cameraSensitivity = Mathf.Clamp(value, MinCamSens, MaxCamSens);
             PlayerPrefs.SetFloat(KeyCamSens, _cameraSensitivity);
             OnCameraSensitivityChanged?.Invoke(_cameraSensitivity);
+        }
+
+        public static void SetMouseSensitivity(float value)
+        {
+            _mouseSensitivity = Mathf.Clamp(value, MinMouseSens, MaxMouseSens);
+            PlayerPrefs.SetFloat(KeyMouseSens, _mouseSensitivity);
+            OnMouseSensitivityChanged?.Invoke(_mouseSensitivity);
+        }
+
+        public static void SetInvertY(bool value)
+        {
+            _invertY = value;
+            PlayerPrefs.SetInt(KeyInvertY, _invertY ? 1 : 0);
+            OnInvertYChanged?.Invoke(_invertY);
+        }
+
+        public static void SetControllerVibration(bool value)
+        {
+            _controllerVibration = value;
+            PlayerPrefs.SetInt(KeyVibration, _controllerVibration ? 1 : 0);
+            OnVibrationChanged?.Invoke(_controllerVibration);
+        }
+
+        public static void SetScreenShakeStrength(float value)
+        {
+            _screenShakeStrength = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat(KeyScreenShake, _screenShakeStrength);
+            OnScreenShakeStrengthChanged?.Invoke(_screenShakeStrength);
+        }
+
+        public static void SetReduceFlashing(bool value)
+        {
+            _reduceFlashing = value;
+            PlayerPrefs.SetInt(KeyReduceFlashing, _reduceFlashing ? 1 : 0);
+            OnReduceFlashingChanged?.Invoke(_reduceFlashing);
+        }
+
+        public static void ResetControlsToDefaults()
+        {
+            SetCameraSensitivity(DefaultCamSens);
+            SetMouseSensitivity(DefaultMouseSens);
+            SetInvertY(DefaultInvertY);
+            SetControllerVibration(DefaultVibration);
+            SetScreenShakeStrength(DefaultScreenShakeStrength);
+            SetReduceFlashing(DefaultReduceFlashing);
+            SetScreenShakeStrength(DefaultScreenShakeStrength);
+            SetReduceFlashing(DefaultReduceFlashing);
+            Save();
         }
 
         // ----------------------------------------------------
@@ -473,7 +554,7 @@ namespace PolyAndOlly.Core
         // ----------------------------------------------------
         public static void ApplyAllSettings()
         {
-            AudioListener.volume = _masterVolume;
+            AudioListener.volume = ExternalMasterMixerActive ? 1f : _masterVolume;
             QualitySettings.vSyncCount = _vsync ? 1 : 0;
             Application.targetFrameRate = FpsLimitValues[_fpsLimitIndex];
 
@@ -641,6 +722,11 @@ namespace PolyAndOlly.Core
             SetMusicVolume(DefaultMusicVol);
             SetSfxVolume(DefaultSfxVol);
             SetCameraSensitivity(DefaultCamSens);
+            SetMouseSensitivity(DefaultMouseSens);
+            SetInvertY(DefaultInvertY);
+            SetControllerVibration(DefaultVibration);
+            SetScreenShakeStrength(DefaultScreenShakeStrength);
+            SetReduceFlashing(DefaultReduceFlashing);
 
             SetQualityPreset(QualityPresetHigh);
 
@@ -660,6 +746,11 @@ namespace PolyAndOlly.Core
             PlayerPrefs.SetFloat(KeyMusicVol, _musicVolume);
             PlayerPrefs.SetFloat(KeySfxVol, _sfxVolume);
             PlayerPrefs.SetFloat(KeyCamSens, _cameraSensitivity);
+            PlayerPrefs.SetFloat(KeyMouseSens, _mouseSensitivity);
+            PlayerPrefs.SetInt(KeyInvertY, _invertY ? 1 : 0);
+            PlayerPrefs.SetInt(KeyVibration, _controllerVibration ? 1 : 0);
+            PlayerPrefs.SetFloat(KeyScreenShake, _screenShakeStrength);
+            PlayerPrefs.SetInt(KeyReduceFlashing, _reduceFlashing ? 1 : 0);
             PlayerPrefs.SetInt(KeyQuality, _qualityLevel);
             PlayerPrefs.SetInt(KeyFullscreen, _isFullscreen ? 1 : 0);
             PlayerPrefs.Save();

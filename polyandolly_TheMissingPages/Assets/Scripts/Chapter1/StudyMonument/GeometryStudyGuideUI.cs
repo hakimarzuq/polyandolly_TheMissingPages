@@ -171,48 +171,13 @@ namespace Chapter1.StudyMonument
         {
             Gamepad pad = Gamepad.current;
             Keyboard kb = Keyboard.current;
-            Mouse mouse = Mouse.current;
 
             // 1. Deteksi Pergantian Device Secara Dinamis (Keyboard/Mouse vs Gamepad)
-            if (pad != null)
+            bool liveGamepad = PolyAndOlly.UI.ActiveInputDeviceTracker.IsGamepadActive();
+            if (liveGamepad != isGamepadActive)
             {
-                if (pad.buttonWest.wasPressedThisFrame ||
-                    pad.buttonEast.wasPressedThisFrame ||
-                    pad.buttonSouth.wasPressedThisFrame ||
-                    pad.buttonNorth.wasPressedThisFrame ||
-                    pad.leftShoulder.wasPressedThisFrame ||
-                    pad.rightShoulder.wasPressedThisFrame ||
-                    pad.startButton.wasPressedThisFrame ||
-                    pad.selectButton.wasPressedThisFrame ||
-                    pad.dpad.left.wasPressedThisFrame ||
-                    pad.dpad.right.wasPressedThisFrame ||
-                    pad.dpad.up.wasPressedThisFrame ||
-                    pad.dpad.down.wasPressedThisFrame ||
-                    pad.leftStick.ReadValue().sqrMagnitude > 0.25f)
-                {
-                    if (!isGamepadActive)
-                    {
-                        isGamepadActive = true;
-                        UpdateControlHints();
-                    }
-                }
-            }
-
-            if (kb != null && kb.anyKey.wasPressedThisFrame)
-            {
-                if (isGamepadActive)
-                {
-                    isGamepadActive = false;
-                    UpdateControlHints();
-                }
-            }
-            else if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.delta.ReadValue().sqrMagnitude > 10.0f))
-            {
-                if (isGamepadActive)
-                {
-                    isGamepadActive = false;
-                    UpdateControlHints();
-                }
+                isGamepadActive = liveGamepad;
+                UpdateControlHints();
             }
 
             // 2. Input Tutup UI:
@@ -272,6 +237,10 @@ namespace Chapter1.StudyMonument
         {
             isOpen = true;
             _openTimestamp = Time.unscaledTime;
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.sharedStudyBookOpen?.Play();
+            }
             if (mainPanel != null) mainPanel.SetActive(true);
             if (canvas != null) canvas.enabled = true;
             if (canvasGroup != null)
@@ -281,15 +250,8 @@ namespace Chapter1.StudyMonument
                 canvasGroup.blocksRaycasts = true;
             }
 
-            // Set deteksi awal perangkat aktif
-            if (Gamepad.current != null)
-            {
-                isGamepadActive = true;
-            }
-            else
-            {
-                isGamepadActive = false;
-            }
+            // Set deteksi awal perangkat aktif berdasarkan hardware & sesi
+            isGamepadActive = PolyAndOlly.UI.ActiveInputDeviceTracker.IsGamepadActive();
 
             // Kunci pergerakan pemain agar tidak bergerak saat membaca materi
             LockPlayersMovement(true);
@@ -360,6 +322,10 @@ namespace Chapter1.StudyMonument
 
         public void Close()
         {
+            if (isOpen && Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.sharedStudyBookClose?.Play();
+            }
             isOpen = false;
             CloseImmediate();
             LockPlayersMovement(false);
@@ -471,6 +437,10 @@ namespace Chapter1.StudyMonument
         {
             currentTabIndex = Mathf.Clamp(tabIndex, 0, 2);
             currentShapeIndexInTab = 0;
+            if (Application.isPlaying && isOpen && Time.unscaledTime - _openTimestamp > 0.05f)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.uiTabFlip?.Play();
+            }
 
             if (activeMode == StudyGuideMode.BangunRuang3D)
             {
@@ -515,6 +485,7 @@ namespace Chapter1.StudyMonument
         {
             if (_activeConfig == null || _activeConfig.jumlahHalaman <= 1 || !_activeConfig.tombolGeserKiriKanan) return;
             _currentPageIndex = (_currentPageIndex - 1 + _activeConfig.jumlahHalaman) % _activeConfig.jumlahHalaman;
+            if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiPageTurn?.Play();
             RefreshConfigDisplay();
         }
 
@@ -522,6 +493,7 @@ namespace Chapter1.StudyMonument
         {
             if (_activeConfig == null || _activeConfig.jumlahHalaman <= 1 || !_activeConfig.tombolGeserKiriKanan) return;
             _currentPageIndex = (_currentPageIndex + 1) % _activeConfig.jumlahHalaman;
+            if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiPageTurn?.Play();
             RefreshConfigDisplay();
         }
 
@@ -539,11 +511,6 @@ namespace Chapter1.StudyMonument
                 categoryHeaderText.text = _activeConfig.judulMateri;
             }
 
-            if (paginationText != null)
-            {
-                paginationText.text = $"Halaman {_currentPageIndex + 1} / {_activeConfig.jumlahHalaman}";
-            }
-
             bool canSlide = _activeConfig.tombolGeserKiriKanan && _activeConfig.jumlahHalaman > 1;
             if (prevShapeButton != null) prevShapeButton.gameObject.SetActive(canSlide);
             if (nextShapeButton != null) nextShapeButton.gameObject.SetActive(canSlide);
@@ -556,7 +523,7 @@ namespace Chapter1.StudyMonument
 
             if (currentImg != null)
             {
-                // Fullscreen tanpa background kartu dialog:
+                // Tearaway Scrapbook Book Presentation (1600x960 transparent spread + aligned interactive chrome)
                 if (mainPanel != null)
                 {
                     RectTransform mRt = mainPanel.GetComponent<RectTransform>();
@@ -571,11 +538,12 @@ namespace Chapter1.StudyMonument
                     if (_mainPanelBg != null)
                     {
                         _mainPanelBg.enabled = true;
-                        _mainPanelBg.color = new Color(0.04f, 0.05f, 0.08f, 0.95f);
+                        _mainPanelBg.color = TearawayBookChromeHelper.BackdropDimColor;
                     }
                 }
 
                 if (headerTitleText != null) headerTitleText.gameObject.SetActive(false);
+                if (categoryHeaderText != null) categoryHeaderText.gameObject.SetActive(false);
 
                 Transform cardT = mainPanel != null ? mainPanel.transform.Find("CardContainer") : null;
                 if (cardT != null)
@@ -590,16 +558,23 @@ namespace Chapter1.StudyMonument
                     }
                     if (_cardContainerBg == null) _cardContainerBg = cardT.GetComponent<Image>();
                     if (_cardContainerBg != null) _cardContainerBg.enabled = false;
+                    cardT.SetAsFirstSibling();
                 }
 
-                if (pageImageDisplay == null && mainPanel != null)
+                Transform stageParent = cardT != null ? cardT : (mainPanel != null ? mainPanel.transform : transform);
+                RectTransform bookStage = TearawayBookChromeHelper.EnsureBookStage(
+                    stageParent,
+                    new Vector2(0.015f, 0.080f),
+                    new Vector2(0.985f, 0.985f));
+
+                if (pageImageDisplay == null && bookStage != null)
                 {
-                    Transform cardParent = mainPanel.transform.Find("CardContainer") ?? mainPanel.transform;
-                    var foundImg = cardParent.Find("PageImageDisplay");
+                    var foundImg = bookStage.Find("PageImageDisplay");
+                    if (foundImg == null && cardT != null) foundImg = cardT.Find("PageImageDisplay");
                     if (foundImg == null)
                     {
                         var imgGo = new GameObject("PageImageDisplay", typeof(Image));
-                        imgGo.transform.SetParent(cardParent, false);
+                        imgGo.transform.SetParent(bookStage, false);
                         foundImg = imgGo.transform;
                     }
                     pageImageDisplay = foundImg.GetComponent<Image>();
@@ -609,86 +584,95 @@ namespace Chapter1.StudyMonument
                 {
                     pageImageDisplay.gameObject.SetActive(true);
                     pageImageDisplay.sprite = currentImg;
-                    pageImageDisplay.preserveAspect = true;
-                    pageImageDisplay.color = Color.white;
-                    RectTransform imgRt = pageImageDisplay.GetComponent<RectTransform>();
-                    if (imgRt != null)
-                    {
-                        // Gambar menempati area bersih di atas (0.075 sampai 0.995) agar tidak bertabrakan dengan tombol
-                        imgRt.anchorMin = new Vector2(0.005f, 0.075f);
-                        imgRt.anchorMax = new Vector2(0.995f, 0.995f);
-                        imgRt.offsetMin = Vector2.zero;
-                        imgRt.offsetMax = Vector2.zero;
-                    }
+                    TearawayBookChromeHelper.AttachSpreadImage(pageImageDisplay, bookStage);
                 }
 
-                if (cardT != null) cardT.SetAsFirstSibling();
-
-                if (prevShapeButton != null)
+                if (paginationText == null && bookStage != null)
                 {
-                    RectTransform pRt = prevShapeButton.GetComponent<RectTransform>();
-                    if (pRt != null)
-                    {
-                        pRt.anchorMin = new Vector2(0.01f, 0.45f);
-                        pRt.anchorMax = new Vector2(0.05f, 0.55f);
-                        pRt.offsetMin = Vector2.zero;
-                        pRt.offsetMax = Vector2.zero;
-                    }
-                    prevShapeButton.transform.SetAsLastSibling();
-                }
-
-                if (nextShapeButton != null)
-                {
-                    RectTransform nRt = nextShapeButton.GetComponent<RectTransform>();
-                    if (nRt != null)
-                    {
-                        nRt.anchorMin = new Vector2(0.95f, 0.45f);
-                        nRt.anchorMax = new Vector2(0.99f, 0.55f);
-                        nRt.offsetMin = Vector2.zero;
-                        nRt.offsetMax = Vector2.zero;
-                    }
-                    nextShapeButton.transform.SetAsLastSibling();
+                    var pgGo = new GameObject("PaginationText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    pgGo.transform.SetParent(bookStage, false);
+                    paginationText = pgGo.GetComponent<TextMeshProUGUI>();
+                    if (headerTitleText != null && headerTitleText.font != null) paginationText.font = headerTitleText.font;
                 }
 
                 if (paginationText != null)
                 {
-                    RectTransform pgRt = paginationText.GetComponent<RectTransform>();
-                    if (pgRt != null)
-                    {
-                        pgRt.anchorMin = new Vector2(0.04f, 0.015f);
-                        pgRt.anchorMax = new Vector2(0.24f, 0.065f);
-                        pgRt.offsetMin = Vector2.zero;
-                        pgRt.offsetMax = Vector2.zero;
-                    }
-                    paginationText.alignment = TextAlignmentOptions.MidlineLeft;
-                    paginationText.transform.SetAsLastSibling();
+                    paginationText.text = $"{_currentPageIndex + 1} / {_activeConfig.jumlahHalaman}";
+                    TearawayBookChromeHelper.EnsurePageCounterPill(bookStage, paginationText);
+                }
+
+                if (prevShapeButton == null && bookStage != null)
+                {
+                    var prevGo = new GameObject("PrevPageButton", typeof(RectTransform), typeof(Image), typeof(Button));
+                    prevGo.transform.SetParent(bookStage, false);
+                    prevShapeButton = prevGo.GetComponent<Button>();
+                    prevShapeButton.onClick.AddListener(HandlePrevClicked);
+                }
+
+                if (prevShapeButton != null)
+                {
+                    TearawayBookChromeHelper.ApplyChromeButton(
+                        prevShapeButton,
+                        TearawayBookChromeHelper.PrevOrangeSprite,
+                        bookStage,
+                        TearawayBookChromeHelper.PrevAnchorMin,
+                        TearawayBookChromeHelper.PrevAnchorMax);
+                    prevShapeButton.gameObject.SetActive(canSlide);
+                }
+
+                if (nextShapeButton == null && bookStage != null)
+                {
+                    var nextGo = new GameObject("NextPageButton", typeof(RectTransform), typeof(Image), typeof(Button));
+                    nextGo.transform.SetParent(bookStage, false);
+                    nextShapeButton = nextGo.GetComponent<Button>();
+                    nextShapeButton.onClick.AddListener(HandleNextClicked);
+                }
+
+                if (nextShapeButton != null)
+                {
+                    TearawayBookChromeHelper.ApplyChromeButton(
+                        nextShapeButton,
+                        TearawayBookChromeHelper.NextOrangeSprite,
+                        bookStage,
+                        TearawayBookChromeHelper.NextAnchorMin,
+                        TearawayBookChromeHelper.NextAnchorMax);
+                    nextShapeButton.gameObject.SetActive(canSlide);
+                }
+
+                if (closeButton == null && bookStage != null)
+                {
+                    var clGo = new GameObject("CloseButton", typeof(RectTransform), typeof(Image), typeof(Button));
+                    clGo.transform.SetParent(bookStage, false);
+                    closeButton = clGo.GetComponent<Button>();
+                    closeButton.onClick.AddListener(Close);
                 }
 
                 if (closeButton != null)
                 {
-                    RectTransform clRt = closeButton.GetComponent<RectTransform>();
-                    if (clRt != null)
-                    {
-                        clRt.anchorMin = new Vector2(0.80f, 0.015f);
-                        clRt.anchorMax = new Vector2(0.97f, 0.065f);
-                        clRt.offsetMin = Vector2.zero;
-                        clRt.offsetMax = Vector2.zero;
-                    }
-                    closeButton.transform.SetAsLastSibling();
+                    TearawayBookChromeHelper.ApplyChromeButton(
+                        closeButton,
+                        TearawayBookChromeHelper.CloseRibbonSprite,
+                        bookStage,
+                        TearawayBookChromeHelper.CloseAnchorMin,
+                        TearawayBookChromeHelper.CloseAnchorMax);
+                    closeButton.gameObject.SetActive(true);
                 }
 
-                if (footerHintText != null)
+                if (footerHintText == null && mainPanel != null)
                 {
-                    RectTransform fhRt = footerHintText.GetComponent<RectTransform>();
-                    if (fhRt != null)
-                    {
-                        fhRt.anchorMin = new Vector2(0.26f, 0.015f);
-                        fhRt.anchorMax = new Vector2(0.78f, 0.065f);
-                        fhRt.offsetMin = Vector2.zero;
-                        fhRt.offsetMax = Vector2.zero;
-                    }
-                    footerHintText.alignment = TextAlignmentOptions.Center;
-                    footerHintText.transform.SetAsLastSibling();
+                    var fhGo = new GameObject("FooterHintText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    fhGo.transform.SetParent(mainPanel.transform, false);
+                    footerHintText = fhGo.GetComponent<TextMeshProUGUI>();
+                    if (headerTitleText != null && headerTitleText.font != null) footerHintText.font = headerTitleText.font;
+                }
+
+                if (footerHintText != null && mainPanel != null)
+                {
+                    TearawayBookChromeHelper.EnsureFooterHintStrip(
+                        mainPanel.transform,
+                        footerHintText,
+                        new Vector2(0.24f, 0.014f),
+                        new Vector2(0.76f, 0.064f));
                 }
 
                 if (textContentContainer != null)
@@ -705,6 +689,10 @@ namespace Chapter1.StudyMonument
             }
             else
             {
+                if (paginationText != null)
+                {
+                    paginationText.text = $"Halaman {_currentPageIndex + 1} / {_activeConfig.jumlahHalaman}";
+                }
                 if (pageImageDisplay != null) pageImageDisplay.gameObject.SetActive(false);
                 if (textContentContainer != null) textContentContainer.SetActive(true);
                 if (shapeTitleText != null)
@@ -761,6 +749,7 @@ namespace Chapter1.StudyMonument
             int count = (activeMode == StudyGuideMode.BangunRuang3D) ? currentTabShapes3D.Count : currentTabShapes2D.Count;
             if (count == 0) return;
             currentShapeIndexInTab = (currentShapeIndexInTab - 1 + count) % count;
+            if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiPageTurn?.Play();
             RefreshShapeDisplay();
         }
 
@@ -769,6 +758,7 @@ namespace Chapter1.StudyMonument
             int count = (activeMode == StudyGuideMode.BangunRuang3D) ? currentTabShapes3D.Count : currentTabShapes2D.Count;
             if (count == 0) return;
             currentShapeIndexInTab = (currentShapeIndexInTab + 1) % count;
+            if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiPageTurn?.Play();
             RefreshShapeDisplay();
         }
 
@@ -866,14 +856,14 @@ namespace Chapter1.StudyMonument
                     if (isGamepadActive)
                     {
                         footerHintText.text = canSlide
-                            ? "<b>[D-Pad / Stik Kiri]:</b> Geser Halaman"
-                            : "";
+                            ? "<color=#FAD961><b>[D-Pad / Stik Kiri]</b></color> Geser Halaman   •   <color=#FAD961><b>[X]</b></color> Tutup"
+                            : "<color=#FAD961><b>[X]</b></color> Tutup Buku Materi";
                     }
                     else
                     {
                         footerHintText.text = canSlide
-                            ? "<b>[A / D / Panah]:</b> Geser Halaman"
-                            : "";
+                            ? "<color=#FAD961><b>[A / D / Panah]</b></color> Geser Halaman   •   <color=#FAD961><b>[Esc]</b></color> Tutup"
+                            : "<color=#FAD961><b>[Esc]</b></color> Tutup Buku Materi";
                     }
                 }
                 else
@@ -889,7 +879,7 @@ namespace Chapter1.StudyMonument
                 }
             }
 
-            if (closeButtonLabel != null)
+            if (closeButtonLabel != null && closeButtonLabel.gameObject.activeSelf)
             {
                 closeButtonLabel.text = isGamepadActive ? "<b>(X) Tutup</b>" : "<b>(Esc) Tutup</b>";
             }

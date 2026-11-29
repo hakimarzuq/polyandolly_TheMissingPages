@@ -428,7 +428,7 @@ namespace Chapter3.HouseAssembly
         {
             var olly = FindAnyObjectByType<OllyController>();
             string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, olly);
-            return string.IsNullOrEmpty(key) ? "RB" : key;
+            return string.IsNullOrEmpty(key) ? "X" : key;
         }
 
         private void SetReadyState(bool ready, HousePart candidate)
@@ -484,20 +484,19 @@ namespace Chapter3.HouseAssembly
                 }
             }
 
-            // 1. Gamepad Telekinesis Drop [Y] / Pick Up [X] atau South Button [A]
+            // 1. Gamepad Telekinesis Drop [Y] / Pick Up [X] (tidak memicu Jump [A] agar lompat tidak salah snap)
             Gamepad rawPad = Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
-            if (rawPad != null && (rawPad.buttonNorth.wasPressedThisFrame || rawPad.buttonWest.wasPressedThisFrame || rawPad.buttonSouth.wasPressedThisFrame))
+            if (rawPad != null && (rawPad.buttonNorth.wasPressedThisFrame || rawPad.buttonWest.wasPressedThisFrame))
             {
                 return true;
             }
 
-            // 2. Keyboard [E] / [F] / [Enter] / [Num 0]
+            // 2. Keyboard [E] (Poly) / [F] (Telekinesis) / [/] / [Num 0] (Olly Interact)
             if (Keyboard.current != null)
             {
                 if (Keyboard.current.eKey.wasPressedThisFrame ||
                     Keyboard.current.fKey.wasPressedThisFrame ||
-                    Keyboard.current.enterKey.wasPressedThisFrame ||
-                    Keyboard.current.numpadEnterKey.wasPressedThisFrame ||
+                    Keyboard.current.slashKey.wasPressedThisFrame ||
                     Keyboard.current.numpad0Key.wasPressedThisFrame)
                 {
                     return true;

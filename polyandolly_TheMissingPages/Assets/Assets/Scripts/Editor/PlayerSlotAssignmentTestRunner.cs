@@ -5872,6 +5872,82 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 UnityEngine.Object.DestroyImmediate(testStudyIsland);
             });
 
+            Run("R85: KeyboardProfile1 & KeyboardProfile2 key glyphs and strict Gamepad->Keyboard isolation", () =>
+            {
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.Interact, InputSourceType.KeyboardProfile1) == "E", "KB1 Interact is E");
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.GroundSlam, InputSourceType.KeyboardProfile1) == "Q", "KB1 Slam is Q");
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.Interact, InputSourceType.KeyboardProfile2) == "/", "KB2 Interact is /");
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.GroundSlam, InputSourceType.KeyboardProfile2) == ".", "KB2 Slam is .");
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, InputSourceType.KeyboardProfile2) == "F", "KB2 TK Grab is F");
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, InputSourceType.GamepadDevice) == "X", "Gamepad TK Grab is X");
+
+                // Even if GamepadDevice is evaluated with null pad, it must return false/zero instead of leaking another player's gamepad
+                Check(!PlayerActionMapping.IsTelekinesisGrabPressed(InputSourceType.GamepadDevice, null), "Gamepad TK Grab with null pad is false");
+                Check(!PlayerActionMapping.IsTelekinesisDropPressed(InputSourceType.GamepadDevice, null), "Gamepad TK Drop with null pad is false");
+                Check(PlayerActionMapping.ReadTelekinesisXY(InputSourceType.GamepadDevice, null) == Vector2.zero, "Gamepad TK XY with null pad is zero");
+                Check(Mathf.Approximately(PlayerActionMapping.ReadTelekinesisZ(InputSourceType.GamepadDevice, null), 0f), "Gamepad TK Z with null pad is zero");
+                Check(!PlayerActionMapping.IsSizeGrowOrCyclePressed(InputSourceType.GamepadDevice, null), "Gamepad Grow with null pad is false");
+                Check(!PlayerActionMapping.IsSizeShrinkPressed(InputSourceType.GamepadDevice, null), "Gamepad Shrink with null pad is false");
+            });
+
+            Run("R86: OllyTelekinesis lifts flush floor object smoothly, skips snapped anchors, and ignores child self-colliders", () =>
+            {
+                var floorGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                floorGo.name = "__TestTkFloor__";
+                floorGo.transform.position = new Vector3(0f, -0.5f, 0f);
+                floorGo.transform.localScale = new Vector3(20f, 1f, 20f);
+
+                var ollyGo = new GameObject("__TestOllyR86__", typeof(CharacterController), typeof(OllyController), typeof(OllyTelekinesis));
+                ollyGo.transform.position = new Vector3(0f, 0f, -2.0f);
+
+                var blockGo = new GameObject("__TestBlockR86__", typeof(BoxCollider), typeof(Rigidbody));
+                blockGo.tag = "Telekinesable";
+                blockGo.transform.position = new Vector3(0f, 0.5f, 0.5f); // flush on floor y=0
+
+                // Add a child collider belonging to the same Rigidbody
+                var childColGo = new GameObject("ChildRim", typeof(BoxCollider));
+                childColGo.transform.SetParent(blockGo.transform, false);
+                childColGo.transform.localPosition = new Vector3(0.2f, 0f, 0f);
+
+                var snappedRelicGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                snappedRelicGo.name = "__TestSnappedRelicR86__";
+                snappedRelicGo.tag = "Telekinesable";
+                snappedRelicGo.transform.position = new Vector3(0.5f, 0.5f, 0.5f);
+                var anchor = snappedRelicGo.AddComponent<Chapter1.AdventureObstacles.TelekinesisAnchorItem>();
+                var dockGo = new GameObject("__TestDockR86__");
+                dockGo.transform.position = snappedRelicGo.transform.position;
+                anchor.Configure(dockGo.transform, 2f, false, true, false);
+                anchor.SnapIntoTarget();
+
+                try
+                {
+                    Physics.SyncTransforms();
+                    var tk = ollyGo.GetComponent<OllyTelekinesis>();
+                    tk.TryGrabObject();
+
+                    Check(tk.IsHoldingObject, "Olly grabs loose block instead of snapped anchor");
+                    Check(tk.HeldRigidbody == blockGo.GetComponent<Rigidbody>(), "Snapped TelekinesisAnchorItem skipped cleanly");
+
+                    float startY = blockGo.transform.position.y;
+                    var smoothMethod = tk.GetType().GetMethod("SmoothMoveObject", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    for (int i = 0; i < 10; i++)
+                    {
+                        smoothMethod.Invoke(tk, null);
+                    }
+
+                    Check(blockGo.transform.position.y > startY + 0.1f, $"Flush floor block lifted cleanly (startY={startY:F2}, nowY={blockGo.transform.position.y:F2})");
+                    tk.ReleaseObject();
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(dockGo);
+                    UnityEngine.Object.DestroyImmediate(snappedRelicGo);
+                    UnityEngine.Object.DestroyImmediate(blockGo);
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                    UnityEngine.Object.DestroyImmediate(floorGo);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());

@@ -3,8 +3,10 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using PolyAndOlly.Lobby;
+using PolyAndOlly.Audio;
 using PolyAndOlly.Player;
 using PolyAndOlly.UI;
+using PolyAndOlly.VFX;
 
 namespace Chapter5.Ending
 {
@@ -92,7 +94,7 @@ namespace Chapter5.Ending
                     _interactUI.TargetPlayer = PromptTargetPlayer.Anyone;
                     _interactUI.ActionLabel = interactLabel;
                     _interactUI.MaxDistance = interactRadius;
-                    _interactUI.PromptOffset = new Vector3(0f, 1.55f, 0f);
+                    _interactUI.PromptOffset = new Vector3(0f, 0.60f, 0f);
                     _interactUI.enabled = true;
                 }
             }
@@ -201,6 +203,10 @@ namespace Chapter5.Ending
             float elapsed = 0f;
 
             if (goldenSparkles != null) goldenSparkles.Play();
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.ch5PageDriftSparkle?.PlayAt(transform.position, 0.84f);
+            }
 
             while (elapsed < duration)
             {
@@ -246,6 +252,9 @@ namespace Chapter5.Ending
             {
                 audioSource.PlayOneShot(pageCollectChime);
             }
+            VFXManager.Play(VFXId.CheckpointConfetti, transform.position, Vector3.up, 1.35f);
+            AudioManager.Library?.vfxConfettiPopper?.PlayAt(transform.position, 0.92f);
+            GameFeelManager.TriggerRumble(null, 0.35f, 0.55f, 0.22f);
 
             var endingMgr = FindAnyObjectByType<VictoryEndingManager>();
             if (endingMgr != null)

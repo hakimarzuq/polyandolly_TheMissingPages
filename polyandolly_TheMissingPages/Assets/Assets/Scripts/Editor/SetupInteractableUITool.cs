@@ -117,8 +117,8 @@ namespace PolyAndOlly.EditorTools
             canvasObj.layer = LayerMask.NameToLayer("UI") != -1 ? LayerMask.NameToLayer("UI") : 0;
 
             RectTransform canvasRect = canvasObj.AddComponent<RectTransform>();
-            canvasRect.localPosition = new Vector3(0f, 1.25f, 0f);
-            canvasRect.sizeDelta = new Vector2(100f, 38f);
+            canvasRect.localPosition = new Vector3(0f, 0.50f, 0f);
+            canvasRect.sizeDelta = new Vector2(44f, 44f);
             canvasRect.localScale = new Vector3(0.01f, 0.01f, 0.01f);
 
             Canvas canvas = canvasObj.AddComponent<Canvas>();
@@ -132,7 +132,7 @@ namespace PolyAndOlly.EditorTools
             CanvasGroup canvasGroup = canvasObj.AddComponent<CanvasGroup>();
             canvasGroup.alpha = 0f;
 
-            // 4. Background Pill / Badge
+            // 4. Origami Stamp Keycap + Tag Container (runtime migrates automatically if needed)
             GameObject badgeObj = new GameObject("PromptBadge");
             badgeObj.transform.SetParent(canvasObj.transform, false);
             RectTransform badgeRect = badgeObj.AddComponent<RectTransform>();
@@ -141,25 +141,17 @@ namespace PolyAndOlly.EditorTools
             badgeRect.sizeDelta = Vector2.zero;
             badgeRect.anchoredPosition = Vector2.zero;
 
-            Image badgeImage = badgeObj.AddComponent<Image>();
-            badgeImage.color = new Color(0.08f, 0.11f, 0.16f, 0.88f); // Clean dark slate
-
-            // 5. Button Prompt Text
-            GameObject textObj = new GameObject("PromptText");
-            textObj.transform.SetParent(badgeObj.transform, false);
-            RectTransform textRect = textObj.AddComponent<RectTransform>();
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.sizeDelta = Vector2.zero;
-            textRect.anchoredPosition = Vector2.zero;
-
-            TextMeshProUGUI tmpText = textObj.AddComponent<TextMeshProUGUI>();
-            tmpText.text = "<b>RB</b>";
-            tmpText.fontSize = 20f;
-            tmpText.fontStyle = FontStyles.Bold;
-            tmpText.alignment = TextAlignmentOptions.Center;
-            tmpText.color = new Color(1.0f, 0.88f, 0.35f, 1.0f);
-            tmpText.enableAutoSizing = false;
+            var refs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                badgeObj.transform,
+                "F",
+                "",
+                PromptColorVariant.Orange,
+                44f,
+                20f,
+                16.5f,
+                out float w);
+            canvasRect.sizeDelta = new Vector2(w, 44f);
+            TextMeshProUGUI tmpText = refs.keyText;
 
             // 6. Add or configure InteractableUI component on root object
             InteractableUI interactUI = targetObj.GetComponent<InteractableUI>();
@@ -175,7 +167,7 @@ namespace PolyAndOlly.EditorTools
             so.FindProperty("promptAction").enumValueIndex = (int)ActionPromptType.TelekinesisGrab;
             so.FindProperty("actionLabel").stringValue = "";
             so.FindProperty("maxDistance").floatValue = 8.0f;
-            so.FindProperty("promptOffset").vector3Value = new Vector3(0f, 1.25f, 0f);
+            so.FindProperty("promptOffset").vector3Value = new Vector3(0f, 0.50f, 0f);
             so.FindProperty("fadeSpeed").floatValue = 8.0f;
             so.FindProperty("usePopScale").boolValue = true;
             so.FindProperty("hideWhileHeld").boolValue = true;

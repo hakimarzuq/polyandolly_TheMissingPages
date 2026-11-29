@@ -365,7 +365,10 @@ namespace Chapter2.CapsuleRide
 
             if (hologramTransitionSound != null)
             {
-                AudioSource.PlayClipAtPoint(hologramTransitionSound, transform.position, 0.8f);
+                if (PolyAndOlly.Audio.AudioManager.Instance != null)
+                    PolyAndOlly.Audio.AudioManager.Instance.PlayClip(hologramTransitionSound, PolyAndOlly.Audio.AudioManager.Library?.sfxWorldGroup, 0.8f, 1f, transform.position, 0.65f);
+                else
+                    AudioSource.PlayClipAtPoint(hologramTransitionSound, transform.position, 0.8f);
             }
 
             if (_hologramCoroutine != null) StopCoroutine(_hologramCoroutine);
@@ -470,7 +473,10 @@ namespace Chapter2.CapsuleRide
 
             if (successSound != null)
             {
-                AudioSource.PlayClipAtPoint(successSound, transform.position, 1.0f);
+                if (PolyAndOlly.Audio.AudioManager.Instance != null)
+                    PolyAndOlly.Audio.AudioManager.Instance.PlayClip(successSound, PolyAndOlly.Audio.AudioManager.Library?.sfxWorldGroup, 0.95f, 1f, transform.position, 0.55f);
+                else
+                    AudioSource.PlayClipAtPoint(successSound, transform.position, 1.0f);
             }
 
             // Animasi lenyap halus (scale down) agar kapsul meluncur mulus
@@ -486,7 +492,10 @@ namespace Chapter2.CapsuleRide
             Debug.LogWarning($"<color=red>[Fase2TargetGate]</color> SALAH! Kapsul menabrak target '{shapeType}' yang SALAH di Lajur {onLane} (tetap solid)! CRASH!");
             if (wrongCrashSound != null)
             {
-                AudioSource.PlayClipAtPoint(wrongCrashSound, transform.position, 1.0f);
+                if (PolyAndOlly.Audio.AudioManager.Instance != null)
+                    PolyAndOlly.Audio.AudioManager.Instance.PlayClip(wrongCrashSound, PolyAndOlly.Audio.AudioManager.Library?.sfxWorldGroup, 0.95f, 1f, transform.position, 0.55f);
+                else
+                    AudioSource.PlayClipAtPoint(wrongCrashSound, transform.position, 1.0f);
             }
             OnWrongHit?.Invoke(this);
             pod.Crash();

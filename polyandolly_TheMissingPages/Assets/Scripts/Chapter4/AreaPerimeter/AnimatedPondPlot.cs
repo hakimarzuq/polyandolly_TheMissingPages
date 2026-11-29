@@ -305,6 +305,11 @@ namespace Chapter4.AreaPerimeter
             if (!_isPumpingActive || _waterFullTriggered) return;
 
             _targetWaterFraction = Mathf.Clamp01(_targetWaterFraction + fillPerJumpFraction);
+            if (Application.isPlaying)
+            {
+                float splashPitch = Mathf.Lerp(0.92f, 1.24f, _targetWaterFraction);
+                PolyAndOlly.Audio.AudioManager.Library?.ch4PondFishSplash?.PlayAt(transform.position, 0.78f, splashPitch);
+            }
             RefreshPumpProgressText();
             OnWaterProgressChanged?.Invoke(_targetWaterFraction);
         }

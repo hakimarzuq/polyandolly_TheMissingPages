@@ -19,14 +19,20 @@ namespace Chapter4.Editor
         private const string TexDir = "Assets/Assets/Textures/Chapter4";
         private const string WellTexDir = "Assets/Assets/Textures/Chapter4/Well";
         private const string WellFbxPath = "Assets/Assets/Models/Chapter4/Well_Sumur_Parts.fbx";
-        private const string Sumur1TexPath = "Assets/Assets/Prefabs/materi/ch_4/sumur_1.png";
-        private const string Sumur2TexPath = "Assets/Assets/Prefabs/materi/ch_4/sumur_2.png";
+        private const string BoardTexDir = "Assets/Assets/Textures/Chapter4/Chalkboard";
+        private const string KraftBackingTexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Board_KraftBacking.png";
+        private const string RightNoteCardTexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Board_RightNoteCard.png";
+        private const string BottomStripTexPath = "Assets/Resources/UI/TearawayUI/InGameHUD/hud_action_tag_cream.png";
+        private const string Persegi1TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_Persegi_K.png";
+        private const string PersegiPanjang2TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_PersegiPanjang_L.png";
+        private const string Sumur1TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_Lingkaran_K.png";
+        private const string Sumur2TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_Lingkaran_L.png";
         private const string PondTexDir = "Assets/Assets/Textures/Chapter4/Pond";
         private const string PondFbxPath = "Assets/Assets/Models/Chapter4/Pond_Kolam_Parts.fbx";
-        private const string PondSiku1TexPath = "Assets/Assets/Textures/Chapter4/Pond/Tex_Blueprint_Kolam_Siku_1.png";
-        private const string PondSiku2TexPath = "Assets/Assets/Textures/Chapter4/Pond/Tex_Blueprint_Kolam_Siku_2.png";
-        private const string PondSamaKaki1TexPath = "Assets/Assets/Textures/Chapter4/Pond/Tex_Blueprint_Kolam_SamaKaki_1.png";
-        private const string PondSamaKaki2TexPath = "Assets/Assets/Textures/Chapter4/Pond/Tex_Blueprint_Kolam_SamaKaki_2.png";
+        private const string PondSiku1TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_SegitigaSiku_K.png";
+        private const string PondSiku2TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_SegitigaSiku_L.png";
+        private const string PondSamaKaki1TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_SegitigaKaki_K.png";
+        private const string PondSamaKaki2TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_SegitigaKaki_L.png";
         private const string MatDir = "Assets/Assets/Materials/Chapter4Revisi";
         private const string MeshDir = "Assets/Assets/Meshes/Chapter4Revisi";
 
@@ -72,12 +78,16 @@ namespace Chapter4.Editor
             public Material tunnelVoid;
             public Material tunnelVortex;
             public Material lanternWarmGlow;
+            public Material blueprintPersegi1;
+            public Material blueprintPersegiPanjang2;
             public Material blueprintSumur1;
             public Material blueprintSumur2;
             public Material blueprintPondSiku1;
             public Material blueprintPondSiku2;
             public Material blueprintPondSamaKaki1;
             public Material blueprintPondSamaKaki2;
+            public Material boardRightNote;
+            public Material boardBottomStrip;
             public Material keyBackspaceBg;
             public Material keyEnterBg;
             public Material keyIconWhite;
@@ -121,6 +131,11 @@ namespace Chapter4.Editor
 
             Texture2D pencilTex = EnsurePencilCircleTexture();
             Texture2D paperTex = EnsureNotebookGridTexture();
+            EnsureRepeatTexture(KraftBackingTexPath);
+            ConfigureBlueprintTextureImport(RightNoteCardTexPath);
+            ConfigureBlueprintTextureImport(BottomStripTexPath);
+            ConfigureBlueprintTextureImport(Persegi1TexPath);
+            ConfigureBlueprintTextureImport(PersegiPanjang2TexPath);
             ConfigureBlueprintTextureImport(Sumur1TexPath);
             ConfigureBlueprintTextureImport(Sumur2TexPath);
             ConfigureBlueprintTextureImport(PondSiku1TexPath);
@@ -144,6 +159,11 @@ namespace Chapter4.Editor
             if (!ti.sRGBTexture) { ti.sRGBTexture = true; changed = true; }
             if (ti.wrapMode != TextureWrapMode.Clamp) { ti.wrapMode = TextureWrapMode.Clamp; changed = true; }
             if (ti.npotScale != TextureImporterNPOTScale.None) { ti.npotScale = TextureImporterNPOTScale.None; changed = true; }
+            if (!ti.mipmapEnabled) { ti.mipmapEnabled = true; changed = true; }
+            if (ti.filterMode != FilterMode.Trilinear) { ti.filterMode = FilterMode.Trilinear; changed = true; }
+            if (ti.anisoLevel < 8) { ti.anisoLevel = 8; changed = true; }
+            if (ti.textureCompression != TextureImporterCompression.CompressedHQ) { ti.textureCompression = TextureImporterCompression.CompressedHQ; changed = true; }
+            if (ti.maxTextureSize < 2048) { ti.maxTextureSize = 2048; changed = true; }
             if (changed) ti.SaveAndReimport();
         }
 
@@ -235,6 +255,11 @@ namespace Chapter4.Editor
             Texture2D vortexTex = AssetDatabase.LoadAssetAtPath<Texture2D>(vortexTexPath);
             Material portalGlowMat = EnsureUnlitSolidMat("Mat_Ch4_PortalGlow", new Color(0.32f, 0.86f, 1.0f));
 
+            Texture2D kraftBoardTex = AssetDatabase.LoadAssetAtPath<Texture2D>(KraftBackingTexPath);
+            Texture2D rightCardTex = AssetDatabase.LoadAssetAtPath<Texture2D>(RightNoteCardTexPath);
+            Texture2D bottomStripTex = AssetDatabase.LoadAssetAtPath<Texture2D>(BottomStripTexPath);
+            Texture2D persegi1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Persegi1TexPath);
+            Texture2D persegiPanjang2Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PersegiPanjang2TexPath);
             Texture2D sumur1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Sumur1TexPath);
             Texture2D sumur2Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Sumur2TexPath);
             Texture2D pondSiku1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondSiku1TexPath);
@@ -259,9 +284,11 @@ namespace Chapter4.Editor
                 tileLine = EnsureLitMat("Mat_Ch4_TileLine", new Color(0.35f, 0.50f, 0.66f)),
                 pencilPoly = EnsureTransparentMat("Mat_Ch4_PencilCircle_Poly", pencilTex, new Color(0.98f, 0.20f, 0.56f, 1f), true),
                 pencilOlly = EnsureTransparentMat("Mat_Ch4_PencilCircle_Olly", pencilTex, new Color(0.08f, 0.78f, 1.0f, 1f), true),
-                chalkSlate = EnsureLitMat("Mat_Ch4_ChalkSlate", new Color(0.09f, 0.19f, 0.13f)),
-                chalkCheck = EnsureUnlitSolidMat("Mat_Ch4_ChalkCheck", new Color(0.22f, 0.96f, 0.36f)),
-                chalkWrong = EnsureUnlitSolidMat("Mat_Ch4_ChalkWrong", new Color(0.98f, 0.28f, 0.24f)),
+                chalkSlate = kraftBoardTex != null
+                    ? EnsureLitTexturedMat("Mat_Ch4_ChalkSlate", kraftBoardTex, Color.white, new Vector2(3f, 2f))
+                    : EnsureLitMat("Mat_Ch4_ChalkSlate", new Color(0.66f, 0.49f, 0.34f)),
+                chalkCheck = EnsureUnlitSolidMat("Mat_Ch4_ChalkCheck", new Color(0.14f, 0.76f, 0.28f)),
+                chalkWrong = EnsureUnlitSolidMat("Mat_Ch4_ChalkWrong", new Color(0.86f, 0.18f, 0.18f)),
                 soilDry = EnsureLitMat("Mat_Ch4_SoilDry", new Color(0.62f, 0.44f, 0.26f)),
                 soilWet = EnsureLitMat("Mat_Ch4_SoilWet", new Color(0.27f, 0.16f, 0.08f)),
                 whiteCornerTile = EnsureLitMat("Mat_Ch4_WhiteCornerTile", new Color(0.92f, 0.93f, 0.94f)),
@@ -291,12 +318,16 @@ namespace Chapter4.Editor
                     ? EnsureTransparentMat("Mat_Ch4_TunnelVortex", vortexTex, Color.white, true)
                     : portalGlowMat,
                 lanternWarmGlow = EnsureUnlitSolidMat("Mat_Ch4_LanternWarm", new Color(1.0f, 0.86f, 0.38f)),
+                blueprintPersegi1 = EnsureTransparentMat("Mat_Ch4_Blueprint_Persegi1", persegi1Tex, Color.white, true),
+                blueprintPersegiPanjang2 = EnsureTransparentMat("Mat_Ch4_Blueprint_PersegiPanjang2", persegiPanjang2Tex, Color.white, true),
                 blueprintSumur1 = EnsureTransparentMat("Mat_Ch4_Blueprint_Sumur1", sumur1Tex, Color.white, true),
                 blueprintSumur2 = EnsureTransparentMat("Mat_Ch4_Blueprint_Sumur2", sumur2Tex, Color.white, true),
                 blueprintPondSiku1 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSiku1", pondSiku1Tex, Color.white, true),
                 blueprintPondSiku2 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSiku2", pondSiku2Tex, Color.white, true),
                 blueprintPondSamaKaki1 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSamaKaki1", pondSamaKaki1Tex, Color.white, true),
                 blueprintPondSamaKaki2 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSamaKaki2", pondSamaKaki2Tex, Color.white, true),
+                boardRightNote = EnsureTransparentMat("Mat_Ch4_Board_RightNoteCard", rightCardTex, Color.white, true),
+                boardBottomStrip = EnsureTransparentMat("Mat_Ch4_Board_BottomStrip", bottomStripTex, Color.white, true),
                 keyBackspaceBg = EnsureUnlitSolidMat("Mat_Ch4_KeyBackspaceBg", new Color(0.86f, 0.24f, 0.22f)),
                 keyEnterBg = EnsureUnlitSolidMat("Mat_Ch4_KeyEnterBg", new Color(0.14f, 0.62f, 0.28f)),
                 keyIconWhite = EnsureUnlitSolidMat("Mat_Ch4_KeyIconWhite", Color.white),
@@ -489,8 +520,14 @@ namespace Chapter4.Editor
             // 1. Kertas Keypad (Angka 1-9, 0, Ikon Backspace/HAPUS, dan Ikon ENTER) seperti di Fase 2
             PaperNumberGrid paperGrid = BuildKeypadPaperGrid(stageRoot.transform, $"PaperGrid_Phase{phaseIndex + 1}", keypadBasePos, mats);
 
-            // 2. Papan Tulis (tanpa kalkulasi otomatis — pemain menghitung sendiri)
-            ChalkboardController chalkboard = BuildChalkboard(stageRoot.transform, $"Chalkboard_Phase{phaseIndex + 1}", chalkboardPos, mats);
+            // 2. Papan Tulis Bergaya Materi Simpel (Persegi Tahap 1 -> Persegi Panjang Tahap 2)
+            ChalkboardController chalkboard = BuildBlueprintChalkboard(
+                stageRoot.transform,
+                $"Chalkboard_Phase{phaseIndex + 1}",
+                chalkboardPos,
+                mats,
+                mats.blueprintPersegi1,
+                mats.blueprintPersegiPanjang2);
 
             // 3. Kebun Dinamis Pool 8x8 (Mulai Persegi s x s -> Berubah Persegi Panjang Acak Berpagar p x l saat Luas)
             const float cellSize = 2.55f;
@@ -597,12 +634,14 @@ namespace Chapter4.Editor
 
             if (mats.blueprintPondSamaKaki1 != null)
             {
-                mats.blueprintPondSamaKaki1.renderQueue = 2900;
+                if (mats.blueprintPondSamaKaki1.HasProperty("_QueueOffset")) mats.blueprintPondSamaKaki1.SetFloat("_QueueOffset", -50f);
+                mats.blueprintPondSamaKaki1.renderQueue = 2950;
                 EditorUtility.SetDirty(mats.blueprintPondSamaKaki1);
             }
             if (mats.blueprintPondSamaKaki2 != null)
             {
-                mats.blueprintPondSamaKaki2.renderQueue = 2900;
+                if (mats.blueprintPondSamaKaki2.HasProperty("_QueueOffset")) mats.blueprintPondSamaKaki2.SetFloat("_QueueOffset", -50f);
+                mats.blueprintPondSamaKaki2.renderQueue = 2950;
                 EditorUtility.SetDirty(mats.blueprintPondSamaKaki2);
             }
 
@@ -853,26 +892,9 @@ namespace Chapter4.Editor
             slate.transform.localScale = new Vector3(7.42f, 5.26f, 0.08f);
             slate.GetComponent<Renderer>().sharedMaterial = mats.chalkSlate;
 
-            // Panel Blueprint 1:1 di kiri papan agar kolom kanan leluasa memuat rumus & pecahan 22/7 bertumpuk
+            // Panel Blueprint 1:1 di kiri papan agar kolom kanan leluasa memuat rumus & soal dinamis
             const float bpSize = 4.25f;
-            Vector3 bpCenter = new Vector3(-1.22f, 3.74f, -0.145f);
-
-            // 4 Paku pin kuningan di sudut kartu blueprint
-            float pinX = bpSize * 0.43f;
-            float pinY = bpSize * 0.35f;
-            for (int px = -1; px <= 1; px += 2)
-            {
-                for (int py = -1; py <= 1; py += 2)
-                {
-                    GameObject pin = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    pin.name = $"BlueprintPin_{px}_{py}";
-                    pin.transform.SetParent(root.transform, false);
-                    pin.transform.localPosition = bpCenter + new Vector3(px * pinX, py * pinY, -0.01f);
-                    pin.transform.localScale = Vector3.one * 0.11f;
-                    pin.GetComponent<Renderer>().sharedMaterial = mats.goldPost;
-                    Object.DestroyImmediate(pin.GetComponent<Collider>());
-                }
-            }
+            Vector3 bpCenter = new Vector3(-1.26f, 3.74f, -0.145f);
 
             GameObject bpQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             bpQuad.name = "BlueprintQuad";
@@ -884,34 +906,66 @@ namespace Chapter4.Editor
             Material bp2 = bpStage2Override != null ? bpStage2Override : mats.blueprintSumur2;
             if (bp1 != null)
             {
-                bp1.renderQueue = 2900;
+                if (bp1.HasProperty("_QueueOffset")) bp1.SetFloat("_QueueOffset", -50f);
+                bp1.renderQueue = 2950;
                 EditorUtility.SetDirty(bp1);
             }
             if (bp2 != null)
             {
-                bp2.renderQueue = 2900;
+                if (bp2.HasProperty("_QueueOffset")) bp2.SetFloat("_QueueOffset", -50f);
+                bp2.renderQueue = 2950;
                 EditorUtility.SetDirty(bp2);
             }
             bpRend.sharedMaterial = bp1;
             bpRend.sortingOrder = 0;
             Object.DestroyImmediate(bpQuad.GetComponent<Collider>());
 
-            // Teks Jawaban Dinamis tepat di dalam kotak putus-putus "Jawaban: [ ... ]" (U=0.728, Vtop=0.783)
-            Vector3 answerLocalPos = bpCenter + new Vector3(0.228f * bpSize, -0.281f * bpSize, -0.025f);
-            TextMeshPro answerTxt = CreateBoardText(root.transform, "BlueprintAnswerText", answerLocalPos, 2.8f, new Color(0.06f, 0.17f, 0.36f), new Vector2(0.82f, 0.23f));
+            // Kartu Kertas Krem Sisi Kanan & Pita Feedback Bawah (Storybook Materi Chrome)
+            if (mats.boardRightNote != null)
+            {
+                if (mats.boardRightNote.HasProperty("_QueueOffset")) mats.boardRightNote.SetFloat("_QueueOffset", -50f);
+                mats.boardRightNote.renderQueue = 2950;
+                EditorUtility.SetDirty(mats.boardRightNote);
+                GameObject noteCard = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                noteCard.name = "RightNoteCard";
+                noteCard.transform.SetParent(root.transform, false);
+                noteCard.transform.localPosition = new Vector3(2.26f, 3.74f, -0.145f);
+                noteCard.transform.localScale = new Vector3(2.68f, bpSize, 1f);
+                noteCard.GetComponent<Renderer>().sharedMaterial = mats.boardRightNote;
+                Object.DestroyImmediate(noteCard.GetComponent<Collider>());
+            }
+
+            if (mats.boardBottomStrip != null)
+            {
+                if (mats.boardBottomStrip.HasProperty("_QueueOffset")) mats.boardBottomStrip.SetFloat("_QueueOffset", -50f);
+                mats.boardBottomStrip.renderQueue = 2950;
+                EditorUtility.SetDirty(mats.boardBottomStrip);
+                GameObject stripCard = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                stripCard.name = "BottomHintStrip";
+                stripCard.transform.SetParent(root.transform, false);
+                stripCard.transform.localPosition = new Vector3(0f, 1.15f, -0.145f);
+                stripCard.transform.localScale = new Vector3(7.14f, 0.72f, 1f);
+                stripCard.GetComponent<Renderer>().sharedMaterial = mats.boardBottomStrip;
+                Object.DestroyImmediate(stripCard.GetComponent<Collider>());
+            }
+
+            // Teks Jawaban Dinamis tepat di dalam kotak putih "JAWABAN KAMU" (U=0.728, Vtop=0.802)
+            Vector3 answerLocalPos = bpCenter + new Vector3(0.228f * bpSize, -0.302f * bpSize, -0.025f);
+            TextMeshPro answerTxt = CreateBoardText(root.transform, "BlueprintAnswerText", answerLocalPos, 2.8f, new Color(0.06f, 0.17f, 0.36f), new Vector2(0.84f, 0.25f));
             answerTxt.fontSizeMin = 1.5f;
             answerTxt.sortingOrder = 10;
             answerTxt.text = "...";
 
-            // Kolom Kanan: Judul Tahap, Rumus & Pecahan, serta Centang/Silang 3D
-            TextMeshPro headerTxt = CreateBoardText(root.transform, "HeaderText", new Vector3(2.30f, 5.15f, -0.15f), 2.55f, new Color(1f, 0.88f, 0.40f), new Vector2(2.60f, 0.85f));
-            TextMeshPro formulaTxt = CreateBoardText(root.transform, "FormulaText", new Vector3(2.30f, 3.65f, -0.15f), 2.60f, Color.white, new Vector2(2.60f, 2.05f));
-            formulaTxt.fontSizeMin = 1.35f;
-            TextMeshPro feedbackTxt = CreateBoardText(root.transform, "FeedbackText", new Vector3(0f, 1.14f, -0.15f), 1.65f, new Color(0.86f, 0.96f, 0.90f), new Vector2(7.05f, 0.68f));
-            feedbackTxt.fontSizeMin = 1.15f;
+            // Kolom Kanan: Judul Tahap, Soal/Dimensi Dinamis, & Centang/Silang 3D di atas kertas krem kontras tinggi
+            TextMeshPro headerTxt = CreateBoardText(root.transform, "HeaderText", new Vector3(2.26f, 5.20f, -0.165f), 2.10f, new Color(0.23f, 0.12f, 0.05f), new Vector2(2.22f, 0.62f));
+            headerTxt.fontSizeMin = 1.05f;
+            TextMeshPro formulaTxt = CreateBoardText(root.transform, "FormulaText", new Vector3(2.26f, 3.60f, -0.165f), 2.35f, new Color(0.14f, 0.10f, 0.07f), new Vector2(2.36f, 2.15f));
+            formulaTxt.fontSizeMin = 1.30f;
+            TextMeshPro feedbackTxt = CreateBoardText(root.transform, "FeedbackText", new Vector3(0f, 1.15f, -0.165f), 1.42f, new Color(0.22f, 0.15f, 0.10f), new Vector2(6.40f, 0.58f));
+            feedbackTxt.fontSizeMin = 1.05f;
 
-            Transform checkRoot = Create3DCheckmark(root.transform, new Vector3(2.30f, 2.15f, -0.20f), mats.chalkCheck);
-            Transform wrongRoot = Create3DCrossmark(root.transform, new Vector3(2.30f, 2.15f, -0.20f), mats.chalkWrong);
+            Transform checkRoot = Create3DCheckmark(root.transform, new Vector3(2.26f, 2.15f, -0.21f), mats.chalkCheck);
+            Transform wrongRoot = Create3DCrossmark(root.transform, new Vector3(2.26f, 2.15f, -0.21f), mats.chalkWrong);
 
             var ctrl = root.AddComponent<ChalkboardController>();
             ctrl.ConfigureReferences(headerTxt, formulaTxt, feedbackTxt, checkRoot, wrongRoot);

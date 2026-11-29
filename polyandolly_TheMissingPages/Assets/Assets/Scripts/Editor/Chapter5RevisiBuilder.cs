@@ -26,6 +26,8 @@ namespace Chapter5.Editor
     {
         private const string ScenePath = "Assets/Scenes/SC_Chapter5-Revisi.unity";
         private const string Ch4TexDir = "Assets/Assets/Textures/Chapter4";
+        private const string Ch4BoardTexDir = "Assets/Assets/Textures/Chapter4/Chalkboard";
+        private const string BottomStripTexPath = "Assets/Resources/UI/TearawayUI/InGameHUD/hud_action_tag_cream.png";
         private const string TexDir = "Assets/Assets/Textures/Chapter5";
         private const string BlenderTexDir = "Tools/Blender/Textures";
         private const string PigeonFbxPath = "Assets/Assets/Models/Chapter5/PigeonHouse_Cube.fbx";
@@ -77,6 +79,8 @@ namespace Chapter5.Editor
             public Material bpPrism2;
             public Material bpCylinder1;
             public Material bpCylinder2;
+            public Material boardRightNote;
+            public Material boardBottomStrip;
             public Material pigeonCardboard;
             public Material pigeonCardboardDark;
             public Material pigeonCardboardCrease;
@@ -111,6 +115,9 @@ namespace Chapter5.Editor
 
             Texture2D pencilTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Ch4TexDir}/Tex_PencilCircle.png");
             Texture2D paperTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Ch4TexDir}/Tex_NotebookGrid.png");
+            Texture2D kraftBoardTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Ch4BoardTexDir}/Tex_Board_KraftBacking.png");
+            Texture2D rightNoteTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Ch4BoardTexDir}/Tex_Board_RightNoteCard.png");
+            Texture2D bottomStripTex = AssetDatabase.LoadAssetAtPath<Texture2D>(BottomStripTexPath);
 
             Texture2D bpCube1Tex = EnsureBlueprintTexture($"{TexDir}/Tex_Ch5_Bp_Cube_1.png", Chapter5SolidType.Cube, 0);
             Texture2D bpCube2Tex = EnsureBlueprintTexture($"{TexDir}/Tex_Ch5_Bp_Cube_2.png", Chapter5SolidType.Cube, 1);
@@ -142,6 +149,9 @@ namespace Chapter5.Editor
             MaterialPalette mats = BuildMaterials(
                 pencilTex,
                 paperTex,
+                kraftBoardTex,
+                rightNoteTex,
+                bottomStripTex,
                 bpCube1Tex, bpCube2Tex,
                 bpPrism1Tex, bpPrism2Tex,
                 bpCyl1Tex, bpCyl2Tex,
@@ -156,6 +166,9 @@ namespace Chapter5.Editor
         private static MaterialPalette BuildMaterials(
             Texture2D pencilTex,
             Texture2D paperTex,
+            Texture2D kraftBoardTex,
+            Texture2D rightNoteTex,
+            Texture2D bottomStripTex,
             Texture2D bpCube1Tex, Texture2D bpCube2Tex,
             Texture2D bpPrism1Tex, Texture2D bpPrism2Tex,
             Texture2D bpCyl1Tex, Texture2D bpCyl2Tex,
@@ -189,9 +202,11 @@ namespace Chapter5.Editor
                 tileLine = EnsureLitMat("Mat_Ch5_TileLine", new Color(0.35f, 0.50f, 0.66f)),
                 pencilPoly = EnsureTransparentMat("Mat_Ch5_PencilCircle_Poly", pencilTex, new Color(0.98f, 0.20f, 0.56f, 1f), true),
                 pencilOlly = EnsureTransparentMat("Mat_Ch5_PencilCircle_Olly", pencilTex, new Color(0.08f, 0.78f, 1.0f, 1f), true),
-                chalkSlate = EnsureLitMat("Mat_Ch5_ChalkSlate", new Color(0.09f, 0.19f, 0.13f)),
-                chalkCheck = EnsureUnlitSolidMat("Mat_Ch5_ChalkCheck", new Color(0.22f, 0.96f, 0.36f)),
-                chalkWrong = EnsureUnlitSolidMat("Mat_Ch5_ChalkWrong", new Color(0.98f, 0.28f, 0.24f)),
+                chalkSlate = kraftBoardTex != null
+                    ? EnsureLitTexturedMat("Mat_Ch5_ChalkSlate", kraftBoardTex, Color.white, new Vector2(3f, 2f))
+                    : EnsureLitMat("Mat_Ch5_ChalkSlate", new Color(0.66f, 0.49f, 0.34f)),
+                chalkCheck = EnsureUnlitSolidMat("Mat_Ch5_ChalkCheck", new Color(0.14f, 0.76f, 0.28f)),
+                chalkWrong = EnsureUnlitSolidMat("Mat_Ch5_ChalkWrong", new Color(0.86f, 0.18f, 0.18f)),
                 goldPost = EnsureLitMat("Mat_Ch5_GoldPost", new Color(0.96f, 0.78f, 0.24f)),
                 wireGuideYellow = EnsureUnlitSolidMat("Mat_Ch5_WireGuideYellow", new Color(1.0f, 0.88f, 0.22f)),
                 wireErrorRed = EnsureUnlitSolidMat("Mat_Ch5_WireErrorRed", new Color(0.98f, 0.24f, 0.20f)),
@@ -204,6 +219,8 @@ namespace Chapter5.Editor
                 bpPrism2 = EnsureTransparentMat("Mat_Ch5_Bp_Prism2", bpPrism2Tex, Color.white, true),
                 bpCylinder1 = EnsureTransparentMat("Mat_Ch5_Bp_Cylinder1", bpCyl1Tex, Color.white, true),
                 bpCylinder2 = EnsureTransparentMat("Mat_Ch5_Bp_Cylinder2", bpCyl2Tex, Color.white, true),
+                boardRightNote = EnsureTransparentMat("Mat_Ch5_Board_RightNoteCard", rightNoteTex, Color.white, true),
+                boardBottomStrip = EnsureTransparentMat("Mat_Ch5_Board_BottomStrip", bottomStripTex, Color.white, true),
                 pigeonCardboard = EnsureLitTexturedMat("Mat_Ch5_Pigeon_Cardboard", kraftTex, new Color(0.98f, 0.96f, 0.92f), new Vector2(1.5f, 1.5f), 0.14f),
                 pigeonCardboardDark = EnsureLitTexturedMat("Mat_Ch5_Pigeon_CardboardDark", kraftTex, new Color(0.76f, 0.69f, 0.60f), new Vector2(1.5f, 1.5f), 0.12f),
                 pigeonCardboardCrease = EnsureLitMat("Mat_Ch5_Pigeon_CardboardCrease", new Color(0.38f, 0.25f, 0.12f)),
@@ -323,7 +340,7 @@ namespace Chapter5.Editor
                 new[]
                 {
                     "Selamat datang di Lereng Berangin, Poly dan Olly! Angin di atas sini kencang sekali, kita harus mendirikan Tenda Kemah Penjelajah berbentuk Prisma Segitiga sebelum naik ke puncak!",
-                    "Pertama, cek patok alas segitiga (a), tiang tinggi segitiga (t△), dan patok panjang tenda (tp) di sekeliling tapak. Hitung volume ruang tenda untuk merakit kerangka kayu dan menata semua perbekalan:\n\nV = (½ × a × t△) × tp",
+                    "Pertama, cek patok alas segitiga (a), tiang tinggi segitiga (ta), dan patok panjang tenda (tp) di sekeliling tapak. Hitung volume ruang tenda untuk merakit kerangka kayu dan menata semua perbekalan:\n\nV = (½ × a × ta) × tp",
                     "Setelah kerangka berdiri, lihat juga pita ukur sisi miring atap (s). Hitung total luas kain terpal yang membungkus tenda agar tenda aman dari angin kencang:\n\nLp = (2 × L alas) + (K alas × tp)"
                 },
                 isOfficer: false);
@@ -1369,7 +1386,10 @@ namespace Chapter5.Editor
             ParticleSystemRenderer psr = go.GetComponent<ParticleSystemRenderer>();
             if (psr != null)
             {
-                psr.sharedMaterial = EnsureUnlitSolidMat("Mat_Ch5_SparkleParticle", color);
+                Texture2D starTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/VFX/Tex_VFX_SparkleStar4.png");
+                psr.sharedMaterial = starTex != null
+                    ? EnsureTransparentMat("Mat_Ch5_SparkleParticle", starTex, color, false)
+                    : (AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/VFX/Mat_VFX_SparkleStar.mat") ?? EnsureUnlitSolidMat("Mat_Ch5_SparkleParticle", color));
             }
             if (!loop) ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             return ps;
@@ -1751,7 +1771,7 @@ namespace Chapter5.Editor
             CreateBox(root.transform, "ChalkboardSlate", new Vector3(0f, 3.55f, -0.09f), new Vector3(7.42f, 5.26f, 0.08f), mats.chalkSlate, false);
 
             const float bpSize = 4.25f;
-            Vector3 bpCenter = new Vector3(-1.22f, 3.74f, -0.145f);
+            Vector3 bpCenter = new Vector3(-1.26f, 3.74f, -0.145f);
 
             GameObject bpQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             bpQuad.name = "BlueprintQuad";
@@ -1759,29 +1779,52 @@ namespace Chapter5.Editor
             bpQuad.transform.localPosition = bpCenter;
             bpQuad.transform.localScale = new Vector3(bpSize, bpSize, 1f);
             Renderer bpRend = bpQuad.GetComponent<Renderer>();
-            if (bpStage1 != null) { bpStage1.renderQueue = 2900; EditorUtility.SetDirty(bpStage1); }
-            if (bpStage2 != null) { bpStage2.renderQueue = 2900; EditorUtility.SetDirty(bpStage2); }
+            if (bpStage1 != null) { if (bpStage1.HasProperty("_QueueOffset")) bpStage1.SetFloat("_QueueOffset", -50f); bpStage1.renderQueue = 2950; EditorUtility.SetDirty(bpStage1); }
+            if (bpStage2 != null) { if (bpStage2.HasProperty("_QueueOffset")) bpStage2.SetFloat("_QueueOffset", -50f); bpStage2.renderQueue = 2950; EditorUtility.SetDirty(bpStage2); }
             bpRend.sharedMaterial = bpStage1;
             Object.DestroyImmediate(bpQuad.GetComponent<Collider>());
 
-            Vector3 answerLocalPos = bpCenter + new Vector3(0.228f * bpSize, -0.281f * bpSize, -0.025f);
-            TextMeshPro answerTxt = CreateBoardText(root.transform, "BlueprintAnswerText", answerLocalPos, 2.6f, new Color(0.06f, 0.17f, 0.36f), new Vector2(0.86f, 0.24f));
-            answerTxt.fontSizeMin = 1.35f;
-            answerTxt.sortingOrder = 10;
-            answerTxt.text = "...";
+            if (mats.boardRightNote != null)
+            {
+                if (mats.boardRightNote.HasProperty("_QueueOffset")) mats.boardRightNote.SetFloat("_QueueOffset", -50f);
+                mats.boardRightNote.renderQueue = 2950;
+                EditorUtility.SetDirty(mats.boardRightNote);
+                GameObject noteCard = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                noteCard.name = "RightNoteCard";
+                noteCard.transform.SetParent(root.transform, false);
+                noteCard.transform.localPosition = new Vector3(2.26f, 3.74f, -0.145f);
+                noteCard.transform.localScale = new Vector3(2.68f, bpSize, 1f);
+                noteCard.GetComponent<Renderer>().sharedMaterial = mats.boardRightNote;
+                Object.DestroyImmediate(noteCard.GetComponent<Collider>());
+            }
 
-            TextMeshPro headerTxt = CreateBoardText(root.transform, "HeaderText", new Vector3(2.30f, 5.15f, -0.15f), 2.45f, new Color(1f, 0.88f, 0.40f), new Vector2(2.60f, 0.85f));
-            TextMeshPro formulaTxt = CreateBoardText(root.transform, "FormulaText", new Vector3(2.30f, 3.65f, -0.15f), 2.35f, Color.white, new Vector2(2.60f, 2.05f));
+            if (mats.boardBottomStrip != null)
+            {
+                if (mats.boardBottomStrip.HasProperty("_QueueOffset")) mats.boardBottomStrip.SetFloat("_QueueOffset", -50f);
+                mats.boardBottomStrip.renderQueue = 2950;
+                EditorUtility.SetDirty(mats.boardBottomStrip);
+                GameObject stripCard = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                stripCard.name = "BottomHintStrip";
+                stripCard.transform.SetParent(root.transform, false);
+                stripCard.transform.localPosition = new Vector3(0f, 1.15f, -0.145f);
+                stripCard.transform.localScale = new Vector3(7.14f, 0.72f, 1f);
+                stripCard.GetComponent<Renderer>().sharedMaterial = mats.boardBottomStrip;
+                Object.DestroyImmediate(stripCard.GetComponent<Collider>());
+            }
+
+            TextMeshPro headerTxt = CreateBoardText(root.transform, "HeaderText", new Vector3(2.26f, 5.20f, -0.165f), 2.10f, new Color(0.23f, 0.12f, 0.05f), new Vector2(2.22f, 0.62f));
+            headerTxt.fontSizeMin = 1.05f;
+            TextMeshPro formulaTxt = CreateBoardText(root.transform, "FormulaText", new Vector3(2.26f, 3.60f, -0.165f), 2.25f, new Color(0.14f, 0.10f, 0.07f), new Vector2(2.36f, 2.15f));
             formulaTxt.fontSizeMin = 1.20f;
-            TextMeshPro feedbackTxt = CreateBoardText(root.transform, "FeedbackText", new Vector3(0f, 1.14f, -0.15f), 1.60f, new Color(0.86f, 0.96f, 0.90f), new Vector2(7.05f, 0.68f));
-            feedbackTxt.fontSizeMin = 1.10f;
+            TextMeshPro feedbackTxt = CreateBoardText(root.transform, "FeedbackText", new Vector3(0f, 1.15f, -0.165f), 1.42f, new Color(0.22f, 0.15f, 0.10f), new Vector2(6.40f, 0.58f));
+            feedbackTxt.fontSizeMin = 1.05f;
 
-            Transform checkRoot = Create3DCheckmark(root.transform, new Vector3(2.30f, 2.15f, -0.20f), mats.chalkCheck);
-            Transform wrongRoot = Create3DCrossmark(root.transform, new Vector3(2.30f, 2.15f, -0.20f), mats.chalkWrong);
+            Transform checkRoot = Create3DCheckmark(root.transform, new Vector3(2.26f, 2.15f, -0.21f), mats.chalkCheck);
+            Transform wrongRoot = Create3DCrossmark(root.transform, new Vector3(2.26f, 2.15f, -0.21f), mats.chalkWrong);
 
             var ctrl = root.AddComponent<ChalkboardController>();
             ctrl.ConfigureReferences(headerTxt, formulaTxt, feedbackTxt, checkRoot, wrongRoot);
-            ctrl.ConfigureBlueprintReferences(bpRend, bpStage1, bpStage2, answerTxt);
+            ctrl.ConfigureBlueprintReferences(bpRend, bpStage1, bpStage2, null);
             return ctrl;
         }
 
@@ -1907,6 +1950,27 @@ namespace Chapter5.Editor
         // =====================================================================
         private static Texture2D EnsureBlueprintTexture(string texPath, Chapter5SolidType type, int stageIdx)
         {
+            Texture2D existingHiRes = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            if (existingHiRes != null && existingHiRes.width >= 1024)
+            {
+                TextureImporter existingTi = AssetImporter.GetAtPath(texPath) as TextureImporter;
+                if (existingTi != null)
+                {
+                    bool dirty = false;
+                    if (existingTi.textureType != TextureImporterType.Default) { existingTi.textureType = TextureImporterType.Default; dirty = true; }
+                    if (!existingTi.alphaIsTransparency) { existingTi.alphaIsTransparency = true; dirty = true; }
+                    if (!existingTi.sRGBTexture) { existingTi.sRGBTexture = true; dirty = true; }
+                    if (existingTi.wrapMode != TextureWrapMode.Clamp) { existingTi.wrapMode = TextureWrapMode.Clamp; dirty = true; }
+                    if (!existingTi.mipmapEnabled) { existingTi.mipmapEnabled = true; dirty = true; }
+                    if (existingTi.filterMode != FilterMode.Trilinear) { existingTi.filterMode = FilterMode.Trilinear; dirty = true; }
+                    if (existingTi.anisoLevel < 8) { existingTi.anisoLevel = 8; dirty = true; }
+                    if (existingTi.textureCompression != TextureImporterCompression.CompressedHQ) { existingTi.textureCompression = TextureImporterCompression.CompressedHQ; dirty = true; }
+                    if (existingTi.maxTextureSize < 2048) { existingTi.maxTextureSize = 2048; dirty = true; }
+                    if (dirty) existingTi.SaveAndReimport();
+                }
+                return AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            }
+
             const int size = 512;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
 

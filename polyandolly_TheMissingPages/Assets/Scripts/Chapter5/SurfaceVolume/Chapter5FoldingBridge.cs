@@ -185,12 +185,20 @@ namespace Chapter5.SurfaceVolume
                 blockerCollider.enabled = false;
             }
 
-            AudioSource sfx = GetComponent<AudioSource>();
-            if (sfx == null) sfx = gameObject.AddComponent<AudioSource>();
-            sfx.playOnAwake = false;
-            sfx.spatialBlend = 0f;
-            AudioClip clip = Chapter4AudioSynth.GetPhaseCompleteClip();
-            if (clip != null) sfx.PlayOneShot(clip, 0.78f);
+            if (Application.isPlaying && PolyAndOlly.Audio.AudioManager.Library?.ch5DrawbridgeCreakThud != null)
+            {
+                PolyAndOlly.Audio.AudioManager.Library.ch5DrawbridgeCreakThud.PlayAt(transform.position, 0.92f);
+                PolyAndOlly.Audio.AudioManager.Library.sharedPhaseFanfare?.Play(0.75f);
+            }
+            else
+            {
+                AudioSource sfx = GetComponent<AudioSource>();
+                if (sfx == null) sfx = gameObject.AddComponent<AudioSource>();
+                sfx.playOnAwake = false;
+                sfx.spatialBlend = 0f;
+                AudioClip clip = Chapter4AudioSynth.GetPhaseCompleteClip();
+                if (clip != null) sfx.PlayOneShot(clip, 0.78f);
+            }
 
             float dur = Mathf.Max(0.2f, transitionDuration);
             float elapsed = 0f;

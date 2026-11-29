@@ -118,6 +118,10 @@ namespace Chapter5.VacuumFinale
             if (_suctionProgress >= 1f)
             {
                 _isDetaching = true;
+                if (Application.isPlaying)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.ch5LeafRustleSuck?.PlayAt(transform.position, 0.88f);
+                }
                 StartCoroutine(FlyIntoNozzleRoutine(nozzleTarget, spawnLoosePetalCallback));
                 return true;
             }

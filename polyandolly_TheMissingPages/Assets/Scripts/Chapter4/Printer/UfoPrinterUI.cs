@@ -62,6 +62,9 @@ namespace Chapter4.Printer
         [SerializeField] private TMP_Text footerHintsTmp;
         [SerializeField] private Text footerHintsLegacy;
 
+        private bool _hasOperatorSource;
+        private PolyAndOlly.Lobby.InputSourceType _operatorSource = PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1;
+
         [Header("Visual Colors")]
         [SerializeField] private Color normalBorderColor = new Color(0f, 0.85f, 1f, 0.6f);
         [SerializeField] private Color activeCursorColor = new Color(1f, 0.85f, 0.1f, 1f);
@@ -69,15 +72,15 @@ namespace Chapter4.Printer
         [SerializeField] private Color errorColor = new Color(1f, 0.25f, 0.25f, 1f);
         [SerializeField] private Color successColor = new Color(0.2f, 1f, 0.45f, 1f);
 
-        // Map rumus dan simbol bentuk
+        // Map rumus dan simbol bentuk (bebas simbol Unicode langka agar tidak tampil kotak kosong)
         private static readonly Dictionary<GeometryShapeType, (string symbol, string indoName, string formula)> ShapeInfo =
             new Dictionary<GeometryShapeType, (string, string, string)>()
             {
-                { GeometryShapeType.Square, ("■", "Persegi (Square)", "Rumus: Luas = Sisi × Sisi (s²)\nTarget: 4 × 4 = 16 m²") },
-                { GeometryShapeType.Triangle, ("▲", "Segitiga (Triangle)", "Rumus: Luas = ½ × Alas × Tinggi\nTarget: ½ × 6 × 5 = 15 m²") },
-                { GeometryShapeType.Circle, ("●", "Lingkaran (Circle)", "Rumus: Luas = π × r² (Pendekatan π ≈ 3.14)\nTarget: Luas ≈ 28 m²") },
-                { GeometryShapeType.Parallelogram, ("▰", "Jajar Genjang", "Rumus: Luas = Alas × Tinggi\nTarget: 5 × 4 = 20 m²") },
-                { GeometryShapeType.Trapezoid, ("⏢", "Trapesium", "Rumus: Luas = ½ × (a + b) × Tinggi\nTarget: ½ × (4 + 6) × 3 = 15 m²") }
+                { GeometryShapeType.Square, ("", "Persegi (Square)", "Rumus: Luas = Sisi x Sisi (s2)\nTarget: 4 x 4 = 16 m2") },
+                { GeometryShapeType.Triangle, ("", "Segitiga (Triangle)", "Rumus: Luas = 1/2 x Alas x Tinggi\nTarget: 1/2 x 6 x 5 = 15 m2") },
+                { GeometryShapeType.Circle, ("", "Lingkaran (Circle)", "Rumus: Luas = pi x r2 (pi = 3,14)\nTarget: Luas = 28 m2") },
+                { GeometryShapeType.Parallelogram, ("", "Jajar Genjang", "Rumus: Luas = Alas x Tinggi\nTarget: 5 x 4 = 20 m2") },
+                { GeometryShapeType.Trapezoid, ("", "Trapesium", "Rumus: Luas = 1/2 x (a + b) x Tinggi\nTarget: 1/2 x (4 + 6) x 3 = 15 m2") }
             };
 
         private void Awake()
@@ -87,9 +90,56 @@ namespace Chapter4.Printer
                 hudRectTransform = consoleHUDPanel.GetComponent<RectTransform>();
             }
 
-            // Inisialisasi awal tertutup
-            if (consoleHUDPanel != null) consoleHUDPanel.SetActive(false);
+            // Terapkan Storybook Papercraft theme pada konsol, kotak, dan tombol-tombol
+            if (consoleHUDPanel != null)
+            {
+                Image consoleBg = consoleHUDPanel.GetComponent<Image>();
+                PolyAndOlly.UI.TearawayHudThemeHelper.ApplyPaperImage(consoleBg, "InGameHUD/hud_paper_kraft", PolyAndOlly.UI.TearawayHudThemeHelper.KraftHardcover);
+                ApplyStorybookPanelTheme();
+                consoleHUDPanel.SetActive(false);
+            }
             if (approachPromptPanel != null) approachPromptPanel.SetActive(false);
+        }
+
+        private void ApplyStorybookPanelTheme()
+        {
+            if (consoleHUDPanel == null) return;
+            Transform root = consoleHUDPanel.transform;
+
+            var headerT = root.Find("Header_Text");
+            if (headerT != null)
+            {
+                var ht = headerT.GetComponent<Text>();
+                if (ht != null) { ht.color = PolyAndOlly.UI.TearawayHudThemeHelper.InkSepia; ht.fontStyle = FontStyle.Bold; }
+            }
+
+            foreach (string boxName in new[] { "Shape_Box", "Area_Box" })
+            {
+                Transform boxT = root.Find(boxName);
+                if (boxT == null) continue;
+                Image boxImg = boxT.GetComponent<Image>();
+                PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(boxImg, "InGameHUD/hud_action_tag_cream", PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream);
+
+                foreach (string btnName in new[] { "Btn_Prev", "Btn_Next", "Btn_Sub5", "Btn_Sub1", "Btn_Add1", "Btn_Add5" })
+                {
+                    Transform bt = boxT.Find(btnName);
+                    if (bt == null) continue;
+                    Image bi = bt.GetComponent<Image>();
+                    PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(bi, "InGameHUD/hud_craft_btn_cobalt", PolyAndOlly.UI.TearawayHudThemeHelper.CrumpledCobalt);
+                }
+            }
+
+            if (shapeNameLegacy != null) shapeNameLegacy.color = PolyAndOlly.UI.TearawayHudThemeHelper.BlueprintNavy;
+            if (shapeFormulaLegacy != null) shapeFormulaLegacy.color = PolyAndOlly.UI.TearawayHudThemeHelper.InkBrownSoft;
+            if (areaValueLegacy != null) areaValueLegacy.color = PolyAndOlly.UI.TearawayHudThemeHelper.BlueprintNavy;
+            Transform areaBox = root.Find("Area_Box");
+            if (areaBox != null)
+            {
+                Transform lbl = areaBox.Find("Label");
+                Text lt = lbl != null ? lbl.GetComponent<Text>() : null;
+                if (lt != null) lt.color = PolyAndOlly.UI.TearawayHudThemeHelper.InkBrownSoft;
+            }
+            if (footerHintsLegacy != null) footerHintsLegacy.color = PolyAndOlly.UI.TearawayHudThemeHelper.InkBrownSoft;
         }
 
         /// <summary>
@@ -106,14 +156,27 @@ namespace Chapter4.Printer
             if (visible)
             {
                 string keySymbol = isGamepad ? "X" : "E";
-                string actionDesc = isGamepad ? "<b>X</b>  Gunakan Mesin Cetak" : "<b>[E]</b> / <b>[X]</b>  Gunakan Mesin Cetak";
+                string actionDesc = "Gunakan Mesin Cetak";
+                string legacyActionDesc = isGamepad ? "[X] Gunakan Mesin Cetak" : "[E] / [X] Gunakan Mesin Cetak";
 
                 SetText(promptKeyBadgeTmp, promptKeyBadgeLegacy, keySymbol);
-                SetText(promptActionTextTmp, promptActionTextLegacy, actionDesc);
+                SetText(promptActionTextTmp, promptActionTextLegacy, promptActionTextTmp != null ? actionDesc : legacyActionDesc);
 
                 if (promptBadgeBg != null)
                 {
-                    promptBadgeBg.color = isGamepad ? new Color(0.05f, 0.45f, 0.85f, 0.95f) : new Color(0.08f, 0.16f, 0.28f, 0.92f);
+                    PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(
+                        promptBadgeBg,
+                        isGamepad ? "InGameHUD/hud_keycap_cobalt" : "InGameHUD/hud_keycap_orange",
+                        isGamepad ? PolyAndOlly.UI.TearawayHudThemeHelper.CrumpledCobalt : PolyAndOlly.UI.TearawayHudThemeHelper.OllyOrange);
+                }
+
+                if (approachPromptPanel != null)
+                {
+                    Image panelImg = approachPromptPanel.GetComponent<Image>();
+                    PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(
+                        panelImg,
+                        "InGameHUD/hud_action_tag_cream",
+                        PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream);
                 }
             }
         }
@@ -125,6 +188,13 @@ namespace Chapter4.Printer
         {
             if (approachPromptPanel != null) approachPromptPanel.SetActive(false);
             if (consoleHUDPanel == null) return;
+
+            var ctrl = userPlayer != null ? userPlayer.GetComponentInParent<PolyAndOlly.Player.BasePlayerController>() : null;
+            _hasOperatorSource = ctrl != null;
+            if (ctrl != null)
+            {
+                _operatorSource = ctrl.GetEffectiveInputSource();
+            }
 
             consoleHUDPanel.SetActive(true);
 
@@ -159,6 +229,7 @@ namespace Chapter4.Printer
         /// </summary>
         public void CloseConsole()
         {
+            _hasOperatorSource = false;
             if (consoleHUDPanel != null) consoleHUDPanel.SetActive(false);
             SetLaserProgress(0f);
         }
@@ -202,24 +273,47 @@ namespace Chapter4.Printer
             }
             else if (isPrinting)
             {
-                SetText(statusMessageTmp, statusMessageLegacy, "<color=#FFCC00>MENCETAK POLIMER 3D...</color>");
+                SetText(statusMessageTmp, statusMessageLegacy, "<color=#B35A00><b>MENCETAK POLIMER 3D...</b></color>");
                 if (statusLedGlow != null) statusLedGlow.color = Color.yellow;
             }
             else
             {
-                SetText(statusMessageTmp, statusMessageLegacy, "<color=#00E5FF>SIAP CETAK</color> • Cocokkan bentuk & luas");
+                SetText(statusMessageTmp, statusMessageLegacy, "<color=#0F4C81><b>SIAP CETAK</b></color> - Cocokkan bentuk & luas");
                 if (statusLedGlow != null) statusLedGlow.color = Color.cyan;
             }
 
             // 5. Update Tombol Cetak Visual
             if (printButtonBackground != null)
             {
-                printButtonBackground.color = isPrinting ? new Color(0.2f, 0.2f, 0.2f, 0.8f) : (selectedControl == 6 ? new Color(0.1f, 0.6f, 0.4f, 1f) : new Color(0.08f, 0.35f, 0.5f, 0.85f));
+                PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(
+                    printButtonBackground,
+                    isPrinting ? "InGameHUD/hud_craft_btn_amber" : "InGameHUD/hud_craft_btn_green",
+                    isPrinting ? PolyAndOlly.UI.TearawayHudThemeHelper.OllyOrange : PolyAndOlly.UI.TearawayHudThemeHelper.LeafGreen);
+                printButtonBackground.color = isPrinting
+                    ? new Color(0.85f, 0.85f, 0.85f, 0.9f)
+                    : (selectedControl == 6 ? new Color(1f, 0.98f, 0.82f, 1f) : Color.white);
             }
-            SetText(printButtonTmp, printButtonLegacy, isPrinting ? "MENCETAK..." : "⚡ CETAK UBIN LANTAI");
+            SetText(printButtonTmp, printButtonLegacy, isPrinting ? "MENCETAK..." : "CETAK UBIN LANTAI");
 
-            // 6. Update Petunjuk Navigasi Footer
-            SetText(footerHintsTmp, footerHintsLegacy, "Navigasi: <b>[WASD / D-Pad]</b>   Ubah/Cetak: <b>[Enter / Ⓐ]</b>   Keluar: <b>[X / Ⓑ]</b>");
+            // 6. Update Petunjuk Navigasi Footer Sesuai Perangkat Operator / Terhubung
+            SetText(footerHintsTmp, footerHintsLegacy, ResolveDynamicFooterHints());
+        }
+
+        private string ResolveDynamicFooterHints()
+        {
+            PolyAndOlly.Lobby.InputSourceType src = _hasOperatorSource
+                ? _operatorSource
+                : PolyAndOlly.UI.ActiveInputDeviceTracker.ResolveEffectiveSource();
+
+            switch (src)
+            {
+                case PolyAndOlly.Lobby.InputSourceType.GamepadDevice:
+                    return "Navigasi: <b>[D-Pad / L-Stick]</b>   Ubah/Cetak: <b>[A]</b>   Keluar: <b>[X / B]</b>";
+                case PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2:
+                    return "Navigasi: <b>[Panah]</b>   Ubah/Cetak: <b>[Enter]</b>   Keluar: <b>[F / Esc]</b>";
+                default:
+                    return "Navigasi: <b>[WASD]</b>   Ubah/Cetak: <b>[Space]</b>   Keluar: <b>[X / Esc]</b>";
+            }
         }
 
         /// <summary>

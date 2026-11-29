@@ -264,6 +264,7 @@ GameObject:
   - component: {fileID: 152949603388743745}
   - component: {fileID: 8021943708164940747}
   - component: {fileID: 1452768256021182500}
+  - component: {fileID: 4128929170374972168}
   m_Layer: 0
   m_Name: Gate_Row3_Kerucut
   m_TagString: Untagged
@@ -313,9 +314,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.955, g: 0.626, b: 0.424, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 4128929170374972168}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &1452768256021182500
 BoxCollider:
@@ -338,6 +339,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &4128929170374972168
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 287891340239428912}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &330178682418286727
 GameObject:
   m_ObjectHideFlags: 0
@@ -735,6 +833,7 @@ GameObject:
   - component: {fileID: 5913932332184991200}
   - component: {fileID: 6721352297305442489}
   - component: {fileID: 6728909698145040257}
+  - component: {fileID: 4276728887590973772}
   m_Layer: 0
   m_Name: Gate_Row1_Kubus
   m_TagString: Untagged
@@ -784,9 +883,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.978, g: 0.584, b: 0.584, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 4276728887590973772}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &6728909698145040257
 BoxCollider:
@@ -809,6 +908,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &4276728887590973772
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 551383708424185201}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &581570697972518195
 GameObject:
   m_ObjectHideFlags: 0
@@ -1078,6 +1274,7 @@ GameObject:
   - component: {fileID: 8648435515275751598}
   - component: {fileID: 2894562455962368685}
   - component: {fileID: 7265899676564296246}
+  - component: {fileID: 8281692454423775066}
   m_Layer: 0
   m_Name: Button_Tabung
   m_TagString: Untagged
@@ -1139,6 +1336,7 @@ MonoBehaviour:
   shapeType: 3
   useBangunRuang: 1
   bangunRuangType: 3
+  activationMode: 0
   linkedGate: {fileID: 7849870876853957070}
   additionalLinkedGates:
   - {fileID: 227539371295705367}
@@ -1157,12 +1355,109 @@ MonoBehaviour:
   labelFontSize: 1.4
   idleLabelColor: {r: 1, g: 1, b: 1, a: 1}
   pressedLabelColor: {r: 0.2, g: 1, b: 0.4, a: 1}
-  audioSource: {fileID: 0}
-  buttonClickSound: {fileID: 0}
+  audioSource: {fileID: 8281692454423775066}
+  buttonClickSound: {fileID: 8300000, guid: e9b550fe41fef20469e71d14847edf4d, type: 3}
   slamParticles: {fileID: 0}
   OnPressedStateChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!82 &8281692454423775066
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 682278940661712728}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &719055862099856070
 GameObject:
   m_ObjectHideFlags: 0
@@ -1174,6 +1469,7 @@ GameObject:
   - component: {fileID: 600016731359402592}
   - component: {fileID: 2169488177740260095}
   - component: {fileID: 5176909062796862748}
+  - component: {fileID: 3345954827775700277}
   m_Layer: 0
   m_Name: Gate_Row8_Torus
   m_TagString: Untagged
@@ -1223,9 +1519,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.75, g: 0.15, b: 0.18, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 3345954827775700277}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &5176909062796862748
 BoxCollider:
@@ -1248,6 +1544,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &3345954827775700277
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 719055862099856070}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &751447336821366713
 GameObject:
   m_ObjectHideFlags: 0
@@ -1405,6 +1798,7 @@ GameObject:
   - component: {fileID: 3529555131092137820}
   - component: {fileID: 5546433049094785489}
   - component: {fileID: 2784888300026476344}
+  - component: {fileID: 1358918047743758273}
   m_Layer: 0
   m_Name: Button_Prisma
   m_TagString: Untagged
@@ -1466,6 +1860,7 @@ MonoBehaviour:
   shapeType: 7
   useBangunRuang: 1
   bangunRuangType: 5
+  activationMode: 0
   linkedGate: {fileID: 1917003266178853263}
   additionalLinkedGates:
   - {fileID: 64563459216900024}
@@ -1483,12 +1878,109 @@ MonoBehaviour:
   labelFontSize: 1.4
   idleLabelColor: {r: 1, g: 1, b: 1, a: 1}
   pressedLabelColor: {r: 0.2, g: 1, b: 0.4, a: 1}
-  audioSource: {fileID: 0}
-  buttonClickSound: {fileID: 0}
+  audioSource: {fileID: 1358918047743758273}
+  buttonClickSound: {fileID: 8300000, guid: e9b550fe41fef20469e71d14847edf4d, type: 3}
   slamParticles: {fileID: 0}
   OnPressedStateChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!82 &1358918047743758273
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 934351766511051508}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &941698421254485975
 GameObject:
   m_ObjectHideFlags: 0
@@ -2080,6 +2572,7 @@ GameObject:
   - component: {fileID: 1449431244917243492}
   - component: {fileID: 227539371295705367}
   - component: {fileID: 4165107221167009904}
+  - component: {fileID: 194155201099610069}
   m_Layer: 0
   m_Name: Gate_Row6_Tabung
   m_TagString: Untagged
@@ -2129,9 +2622,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.735, g: 0.537, b: 0.931, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 194155201099610069}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &4165107221167009904
 BoxCollider:
@@ -2154,6 +2647,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &194155201099610069
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1258662501571422930}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1345891317217896161
 GameObject:
   m_ObjectHideFlags: 0
@@ -2364,6 +2954,7 @@ GameObject:
   - component: {fileID: 3088347624006009623}
   - component: {fileID: 5611356233480753325}
   - component: {fileID: 6252098621302263590}
+  - component: {fileID: 674722331580661908}
   m_Layer: 0
   m_Name: Gate_Row2_Bola
   m_TagString: Untagged
@@ -2413,9 +3004,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.955, g: 0.485, b: 0.701, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 674722331580661908}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &6252098621302263590
 BoxCollider:
@@ -2438,6 +3029,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &674722331580661908
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1411943518811918019}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1425490706238864990
 GameObject:
   m_ObjectHideFlags: 0
@@ -2763,6 +3451,7 @@ GameObject:
   - component: {fileID: 3703737429204228932}
   - component: {fileID: 1917003266178853263}
   - component: {fileID: 6391049857795695317}
+  - component: {fileID: 6333486655445623517}
   m_Layer: 0
   m_Name: Gate_Row3_Prisma
   m_TagString: Untagged
@@ -2812,9 +3501,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.349, g: 0.881, b: 0.665, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 6333486655445623517}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &6391049857795695317
 BoxCollider:
@@ -2837,6 +3526,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &6333486655445623517
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1482776593209917733}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1520043642380352119
 GameObject:
   m_ObjectHideFlags: 0
@@ -3104,6 +3890,7 @@ GameObject:
   - component: {fileID: 4329406668812260000}
   - component: {fileID: 3048696162021786421}
   - component: {fileID: 2325176516437933826}
+  - component: {fileID: 5905173051870964186}
   m_Layer: 0
   m_Name: Button_Bola
   m_TagString: Untagged
@@ -3165,6 +3952,7 @@ MonoBehaviour:
   shapeType: 2
   useBangunRuang: 1
   bangunRuangType: 2
+  activationMode: 0
   linkedGate: {fileID: 5611356233480753325}
   additionalLinkedGates:
   - {fileID: 9074884233877363226}
@@ -3183,12 +3971,109 @@ MonoBehaviour:
   labelFontSize: 1.4
   idleLabelColor: {r: 1, g: 1, b: 1, a: 1}
   pressedLabelColor: {r: 0.2, g: 1, b: 0.4, a: 1}
-  audioSource: {fileID: 0}
-  buttonClickSound: {fileID: 0}
+  audioSource: {fileID: 5905173051870964186}
+  buttonClickSound: {fileID: 8300000, guid: e9b550fe41fef20469e71d14847edf4d, type: 3}
   slamParticles: {fileID: 0}
   OnPressedStateChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!82 &5905173051870964186
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1701636854871628841}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1793050878736713914
 GameObject:
   m_ObjectHideFlags: 0
@@ -3200,6 +4085,7 @@ GameObject:
   - component: {fileID: 1049248122332172436}
   - component: {fileID: 2676184138359677773}
   - component: {fileID: 821408500793083173}
+  - component: {fileID: 196421384747750166}
   m_Layer: 0
   m_Name: Gate_Row5_Balok
   m_TagString: Untagged
@@ -3249,9 +4135,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.424, g: 0.665, b: 0.955, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 196421384747750166}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &821408500793083173
 BoxCollider:
@@ -3274,6 +4160,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &196421384747750166
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1793050878736713914}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1800552924840547760
 GameObject:
   m_ObjectHideFlags: 0
@@ -3582,6 +4565,7 @@ GameObject:
   - component: {fileID: 2520014846169869208}
   - component: {fileID: 3705430566663202457}
   - component: {fileID: 4389233177175714559}
+  - component: {fileID: 4293714706324789881}
   m_Layer: 0
   m_Name: Capsule_Pod_1
   m_TagString: Untagged
@@ -3658,6 +4642,7 @@ MonoBehaviour:
   manualDismountOffset: {x: -2.2, y: 0.2, z: 0}
   arrivalDropOffset: {x: 2, y: 0.5, z: 0}
   stationCheckpoint: {fileID: 0}
+  requiredStudyGate: {fileID: 0}
   waitForPartner: 0
   partnerVehicle: {fileID: 0}
   isMounted: 0
@@ -3670,10 +4655,10 @@ MonoBehaviour:
   mountPromptVisual: {fileID: 0}
   seatPoint: {fileID: 3059436188748587095}
   promptBadgeOffset: {x: 0, y: 0.35, z: 0}
-  audioSource: {fileID: 0}
-  mountSound: {fileID: 0}
-  crashSound: {fileID: 0}
-  engineHumSound: {fileID: 0}
+  audioSource: {fileID: 4293714706324789881}
+  mountSound: {fileID: 8300000, guid: 5f7c697b1204aca40af907024743f25d, type: 3}
+  crashSound: {fileID: 8300000, guid: b8638d09858a7b24badf5d4b99f0ade9, type: 3}
+  engineHumSound: {fileID: 8300000, guid: 3a84a2632a882ef48a63a2574bdda5fe, type: 3}
   OnMounted:
     m_PersistentCalls:
       m_Calls: []
@@ -3737,6 +4722,103 @@ MonoBehaviour:
   fadeSpeed: 8
   usePopScale: 1
   hideWhileHeld: 1
+--- !u!82 &4293714706324789881
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1826001062086553362}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1829034519189756820
 GameObject:
   m_ObjectHideFlags: 0
@@ -3748,6 +4830,7 @@ GameObject:
   - component: {fileID: 9037117494891537431}
   - component: {fileID: 1574259879801858833}
   - component: {fileID: 4047471693067588545}
+  - component: {fileID: 2965041487471069799}
   m_Layer: 0
   m_Name: Gate_Row4_Torus
   m_TagString: Untagged
@@ -3797,9 +4880,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.75, g: 0.15, b: 0.18, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 2965041487471069799}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &4047471693067588545
 BoxCollider:
@@ -3822,6 +4905,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &2965041487471069799
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1829034519189756820}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1848976246295635377
 GameObject:
   m_ObjectHideFlags: 0
@@ -4294,6 +5474,7 @@ GameObject:
   - component: {fileID: 5982918434212426090}
   - component: {fileID: 8474613906294856470}
   - component: {fileID: 7667088448539672853}
+  - component: {fileID: 6806411455118374019}
   m_Layer: 0
   m_Name: Button_Kerucut
   m_TagString: Untagged
@@ -4355,6 +5536,7 @@ MonoBehaviour:
   shapeType: 6
   useBangunRuang: 1
   bangunRuangType: 4
+  activationMode: 0
   linkedGate: {fileID: 8021943708164940747}
   additionalLinkedGates:
   - {fileID: 5390455223442471181}
@@ -4372,12 +5554,109 @@ MonoBehaviour:
   labelFontSize: 1.4
   idleLabelColor: {r: 1, g: 1, b: 1, a: 1}
   pressedLabelColor: {r: 0.2, g: 1, b: 0.4, a: 1}
-  audioSource: {fileID: 0}
-  buttonClickSound: {fileID: 0}
+  audioSource: {fileID: 6806411455118374019}
+  buttonClickSound: {fileID: 8300000, guid: e9b550fe41fef20469e71d14847edf4d, type: 3}
   slamParticles: {fileID: 0}
   OnPressedStateChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!82 &6806411455118374019
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2361100597824031811}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &2361294506791468338
 GameObject:
   m_ObjectHideFlags: 0
@@ -4995,6 +6274,7 @@ GameObject:
   - component: {fileID: 976766751489852307}
   - component: {fileID: 6231950299376135979}
   - component: {fileID: 1200096973785852874}
+  - component: {fileID: 4365566059252317163}
   m_Layer: 0
   m_Name: Gate_Row7_Torus
   m_TagString: Untagged
@@ -5065,10 +6345,107 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.75, g: 0.15, b: 0.18, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 4365566059252317163}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
+--- !u!82 &4365566059252317163
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2616626555562166817}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &2728920303090379578
 GameObject:
   m_ObjectHideFlags: 0
@@ -5250,6 +6627,7 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 0}
   checkpointIndex: 1
   isInitialCheckpoint: 0
+  isAdventureSubCheckpoint: 0
   requireBothPlayers: 1
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -6237,6 +7615,7 @@ GameObject:
   - component: {fileID: 4789891214014719796}
   - component: {fileID: 1636655697177080833}
   - component: {fileID: 7191415142388152242}
+  - component: {fileID: 5786658263503769003}
   m_Layer: 0
   m_Name: Gate_Row4_Balok
   m_TagString: Untagged
@@ -6286,9 +7665,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.424, g: 0.665, b: 0.955, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 5786658263503769003}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &7191415142388152242
 BoxCollider:
@@ -6311,6 +7690,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &5786658263503769003
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3444042577378938269}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &3465226894287174195
 GameObject:
   m_ObjectHideFlags: 0
@@ -8031,6 +9507,7 @@ GameObject:
   - component: {fileID: 9207469730350350107}
   - component: {fileID: 7849870876853957070}
   - component: {fileID: 1734821178686205909}
+  - component: {fileID: 5360037903332822724}
   m_Layer: 0
   m_Name: Gate_Row2_Tabung
   m_TagString: Untagged
@@ -8080,9 +9557,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.735, g: 0.537, b: 0.931, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 5360037903332822724}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &1734821178686205909
 BoxCollider:
@@ -8105,6 +9582,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &5360037903332822724
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4102004906874981572}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &4137302604411124089
 GameObject:
   m_ObjectHideFlags: 0
@@ -9072,6 +10646,7 @@ GameObject:
   - component: {fileID: 5356488359714552697}
   - component: {fileID: 889045837434642203}
   - component: {fileID: 7779480894817107356}
+  - component: {fileID: 7506483995845252209}
   m_Layer: 0
   m_Name: Gate_Row4_Kubus
   m_TagString: Untagged
@@ -9142,10 +10717,107 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.978, g: 0.584, b: 0.584, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 7506483995845252209}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
+--- !u!82 &7506483995845252209
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4767437843400664876}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &4943969160668673160
 GameObject:
   m_ObjectHideFlags: 0
@@ -9188,6 +10860,7 @@ GameObject:
   - component: {fileID: 8955448800879507097}
   - component: {fileID: 3969590114773170718}
   - component: {fileID: 5415666760750816763}
+  - component: {fileID: 1336057216638557396}
   m_Layer: 0
   m_Name: Gate_Row8_Bola
   m_TagString: Untagged
@@ -9258,10 +10931,107 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.955, g: 0.485, b: 0.701, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 1336057216638557396}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
+--- !u!82 &1336057216638557396
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4980652070602630863}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &5044487116001686292
 GameObject:
   m_ObjectHideFlags: 0
@@ -9360,6 +11130,7 @@ GameObject:
   - component: {fileID: 2696744815854716290}
   - component: {fileID: 4526843503738260877}
   - component: {fileID: 8155408605549860568}
+  - component: {fileID: 6584168670689606797}
   m_Layer: 0
   m_Name: Button_Balok
   m_TagString: Untagged
@@ -9421,6 +11192,7 @@ MonoBehaviour:
   shapeType: 1
   useBangunRuang: 1
   bangunRuangType: 1
+  activationMode: 0
   linkedGate: {fileID: 1061845204707755330}
   additionalLinkedGates:
   - {fileID: 1636655697177080833}
@@ -9439,12 +11211,109 @@ MonoBehaviour:
   labelFontSize: 1.4
   idleLabelColor: {r: 1, g: 1, b: 1, a: 1}
   pressedLabelColor: {r: 0.2, g: 1, b: 0.4, a: 1}
-  audioSource: {fileID: 0}
-  buttonClickSound: {fileID: 0}
+  audioSource: {fileID: 6584168670689606797}
+  buttonClickSound: {fileID: 8300000, guid: e9b550fe41fef20469e71d14847edf4d, type: 3}
   slamParticles: {fileID: 0}
   OnPressedStateChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!82 &6584168670689606797
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5330337613848072883}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &5439780116525201100
 GameObject:
   m_ObjectHideFlags: 0
@@ -9630,6 +11499,7 @@ GameObject:
   - component: {fileID: 2356046449295601682}
   - component: {fileID: 5390455223442471181}
   - component: {fileID: 8084487791474243044}
+  - component: {fileID: 2820675718045894}
   m_Layer: 0
   m_Name: Gate_Row7_Kerucut
   m_TagString: Untagged
@@ -9679,9 +11549,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.955, g: 0.626, b: 0.424, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 2820675718045894}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &8084487791474243044
 BoxCollider:
@@ -9704,6 +11574,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &2820675718045894
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5604856886925150020}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &5618285636385700628
 GameObject:
   m_ObjectHideFlags: 0
@@ -10576,6 +12543,7 @@ GameObject:
   - component: {fileID: 6254455922139128947}
   - component: {fileID: 7321286147197803668}
   - component: {fileID: 3646366203812792290}
+  - component: {fileID: 1339430979157604512}
   m_Layer: 0
   m_Name: Gate_Row2_Torus
   m_TagString: Untagged
@@ -10646,10 +12614,107 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.75, g: 0.15, b: 0.18, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 1339430979157604512}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
+--- !u!82 &1339430979157604512
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6275628375075758576}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &6434791099975457050
 GameObject:
   m_ObjectHideFlags: 0
@@ -10879,6 +12944,7 @@ GameObject:
   - component: {fileID: 4541221919546677607}
   - component: {fileID: 3079971360383822703}
   - component: {fileID: 6075414659802274237}
+  - component: {fileID: 8441215011976848197}
   m_Layer: 0
   m_Name: Gate_Row5_Torus
   m_TagString: Untagged
@@ -10949,10 +13015,107 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.75, g: 0.15, b: 0.18, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 8441215011976848197}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
+--- !u!82 &8441215011976848197
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6475737335913525370}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &6475874390561523436
 GameObject:
   m_ObjectHideFlags: 0
@@ -11299,6 +13462,7 @@ GameObject:
   - component: {fileID: 263770420303809400}
   - component: {fileID: 1061845204707755330}
   - component: {fileID: 3612683867632563425}
+  - component: {fileID: 4002943313023442681}
   m_Layer: 0
   m_Name: Gate_Row1_Balok
   m_TagString: Untagged
@@ -11348,9 +13512,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.424, g: 0.665, b: 0.955, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 4002943313023442681}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &3612683867632563425
 BoxCollider:
@@ -11373,6 +13537,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &4002943313023442681
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6822279067748667244}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &6902715984006626401
 GameObject:
   m_ObjectHideFlags: 0
@@ -11672,6 +13933,7 @@ GameObject:
   - component: {fileID: 5246711541702845443}
   - component: {fileID: 64563459216900024}
   - component: {fileID: 868470956321113029}
+  - component: {fileID: 387048527090533078}
   m_Layer: 0
   m_Name: Gate_Row7_Prisma
   m_TagString: Untagged
@@ -11721,9 +13983,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.349, g: 0.881, b: 0.665, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 387048527090533078}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &868470956321113029
 BoxCollider:
@@ -11746,6 +14008,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &387048527090533078
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7117387540595620114}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &7173191946895454310
 GameObject:
   m_ObjectHideFlags: 0
@@ -11869,6 +14228,7 @@ GameObject:
   - component: {fileID: 6784931045819954548}
   - component: {fileID: 6256026385843311728}
   - component: {fileID: 4057308724199539489}
+  - component: {fileID: 5877478661446668886}
   m_Layer: 0
   m_Name: Gate_Row3_Torus
   m_TagString: Untagged
@@ -11939,10 +14299,107 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.75, g: 0.15, b: 0.18, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 5877478661446668886}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
+--- !u!82 &5877478661446668886
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7176416418964994047}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &7211967433606455450
 GameObject:
   m_ObjectHideFlags: 0
@@ -12061,6 +14518,10 @@ MonoBehaviour:
   - {fileID: 8155408605549860568}
   - {fileID: 7265899676564296246}
   - {fileID: 2784888300026476344}
+  useRandomizedGateRows: 1
+  gateRows: []
+  allowedButtonShapes: 
+  distractorShapes: 
   currentPhase: 0
 --- !u!1 &7247135316075658267
 GameObject:
@@ -12314,6 +14775,7 @@ GameObject:
   - component: {fileID: 7199877971782697579}
   - component: {fileID: 7272982285482738994}
   - component: {fileID: 8389797066904897735}
+  - component: {fileID: 6981660559208066755}
   m_Layer: 0
   m_Name: Gate_Row8_Tabung
   m_TagString: Untagged
@@ -12363,9 +14825,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.735, g: 0.537, b: 0.931, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 6981660559208066755}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &8389797066904897735
 BoxCollider:
@@ -12388,6 +14850,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &6981660559208066755
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7371438820893339203}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &7422316155273617004
 GameObject:
   m_ObjectHideFlags: 0
@@ -12788,6 +15347,7 @@ GameObject:
   - component: {fileID: 6001147780875318302}
   - component: {fileID: 7453487890662468706}
   - component: {fileID: 2136317357769833599}
+  - component: {fileID: 8146396898550961526}
   m_Layer: 0
   m_Name: Capsule_Pod_2
   m_TagString: Untagged
@@ -12864,6 +15424,7 @@ MonoBehaviour:
   manualDismountOffset: {x: -2.2, y: 0.2, z: 0}
   arrivalDropOffset: {x: 2, y: 0.5, z: 0}
   stationCheckpoint: {fileID: 0}
+  requiredStudyGate: {fileID: 0}
   waitForPartner: 0
   partnerVehicle: {fileID: 0}
   isMounted: 0
@@ -12876,10 +15437,10 @@ MonoBehaviour:
   mountPromptVisual: {fileID: 0}
   seatPoint: {fileID: 404647759606888694}
   promptBadgeOffset: {x: 0, y: 0.35, z: 0}
-  audioSource: {fileID: 0}
-  mountSound: {fileID: 0}
-  crashSound: {fileID: 0}
-  engineHumSound: {fileID: 0}
+  audioSource: {fileID: 8146396898550961526}
+  mountSound: {fileID: 8300000, guid: 5f7c697b1204aca40af907024743f25d, type: 3}
+  crashSound: {fileID: 8300000, guid: b8638d09858a7b24badf5d4b99f0ade9, type: 3}
+  engineHumSound: {fileID: 8300000, guid: 3a84a2632a882ef48a63a2574bdda5fe, type: 3}
   OnMounted:
     m_PersistentCalls:
       m_Calls: []
@@ -12943,6 +15504,103 @@ MonoBehaviour:
   fadeSpeed: 8
   usePopScale: 1
   hideWhileHeld: 1
+--- !u!82 &8146396898550961526
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7661779843373771871}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &7702071420385988832
 GameObject:
   m_ObjectHideFlags: 0
@@ -13331,6 +15989,7 @@ GameObject:
   - component: {fileID: 4564348342656369476}
   - component: {fileID: 6055632575678493371}
   - component: {fileID: 5934258491806885508}
+  - component: {fileID: 7432785819303644385}
   m_Layer: 0
   m_Name: Button_Kubus
   m_TagString: Untagged
@@ -13392,6 +16051,7 @@ MonoBehaviour:
   shapeType: 0
   useBangunRuang: 1
   bangunRuangType: 0
+  activationMode: 0
   linkedGate: {fileID: 6721352297305442489}
   additionalLinkedGates:
   - {fileID: 7779480894817107356}
@@ -13410,12 +16070,109 @@ MonoBehaviour:
   labelFontSize: 1.4
   idleLabelColor: {r: 1, g: 1, b: 1, a: 1}
   pressedLabelColor: {r: 0.2, g: 1, b: 0.4, a: 1}
-  audioSource: {fileID: 0}
-  buttonClickSound: {fileID: 0}
+  audioSource: {fileID: 7432785819303644385}
+  buttonClickSound: {fileID: 8300000, guid: e9b550fe41fef20469e71d14847edf4d, type: 3}
   slamParticles: {fileID: 0}
   OnPressedStateChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!82 &7432785819303644385
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7861106220525285958}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &7940394908903867245
 GameObject:
   m_ObjectHideFlags: 0
@@ -14129,6 +16886,7 @@ GameObject:
   - component: {fileID: 4161865364544235253}
   - component: {fileID: 6249862448528655264}
   - component: {fileID: 1530687030248936802}
+  - component: {fileID: 8070661147183100867}
   m_Layer: 0
   m_Name: Gate_Row6_Torus
   m_TagString: Untagged
@@ -14199,10 +16957,107 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.75, g: 0.15, b: 0.18, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 8070661147183100867}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
+--- !u!82 &8070661147183100867
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8255272418394269066}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &8258847110055187529
 GameObject:
   m_ObjectHideFlags: 0
@@ -14267,6 +17122,7 @@ GameObject:
   - component: {fileID: 3896267943332242855}
   - component: {fileID: 9074884233877363226}
   - component: {fileID: 7395793964229611587}
+  - component: {fileID: 2242859968858146262}
   m_Layer: 0
   m_Name: Gate_Row6_Bola
   m_TagString: Untagged
@@ -14316,9 +17172,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.955, g: 0.485, b: 0.701, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 2242859968858146262}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &7395793964229611587
 BoxCollider:
@@ -14341,6 +17197,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &2242859968858146262
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8269430302704076965}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &8278702533712305229
 GameObject:
   m_ObjectHideFlags: 0
@@ -14837,6 +17790,7 @@ GameObject:
   - component: {fileID: 5015276938304066609}
   - component: {fileID: 6471462892377411704}
   - component: {fileID: 1651584809113876050}
+  - component: {fileID: 8904225028937173795}
   m_Layer: 0
   m_Name: Gate_Row5_Kubus
   m_TagString: Untagged
@@ -14886,9 +17840,9 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.978, g: 0.584, b: 0.584, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 8904225028937173795}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
 --- !u!65 &1651584809113876050
 BoxCollider:
@@ -14911,6 +17865,103 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6, y: 2.5, z: 1.5}
   m_Center: {x: 0, y: 1.2, z: 0}
+--- !u!82 &8904225028937173795
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8512164062727704305}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &8531797445028830949
 GameObject:
   m_ObjectHideFlags: 0
@@ -14922,6 +17973,7 @@ GameObject:
   - component: {fileID: 2235256768842287901}
   - component: {fileID: 8560347850421075785}
   - component: {fileID: 6647889775700073777}
+  - component: {fileID: 5787152979123654488}
   m_Layer: 0
   m_Name: Gate_Row1_Torus
   m_TagString: Untagged
@@ -14992,10 +18044,107 @@ MonoBehaviour:
   barrierRenderer: {fileID: 0}
   gateSignText: {fileID: 0}
   shapeColor: {r: 0.75, g: 0.15, b: 0.18, a: 1}
-  audioSource: {fileID: 0}
-  gateRotateSound: {fileID: 0}
-  electricZapSound: {fileID: 0}
+  audioSource: {fileID: 5787152979123654488}
+  gateRotateSound: {fileID: 8300000, guid: 4d03adc3a1d2ad640abac2d72d71bf30, type: 3}
+  electricZapSound: {fileID: 8300000, guid: 18d2a15ed1069f34a9319ec466d54fb4, type: 3}
   hazardParticles: {fileID: 0}
+--- !u!82 &5787152979123654488
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8531797445028830949}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &8690631429437722988
 GameObject:
   m_ObjectHideFlags: 0

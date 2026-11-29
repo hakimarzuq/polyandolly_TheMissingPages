@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d51df3d678855c648abd6c1b40300799, type: 3}
+  m_Name: SE_Ch1_SymbolPlate_Note
+  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Audio.SoundEventSO
+  clips:
+  - {fileID: 8300000, guid: 4162263101592644f840fe65cb91fa1e, type: 3}
+  avoidRepeatLast: 1
+  mixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  ignoreListenerPause: 0
+  volume: 0.88
+  volumeJitter: {x: 0.93, y: 1}
+  pitchRange: {x: 0.99, y: 1.01}
+  cooldownSeconds: 0.05
+  spatialBlend: 0.55
+  minDistance: 16
+  maxDistance: 65

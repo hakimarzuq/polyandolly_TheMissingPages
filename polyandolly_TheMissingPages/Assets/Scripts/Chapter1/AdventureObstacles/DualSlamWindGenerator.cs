@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using PolyAndOlly.Player;
 using PolyAndOlly.Puzzle;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.AdventureObstacles
 {
@@ -26,6 +27,7 @@ namespace Chapter1.AdventureObstacles
         private float _rightSlamTime = -100f;
         private bool _isActive = false;
         private float _currentSpinSpeed = 90f;
+        private AudioSource _updraftLoopSource;
 
         public bool IsActive => _isActive;
 
@@ -53,11 +55,24 @@ namespace Chapter1.AdventureObstacles
             if (carryDir.HasValue) forwardCarryOffset = carryDir.Value;
 
             if (updraftTrigger != null) updraftTrigger.isTrigger = true;
+            RefreshStylizedUpdraftVisuals();
+        }
+
+        public void RefreshStylizedUpdraftVisuals(Material windRibbonMat = null, Material paperMeshMat = null, Mesh paperMesh = null)
+        {
+            if (updraftParticles == null) return;
+            StylizedWindVfxHelper.ConfigureVerticalUpdraft(
+                updraftParticles,
+                updraftTrigger,
+                windRibbonMat,
+                paperMeshMat,
+                paperMesh);
         }
 
         private void Awake()
         {
             if (updraftTrigger != null) updraftTrigger.isTrigger = true;
+            RefreshStylizedUpdraftVisuals();
             if (!_isActive && updraftParticles != null && updraftParticles.isPlaying)
             {
                 updraftParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -87,6 +102,10 @@ namespace Chapter1.AdventureObstacles
             }
             else if (statusText != null)
             {
+                if (Application.isPlaying)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.sharedCircleZoneStep?.PlayAt(transform.position, 0.72f, leftTriggeredLast ? 1.1f : 0.92f);
+                }
                 string whoWait = leftTriggeredLast ? "POLY SIAP! OLLY SLAM SEKARANG!" : "OLLY SIAP! POLY SLAM SEKARANG!";
                 statusText.text = $"<color=#FFD54F>{whoWait}</color>\n<size=65%>Batas sinkron: {syncWindowSeconds:0.0} detik (tombol otomatis naik jika telat)</size>";
             }
@@ -97,8 +116,20 @@ namespace Chapter1.AdventureObstacles
             _isActive = true;
             if (leftButton != null) leftButton.LockPressed();
             if (rightButton != null) rightButton.LockPressed();
-            if (updraftParticles != null && !updraftParticles.isPlaying) updraftParticles.Play();
+            if (updraftParticles != null && !updraftParticles.isPlaying) updraftParticles.Play(true);
             if (statusText != null) statusText.text = "<color=#7CFF6B>KIPAS AKTIF! Naik ke tengah kipas & terbang ke Stage 4!</color>";
+
+            if (Application.isPlaying)
+            {
+                var lib = PolyAndOlly.Audio.AudioManager.Library;
+                GameObject emitterHost = fanBlades != null ? fanBlades.gameObject : (updraftTrigger != null ? updraftTrigger.gameObject : gameObject);
+                lib?.ch1WindGeneratorSpinUp?.PlayAt(emitterHost.transform.position, 0.72f);
+                if (_updraftLoopSource == null && lib != null && lib.ch1WindGeneratorLoop != null)
+                {
+                    _updraftLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(emitterHost, lib.ch1WindGeneratorLoop, 0.48f, 7f, 30f, 1.0f);
+                }
+                if (_updraftLoopSource != null && !_updraftLoopSource.isPlaying) _updraftLoopSource.Play();
+            }
         }
 
         private void Update()

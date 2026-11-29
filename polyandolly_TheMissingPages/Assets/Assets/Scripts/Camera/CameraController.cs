@@ -103,6 +103,14 @@ namespace PolyAndOlly.Cameras
         private Vector3 lastAppliedShakeOffset = Vector3.zero;
         private Quaternion lastAppliedShakeRot = Quaternion.identity;
 
+        // Additive FOV punch (decays cleanly back to base FOV in unscaled time)
+        private float _baseFov = 60f;
+        private bool _baseFovCaptured = false;
+        private float _fovPunchOffset = 0f;
+        private float _fovPunchReturnSpeed = 9.0f;
+
+        public float CurrentTrauma => shakeTrauma;
+
         public Camera CameraComponent => cam;
         public bool HasExternalOverride => hasExternalOverride;
         public Transform Target
@@ -123,6 +131,11 @@ namespace PolyAndOlly.Cameras
         private void Awake()
         {
             cam = GetComponent<Camera>();
+            if (cam != null)
+            {
+                _baseFov = cam.fieldOfView;
+                _baseFovCaptured = true;
+            }
             if (mountedCameraDistance <= 0.1f) mountedCameraDistance = 12.0f;
             if (mountedLookAtHeight <= 0.1f) mountedLookAtHeight = 2.5f;
             if (vehicleZoomSpeed <= 0.1f) vehicleZoomSpeed = 3.5f;
@@ -282,6 +295,45 @@ namespace PolyAndOlly.Cameras
             shakeTrauma = Mathf.Clamp01(shakeTrauma + Mathf.Abs(amount));
         }
 
+        /// <summary>
+        /// Adds a temporary FOV punch (positive zooms out slightly for speed/impact feel) that smoothly returns to base FOV.
+        /// </summary>
+        public void AddFovPunch(float deltaFov, float returnSpeed = 9.0f)
+        {
+            if (cam != null && !_baseFovCaptured)
+            {
+                _baseFov = cam.fieldOfView;
+                _baseFovCaptured = true;
+            }
+            float motionScale = PolyAndOlly.Core.SettingsService.ScreenShakeStrength;
+            _fovPunchOffset = Mathf.Clamp(_fovPunchOffset + deltaFov * motionScale, -8f, 12f);
+            _fovPunchReturnSpeed = Mathf.Max(1f, returnSpeed);
+        }
+
+        private void UpdateFovPunch()
+        {
+            if (cam == null) return;
+            if (!_baseFovCaptured)
+            {
+                _baseFov = cam.fieldOfView;
+                _baseFovCaptured = true;
+            }
+
+            if (Mathf.Abs(_fovPunchOffset) <= 0.01f)
+            {
+                if (_fovPunchOffset != 0f)
+                {
+                    _fovPunchOffset = 0f;
+                    cam.fieldOfView = _baseFov;
+                }
+                return;
+            }
+
+            _fovPunchOffset = Mathf.Lerp(_fovPunchOffset, 0f, 1f - Mathf.Exp(-_fovPunchReturnSpeed * Time.unscaledDeltaTime));
+            if (Mathf.Abs(_fovPunchOffset) <= 0.01f) _fovPunchOffset = 0f;
+            cam.fieldOfView = _baseFov + _fovPunchOffset;
+        }
+
         private void HandleExternalCameraOverride()
         {
             Vector3 desiredPos = overridePositionAnchor != null ? overridePositionAnchor.position : overrideWorldPosition;
@@ -300,13 +352,16 @@ namespace PolyAndOlly.Cameras
 
         private void ApplyAdditiveTraumaShake()
         {
+            UpdateFovPunch();
+
             if (shakeTrauma <= 0.001f)
             {
                 shakeTrauma = 0f;
                 return;
             }
 
-            float shake = shakeTrauma * shakeTrauma;
+            float strengthSetting = PolyAndOlly.Core.SettingsService.ScreenShakeStrength;
+            float shake = shakeTrauma * shakeTrauma * strengthSetting;
             float t = Time.unscaledTime * 22f;
             float nx = (Mathf.PerlinNoise(shakeSeed, t) - 0.5f) * 2f;
             float ny = (Mathf.PerlinNoise(shakeSeed + 31.4f, t) - 0.5f) * 2f;
@@ -320,7 +375,8 @@ namespace PolyAndOlly.Cameras
             lastAppliedShakeOffset = offset;
             lastAppliedShakeRot = rotOffset;
 
-            shakeTrauma = Mathf.Max(0f, shakeTrauma - Time.deltaTime * 1.65f);
+            // Unscaled decay ensures shake stays alive & returns to rest smoothly during Hit-Stop!
+            shakeTrauma = Mathf.Max(0f, shakeTrauma - Time.unscaledDeltaTime * 1.65f);
         }
 
         /// <summary>
@@ -336,7 +392,7 @@ namespace PolyAndOlly.Cameras
             currentYaw += lookInput.x * yawSpeed * sens * Time.deltaTime;
             currentYaw = Mathf.Repeat(currentYaw, 360f); // Wraps around 360 degrees infinitely
 
-            float pitchDelta = (invertY ? lookInput.y : -lookInput.y) * pitchSpeed * sens * Time.deltaTime;
+            float pitchDelta = ((invertY ^ PolyAndOlly.Core.SettingsService.InvertY) ? lookInput.y : -lookInput.y) * pitchSpeed * sens * Time.deltaTime;
             currentPitch = Mathf.Clamp(currentPitch + pitchDelta, minPitch, maxPitch);
 
             Quaternion orbitRotation = Quaternion.Euler(currentPitch, currentYaw, 0f);
@@ -415,7 +471,7 @@ namespace PolyAndOlly.Cameras
 
                 // Note: mouseSensitivity is applied only to mouse delta inside ReadLookInput,
                 // while Gamepad Right Stick is preserved at 1.0 analog scale.
-                Vector2 lookVal = PlayerActionMapping.ReadLookInput(src, pad, allowMouse, mouseSensitivity);
+                Vector2 lookVal = PlayerActionMapping.ReadLookInput(src, pad, allowMouse, mouseSensitivity * PolyAndOlly.Core.SettingsService.MouseSensitivity);
                 if (lookVal.sqrMagnitude > 0.0001f)
                 {
                     return lookVal;

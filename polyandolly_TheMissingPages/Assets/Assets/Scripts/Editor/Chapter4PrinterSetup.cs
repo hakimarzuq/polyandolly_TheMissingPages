@@ -207,26 +207,28 @@ namespace Chapter4.Editor
             var raycaster = canvasGo.GetComponent<GraphicRaycaster>();
             var printerUI = canvasGo.GetComponent<UfoPrinterUI>();
 
-            // Approach Prompt Panel
+            // Approach Prompt Panel (Storybook Origami Keycap + Cream Tag)
             var promptGo = CreateUIGameObject("Approach_Prompt_Panel", canvasGo.transform);
             var promptRect = promptGo.GetComponent<RectTransform>();
             promptRect.anchorMin = new Vector2(0.5f, 0.08f);
             promptRect.anchorMax = new Vector2(0.5f, 0.08f);
             promptRect.pivot = new Vector2(0.5f, 0.5f);
-            promptRect.sizeDelta = new Vector2(440, 56);
+            promptRect.sizeDelta = new Vector2(460, 62);
             promptRect.anchoredPosition = Vector2.zero;
 
             var promptBg = promptGo.GetComponent<Image>() ?? promptGo.AddComponent<Image>();
-            promptBg.color = new Color(0.04f, 0.1f, 0.2f, 0.92f);
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(promptBg, "InGameHUD/hud_action_tag_cream", PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream);
 
-            // Badge Key Icon
+            // Badge Key Icon (Origami Stamp)
             var keyBadgeGo = CreateUIGameObject("Key_Badge", promptGo.transform);
             var keyBadgeRect = keyBadgeGo.GetComponent<RectTransform>();
-            keyBadgeRect.anchorMin = new Vector2(0.03f, 0.12f);
-            keyBadgeRect.anchorMax = new Vector2(0.14f, 0.88f);
-            keyBadgeRect.sizeDelta = Vector2.zero;
+            keyBadgeRect.anchorMin = new Vector2(0.0f, 0.5f);
+            keyBadgeRect.anchorMax = new Vector2(0.0f, 0.5f);
+            keyBadgeRect.pivot = new Vector2(0.0f, 0.5f);
+            keyBadgeRect.anchoredPosition = new Vector2(-12f, 0f);
+            keyBadgeRect.sizeDelta = new Vector2(64f, 64f);
             var keyBadgeImg = keyBadgeGo.GetComponent<Image>() ?? keyBadgeGo.AddComponent<Image>();
-            keyBadgeImg.color = new Color(0.05f, 0.45f, 0.85f, 0.95f);
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(keyBadgeImg, "InGameHUD/hud_keycap_cobalt", PolyAndOlly.UI.TearawayHudThemeHelper.CrumpledCobalt);
 
             var keyBadgeTxtGo = CreateUIGameObject("Txt", keyBadgeGo.transform);
             var keyBadgeTxt = keyBadgeTxtGo.GetComponent<Text>() ?? keyBadgeTxtGo.AddComponent<Text>();
@@ -237,19 +239,20 @@ namespace Chapter4.Editor
             keyBadgeTxt.alignment = TextAnchor.MiddleCenter;
             keyBadgeTxt.fontSize = 24;
             keyBadgeTxt.fontStyle = FontStyle.Bold;
-            keyBadgeTxt.color = Color.white;
+            keyBadgeTxt.color = PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream;
 
             // Action Text
             var promptTextGo = CreateUIGameObject("Text", promptGo.transform);
             var promptTextRect = promptTextGo.GetComponent<RectTransform>();
-            promptTextRect.anchorMin = new Vector2(0.17f, 0f);
-            promptTextRect.anchorMax = new Vector2(0.96f, 1f);
+            promptTextRect.anchorMin = new Vector2(0.14f, 0f);
+            promptTextRect.anchorMax = new Vector2(0.95f, 1f);
             promptTextRect.sizeDelta = Vector2.zero;
             var promptText = promptTextGo.GetComponent<Text>() ?? promptTextGo.AddComponent<Text>();
-            promptText.text = "<b>X</b>  Gunakan Mesin Cetak Lantai 3D";
+            promptText.text = "Gunakan Mesin Cetak Lantai 3D";
             promptText.alignment = TextAnchor.MiddleLeft;
             promptText.fontSize = 20;
-            promptText.color = new Color(0f, 0.95f, 1f, 1f);
+            promptText.fontStyle = FontStyle.Bold;
+            promptText.color = PolyAndOlly.UI.TearawayHudThemeHelper.InkSepia;
 
             // Console HUD Panel
             var hudGo = CreateUIGameObject("Console_HUD_Panel", canvasGo.transform);
@@ -257,41 +260,42 @@ namespace Chapter4.Editor
             hudRect.anchorMin = new Vector2(0.25f, 0.5f);
             hudRect.anchorMax = new Vector2(0.25f, 0.5f);
             hudRect.pivot = new Vector2(0.5f, 0.5f);
-            hudRect.sizeDelta = new Vector2(440, 520);
+            hudRect.sizeDelta = new Vector2(460, 540);
             hudRect.anchoredPosition = Vector2.zero;
 
             var hudBg = hudGo.GetComponent<Image>() ?? hudGo.AddComponent<Image>();
-            hudBg.color = new Color(0.04f, 0.08f, 0.16f, 0.94f);
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplyPaperImage(hudBg, "InGameHUD/hud_paper_kraft", PolyAndOlly.UI.TearawayHudThemeHelper.KraftHardcover);
 
             // Header
             var headerGo = CreateUIGameObject("Header_Text", hudGo.transform);
             var headerRect = headerGo.GetComponent<RectTransform>();
-            headerRect.anchorMin = new Vector2(0f, 0.88f);
-            headerRect.anchorMax = new Vector2(1f, 0.98f);
+            headerRect.anchorMin = new Vector2(0f, 0.87f);
+            headerRect.anchorMax = new Vector2(1f, 0.97f);
             headerRect.sizeDelta = Vector2.zero;
             var headerText = headerGo.GetComponent<Text>() ?? headerGo.AddComponent<Text>();
-            headerText.text = "MESIN PENCETAK LANTAI 3D\n// UFO CORE FABRICATOR";
+            headerText.text = "MESIN PENCETAK LANTAI 3D\nPUZZLE BENTUK GEOMETRI";
             headerText.alignment = TextAnchor.MiddleCenter;
-            headerText.fontSize = 19;
-            headerText.color = new Color(0f, 0.95f, 1f, 1f);
+            headerText.fontSize = 18;
+            headerText.fontStyle = FontStyle.Bold;
+            headerText.color = PolyAndOlly.UI.TearawayHudThemeHelper.InkSepia;
 
             // Shape Box
             var shapeBoxGo = CreateUIGameObject("Shape_Box", hudGo.transform);
             var shapeBoxRect = shapeBoxGo.GetComponent<RectTransform>();
-            shapeBoxRect.anchorMin = new Vector2(0.05f, 0.62f);
-            shapeBoxRect.anchorMax = new Vector2(0.95f, 0.86f);
+            shapeBoxRect.anchorMin = new Vector2(0.06f, 0.62f);
+            shapeBoxRect.anchorMax = new Vector2(0.94f, 0.85f);
             shapeBoxRect.sizeDelta = Vector2.zero;
             var shapeBoxBg = shapeBoxGo.GetComponent<Image>() ?? shapeBoxGo.AddComponent<Image>();
-            shapeBoxBg.color = new Color(0.08f, 0.16f, 0.28f, 0.75f);
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(shapeBoxBg, "InGameHUD/hud_action_tag_cream", PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream);
 
             // Shape Prev Button
             var shapePrevGo = CreateUIGameObject("Btn_Prev", shapeBoxGo.transform);
             var shapePrevRect = shapePrevGo.GetComponent<RectTransform>();
-            shapePrevRect.anchorMin = new Vector2(0.04f, 0.45f);
-            shapePrevRect.anchorMax = new Vector2(0.18f, 0.85f);
+            shapePrevRect.anchorMin = new Vector2(0.05f, 0.46f);
+            shapePrevRect.anchorMax = new Vector2(0.19f, 0.84f);
             shapePrevRect.sizeDelta = Vector2.zero;
             var shapePrevImg = shapePrevGo.GetComponent<Image>() ?? shapePrevGo.AddComponent<Image>();
-            shapePrevImg.color = new Color(0.12f, 0.28f, 0.45f, 0.9f);
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(shapePrevImg, "InGameHUD/hud_craft_btn_cobalt", PolyAndOlly.UI.TearawayHudThemeHelper.CrumpledCobalt);
 
             var shapePrevTxtGo = CreateUIGameObject("Txt", shapePrevGo.transform);
             var shapePrevTxt = shapePrevTxtGo.GetComponent<Text>() ?? shapePrevTxtGo.AddComponent<Text>();
@@ -301,25 +305,27 @@ namespace Chapter4.Editor
             shapePrevTxt.text = "<";
             shapePrevTxt.alignment = TextAnchor.MiddleCenter;
             shapePrevTxt.fontSize = 22;
-            shapePrevTxt.color = Color.white;
+            shapePrevTxt.fontStyle = FontStyle.Bold;
+            shapePrevTxt.color = PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream;
 
             var shapePrevHlGo = CreateUIGameObject("Highlight", shapePrevGo.transform);
             var shapePrevHlRect = shapePrevHlGo.GetComponent<RectTransform>();
-            shapePrevHlRect.anchorMin = new Vector2(-0.1f, -0.1f);
-            shapePrevHlRect.anchorMax = new Vector2(1.1f, 1.1f);
+            shapePrevHlRect.anchorMin = new Vector2(-0.08f, -0.08f);
+            shapePrevHlRect.anchorMax = new Vector2(1.08f, 1.08f);
             shapePrevHlRect.sizeDelta = Vector2.zero;
             var shapePrevHlImg = shapePrevHlGo.GetComponent<Image>() ?? shapePrevHlGo.AddComponent<Image>();
-            shapePrevHlImg.color = Color.yellow;
+            shapePrevHlImg.color = PolyAndOlly.UI.TearawayHudThemeHelper.SunflowerGold;
+            shapePrevHlGo.transform.SetAsFirstSibling();
             shapePrevHlGo.SetActive(false);
 
             // Shape Next Button
             var shapeNextGo = CreateUIGameObject("Btn_Next", shapeBoxGo.transform);
             var shapeNextRect = shapeNextGo.GetComponent<RectTransform>();
-            shapeNextRect.anchorMin = new Vector2(0.82f, 0.45f);
-            shapeNextRect.anchorMax = new Vector2(0.96f, 0.85f);
+            shapeNextRect.anchorMin = new Vector2(0.81f, 0.46f);
+            shapeNextRect.anchorMax = new Vector2(0.95f, 0.84f);
             shapeNextRect.sizeDelta = Vector2.zero;
             var shapeNextImg = shapeNextGo.GetComponent<Image>() ?? shapeNextGo.AddComponent<Image>();
-            shapeNextImg.color = new Color(0.12f, 0.28f, 0.45f, 0.9f);
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(shapeNextImg, "InGameHUD/hud_craft_btn_cobalt", PolyAndOlly.UI.TearawayHudThemeHelper.CrumpledCobalt);
 
             var shapeNextTxtGo = CreateUIGameObject("Txt", shapeNextGo.transform);
             var shapeNextTxt = shapeNextTxtGo.GetComponent<Text>() ?? shapeNextTxtGo.AddComponent<Text>();
@@ -329,91 +335,94 @@ namespace Chapter4.Editor
             shapeNextTxt.text = ">";
             shapeNextTxt.alignment = TextAnchor.MiddleCenter;
             shapeNextTxt.fontSize = 22;
-            shapeNextTxt.color = Color.white;
+            shapeNextTxt.fontStyle = FontStyle.Bold;
+            shapeNextTxt.color = PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream;
 
             var shapeNextHlGo = CreateUIGameObject("Highlight", shapeNextGo.transform);
             var shapeNextHlRect = shapeNextHlGo.GetComponent<RectTransform>();
-            shapeNextHlRect.anchorMin = new Vector2(-0.1f, -0.1f);
-            shapeNextHlRect.anchorMax = new Vector2(1.1f, 1.1f);
+            shapeNextHlRect.anchorMin = new Vector2(-0.08f, -0.08f);
+            shapeNextHlRect.anchorMax = new Vector2(1.08f, 1.08f);
             shapeNextHlRect.sizeDelta = Vector2.zero;
             var shapeNextHlImg = shapeNextHlGo.GetComponent<Image>() ?? shapeNextHlGo.AddComponent<Image>();
-            shapeNextHlImg.color = Color.yellow;
+            shapeNextHlImg.color = PolyAndOlly.UI.TearawayHudThemeHelper.SunflowerGold;
+            shapeNextHlGo.transform.SetAsFirstSibling();
             shapeNextHlGo.SetActive(false);
 
             // Shape Name Text
             var shapeNameGo = CreateUIGameObject("Shape_Name", shapeBoxGo.transform);
             var shapeNameRect = shapeNameGo.GetComponent<RectTransform>();
-            shapeNameRect.anchorMin = new Vector2(0.2f, 0.45f);
-            shapeNameRect.anchorMax = new Vector2(0.8f, 0.95f);
+            shapeNameRect.anchorMin = new Vector2(0.21f, 0.45f);
+            shapeNameRect.anchorMax = new Vector2(0.79f, 0.92f);
             shapeNameRect.sizeDelta = Vector2.zero;
             var shapeNameText = shapeNameGo.GetComponent<Text>() ?? shapeNameGo.AddComponent<Text>();
-            shapeNameText.text = "■  Persegi (Square)";
+            shapeNameText.text = "Persegi (Square)";
             shapeNameText.alignment = TextAnchor.MiddleCenter;
             shapeNameText.fontSize = 20;
             shapeNameText.fontStyle = FontStyle.Bold;
-            shapeNameText.color = new Color(0.1f, 0.9f, 1f, 1f);
+            shapeNameText.color = PolyAndOlly.UI.TearawayHudThemeHelper.BlueprintNavy;
 
             // Shape Formula Text
             var shapeFormulaGo = CreateUIGameObject("Shape_Formula", shapeBoxGo.transform);
             var shapeFormulaRect = shapeFormulaGo.GetComponent<RectTransform>();
-            shapeFormulaRect.anchorMin = new Vector2(0.04f, 0.05f);
-            shapeFormulaRect.anchorMax = new Vector2(0.96f, 0.42f);
+            shapeFormulaRect.anchorMin = new Vector2(0.05f, 0.06f);
+            shapeFormulaRect.anchorMax = new Vector2(0.95f, 0.42f);
             shapeFormulaRect.sizeDelta = Vector2.zero;
             var shapeFormulaText = shapeFormulaGo.GetComponent<Text>() ?? shapeFormulaGo.AddComponent<Text>();
-            shapeFormulaText.text = "Rumus: Luas = Sisi × Sisi (s²)\nTarget Luas: 16 m²";
+            shapeFormulaText.text = "Rumus: Luas = Sisi x Sisi (s2)\nTarget Luas: 16 m2";
             shapeFormulaText.alignment = TextAnchor.MiddleCenter;
             shapeFormulaText.fontSize = 13;
-            shapeFormulaText.color = new Color(0.7f, 0.85f, 1f, 0.9f);
+            shapeFormulaText.color = PolyAndOlly.UI.TearawayHudThemeHelper.InkBrownSoft;
 
             // Area Box
             var areaBoxGo = CreateUIGameObject("Area_Box", hudGo.transform);
             var areaBoxRect = areaBoxGo.GetComponent<RectTransform>();
-            areaBoxRect.anchorMin = new Vector2(0.05f, 0.36f);
-            areaBoxRect.anchorMax = new Vector2(0.95f, 0.60f);
+            areaBoxRect.anchorMin = new Vector2(0.06f, 0.36f);
+            areaBoxRect.anchorMax = new Vector2(0.94f, 0.60f);
             areaBoxRect.sizeDelta = Vector2.zero;
             var areaBoxBg = areaBoxGo.GetComponent<Image>() ?? areaBoxGo.AddComponent<Image>();
-            areaBoxBg.color = new Color(0.08f, 0.16f, 0.28f, 0.75f);
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(areaBoxBg, "InGameHUD/hud_action_tag_cream", PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream);
 
             // Area Label
             var areaLblGo = CreateUIGameObject("Label", areaBoxGo.transform);
             var areaLblRect = areaLblGo.GetComponent<RectTransform>();
             areaLblRect.anchorMin = new Vector2(0.04f, 0.68f);
-            areaLblRect.anchorMax = new Vector2(0.96f, 0.95f);
+            areaLblRect.anchorMax = new Vector2(0.96f, 0.94f);
             areaLblRect.sizeDelta = Vector2.zero;
             var areaLblTxt = areaLblGo.GetComponent<Text>() ?? areaLblGo.AddComponent<Text>();
             areaLblTxt.text = "MASUKKAN LUAS LANTAI:";
             areaLblTxt.alignment = TextAnchor.MiddleCenter;
             areaLblTxt.fontSize = 14;
-            areaLblTxt.color = new Color(0.6f, 0.8f, 1f, 0.9f);
+            areaLblTxt.fontStyle = FontStyle.Bold;
+            areaLblTxt.color = PolyAndOlly.UI.TearawayHudThemeHelper.InkBrownSoft;
 
             // Area Stepper Buttons: -5, -1, +1, +5
-            var sub5Go = CreateStepperButton(areaBoxGo, "Btn_Sub5", "-5", new Vector2(0.04f, 0.15f), new Vector2(0.20f, 0.65f), out var sub5Hl);
-            var sub1Go = CreateStepperButton(areaBoxGo, "Btn_Sub1", "-1", new Vector2(0.23f, 0.15f), new Vector2(0.38f, 0.65f), out var sub1Hl);
+            var sub5Go = CreateStepperButton(areaBoxGo, "Btn_Sub5", "-5", new Vector2(0.04f, 0.14f), new Vector2(0.20f, 0.65f), out var sub5Hl);
+            var sub1Go = CreateStepperButton(areaBoxGo, "Btn_Sub1", "-1", new Vector2(0.22f, 0.14f), new Vector2(0.37f, 0.65f), out var sub1Hl);
 
             // Area Value Display
             var areaValGo = CreateUIGameObject("Area_Value", areaBoxGo.transform);
             var areaValRect = areaValGo.GetComponent<RectTransform>();
-            areaValRect.anchorMin = new Vector2(0.40f, 0.12f);
-            areaValRect.anchorMax = new Vector2(0.60f, 0.68f);
+            areaValRect.anchorMin = new Vector2(0.39f, 0.12f);
+            areaValRect.anchorMax = new Vector2(0.61f, 0.68f);
             areaValRect.sizeDelta = Vector2.zero;
             var areaValText = areaValGo.GetComponent<Text>() ?? areaValGo.AddComponent<Text>();
-            areaValText.text = "16 m²";
+            areaValText.text = "16 m2";
             areaValText.alignment = TextAnchor.MiddleCenter;
-            areaValText.fontSize = 24;
+            areaValText.fontSize = 23;
             areaValText.fontStyle = FontStyle.Bold;
-            areaValText.color = new Color(1f, 0.85f, 0.2f, 1f);
+            areaValText.color = PolyAndOlly.UI.TearawayHudThemeHelper.BlueprintNavy;
 
-            var add1Go = CreateStepperButton(areaBoxGo, "Btn_Add1", "+1", new Vector2(0.62f, 0.15f), new Vector2(0.77f, 0.65f), out var add1Hl);
-            var add5Go = CreateStepperButton(areaBoxGo, "Btn_Add5", "+5", new Vector2(0.80f, 0.15f), new Vector2(0.96f, 0.65f), out var add5Hl);
+            var add1Go = CreateStepperButton(areaBoxGo, "Btn_Add1", "+1", new Vector2(0.63f, 0.14f), new Vector2(0.78f, 0.65f), out var add1Hl);
+            var add5Go = CreateStepperButton(areaBoxGo, "Btn_Add5", "+5", new Vector2(0.80f, 0.14f), new Vector2(0.96f, 0.65f), out var add5Hl);
 
-            // Action Print Button
+            // Action Print Button (Storybook Leaf Green Craft Button)
             var printBtnGo = CreateUIGameObject("Btn_Print", hudGo.transform);
             var printBtnRect = printBtnGo.GetComponent<RectTransform>();
             printBtnRect.anchorMin = new Vector2(0.08f, 0.22f);
-            printBtnRect.anchorMax = new Vector2(0.92f, 0.33f);
+            printBtnRect.anchorMax = new Vector2(0.92f, 0.34f);
             printBtnRect.sizeDelta = Vector2.zero;
             var printBtnImg = printBtnGo.GetComponent<Image>() ?? printBtnGo.AddComponent<Image>();
-            printBtnImg.color = new Color(0.08f, 0.35f, 0.5f, 0.9f);
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(printBtnImg, "InGameHUD/hud_craft_btn_green", PolyAndOlly.UI.TearawayHudThemeHelper.LeafGreen);
 
             var printHlGo = CreateUIGameObject("Highlight", printBtnGo.transform);
             var printHlRect = printHlGo.GetComponent<RectTransform>();
@@ -421,7 +430,8 @@ namespace Chapter4.Editor
             printHlRect.anchorMax = new Vector2(1.04f, 1.1f);
             printHlRect.sizeDelta = Vector2.zero;
             var printHlImg = printHlGo.GetComponent<Image>() ?? printHlGo.AddComponent<Image>();
-            printHlImg.color = Color.yellow;
+            printHlImg.color = PolyAndOlly.UI.TearawayHudThemeHelper.SunflowerGold;
+            printHlGo.transform.SetAsFirstSibling();
             printHlGo.SetActive(false);
 
             var printTxtGo = CreateUIGameObject("Txt", printBtnGo.transform);
@@ -430,11 +440,11 @@ namespace Chapter4.Editor
             printTxtRect.anchorMax = Vector2.one;
             printTxtRect.sizeDelta = Vector2.zero;
             var printTxt = printTxtGo.GetComponent<Text>() ?? printTxtGo.AddComponent<Text>();
-            printTxt.text = "⚡  CETAK UBIN LANTAI";
+            printTxt.text = "CETAK UBIN LANTAI";
             printTxt.alignment = TextAnchor.MiddleCenter;
-            printTxt.fontSize = 20;
+            printTxt.fontSize = 19;
             printTxt.fontStyle = FontStyle.Bold;
-            printTxt.color = Color.white;
+            printTxt.color = PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream;
 
             // Laser Progress Slider
             var progContainerGo = CreateUIGameObject("Progress_Container", hudGo.transform);
@@ -462,10 +472,11 @@ namespace Chapter4.Editor
             statusRect.anchorMax = new Vector2(0.95f, 0.16f);
             statusRect.sizeDelta = Vector2.zero;
             var statusText = statusGo.GetComponent<Text>() ?? statusGo.AddComponent<Text>();
-            statusText.text = "<color=#00E5FF>SIAP CETAK</color> • Cocokkan bentuk & luas";
+            statusText.text = "<color=#0F4C81><b>SIAP CETAK</b></color> - Cocokkan bentuk & luas";
             statusText.alignment = TextAnchor.MiddleCenter;
             statusText.fontSize = 14;
-            statusText.color = Color.white;
+            statusText.fontStyle = FontStyle.Bold;
+            statusText.color = PolyAndOlly.UI.TearawayHudThemeHelper.InkSepia;
 
             // Footer Hints
             var footerGo = CreateUIGameObject("Footer_Hints", hudGo.transform);
@@ -474,10 +485,10 @@ namespace Chapter4.Editor
             footerRect.anchorMax = new Vector2(0.96f, 0.07f);
             footerRect.sizeDelta = Vector2.zero;
             var footerText = footerGo.GetComponent<Text>() ?? footerGo.AddComponent<Text>();
-            footerText.text = "Navigasi: <b>[WASD / D-Pad]</b>   Ubah/Cetak: <b>[Enter / Ⓐ]</b>   Keluar: <b>[X / Ⓑ]</b>";
+            footerText.text = "Navigasi: <b>[WASD]</b>   Ubah/Cetak: <b>[Space]</b>   Keluar: <b>[X / Esc]</b>";
             footerText.alignment = TextAnchor.MiddleCenter;
             footerText.fontSize = 11;
-            footerText.color = new Color(0.6f, 0.75f, 0.9f, 0.85f);
+            footerText.color = PolyAndOlly.UI.TearawayHudThemeHelper.InkBrownSoft;
 
             // Wire Serialized Properties on UfoPrinterUI
             var soUI = new SerializedObject(printerUI);
@@ -530,15 +541,16 @@ namespace Chapter4.Editor
             rect.anchorMax = max;
             rect.sizeDelta = Vector2.zero;
             var img = btnGo.GetComponent<Image>() ?? btnGo.AddComponent<Image>();
-            img.color = new Color(0.12f, 0.28f, 0.45f, 0.9f);
+            PolyAndOlly.UI.TearawayHudThemeHelper.ApplySlicedSprite(img, "InGameHUD/hud_craft_btn_cobalt", PolyAndOlly.UI.TearawayHudThemeHelper.CrumpledCobalt);
 
             var hlGo = CreateUIGameObject("Highlight", btnGo.transform);
             var hlRect = hlGo.GetComponent<RectTransform>();
-            hlRect.anchorMin = new Vector2(-0.1f, -0.1f);
-            hlRect.anchorMax = new Vector2(1.1f, 1.1f);
+            hlRect.anchorMin = new Vector2(-0.08f, -0.08f);
+            hlRect.anchorMax = new Vector2(1.08f, 1.08f);
             hlRect.sizeDelta = Vector2.zero;
             highlight = hlGo.GetComponent<Image>() ?? hlGo.AddComponent<Image>();
-            highlight.color = Color.yellow;
+            highlight.color = PolyAndOlly.UI.TearawayHudThemeHelper.SunflowerGold;
+            hlGo.transform.SetAsFirstSibling();
             hlGo.SetActive(false);
 
             var txtGo = CreateUIGameObject("Txt", btnGo.transform);
@@ -550,7 +562,7 @@ namespace Chapter4.Editor
             txt.alignment = TextAnchor.MiddleCenter;
             txt.fontSize = 18;
             txt.fontStyle = FontStyle.Bold;
-            txt.color = Color.white;
+            txt.color = PolyAndOlly.UI.TearawayHudThemeHelper.PaperCream;
 
             return btnGo;
         }

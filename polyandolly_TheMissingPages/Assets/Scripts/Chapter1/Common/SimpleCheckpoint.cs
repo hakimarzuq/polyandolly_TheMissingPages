@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Serialization;
+using PolyAndOlly.Audio;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 using PolyAndOlly.Core;
 
 namespace Chapter1.Common
@@ -168,6 +170,14 @@ namespace Chapter1.Common
 
             _hasPolyReached = true;
             _hasOllyReached = true;
+
+            if (Application.isPlaying)
+            {
+                AudioManager.Library?.sharedCheckpointGentle?.PlayAt(transform.position, 0.72f);
+                AudioManager.Library?.vfxConfettiPopper?.PlayAt(transform.position, 0.85f);
+                VFXManager.Play(VFXId.CheckpointConfetti, transform.position + Vector3.up * 0.35f, Vector3.up, 1.0f);
+                GameFeelManager.TriggerRumble(null, 0.20f, 0.36f, 0.12f);
+            }
 
             OnCheckpointActivated?.Invoke();
             Debug.Log($"[SimpleCheckpoint] Checkpoint #{checkpointIndex} resmi aktif & tersimpan: '{gameObject.name}'");

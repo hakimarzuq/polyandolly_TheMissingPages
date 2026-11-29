@@ -17,6 +17,7 @@ namespace Chapter1.AdventureObstacles
 
         private bool _lockedOpen = false;
         private Collider _gateCollider;
+        private AudioSource _grindLoopSource;
 
         public void Configure(Transform door, TelekinesisAnchorItem stone, float closedY = 2.0f, float openY = 6.2f)
         {
@@ -29,6 +30,10 @@ namespace Chapter1.AdventureObstacles
 
         public void LockOpenPermanently()
         {
+            if (!_lockedOpen && Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.sharedCircleZoneLock?.PlayAt(gateDoor != null ? gateDoor.position : transform.position, 0.88f);
+            }
             _lockedOpen = true;
             if (counterweightStone != null) counterweightStone.SnapIntoTarget();
         }
@@ -57,8 +62,29 @@ namespace Chapter1.AdventureObstacles
 
             Vector3 lp = gateDoor.localPosition;
             float targetY = Mathf.Lerp(closedLocalY, openLocalY, ratio);
+            bool moving = Mathf.Abs(targetY - lp.y) > 0.08f;
             lp.y = Mathf.Lerp(lp.y, targetY, Time.deltaTime * 6f);
             gateDoor.localPosition = lp;
+
+            if (Application.isPlaying)
+            {
+                if (moving)
+                {
+                    if (_grindLoopSource == null)
+                    {
+                        var lib = PolyAndOlly.Audio.AudioManager.Library;
+                        if (lib != null && lib.ch1GateStoneGrindLoop != null)
+                        {
+                            _grindLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gateDoor.gameObject, lib.ch1GateStoneGrindLoop, 0.62f, 3f, 22f, 0.88f);
+                        }
+                    }
+                    if (_grindLoopSource != null && !_grindLoopSource.isPlaying) _grindLoopSource.Play();
+                }
+                else if (_grindLoopSource != null && _grindLoopSource.isPlaying)
+                {
+                    _grindLoopSource.Stop();
+                }
+            }
 
             if (_gateCollider == null) _gateCollider = gateDoor.GetComponent<Collider>();
             if (_gateCollider != null)

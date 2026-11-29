@@ -558,7 +558,7 @@ MonoBehaviour:
   npcTitle: PANDUAN CARA BERMAIN
   pages: []
   interactDistance: 3.8
-  promptOffset: {x: 0, y: 2.65, z: 0}
+  promptOffset: {x: 0, y: 1.25, z: 0}
   useProximityPopIn: 1
   appearRadius: 6.8
   disappearRadius: 11.5
@@ -570,6 +570,15 @@ MonoBehaviour:
   OnDialogClosed:
     m_PersistentCalls:
       m_Calls: []
+  studyMaterial:
+    idMateri: 
+    judulMateri: MATERI GEOMETRI
+    jumlahHalaman: 0
+    gambarHalaman: []
+    tombolGeserKiriKanan: 1
+    masukKeJurnal: 1
+  studyPhaseIndex: 0
+  showStudyMaterialOnly: 0
 --- !u!1 &3834625560734394693
 GameObject:
   m_ObjectHideFlags: 0

@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using PolyAndOlly.Audio;
+using PolyAndOlly.VFX;
 
 namespace Chapter2.ScarecrowBoss
 {
@@ -304,6 +306,10 @@ namespace Chapter2.ScarecrowBoss
             _nextAttackTime = Mathf.Max(_nextAttackTime, Time.time + 6.0f);
 
             StartCoroutine(FlashRoutine());
+            VFXManager.Play(VFXId.SlamImpact, transform.position + Vector3.up * 1.6f, Vector3.up, 1.25f);
+            GameFeelManager.TriggerHitStop(0.05f, 0.05f);
+            GameFeelManager.AddCameraTrauma(0.45f, transform.position, 45f, null);
+            GameFeelManager.TriggerRumble(null, 0.6f, 0.72f, 0.18f);
 
             Debug.Log($"[ScarecrowBoss] '{bossName}' terkena damage! Sisa HP: {currentHealth}/{maxHealth}");
 
@@ -341,6 +347,12 @@ namespace Chapter2.ScarecrowBoss
             _globalNextSalvoAllowedTime = Mathf.Max(_globalNextSalvoAllowedTime, Time.time + 3.0f);
 
             Debug.Log($"[ScarecrowBoss] '{bossName}' KELAH / DEFEATED!");
+            VFXManager.Play(VFXId.BossExplosion, transform.position + Vector3.up * 1.5f, Vector3.up, 1.45f);
+            GameFeelManager.TriggerHitStop(0.075f, 0.04f);
+            GameFeelManager.AddCameraTrauma(0.75f, transform.position, 60f, null);
+            GameFeelManager.AddCameraFovPunch(4.5f, null);
+            GameFeelManager.TriggerRumble(null, 0.8f, 0.9f, 0.30f);
+            AudioManager.Instance?.DuckMusic(-5.5f, 0.4f, 0.65f);
             OnDefeated?.Invoke();
 
             // Efek tumbang ke belakang

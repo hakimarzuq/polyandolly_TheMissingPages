@@ -4,8 +4,10 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using Chapter1.Common;
+using PolyAndOlly.Audio;
 using PolyAndOlly.Player;
 using PolyAndOlly.Lobby;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.BridgePatching
 {
@@ -173,7 +175,7 @@ namespace Chapter1.BridgePatching
         {
             var olly = Object.FindAnyObjectByType<OllyController>();
             string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, olly);
-            return string.IsNullOrEmpty(key) ? "RB" : key;
+            return string.IsNullOrEmpty(key) ? "X" : key;
         }
 
         private void SetReadyState(bool ready, GeometricStone candidate)
@@ -295,6 +297,10 @@ namespace Chapter1.BridgePatching
             stoneToSnap.SnapToSocket(SnapPoint, () =>
             {
                 PlaySnapSound();
+                Vector3 fxPos = SnapPoint != null ? SnapPoint.position : transform.position;
+                VFXManager.Play(VFXId.SocketSnap, fxPos, Vector3.up, 1.05f);
+                AudioManager.Library?.vfxComboChime?.PlayAt(fxPos, 0.80f);
+                GameFeelManager.TriggerRumble(PlayerType.Olly, 0.24f, 0.42f, 0.12f);
                 OnSocketFilled?.Invoke(this);
             });
         }

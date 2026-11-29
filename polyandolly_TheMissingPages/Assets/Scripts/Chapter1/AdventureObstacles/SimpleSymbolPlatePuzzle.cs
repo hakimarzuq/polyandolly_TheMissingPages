@@ -243,7 +243,14 @@ namespace Chapter1.AdventureObstacles
             _isSolved = true;
             foreach (var s in slots) s.isLockedCompleted = true;
             if (enableTargetColliderOnSolve) SetTargetColliders(true);
-            PlayNote(783.99f);
+            if (Application.isPlaying && PolyAndOlly.Audio.AudioManager.Library?.sharedSuccess != null)
+            {
+                PolyAndOlly.Audio.AudioManager.Library.sharedSuccess.PlayAt(transform.position, 0.9f);
+            }
+            else
+            {
+                PlayNote(783.99f);
+            }
             RefreshPlateVisuals();
             onSolved?.Invoke();
         }
@@ -316,6 +323,21 @@ namespace Chapter1.AdventureObstacles
         private void PlayNote(float freq)
         {
             if (!Application.isPlaying) return;
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null)
+            {
+                if (freq < 260f && lib.sharedError != null)
+                {
+                    lib.sharedError.PlayAt(transform.position, 0.85f);
+                    return;
+                }
+                if (lib.ch1SymbolPlateNote != null)
+                {
+                    float pitch = Mathf.Clamp(freq / 523.25f, 0.5f, 2.0f);
+                    lib.ch1SymbolPlateNote.PlayAt(transform.position, 0.85f, pitch);
+                    return;
+                }
+            }
             AudioSource src = GetComponent<AudioSource>();
             if (src == null) src = gameObject.AddComponent<AudioSource>();
             src.spatialBlend = 0f;

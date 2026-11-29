@@ -76,7 +76,16 @@ namespace Chapter3.NetBuild
                     rt.sizeDelta = new Vector2(215f, 44f);
 
                     Image img = panel.AddComponent<Image>();
-                    img.color = new Color(0.07f, 0.10f, 0.17f, 0.78f);
+                    Sprite paperKraft = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite("InGameHUD/hud_paper_kraft");
+                    if (paperKraft != null)
+                    {
+                        img.sprite = paperKraft;
+                        img.color = Color.white;
+                    }
+                    else
+                    {
+                        img.color = new Color(0.24f, 0.16f, 0.11f, 0.92f);
+                    }
                     img.raycastTarget = false;
 
                     var vlg = panel.AddComponent<VerticalLayoutGroup>();

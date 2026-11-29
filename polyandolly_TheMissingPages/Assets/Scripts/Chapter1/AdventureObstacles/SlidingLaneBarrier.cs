@@ -13,6 +13,8 @@ namespace Chapter1.AdventureObstacles
 
         private Vector3 _originLocalPos;
         private bool _cachedOrigin = false;
+        private float _prevRaw = 0f;
+        private int _prevDir = 0;
 
         public void Configure(Vector3 slideOffset, float speed = 0.55f, float phase = 0f)
         {
@@ -35,6 +37,14 @@ namespace Chapter1.AdventureObstacles
         private void FixedUpdate()
         {
             float raw = Mathf.PingPong((Time.fixedTime * cycleSpeed) + phaseOffset, 1.0f);
+            int dir = raw > _prevRaw ? 1 : (raw < _prevRaw ? -1 : _prevDir);
+            if (Application.isPlaying && _prevDir != 0 && dir != _prevDir)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.ch1SlidingBarrierMove?.PlayAt(transform.position, 0.65f);
+            }
+            _prevRaw = raw;
+            _prevDir = dir;
+
             float smooth = Mathf.SmoothStep(0f, 1f, raw);
             transform.localPosition = _originLocalPos + localSlideOffset * (smooth - 0.5f);
         }

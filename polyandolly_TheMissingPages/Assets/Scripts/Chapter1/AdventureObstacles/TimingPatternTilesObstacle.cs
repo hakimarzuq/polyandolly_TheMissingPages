@@ -28,6 +28,10 @@ namespace Chapter1.AdventureObstacles
         private Color _safeColor = new Color(1.0f, 0.84f, 0.14f);
         private Color _warnColor = new Color(1.0f, 0.35f, 0.18f);
         private Color _offColor = new Color(0.24f, 0.24f, 0.28f);
+        private bool _prevAActive = true;
+        private bool _prevBActive = false;
+        private bool _prevBlinkHigh = false;
+        private int _warnTickStep = 0;
 
         public void Configure(List<PatternTile> tileList, float halfCycle = 2.6f)
         {
@@ -60,6 +64,31 @@ namespace Chapter1.AdventureObstacles
             bool bWarn = bActive && tMod > (period - warningBlinkSeconds);
 
             float blink = (Mathf.Sin(Time.time * 22f) > 0f) ? 1f : 0.25f;
+
+            if (Application.isPlaying && tiles.Count > 0)
+            {
+                Vector3 audioPos = tiles[tiles.Count / 2].tileRoot != null ? tiles[tiles.Count / 2].tileRoot.position : transform.position;
+                if (aActive != _prevAActive || bActive != _prevBActive)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.ch1TimingTileFlip?.PlayAt(audioPos, 0.78f);
+                    _warnTickStep = 0;
+                }
+                bool anyWarn = aWarn || bWarn;
+                bool blinkHigh = blink > 0.5f;
+                if (anyWarn && blinkHigh && !_prevBlinkHigh)
+                {
+                    float pitch = 1.0f + Mathf.Min(_warnTickStep, 3) * 0.10f;
+                    PolyAndOlly.Audio.AudioManager.Library?.ch1TimingTileTick?.PlayAt(audioPos, 0.68f, pitch);
+                    _warnTickStep++;
+                }
+                else if (!anyWarn)
+                {
+                    _warnTickStep = 0;
+                }
+                _prevAActive = aActive;
+                _prevBActive = bActive;
+                _prevBlinkHigh = blinkHigh;
+            }
 
             for (int i = 0; i < tiles.Count; i++)
             {

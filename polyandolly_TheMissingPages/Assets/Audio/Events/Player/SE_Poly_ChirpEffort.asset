@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d51df3d678855c648abd6c1b40300799, type: 3}
+  m_Name: SE_Poly_ChirpEffort
+  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Audio.SoundEventSO
+  clips:
+  - {fileID: 8300000, guid: 4d31ba7ab7e57d445b070a4cf30d28e7, type: 3}
+  - {fileID: 8300000, guid: 3500ca86d61f4504689bfbb21d3c5505, type: 3}
+  - {fileID: 8300000, guid: f6982b84e0b32a04eac6402161ba7600, type: 3}
+  avoidRepeatLast: 1
+  mixerGroup: {fileID: -6372240020393541089, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  ignoreListenerPause: 0
+  volume: 0.88
+  volumeJitter: {x: 0.93, y: 1}
+  pitchRange: {x: 0.96, y: 1.06}
+  cooldownSeconds: 0.25
+  spatialBlend: 0.55
+  minDistance: 16
+  maxDistance: 65

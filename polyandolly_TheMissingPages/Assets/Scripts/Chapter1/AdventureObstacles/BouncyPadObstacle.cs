@@ -1,6 +1,8 @@
 using System.Collections;
 using UnityEngine;
+using PolyAndOlly.Audio;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.AdventureObstacles
 {
@@ -106,6 +108,25 @@ namespace Chapter1.AdventureObstacles
             player.isGrounded = false;
             TriggerSquashAnimation();
             PlayBoingSound();
+
+            Vector3 vfxPos = transform.position + Vector3.up * 0.25f;
+            player.GetComponent<JuiceSquashStretch>()?.PulseDoubleJump();
+            if (superBounce)
+            {
+                VFXManager.Play(VFXId.BouncySuperLaunch, vfxPos, Vector3.up, 1.2f);
+                GameFeelManager.TriggerHitStop(0.042f, 0.06f);
+                GameFeelManager.AddCameraTrauma(0.38f, vfxPos, 24f, player.Type);
+                GameFeelManager.AddCameraFovPunch(4.0f, player.Type);
+                GameFeelManager.TriggerRumble(player.Type, 0.55f, 0.72f, 0.16f);
+                AudioManager.Library?.playerAirWhooshBounce?.PlayAt(vfxPos, 0.92f, 1.08f);
+            }
+            else
+            {
+                VFXManager.Play(VFXId.BouncyLaunch, vfxPos, Vector3.up, 1.0f);
+                GameFeelManager.AddCameraFovPunch(2.2f, player.Type);
+                GameFeelManager.TriggerRumble(player.Type, 0.24f, 0.36f, 0.10f);
+                AudioManager.Library?.playerAirWhooshBounce?.PlayAt(vfxPos, 0.72f, 1.0f);
+            }
         }
 
         private IEnumerator AirCarryRoutine(BasePlayerController player, Vector3 horizCarry)
@@ -161,6 +182,12 @@ namespace Chapter1.AdventureObstacles
 
         private void PlayBoingSound()
         {
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.sharedBouncyPad != null && lib.sharedBouncyPad.CanPlayNow())
+            {
+                lib.sharedBouncyPad.PlayAt(transform.position, 0.90f);
+                return;
+            }
             if (audioSource == null) return;
             if (_boingClip == null)
             {

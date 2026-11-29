@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.RiverCrossing
 {
@@ -224,6 +225,8 @@ namespace Chapter1.RiverCrossing
             {
                 audioSource.PlayOneShot(pressSound);
             }
+            VFXManager.Play(VFXId.ButtonPressWave, transform.position + Vector3.up * 0.06f, Vector3.up, 0.9f);
+            GameFeelManager.TriggerRumble(null, 0.18f, 0.28f, 0.08f);
 
             OnPressedStateChanged?.Invoke(true);
             Debug.Log("<color=green>[PressureButton]</color> Tombol DI-SLAM! Status ON, batu sungai terangkat.");

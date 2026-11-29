@@ -27,8 +27,8 @@ namespace PolyAndOlly.UI
         [Tooltip("Jarak maksimal pemain dapat menekan tombol interaksi untuk berbicara dengan NPC.")]
         [SerializeField] private float interactDistance = 3.8f;
 
-        [Tooltip("Offset vertikal badge tombol di atas kepala NPC.")]
-        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 2.65f, 0f);
+        [Tooltip("Offset vertikal badge tombol di atas puncak collider / kepala NPC.")]
+        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 1.25f, 0f);
 
         [Header("Proximity Sparkle Pop-In")]
         [Tooltip("Jika aktif, Guide tersembunyi dulu lalu muncul mendadak disertai percikan saat pemain masuk radius.")]
@@ -156,6 +156,8 @@ namespace PolyAndOlly.UI
                 _interactUI.ActionLabel = "Bicara";
                 _interactUI.TargetPlayer = PromptTargetPlayer.Anyone;
                 _interactUI.MaxDistance = interactDistance;
+                // Guard against stale legacy serialized promptOffset values (2.65m+) in existing scenes
+                if (promptOffset.y > 1.45f) promptOffset = new Vector3(promptOffset.x, 1.25f, promptOffset.z);
                 _interactUI.PromptOffset = promptOffset;
                 _interactUI.enabled = !useProximityPopIn || _isManifested;
             }
@@ -590,6 +592,12 @@ namespace PolyAndOlly.UI
 
         private void PlaySparklePopSound()
         {
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.npcPopInSparkle != null && lib.npcPopInSparkle.CanPlayNow())
+            {
+                lib.npcPopInSparkle.PlayAt(transform.position, 0.72f);
+                return;
+            }
             if (_sfxSource == null)
             {
                 _sfxSource = GetComponent<AudioSource>();

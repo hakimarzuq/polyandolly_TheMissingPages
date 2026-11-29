@@ -185,14 +185,23 @@ namespace PolyAndOlly.UI
             pillBackground = pillContainer.GetComponent<Image>();
             if (pillBackground != null)
             {
-                pillBackground.color = new Color(0.047f, 0.063f, 0.090f, 0.90f); // Elegan #0C1017 ~90%
+                Sprite paperStrip = TearawayHudThemeHelper.LoadSprite("InGameHUD/hud_strip_orange");
+                if (paperStrip != null)
+                {
+                    pillBackground.sprite = paperStrip;
+                    pillBackground.color = Color.white;
+                }
+                else
+                {
+                    pillBackground.color = new Color(0.24f, 0.16f, 0.10f, 0.94f);
+                }
                 pillBackground.raycastTarget = false;
             }
 
             pillOutline = pillContainer.GetComponent<Outline>();
             if (pillOutline != null)
             {
-                pillOutline.effectColor = new Color(0.25f, 0.30f, 0.38f, 0.85f);
+                pillOutline.effectColor = new Color(0.98f, 0.94f, 0.84f, 0.45f);
                 pillOutline.effectDistance = new Vector2(1.5f, -1.5f);
             }
 
@@ -388,7 +397,8 @@ namespace PolyAndOlly.UI
             bool isP2Kb = IsKeyboardProfile2(driver);
 
             string laneAction;
-            string dismountAction = "<color=#FFDF59><b>[X]</b></color> Turun";
+            string dismountKey = isPad ? "[X]" : (isP2Kb ? "[Del]" : "[X]");
+            string dismountAction = $"<color=#FFDF59><b>{dismountKey}</b></color> Turun";
 
             if (isPad)
             {
@@ -435,10 +445,10 @@ namespace PolyAndOlly.UI
         {
             if (player != null)
             {
-                if (player.GetEffectiveInputSource() == InputSourceType.GamepadDevice) return true;
-                if (player.GetEffectiveGamepad() != null) return true;
+                return player.GetEffectiveInputSource() == InputSourceType.GamepadDevice
+                    || player.GetEffectiveGamepad() != null;
             }
-            if (Gamepad.all.Count > fallbackIndex && Gamepad.all[fallbackIndex] != null) return true;
+            if (ActiveInputDeviceTracker.IsGamepadActive() && Gamepad.all.Count > fallbackIndex && Gamepad.all[fallbackIndex] != null) return true;
             return false;
         }
 

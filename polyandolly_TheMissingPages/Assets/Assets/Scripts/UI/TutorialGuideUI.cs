@@ -68,6 +68,9 @@ namespace PolyAndOlly.UI
         private TMP_Text _pageContentText;
         private TMP_Text _pageIndicatorText;
         private TMP_Text _promptFooterText;
+        private RectTransform _namePillRect;
+        private RectTransform _promptPillRect;
+        private KeyCapTagRefs _footerKeyCapRefs;
         private RectTransform _dividerRect;
         private RectTransform _contentRect;
         private Button _closeButton;
@@ -118,9 +121,7 @@ namespace PolyAndOlly.UI
             }
 
             // Input Lanjut / Interaksi (X di gamepad, E di P1, F di P2)
-            InputSourceType src = (_triggeringPlayer != null) 
-                ? _triggeringPlayer.GetEffectiveInputSource() 
-                : (pad != null ? InputSourceType.GamepadDevice : InputSourceType.KeyboardProfile1);
+            InputSourceType src = ActiveInputDeviceTracker.ResolveEffectiveSource(_triggeringPlayer);
 
             if (PlayerActionMapping.IsInteractPressed(src, pad))
             {
@@ -136,7 +137,9 @@ namespace PolyAndOlly.UI
             if (isOpen) return;
             EnsureUIHierarchy();
 
-            _npcTitle = string.IsNullOrEmpty(title) ? "PANDUAN CARA BERMAIN" : title;
+            string rawTitle = string.IsNullOrEmpty(title) ? "PANDUAN CARA BERMAIN" : title;
+            _npcTitle = TearawayHudThemeHelper.SanitizeSupportedDisplayText(rawTitle);
+            if (string.IsNullOrEmpty(_npcTitle)) _npcTitle = "PANDUAN CARA BERMAIN";
             _currentPages = (pages != null && pages.Count > 0) 
                 ? pages 
                 : new List<TutorialPage> { new TutorialPage("Info", "Tidak ada petunjuk tersedia.") };
@@ -146,6 +149,10 @@ namespace PolyAndOlly.UI
             _openTime = Time.unscaledTime;
 
             isOpen = true;
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.uiDialogOpen?.Play();
+            }
             if (_canvas != null) _canvas.enabled = true;
             if (_canvasGroup != null)
             {
@@ -164,6 +171,10 @@ namespace PolyAndOlly.UI
         public void Close()
         {
             if (!isOpen) return;
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.uiDialogClose?.Play();
+            }
             isOpen = false;
 
             if (_canvasGroup != null)
@@ -188,6 +199,7 @@ namespace PolyAndOlly.UI
             if (_currentPageIndex < _currentPages.Count - 1)
             {
                 _currentPageIndex++;
+                if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiPageTurn?.Play();
                 RenderCurrentPage();
             }
             else
@@ -203,6 +215,7 @@ namespace PolyAndOlly.UI
             if (_currentPageIndex > 0)
             {
                 _currentPageIndex--;
+                if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiPageTurn?.Play();
                 RenderCurrentPage();
             }
         }
@@ -213,7 +226,15 @@ namespace PolyAndOlly.UI
 
             var page = _currentPages[Mathf.Clamp(_currentPageIndex, 0, _currentPages.Count - 1)];
 
-            if (_npcTitleText != null) _npcTitleText.text = $"<color=#00E5FF>{_npcTitle.ToUpper()}</color>";
+            if (_npcTitleText != null)
+            {
+                _npcTitleText.text = TearawayHudThemeHelper.SanitizeSupportedDisplayText(_npcTitle).ToUpper();
+                if (_namePillRect != null)
+                {
+                    float prefW = _npcTitleText.GetPreferredValues(_npcTitleText.text, 900f, 78f).x;
+                    _namePillRect.sizeDelta = new Vector2(Mathf.Clamp(prefW + 76f, 360f, 680f), 78f);
+                }
+            }
             bool hasSubTitle = !string.IsNullOrWhiteSpace(page.pageTitle);
             if (_pageTitleText != null)
             {
@@ -222,20 +243,20 @@ namespace PolyAndOlly.UI
             }
             if (_dividerRect != null)
             {
-                _dividerRect.anchorMin = new Vector2(0.06f, hasSubTitle ? 0.72f : 0.835f);
-                _dividerRect.anchorMax = new Vector2(0.94f, hasSubTitle ? 0.725f : 0.84f);
+                _dividerRect.anchorMin = new Vector2(0.055f, hasSubTitle ? 0.65f : 0.78f);
+                _dividerRect.anchorMax = new Vector2(0.945f, hasSubTitle ? 0.656f : 0.786f);
             }
             if (_contentRect != null)
             {
-                _contentRect.anchorMin = new Vector2(0.06f, 0.22f);
-                _contentRect.anchorMax = new Vector2(0.94f, hasSubTitle ? 0.70f : 0.80f);
+                _contentRect.anchorMin = new Vector2(0.055f, 0.14f);
+                _contentRect.anchorMax = new Vector2(0.945f, hasSubTitle ? 0.63f : 0.76f);
             }
 
-            // Format teks dengan substitusi placeholder dinamis jika ada
+            // Format teks dengan substitusi placeholder dinamis (sepia high-contrast di atas kertas krem)
             string content = page.pageContent;
             string interactKey = GetCurrentInteractKeyName();
-            content = content.Replace("{INTERACT}", $"<color=#FFE066><b>[{interactKey}]</b></color>");
-            content = content.Replace("{JUMP}", "<color=#80FF80><b>[Lompat]</b></color>");
+            content = content.Replace("{INTERACT}", $"<color=#A33214><b>[{interactKey}]</b></color>");
+            content = content.Replace("{JUMP}", "<color=#1F6B36><b>[Lompat]</b></color>");
 
             if (_pageContentText != null) _pageContentText.text = content;
 
@@ -249,10 +270,10 @@ namespace PolyAndOlly.UI
 
         private string GetCurrentInteractKeyName()
         {
-            InputSourceType src = (_triggeringPlayer != null) 
-                ? _triggeringPlayer.GetEffectiveInputSource() 
-                : (Gamepad.current != null ? InputSourceType.GamepadDevice : InputSourceType.KeyboardProfile1);
-            Gamepad pad = (_triggeringPlayer != null) ? _triggeringPlayer.GetEffectiveGamepad() : Gamepad.current;
+            InputSourceType src = ActiveInputDeviceTracker.ResolveEffectiveSource(_triggeringPlayer);
+            Gamepad pad = (_triggeringPlayer != null)
+                ? _triggeringPlayer.GetEffectiveGamepad()
+                : (Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current);
 
             string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.Interact, src, pad);
             if (string.IsNullOrEmpty(key))
@@ -264,13 +285,30 @@ namespace PolyAndOlly.UI
 
         private void UpdatePromptFooter()
         {
-            if (_promptFooterText == null) return;
+            if (_promptPillRect == null) return;
 
             string key = GetCurrentInteractKeyName();
             bool isLast = (_currentPageIndex >= _currentPages.Count - 1);
             string actionWord = isLast ? "Tutup" : "Lanjut";
+            PromptColorVariant variant = isLast ? PromptColorVariant.Green : PromptColorVariant.Cobalt;
 
-            _promptFooterText.text = $"Tekan <color=#FFE066><b>[{key}]</b></color> {actionWord}  •  <size=85%><color=#A0A0A0>[B / Esc]</color> Batal</size>";
+            _footerKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                _promptPillRect,
+                key,
+                actionWord,
+                variant,
+                56f,
+                22f,
+                20f,
+                out float computedWidth,
+                "TutorialDialog/dialog_prompt_pill");
+
+            _promptFooterText = _footerKeyCapRefs.actionText;
+            _promptPillRect.sizeDelta = new Vector2(computedWidth, 56f);
+            if (_nextButton != null && _footerKeyCapRefs.actionTagImage != null)
+            {
+                _nextButton.targetGraphic = _footerKeyCapRefs.actionTagImage;
+            }
         }
 
         private void LockAllPlayersMovement(bool locked)
@@ -308,9 +346,14 @@ namespace PolyAndOlly.UI
             _canvasGroup = GetComponent<CanvasGroup>();
             if (_canvasGroup == null) _canvasGroup = gameObject.AddComponent<CanvasGroup>();
 
-            // 1. Overlay Latar Gelap
+            // 1. Overlay Tearaway Dialog Bubble (Bottom-docked storybook speech card)
             if (_panelRoot == null)
             {
+                Sprite spBubble = TearawayHudThemeHelper.LoadSprite("TutorialDialog/dialog_bubble_bg");
+                Sprite spNamePill = TearawayHudThemeHelper.LoadSprite("TutorialDialog/dialog_name_pill");
+                Sprite spPageBadge = TearawayHudThemeHelper.LoadSprite("TutorialDialog/dialog_page_badge");
+                Sprite spPromptPill = TearawayHudThemeHelper.LoadSprite("TutorialDialog/dialog_prompt_pill");
+
                 _panelRoot = new GameObject("Panel_Root");
                 _panelRoot.transform.SetParent(transform, false);
 
@@ -321,62 +364,75 @@ namespace PolyAndOlly.UI
                 rtRoot.offsetMax = Vector2.zero;
 
                 var bgImg = _panelRoot.AddComponent<Image>();
-                bgImg.color = new Color(0.04f, 0.06f, 0.10f, 0.85f); // Dark translucent backdrop
+                bgImg.color = new Color(0.08f, 0.05f, 0.03f, 0.42f);
 
-                // 2. Dialog Card Tengah
+                // 2. Tearaway Cream Paper Speech Bubble (1360x380 near bottom-center)
                 var card = new GameObject("Dialog_Card");
                 card.transform.SetParent(_panelRoot.transform, false);
 
                 var rtCard = card.AddComponent<RectTransform>();
-                rtCard.anchorMin = new Vector2(0.5f, 0.5f);
-                rtCard.anchorMax = new Vector2(0.5f, 0.5f);
-                rtCard.pivot = new Vector2(0.5f, 0.5f);
-                rtCard.sizeDelta = new Vector2(1040f, 620f);
+                rtCard.anchorMin = new Vector2(0.5f, 0f);
+                rtCard.anchorMax = new Vector2(0.5f, 0f);
+                rtCard.pivot = new Vector2(0.5f, 0f);
+                rtCard.anchoredPosition = new Vector2(0f, 52f);
+                rtCard.sizeDelta = new Vector2(1380f, 380f);
 
                 var cardImg = card.AddComponent<Image>();
-                cardImg.color = new Color(0.12f, 0.15f, 0.22f, 0.98f); // High-contrast navy card
+                if (spBubble != null)
+                {
+                    cardImg.sprite = spBubble;
+                    cardImg.color = Color.white;
+                }
+                else
+                {
+                    cardImg.color = TearawayHudThemeHelper.PaperCream;
+                }
 
-                // Outline Card
-                var outline = card.AddComponent<Outline>();
-                outline.effectColor = new Color(0f, 0.85f, 1f, 0.5f); // Cyan neon glow outline
-                outline.effectDistance = new Vector2(3f, -3f);
+                // 3. NPC Nameplate Ribbon overlapping top-left corner of bubble
+                var namePillGO = new GameObject("NPC_NamePill");
+                namePillGO.transform.SetParent(card.transform, false);
+                var rtNamePill = namePillGO.AddComponent<RectTransform>();
+                rtNamePill.anchorMin = new Vector2(0f, 1f);
+                rtNamePill.anchorMax = new Vector2(0f, 1f);
+                rtNamePill.pivot = new Vector2(0f, 0.5f);
+                rtNamePill.anchoredPosition = new Vector2(42f, -4f);
+                rtNamePill.sizeDelta = new Vector2(440f, 78f);
+                _namePillRect = rtNamePill;
+                var namePillImg = namePillGO.AddComponent<Image>();
+                if (spNamePill != null) { namePillImg.sprite = spNamePill; namePillImg.color = Color.white; }
+                else namePillImg.color = TearawayHudThemeHelper.BlueprintNavy;
 
-                // Top Accent Strip
-                var topStrip = new GameObject("Top_Accent_Strip");
-                topStrip.transform.SetParent(card.transform, false);
-                var rtStrip = topStrip.AddComponent<RectTransform>();
-                rtStrip.anchorMin = new Vector2(0f, 1f);
-                rtStrip.anchorMax = new Vector2(1f, 1f);
-                rtStrip.pivot = new Vector2(0.5f, 1f);
-                rtStrip.sizeDelta = new Vector2(0f, 6f);
-                var stripImg = topStrip.AddComponent<Image>();
-                stripImg.color = new Color(0f, 0.9f, 1f, 1f);
-
-                // 3. NPC Title Header
                 var titleGO = new GameObject("NPC_Title_TMP");
-                titleGO.transform.SetParent(card.transform, false);
+                titleGO.transform.SetParent(namePillGO.transform, false);
                 var rtTitle = titleGO.AddComponent<RectTransform>();
-                rtTitle.anchorMin = new Vector2(0.06f, 0.86f);
-                rtTitle.anchorMax = new Vector2(0.85f, 0.96f);
-                rtTitle.offsetMin = Vector2.zero;
-                rtTitle.offsetMax = Vector2.zero;
+                rtTitle.anchorMin = Vector2.zero;
+                rtTitle.anchorMax = Vector2.one;
+                rtTitle.offsetMin = new Vector2(28f, 6f);
+                rtTitle.offsetMax = new Vector2(-28f, -6f);
                 _npcTitleText = titleGO.AddComponent<TextMeshProUGUI>();
-                _npcTitleText.alignment = TextAlignmentOptions.Left;
-                _npcTitleText.fontSize = 24f;
+                _npcTitleText.alignment = TextAlignmentOptions.Center;
+                _npcTitleText.fontSize = 21f;
+                _npcTitleText.enableAutoSizing = true;
+                _npcTitleText.fontSizeMin = 14f;
+                _npcTitleText.fontSizeMax = 21f;
+                _npcTitleText.textWrappingMode = TextWrappingModes.NoWrap;
                 _npcTitleText.fontStyle = FontStyles.Bold;
+                _npcTitleText.color = TearawayHudThemeHelper.PaperCream;
                 _npcTitleText.text = "PANDUAN CARA BERMAIN";
 
-                // Close (X) Button di Pojok Kanan Atas
+                // Close (X) Origami Stamp Button at top-right corner
                 var closeBtnGO = new GameObject("Close_Button");
                 closeBtnGO.transform.SetParent(card.transform, false);
                 var rtClose = closeBtnGO.AddComponent<RectTransform>();
-                rtClose.anchorMin = new Vector2(0.92f, 0.87f);
-                rtClose.anchorMax = new Vector2(0.97f, 0.96f);
-                rtClose.offsetMin = Vector2.zero;
-                rtClose.offsetMax = Vector2.zero;
+                rtClose.anchorMin = new Vector2(1f, 1f);
+                rtClose.anchorMax = new Vector2(1f, 1f);
+                rtClose.pivot = new Vector2(1f, 1f);
+                rtClose.anchoredPosition = new Vector2(-24f, 12f);
+                rtClose.sizeDelta = new Vector2(54f, 54f);
                 var btnImg = closeBtnGO.AddComponent<Image>();
-                btnImg.color = new Color(0.8f, 0.2f, 0.2f, 0.8f);
+                TearawayHudThemeHelper.ApplySlicedSprite(btnImg, "InGameHUD/hud_keycap_crimson", TearawayHudThemeHelper.CrimsonRibbon);
                 _closeButton = closeBtnGO.AddComponent<Button>();
+                _closeButton.targetGraphic = btnImg;
                 _closeButton.onClick.AddListener(Close);
 
                 var xTextGO = new GameObject("X_TMP");
@@ -385,84 +441,115 @@ namespace PolyAndOlly.UI
                 rtX.anchorMin = Vector2.zero;
                 rtX.anchorMax = Vector2.one;
                 rtX.offsetMin = Vector2.zero;
-                rtX.offsetMax = Vector2.zero;
+                rtX.offsetMax = new Vector2(0f, 2f);
                 var xTmp = xTextGO.AddComponent<TextMeshProUGUI>();
                 xTmp.alignment = TextAlignmentOptions.Center;
-                xTmp.fontSize = 22f;
+                xTmp.fontSize = 23f;
                 xTmp.fontStyle = FontStyles.Bold;
                 xTmp.text = "X";
-                xTmp.color = Color.white;
+                xTmp.color = TearawayHudThemeHelper.PaperCream;
 
-                // 4. Page Subtitle
+                // 4. Page Subtitle (dark sepia warm header)
                 var pageTitleGO = new GameObject("Page_Title_TMP");
                 pageTitleGO.transform.SetParent(card.transform, false);
                 var rtPTitle = pageTitleGO.AddComponent<RectTransform>();
-                rtPTitle.anchorMin = new Vector2(0.06f, 0.74f);
-                rtPTitle.anchorMax = new Vector2(0.94f, 0.84f);
+                rtPTitle.anchorMin = new Vector2(0.055f, 0.68f);
+                rtPTitle.anchorMax = new Vector2(0.88f, 0.84f);
                 rtPTitle.offsetMin = Vector2.zero;
                 rtPTitle.offsetMax = Vector2.zero;
                 _pageTitleText = pageTitleGO.AddComponent<TextMeshProUGUI>();
                 _pageTitleText.alignment = TextAlignmentOptions.Left;
-                _pageTitleText.fontSize = 28f;
+                _pageTitleText.fontSize = 25f;
                 _pageTitleText.fontStyle = FontStyles.Bold;
-                _pageTitleText.color = new Color(1f, 0.88f, 0.4f, 1f); // Warm gold title
+                _pageTitleText.color = new Color(0.55f, 0.25f, 0.08f, 1f);
                 _pageTitleText.text = string.Empty;
 
-                // 5. Divider Line
+                // 5. Divider Stitch Line
                 var divider = new GameObject("Divider");
                 divider.transform.SetParent(card.transform, false);
                 var rtDiv = divider.AddComponent<RectTransform>();
-                rtDiv.anchorMin = new Vector2(0.06f, 0.72f);
-                rtDiv.anchorMax = new Vector2(0.94f, 0.725f);
+                rtDiv.anchorMin = new Vector2(0.055f, 0.65f);
+                rtDiv.anchorMax = new Vector2(0.945f, 0.656f);
                 rtDiv.offsetMin = Vector2.zero;
                 rtDiv.offsetMax = Vector2.zero;
                 var divImg = divider.AddComponent<Image>();
-                divImg.color = new Color(1f, 1f, 1f, 0.15f);
+                divImg.color = new Color(0.45f, 0.32f, 0.20f, 0.28f);
                 _dividerRect = rtDiv;
 
-                // 6. Content Text Area
+                // 6. Content Text Area (high-contrast dark sepia ink on warm cream paper)
                 var contentGO = new GameObject("Page_Content_TMP");
                 contentGO.transform.SetParent(card.transform, false);
                 var rtContent = contentGO.AddComponent<RectTransform>();
-                rtContent.anchorMin = new Vector2(0.06f, 0.22f);
-                rtContent.anchorMax = new Vector2(0.94f, 0.70f);
+                rtContent.anchorMin = new Vector2(0.055f, 0.14f);
+                rtContent.anchorMax = new Vector2(0.945f, 0.63f);
                 rtContent.offsetMin = Vector2.zero;
                 rtContent.offsetMax = Vector2.zero;
                 _contentRect = rtContent;
                 _pageContentText = contentGO.AddComponent<TextMeshProUGUI>();
                 _pageContentText.alignment = TextAlignmentOptions.TopLeft;
                 _pageContentText.fontSize = 24f;
-                _pageContentText.lineSpacing = 16f;
-                _pageContentText.color = new Color(0.92f, 0.94f, 0.98f, 1f);
+                _pageContentText.lineSpacing = 12f;
+                _pageContentText.color = TearawayHudThemeHelper.InkSepia;
                 _pageContentText.text = "Isi penjelasan panduan cara bermain akan tampil di sini...";
 
-                // 7. Page Indicator (e.g. "1 / 3")
+                // 7. Page Indicator Badge (bottom-left overlapping card edge)
+                var indPillGO = new GameObject("Page_Indicator_Badge");
+                indPillGO.transform.SetParent(card.transform, false);
+                var rtIndPill = indPillGO.AddComponent<RectTransform>();
+                rtIndPill.anchorMin = new Vector2(0f, 0f);
+                rtIndPill.anchorMax = new Vector2(0f, 0f);
+                rtIndPill.pivot = new Vector2(0f, 0.5f);
+                rtIndPill.anchoredPosition = new Vector2(54f, 6f);
+                rtIndPill.sizeDelta = new Vector2(118f, 48f);
+                var indPillImg = indPillGO.AddComponent<Image>();
+                if (spPageBadge != null) { indPillImg.sprite = spPageBadge; indPillImg.color = Color.white; }
+                else indPillImg.color = TearawayHudThemeHelper.KraftHardcover;
+
                 var indGO = new GameObject("Page_Indicator_TMP");
-                indGO.transform.SetParent(card.transform, false);
+                indGO.transform.SetParent(indPillGO.transform, false);
                 var rtInd = indGO.AddComponent<RectTransform>();
-                rtInd.anchorMin = new Vector2(0.06f, 0.08f);
-                rtInd.anchorMax = new Vector2(0.30f, 0.17f);
+                rtInd.anchorMin = Vector2.zero;
+                rtInd.anchorMax = Vector2.one;
                 rtInd.offsetMin = Vector2.zero;
                 rtInd.offsetMax = Vector2.zero;
                 _pageIndicatorText = indGO.AddComponent<TextMeshProUGUI>();
-                _pageIndicatorText.alignment = TextAlignmentOptions.Left;
-                _pageIndicatorText.fontSize = 20f;
-                _pageIndicatorText.color = new Color(0.6f, 0.75f, 0.9f, 0.85f);
+                _pageIndicatorText.alignment = TextAlignmentOptions.Center;
+                _pageIndicatorText.fontSize = 18f;
+                _pageIndicatorText.fontStyle = FontStyles.Bold;
+                _pageIndicatorText.color = TearawayHudThemeHelper.PaperCream;
                 _pageIndicatorText.text = "1 / 1";
 
-                // 8. Footer Prompt Dinamis
-                var promptGO = new GameObject("Prompt_Footer_TMP");
-                promptGO.transform.SetParent(card.transform, false);
-                var rtPrompt = promptGO.AddComponent<RectTransform>();
-                rtPrompt.anchorMin = new Vector2(0.35f, 0.08f);
-                rtPrompt.anchorMax = new Vector2(0.94f, 0.17f);
-                rtPrompt.offsetMin = Vector2.zero;
-                rtPrompt.offsetMax = Vector2.zero;
-                _promptFooterText = promptGO.AddComponent<TextMeshProUGUI>();
-                _promptFooterText.alignment = TextAlignmentOptions.Right;
-                _promptFooterText.fontSize = 20f;
-                _promptFooterText.color = Color.white;
-                _promptFooterText.text = "Tekan <b>[X]</b> Lanjut";
+                // 8. Next / Close Interactive Storybook Key-Tag Button (bottom-right overlapping card edge)
+                var promptPillGO = new GameObject("Prompt_Footer_Pill");
+                promptPillGO.transform.SetParent(card.transform, false);
+                var rtPromptPill = promptPillGO.AddComponent<RectTransform>();
+                rtPromptPill.anchorMin = new Vector2(1f, 0f);
+                rtPromptPill.anchorMax = new Vector2(1f, 0f);
+                rtPromptPill.pivot = new Vector2(1f, 0.5f);
+                rtPromptPill.anchoredPosition = new Vector2(-46f, 4f);
+                rtPromptPill.sizeDelta = new Vector2(200f, 56f);
+                _promptPillRect = rtPromptPill;
+
+                _footerKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                    rtPromptPill,
+                    "E",
+                    "Lanjut",
+                    PromptColorVariant.Cobalt,
+                    56f,
+                    22f,
+                    20f,
+                    out float footerW,
+                    "TutorialDialog/dialog_prompt_pill");
+                rtPromptPill.sizeDelta = new Vector2(footerW, 56f);
+                _promptFooterText = _footerKeyCapRefs.actionText;
+
+                _nextButton = promptPillGO.AddComponent<Button>();
+                _nextButton.transition = Selectable.Transition.ColorTint;
+                if (_footerKeyCapRefs.actionTagImage != null)
+                {
+                    _nextButton.targetGraphic = _footerKeyCapRefs.actionTagImage;
+                }
+                _nextButton.onClick.AddListener(NextPageOrClose);
             }
 
             // Awal tertutup

@@ -90,7 +90,16 @@ namespace PolyAndOlly.UI
 
             if (continueButtonText != null)
             {
-                continueButtonText.text = hasSave ? "CONTINUE" : "CONTINUE <size=60%><color=#777777>(KOSONG)</color></size>";
+                continueButtonText.text = hasSave
+                    ? "LANJUTKAN"
+                    : "LANJUTKAN <size=56%><color=#CBD5E1>(KOSONG)</color></size>";
+            }
+
+            if (continueButton != null)
+            {
+                CanvasGroup cg = continueButton.GetComponent<CanvasGroup>();
+                if (cg == null) cg = continueButton.gameObject.AddComponent<CanvasGroup>();
+                cg.alpha = hasSave ? 1f : 0.65f;
             }
 
             if (menuNavigator != null)

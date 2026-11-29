@@ -62,8 +62,13 @@ namespace PolyAndOlly.UI
 
         private void OnEnable()
         {
+            bool wasClosed = !_isOpen;
             _isOpen = true;
             _openedFrame = Time.frameCount;
+            if (wasClosed && Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.uiJournalOpen?.Play();
+            }
             EnsureFullscreenFitLayout();
             RefreshJournal();
         }
@@ -82,17 +87,27 @@ namespace PolyAndOlly.UI
 
         public void OpenJournal(Action onBack)
         {
+            bool alreadyOpen = _isOpen;
             _onBackCallback = onBack;
             _openedFrame = Time.frameCount;
+            _isGamepadActive = ActiveInputDeviceTracker.IsGamepadActive();
             gameObject.SetActive(true);
+            if (alreadyOpen && Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.uiJournalOpen?.Play();
+            }
             EnsureFullscreenFitLayout();
             RefreshJournal();
         }
 
         public void CloseJournal()
         {
-            gameObject.SetActive(false);
+            if (_isOpen && Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.uiJournalClose?.Play();
+            }
             _isOpen = false;
+            gameObject.SetActive(false);
             _onBackCallback?.Invoke();
             OnBackRequested?.Invoke();
         }
@@ -100,6 +115,10 @@ namespace PolyAndOlly.UI
         public void RefreshJournal()
         {
             _unlockedMaterials = StudyJournalManager.GetUnlockedMaterials();
+            if (_unlockedMaterials != null && _unlockedMaterials.Count > 1)
+            {
+                _unlockedMaterials.Sort((a, b) => string.Compare(a?.idMateri ?? "", b?.idMateri ?? "", StringComparison.Ordinal));
+            }
 
             if (_unlockedMaterials == null || _unlockedMaterials.Count == 0)
             {
@@ -109,11 +128,33 @@ namespace PolyAndOlly.UI
                     emptyMessageRoot.SetActive(true);
                     if (emptyMessageText != null)
                     {
-                        emptyMessageText.text = "Belum ada materi yang dipelajari.\nSelesaikan checkpoint untuk mengumpulkan materi di jurnal.";
+                        emptyMessageText.text = "Belum ada materi yang dipelajari.\nSelesaikan checkpoint atau bicara dengan pemandu untuk mengumpulkan materi di jurnal.";
+                        bool hasBookShell = emptyMessageRoot.transform.Find("EmptyBookShell") != null;
+                        emptyMessageText.color = hasBookShell ? new Color(0.18f, 0.12f, 0.08f, 1f) : TearawayBookChromeHelper.InkCreamWhite;
                     }
                 }
                 if (materialTabsContainer != null) materialTabsContainer.gameObject.SetActive(false);
-                if (pageIndicatorText != null) pageIndicatorText.text = "";
+                if (pageIndicatorText != null)
+                {
+                    pageIndicatorText.text = "";
+                    if (pageIndicatorText.transform.parent != null && pageIndicatorText.transform.parent.name == "TearawayPagePill")
+                    {
+                        pageIndicatorText.transform.parent.gameObject.SetActive(false);
+                    }
+                }
+                // Keep close button accessible on top-right even when journal is empty
+                if (backButton != null)
+                {
+                    Transform boxT = transform.Find("JournalBox") ?? transform;
+                    backButton.transform.SetParent(boxT, false);
+                    backButton.transform.SetAsLastSibling();
+                    backButton.gameObject.SetActive(true);
+                    RectTransform bRt = backButton.GetComponent<RectTransform>();
+                    bRt.anchorMin = new Vector2(0.89f, 0.80f);
+                    bRt.anchorMax = new Vector2(0.97f, 0.89f);
+                    bRt.offsetMin = Vector2.zero;
+                    bRt.offsetMax = Vector2.zero;
+                }
                 UpdateControlHints();
                 return;
             }
@@ -128,6 +169,7 @@ namespace PolyAndOlly.UI
             }
             _currentPageIndex = 0;
 
+            EnsureFullscreenFitLayout();
             RebuildMaterialTabs();
             DisplayCurrentMaterialPage();
             UpdateControlHints();
@@ -143,23 +185,34 @@ namespace PolyAndOlly.UI
                 Destroy(materialTabsContainer.GetChild(i).gameObject);
             }
 
-            // Bangun tab untuk setiap materi yang terbuka
+            // Bangun tab kertas potong Tearaway untuk setiap materi yang terbuka
             for (int i = 0; i < _unlockedMaterials.Count; i++)
             {
                 int index = i;
                 var mat = _unlockedMaterials[i];
 
-                GameObject tabGO = new GameObject($"Tab_{i}", typeof(RectTransform), typeof(Image), typeof(Button));
+                GameObject tabGO = new GameObject($"Tab_{i}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
                 tabGO.transform.SetParent(materialTabsContainer, false);
 
                 RectTransform rt = tabGO.GetComponent<RectTransform>();
-                rt.sizeDelta = new Vector2(170f, 44f);
+                rt.sizeDelta = new Vector2(210f, 44f);
+
+                LayoutElement le = tabGO.GetComponent<LayoutElement>();
+                le.preferredWidth = 210f;
+                le.flexibleWidth = 1f;
+                le.minWidth = 110f;
+                le.preferredHeight = 44f;
 
                 Image img = tabGO.GetComponent<Image>();
                 bool isSelected = (index == _selectedMaterialIndex);
-                img.color = isSelected ? new Color(0.15f, 0.55f, 0.95f, 1.0f) : new Color(0.18f, 0.22f, 0.30f, 0.9f);
+                img.color = isSelected ? TearawayBookChromeHelper.TabActiveColor : TearawayBookChromeHelper.TabInactiveColor;
 
                 Button btn = tabGO.GetComponent<Button>();
+                var cb = btn.colors;
+                cb.normalColor = Color.white;
+                cb.highlightedColor = new Color(1.0f, 0.97f, 0.88f, 1.0f);
+                cb.pressedColor = new Color(0.88f, 0.80f, 0.68f, 1.0f);
+                btn.colors = cb;
                 btn.onClick.AddListener(() =>
                 {
                     SelectMaterial(index);
@@ -168,23 +221,32 @@ namespace PolyAndOlly.UI
                 GameObject labelGO = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
                 labelGO.transform.SetParent(tabGO.transform, false);
                 RectTransform lRt = labelGO.GetComponent<RectTransform>();
-                lRt.anchorMin = Vector2.zero;
-                lRt.anchorMax = Vector2.one;
+                lRt.anchorMin = new Vector2(0.05f, 0.08f);
+                lRt.anchorMax = new Vector2(0.95f, 0.92f);
                 lRt.offsetMin = Vector2.zero;
                 lRt.offsetMax = Vector2.zero;
 
                 TextMeshProUGUI tmp = labelGO.GetComponent<TextMeshProUGUI>();
                 tmp.text = mat.judulMateri;
-                tmp.fontSize = 15f;
+                tmp.fontSize = 14f;
+                tmp.enableAutoSizing = true;
+                tmp.fontSizeMin = 10f;
+                tmp.fontSizeMax = 15f;
+                tmp.overflowMode = TextOverflowModes.Ellipsis;
+                tmp.textWrappingMode = TextWrappingModes.NoWrap;
                 tmp.fontStyle = isSelected ? FontStyles.Bold : FontStyles.Normal;
                 tmp.alignment = TextAlignmentOptions.Center;
-                tmp.color = isSelected ? Color.white : new Color(0.75f, 0.85f, 0.95f);
+                tmp.color = isSelected ? TearawayBookChromeHelper.InkDarkBrown : TearawayBookChromeHelper.InkMediumBrown;
             }
         }
 
         public void SelectMaterial(int index)
         {
             if (index < 0 || index >= _unlockedMaterials.Count) return;
+            if (index != _selectedMaterialIndex && Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.uiTabFlip?.Play();
+            }
             _selectedMaterialIndex = index;
             _currentPageIndex = 0;
             RebuildMaterialTabs();
@@ -194,6 +256,7 @@ namespace PolyAndOlly.UI
         public void PrevMaterial()
         {
             if (_unlockedMaterials.Count <= 1) return;
+            if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiTabFlip?.Play();
             _selectedMaterialIndex = (_selectedMaterialIndex - 1 + _unlockedMaterials.Count) % _unlockedMaterials.Count;
             _currentPageIndex = 0;
             RebuildMaterialTabs();
@@ -203,6 +266,7 @@ namespace PolyAndOlly.UI
         public void NextMaterial()
         {
             if (_unlockedMaterials.Count <= 1) return;
+            if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiTabFlip?.Play();
             _selectedMaterialIndex = (_selectedMaterialIndex + 1) % _unlockedMaterials.Count;
             _currentPageIndex = 0;
             RebuildMaterialTabs();
@@ -213,6 +277,7 @@ namespace PolyAndOlly.UI
         {
             var mat = GetActiveMaterial();
             if (mat == null || mat.jumlahHalaman <= 1) return;
+            if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiPageTurn?.Play();
             _currentPageIndex = (_currentPageIndex - 1 + mat.jumlahHalaman) % mat.jumlahHalaman;
             DisplayCurrentMaterialPage();
         }
@@ -221,6 +286,7 @@ namespace PolyAndOlly.UI
         {
             var mat = GetActiveMaterial();
             if (mat == null || mat.jumlahHalaman <= 1) return;
+            if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiPageTurn?.Play();
             _currentPageIndex = (_currentPageIndex + 1) % mat.jumlahHalaman;
             DisplayCurrentMaterialPage();
         }
@@ -248,7 +314,7 @@ namespace PolyAndOlly.UI
 
             if (pageIndicatorText != null)
             {
-                pageIndicatorText.text = $"Halaman {_currentPageIndex + 1} / {mat.jumlahHalaman}";
+                pageIndicatorText.text = $"{_currentPageIndex + 1} / {mat.jumlahHalaman}";
             }
 
             bool canSlide = mat.tombolGeserKiriKanan && mat.jumlahHalaman > 1;
@@ -305,25 +371,15 @@ namespace PolyAndOlly.UI
             Gamepad pad = Gamepad.current;
             Keyboard kb = Keyboard.current;
 
-            if (pad != null && pad.wasUpdatedThisFrame)
+            bool liveGamepad = ActiveInputDeviceTracker.IsGamepadActive();
+            if (liveGamepad != _isGamepadActive)
             {
-                if (!_isGamepadActive)
-                {
-                    _isGamepadActive = true;
-                    UpdateControlHints();
-                }
-            }
-            else if (kb != null && kb.anyKey.wasPressedThisFrame)
-            {
-                if (_isGamepadActive)
-                {
-                    _isGamepadActive = false;
-                    UpdateControlHints();
-                }
+                _isGamepadActive = liveGamepad;
+                UpdateControlHints();
             }
 
-            // 1. Back input (Keyboard: Esc / Y / J, atau Gamepad: L1 / leftShoulder atau B / buttonEast pada kedua pemain)
-            bool backPressed = (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.yKey.wasPressedThisFrame || kb.jKey.wasPressedThisFrame)) ||
+            // 1. Back input (Keyboard: Esc / Y, atau Gamepad: L1 / leftShoulder atau B / buttonEast pada kedua pemain)
+            bool backPressed = (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.yKey.wasPressedThisFrame)) ||
                                (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame));
 
             if (!backPressed)
@@ -402,23 +458,23 @@ namespace PolyAndOlly.UI
             {
                 if (_isGamepadActive)
                 {
-                    footerHintText.text = "<color=#FFE066>[D-Pad]:</color> Halaman   |   <color=#FFE066>[LT/RT]:</color> Ganti Materi   |   <color=#FFE066>[L1] / [B]:</color> Tutup";
+                    footerHintText.text = "<color=#FAD961><b>[D-Pad]</b></color> Halaman   •   <color=#FAD961><b>[LT / RT]</b></color> Ganti Materi   •   <color=#FAD961><b>[L1 / B]</b></color> Tutup";
                 }
                 else
                 {
-                    footerHintText.text = "<color=#FFE066>[A / D]:</color> Halaman   |   <color=#FFE066>[Q / E]:</color> Ganti Materi   |   <color=#FFE066>[Y / Esc]:</color> Tutup";
+                    footerHintText.text = "<color=#FAD961><b>[A / D]</b></color> Halaman   •   <color=#FAD961><b>[Q / E]</b></color> Ganti Materi   •   <color=#FAD961><b>[Y / Esc]</b></color> Tutup";
                 }
             }
 
-            if (backButtonLabel != null)
+            if (backButtonLabel != null && backButtonLabel.gameObject.activeSelf)
             {
-                backButtonLabel.text = _isGamepadActive ? "<b>[L1] TUTUP</b>" : "<b>[Y] TUTUP</b>";
+                backButtonLabel.text = _isGamepadActive ? "<b>[L1] TUTUP</b>" : "<b>[Esc] TUTUP</b>";
             }
         }
 
         public void EnsureFullscreenFitLayout()
         {
-            // 1. JournalBox: 100% Fullscreen
+            // 1. JournalBox: 100% Fullscreen Tearaway Warm Backdrop
             Transform boxT = transform.Find("JournalBox");
             if (boxT == null && materialTabsContainer != null) boxT = materialTabsContainer.parent;
             if (boxT != null)
@@ -435,30 +491,52 @@ namespace PolyAndOlly.UI
                 Image boxImg = boxT.GetComponent<Image>();
                 if (boxImg != null)
                 {
-                    boxImg.color = new Color(0.04f, 0.05f, 0.08f, 0.98f);
+                    boxImg.color = TearawayBookChromeHelper.JournalBackdropColor;
                 }
+
+                // Warm stitched-leather top header bar behind Title & Tabs
+                Transform headerBgT = boxT.Find("TearawayHeaderBar");
+                if (headerBgT == null)
+                {
+                    var hdrGo = new GameObject("TearawayHeaderBar", typeof(RectTransform), typeof(Image));
+                    hdrGo.transform.SetParent(boxT, false);
+                    headerBgT = hdrGo.transform;
+                }
+                headerBgT.SetAsFirstSibling();
+                var hRt = headerBgT.GetComponent<RectTransform>();
+                hRt.anchorMin = new Vector2(0f, 0.915f);
+                hRt.anchorMax = new Vector2(1f, 1f);
+                hRt.offsetMin = Vector2.zero;
+                hRt.offsetMax = Vector2.zero;
+                var hImg = headerBgT.GetComponent<Image>();
+                hImg.color = TearawayBookChromeHelper.HeaderLeatherColor;
+                hImg.raycastTarget = false;
             }
 
-            // 2. JournalTitle: Top-Left
+            // 2. JournalTitle: Top-Left on warm leather header
             if (journalTitleText != null)
             {
                 RectTransform tRt = journalTitleText.rectTransform;
-                tRt.anchorMin = new Vector2(0.02f, 0.93f);
-                tRt.anchorMax = new Vector2(0.35f, 0.99f);
+                tRt.anchorMin = new Vector2(0.02f, 0.922f);
+                tRt.anchorMax = new Vector2(0.28f, 0.992f);
                 tRt.offsetMin = Vector2.zero;
                 tRt.offsetMax = Vector2.zero;
-                journalTitleText.fontSize = 24f;
+                journalTitleText.fontSize = 22f;
+                journalTitleText.enableAutoSizing = true;
+                journalTitleText.fontSizeMin = 15f;
+                journalTitleText.fontSizeMax = 24f;
+                journalTitleText.color = TearawayBookChromeHelper.AccentGoldText;
                 journalTitleText.alignment = TextAlignmentOptions.MidlineLeft;
             }
 
-            // 3. MaterialTabsContainer: Top-Right
+            // 3. MaterialTabsContainer: Top-Right cut-paper tabs
             if (materialTabsContainer != null)
             {
                 RectTransform tabsRt = materialTabsContainer.GetComponent<RectTransform>();
                 if (tabsRt != null)
                 {
-                    tabsRt.anchorMin = new Vector2(0.35f, 0.93f);
-                    tabsRt.anchorMax = new Vector2(0.98f, 0.99f);
+                    tabsRt.anchorMin = new Vector2(0.29f, 0.924f);
+                    tabsRt.anchorMax = new Vector2(0.985f, 0.988f);
                     tabsRt.offsetMin = Vector2.zero;
                     tabsRt.offsetMax = Vector2.zero;
                 }
@@ -466,88 +544,88 @@ namespace PolyAndOlly.UI
                 if (hlg != null)
                 {
                     hlg.childAlignment = TextAnchor.MiddleRight;
-                    hlg.spacing = 10f;
+                    hlg.spacing = 8f;
+                    hlg.childControlWidth = true;
+                    hlg.childControlHeight = true;
+                    hlg.childForceExpandWidth = false;
+                    hlg.childForceExpandHeight = true;
                 }
             }
 
-            // 4. ContentCardRoot: Full Screen Body
+            // 4. ContentCardRoot: Transparent stage host between header and footer
             if (contentCardRoot != null)
             {
                 RectTransform cardRt = contentCardRoot.GetComponent<RectTransform>();
                 if (cardRt != null)
                 {
-                    cardRt.anchorMin = new Vector2(0.01f, 0.075f);
-                    cardRt.anchorMax = new Vector2(0.99f, 0.93f);
+                    cardRt.anchorMin = new Vector2(0f, 0.070f);
+                    cardRt.anchorMax = new Vector2(1f, 0.912f);
                     cardRt.offsetMin = Vector2.zero;
                     cardRt.offsetMax = Vector2.zero;
                 }
                 Image cardImg = contentCardRoot.GetComponent<Image>();
                 if (cardImg != null)
                 {
-                    cardImg.color = new Color(0.02f, 0.03f, 0.05f, 0.95f);
+                    cardImg.color = new Color(0f, 0f, 0f, 0f);
+                    cardImg.raycastTarget = false;
                 }
             }
 
-            // 5. PageImageDisplay: Maximized Fit Screen
+            // 5. Tearaway 5:3 BookStage + aligned spread + chrome controls
+            Transform stageHost = contentCardRoot != null ? contentCardRoot.transform : (boxT != null ? boxT : transform);
+            RectTransform bookStage = TearawayBookChromeHelper.EnsureBookStage(
+                stageHost,
+                new Vector2(0.015f, 0.005f),
+                new Vector2(0.985f, 0.995f));
+
             if (pageImageDisplay != null)
             {
-                RectTransform imgRt = pageImageDisplay.rectTransform;
-                imgRt.anchorMin = new Vector2(0.005f, 0.005f);
-                imgRt.anchorMax = new Vector2(0.995f, 0.995f);
-                imgRt.offsetMin = Vector2.zero;
-                imgRt.offsetMax = Vector2.zero;
-                pageImageDisplay.preserveAspect = true;
+                TearawayBookChromeHelper.AttachSpreadImage(pageImageDisplay, bookStage);
             }
 
-            // 6. Navigation Buttons (< and >)
-            if (prevPageButton != null)
-            {
-                RectTransform pRt = prevPageButton.GetComponent<RectTransform>();
-                pRt.anchorMin = new Vector2(0.01f, 0.42f);
-                pRt.anchorMax = new Vector2(0.05f, 0.58f);
-                pRt.offsetMin = Vector2.zero;
-                pRt.offsetMax = Vector2.zero;
-            }
-            if (nextPageButton != null)
-            {
-                RectTransform nRt = nextPageButton.GetComponent<RectTransform>();
-                nRt.anchorMin = new Vector2(0.95f, 0.42f);
-                nRt.anchorMax = new Vector2(0.99f, 0.58f);
-                nRt.offsetMin = Vector2.zero;
-                nRt.offsetMax = Vector2.zero;
-            }
-
-            // 7. Bottom Bar Controls
             if (pageIndicatorText != null)
             {
-                if (boxT != null) pageIndicatorText.transform.SetParent(boxT, false);
-                RectTransform piRt = pageIndicatorText.rectTransform;
-                piRt.anchorMin = new Vector2(0.02f, 0.015f);
-                piRt.anchorMax = new Vector2(0.20f, 0.065f);
-                piRt.offsetMin = Vector2.zero;
-                piRt.offsetMax = Vector2.zero;
-                pageIndicatorText.fontSize = 17f;
-                pageIndicatorText.color = new Color(0.35f, 0.90f, 1.0f, 1f);
-                pageIndicatorText.alignment = TextAlignmentOptions.MidlineLeft;
+                TearawayBookChromeHelper.EnsurePageCounterPill(bookStage, pageIndicatorText);
             }
 
-            if (footerHintText != null)
+            if (prevPageButton != null)
             {
-                RectTransform fhRt = footerHintText.rectTransform;
-                fhRt.anchorMin = new Vector2(0.22f, 0.015f);
-                fhRt.anchorMax = new Vector2(0.78f, 0.065f);
-                fhRt.offsetMin = Vector2.zero;
-                fhRt.offsetMax = Vector2.zero;
-                footerHintText.alignment = TextAlignmentOptions.Center;
+                TearawayBookChromeHelper.ApplyChromeButton(
+                    prevPageButton,
+                    TearawayBookChromeHelper.PrevOrangeSprite,
+                    bookStage,
+                    TearawayBookChromeHelper.PrevAnchorMin,
+                    TearawayBookChromeHelper.PrevAnchorMax);
+            }
+
+            if (nextPageButton != null)
+            {
+                TearawayBookChromeHelper.ApplyChromeButton(
+                    nextPageButton,
+                    TearawayBookChromeHelper.NextOrangeSprite,
+                    bookStage,
+                    TearawayBookChromeHelper.NextAnchorMin,
+                    TearawayBookChromeHelper.NextAnchorMax);
             }
 
             if (backButton != null)
             {
-                RectTransform bRt = backButton.GetComponent<RectTransform>();
-                bRt.anchorMin = new Vector2(0.80f, 0.015f);
-                bRt.anchorMax = new Vector2(0.98f, 0.065f);
-                bRt.offsetMin = Vector2.zero;
-                bRt.offsetMax = Vector2.zero;
+                TearawayBookChromeHelper.ApplyChromeButton(
+                    backButton,
+                    TearawayBookChromeHelper.CloseRibbonSprite,
+                    bookStage,
+                    TearawayBookChromeHelper.CloseAnchorMin,
+                    TearawayBookChromeHelper.CloseAnchorMax);
+            }
+
+            // 6. Bottom Tearaway Control Hint Strip
+            if (footerHintText != null && boxT != null)
+            {
+                TearawayBookChromeHelper.EnsureFooterHintStrip(
+                    boxT,
+                    footerHintText,
+                    new Vector2(0.18f, 0.012f),
+                    new Vector2(0.82f, 0.062f));
             }
         }
     }

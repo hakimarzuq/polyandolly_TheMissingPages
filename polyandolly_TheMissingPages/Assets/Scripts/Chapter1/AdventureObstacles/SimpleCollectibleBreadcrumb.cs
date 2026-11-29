@@ -1,10 +1,14 @@
+using System.Collections;
 using UnityEngine;
+using PolyAndOlly.Audio;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.AdventureObstacles
 {
     /// <summary>
-    /// Koin emas pemandu arah bergaya Biped 2 di sepanjang jalur kayu, barel berputar, dan lintasan aman.
+    /// Koin emas pemandu arah bergaya Biped 2 & Super Mario: tarikan magnet singkat,
+    /// spin-pop, semburan bintang & konfeti origami, rumble ringan, dan combo pitch escalation.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class SimpleCollectibleBreadcrumb : MonoBehaviour
@@ -40,17 +44,56 @@ namespace Chapter1.AdventureObstacles
             if (player == null) return;
 
             _collected = true;
-            PlayCoinChime();
-
-            // Sembunyikan visual & matikan collider lalu hancurkan setelah audio selesai
-            foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = false;
             Collider col = GetComponent<Collider>();
             if (col != null) col.enabled = false;
+
+            PlayCoinChime();
+            GameFeelManager.TriggerRumble(player.Type, 0.08f, 0.18f, 0.05f);
+            StartCoroutine(MagnetPopRoutine(player.transform));
+        }
+
+        private IEnumerator MagnetPopRoutine(Transform target)
+        {
+            Vector3 startPos = transform.position;
+            Vector3 startScale = transform.localScale;
+            const float dur = 0.13f;
+            float t = 0f;
+
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / dur);
+                float ease = u * u;
+                if (target != null)
+                {
+                    Vector3 goal = target.position + Vector3.up * 0.9f;
+                    transform.position = Vector3.Lerp(startPos, goal, ease) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * 0.35f);
+                }
+                transform.Rotate(0f, 1080f * Time.deltaTime, 0f, Space.World);
+                transform.localScale = startScale * Mathf.Lerp(1.15f, 0.1f, ease);
+                yield return null;
+            }
+
+            VFXManager.Play(VFXId.CoinCollect, transform.position, Vector3.up, 0.95f);
+            foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = false;
             Destroy(gameObject, 0.5f);
         }
 
         private void PlayCoinChime()
         {
+            var lib = AudioManager.Library;
+            if (lib != null && lib.sharedBreadcrumb != null)
+            {
+                if (AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.PlayCombo(lib.sharedBreadcrumb, "breadcrumb", transform.position, 0.85f, 1.6f, 10);
+                }
+                else if (lib.sharedBreadcrumb.CanPlayNow())
+                {
+                    lib.sharedBreadcrumb.PlayAt(transform.position, 0.85f);
+                }
+                return;
+            }
             if (_coinClip == null)
             {
                 int sr = 44100;

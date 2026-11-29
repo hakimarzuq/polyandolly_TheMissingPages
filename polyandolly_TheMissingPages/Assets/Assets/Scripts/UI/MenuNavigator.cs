@@ -40,6 +40,7 @@ namespace PolyAndOlly.UI
 
         [Header("Highlight Settings")]
         [SerializeField] private bool useScaleHighlight = true;
+        [SerializeField] private bool useColorHighlight = true;
         [SerializeField] private float normalScale = 1.0f;
         [SerializeField] private float highlightScale = 1.08f;
         [SerializeField] private Color normalColor = new Color(0.18f, 0.22f, 0.28f, 0.95f);
@@ -402,10 +403,13 @@ namespace PolyAndOlly.UI
                     btn.transform.localScale = isFocused ? Vector3.one * highlightScale : Vector3.one * normalScale;
                 }
 
-                var img = btn.GetComponent<Image>();
-                if (img != null)
+                if (useColorHighlight)
                 {
-                    img.color = isFocused ? highlightColor : normalColor;
+                    var img = btn.GetComponent<Image>();
+                    if (img != null)
+                    {
+                        img.color = isFocused ? highlightColor : normalColor;
+                    }
                 }
             }
         }
@@ -417,8 +421,11 @@ namespace PolyAndOlly.UI
                 var btn = menuButtons[i];
                 if (btn == null) continue;
                 btn.transform.localScale = Vector3.one * normalScale;
-                var img = btn.GetComponent<Image>();
-                if (img != null) img.color = normalColor;
+                if (useColorHighlight)
+                {
+                    var img = btn.GetComponent<Image>();
+                    if (img != null) img.color = normalColor;
+                }
             }
         }
     }

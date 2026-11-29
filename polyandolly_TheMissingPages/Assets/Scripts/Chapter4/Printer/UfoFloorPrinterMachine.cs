@@ -601,7 +601,7 @@ namespace Chapter4.Printer
 
                     var pCtrl = _activePrinterUser != null ? (_activePrinterUser.GetComponent<BasePlayerController>() ?? _activePrinterUser.GetComponentInParent<BasePlayerController>()) : null;
 
-                    bool isGp = pCtrl != null ? (pCtrl.GetEffectiveInputSource() == PolyAndOlly.Lobby.InputSourceType.GamepadDevice) : (Gamepad.current != null);
+                    bool isGp = pCtrl != null ? (pCtrl.GetEffectiveInputSource() == PolyAndOlly.Lobby.InputSourceType.GamepadDevice) : PolyAndOlly.UI.ActiveInputDeviceTracker.IsGamepadActive();
 
                     printerUI.SetApproachPromptVisible(true, isGp);
 
@@ -649,7 +649,7 @@ namespace Chapter4.Printer
 
                         var pCtrl = _activePrinterUser != null ? (_activePrinterUser.GetComponent<BasePlayerController>() ?? _activePrinterUser.GetComponentInParent<BasePlayerController>()) : null;
 
-                        bool isGp = pCtrl != null ? (pCtrl.GetEffectiveInputSource() == PolyAndOlly.Lobby.InputSourceType.GamepadDevice) : (Gamepad.current != null);
+                        bool isGp = pCtrl != null ? (pCtrl.GetEffectiveInputSource() == PolyAndOlly.Lobby.InputSourceType.GamepadDevice) : PolyAndOlly.UI.ActiveInputDeviceTracker.IsGamepadActive();
 
                         printerUI.SetApproachPromptVisible(true, isGp);
 

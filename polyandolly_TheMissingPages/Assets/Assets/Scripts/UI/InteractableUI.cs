@@ -49,7 +49,7 @@ namespace PolyAndOlly.UI
         [SerializeField] private float maxDistance = 8.0f;
 
         [Tooltip("Vertical/world offset above this object pivot to place the floating UI.")]
-        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 1.25f, 0f);
+        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 0.50f, 0f);
 
         [Tooltip("Optional padding beyond strict 0-1 viewport bounds.")]
         [SerializeField] private float viewportMargin = 0.02f;
@@ -81,6 +81,8 @@ namespace PolyAndOlly.UI
         private bool isVisible = false;
         private float currentAlpha = 0f;
         private Vector3 initialScale = Vector3.one;
+        private RectTransform _badgeContainerRect;
+        private KeyCapTagRefs _keyCapTagRefs;
 
         private InputSourceType lastInputSource = (InputSourceType)(-1);
         private Gamepad lastGamepad = null;
@@ -235,7 +237,7 @@ namespace PolyAndOlly.UI
 
                 RectTransform canvasRect = canvasObj.AddComponent<RectTransform>();
                 canvasRect.localPosition = promptOffset;
-                canvasRect.sizeDelta = new Vector2(100f, 38f);
+                canvasRect.sizeDelta = new Vector2(120f, 44f);
                 canvasRect.localScale = new Vector3(0.01f, 0.01f, 0.01f);
 
                 promptCanvas = canvasObj.AddComponent<Canvas>();
@@ -249,33 +251,14 @@ namespace PolyAndOlly.UI
                 promptCanvasGroup = canvasObj.AddComponent<CanvasGroup>();
                 promptCanvasGroup.alpha = 0f;
 
-                // Create Rounded Pill Badge Background
-                GameObject badgeObj = new GameObject("PromptBadge");
+                // Container for 2-part Storybook Origami Keycap + Cream Tag
+                GameObject badgeObj = new GameObject("PromptBadge", typeof(RectTransform));
                 badgeObj.transform.SetParent(canvasObj.transform, false);
-                RectTransform badgeRect = badgeObj.AddComponent<RectTransform>();
+                RectTransform badgeRect = badgeObj.GetComponent<RectTransform>();
                 badgeRect.anchorMin = Vector2.zero;
                 badgeRect.anchorMax = Vector2.one;
                 badgeRect.sizeDelta = Vector2.zero;
                 badgeRect.anchoredPosition = Vector2.zero;
-
-                Image badgeImage = badgeObj.AddComponent<Image>();
-                badgeImage.color = new Color(0.08f, 0.11f, 0.16f, 0.88f); // Sleek dark slate
-
-                // Create TMP Text Component
-                GameObject textObj = new GameObject("PromptText");
-                textObj.transform.SetParent(badgeObj.transform, false);
-                RectTransform textRect = textObj.AddComponent<RectTransform>();
-                textRect.anchorMin = Vector2.zero;
-                textRect.anchorMax = Vector2.one;
-                textRect.sizeDelta = Vector2.zero;
-                textRect.anchoredPosition = Vector2.zero;
-
-                promptLabelText = textObj.AddComponent<TextMeshProUGUI>();
-                promptLabelText.fontSize = 20f;
-                promptLabelText.fontStyle = FontStyles.Bold;
-                promptLabelText.alignment = TextAlignmentOptions.Center;
-                promptLabelText.color = new Color(1.0f, 0.88f, 0.35f, 1.0f); // Warm gold badge
-                promptLabelText.enableAutoSizing = false;
             }
 
             if (promptCanvasGroup == null && promptCanvas != null)
@@ -287,9 +270,63 @@ namespace PolyAndOlly.UI
                 }
             }
 
-            if (promptLabelText == null && promptCanvas != null)
+            EnsureStorybookPromptVisual();
+        }
+
+        private PromptColorVariant GetPromptColorVariant()
+        {
+            switch (promptAction)
             {
-                promptLabelText = promptCanvas.GetComponentInChildren<TMP_Text>(true);
+                case ActionPromptType.TelekinesisGrab:
+                    return PromptColorVariant.Orange;
+                case ActionPromptType.GroundSlam:
+                    return PromptColorVariant.Crimson;
+                default:
+                    return PromptColorVariant.Cobalt;
+            }
+        }
+
+        private void EnsureStorybookPromptVisual()
+        {
+            if (promptCanvas == null) return;
+
+            Transform badgeT = promptCanvas.transform.Find("PromptBadge");
+            if (badgeT == null)
+            {
+                GameObject badgeObj = new GameObject("PromptBadge", typeof(RectTransform));
+                badgeObj.transform.SetParent(promptCanvas.transform, false);
+                badgeT = badgeObj.transform;
+                RectTransform brt = badgeObj.GetComponent<RectTransform>();
+                brt.anchorMin = Vector2.zero;
+                brt.anchorMax = Vector2.one;
+                brt.sizeDelta = Vector2.zero;
+            }
+            _badgeContainerRect = badgeT.GetComponent<RectTransform>();
+
+            // Remove old flat cream Image & raw single-line PromptText when migrating pre-baked objects
+            Image legacyBg = badgeT.GetComponent<Image>();
+            if (legacyBg != null) Destroy(legacyBg);
+            Transform legacyText = badgeT.Find("PromptText");
+            if (legacyText != null) Destroy(legacyText.gameObject);
+
+            _keyCapTagRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                badgeT,
+                "E",
+                actionLabel,
+                GetPromptColorVariant(),
+                44f,
+                20f,
+                16.5f,
+                out float initialW);
+
+            promptLabelText = !string.IsNullOrEmpty(actionLabel)
+                ? _keyCapTagRefs.actionText
+                : _keyCapTagRefs.keyText;
+
+            RectTransform canvasRt = promptCanvas.GetComponent<RectTransform>();
+            if (canvasRt != null)
+            {
+                canvasRt.sizeDelta = new Vector2(initialW, 44f);
             }
         }
 
@@ -340,12 +377,34 @@ namespace PolyAndOlly.UI
         /// </summary>
         public Vector3 GetEffectivePromptPosition()
         {
-            Collider col = GetComponent<Collider>();
-            if (col != null)
+            Collider bestCol = GetBestPromptCollider();
+            if (bestCol != null)
             {
-                return new Vector3(col.bounds.center.x, col.bounds.max.y + promptOffset.y, col.bounds.center.z);
+                // Cap excessive legacy offsets when anchoring above collider max.y so prompts
+                // sit neatly above heads/props instead of floating high in the sky.
+                float safeVerticalGap = promptOffset.y > 1.45f ? 0.70f : promptOffset.y;
+                return new Vector3(
+                    bestCol.bounds.center.x + promptOffset.x,
+                    bestCol.bounds.max.y + safeVerticalGap,
+                    bestCol.bounds.center.z + promptOffset.z);
             }
             return transform.position + promptOffset;
+        }
+
+        private Collider GetBestPromptCollider()
+        {
+            Collider[] cols = GetComponents<Collider>();
+            if (cols == null || cols.Length == 0) return null;
+
+            Collider triggerFallback = null;
+            for (int i = 0; i < cols.Length; i++)
+            {
+                Collider c = cols[i];
+                if (c == null || !c.enabled) continue;
+                if (!c.isTrigger) return c;
+                if (triggerFallback == null) triggerFallback = c;
+            }
+            return triggerFallback;
         }
 
         private void LateUpdate()
@@ -481,31 +540,41 @@ namespace PolyAndOlly.UI
                 string keyName = PlayerActionMapping.GetActionKeyName(promptAction, currentSource, currentPad);
                 if (string.IsNullOrEmpty(keyName))
                 {
-                    keyName = (currentSource == InputSourceType.GamepadDevice) ? "RB" : "F";
+                    keyName = (currentSource == InputSourceType.GamepadDevice) ? "X" : "F";
                 }
 
-                if (!string.IsNullOrEmpty(actionLabel))
-                {
-                    lastRenderedText = $"<b>{keyName}</b> <size=75%>{actionLabel}</size>";
-                }
-                else
-                {
-                    lastRenderedText = $"<b>{keyName}</b>";
-                }
+                lastRenderedText = !string.IsNullOrEmpty(actionLabel)
+                    ? $"{keyName} | {actionLabel}"
+                    : keyName;
 
-                if (promptLabelText != null)
+                if (_badgeContainerRect != null)
                 {
-                    promptLabelText.text = lastRenderedText;
+                    _keyCapTagRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                        _badgeContainerRect,
+                        keyName,
+                        actionLabel,
+                        GetPromptColorVariant(),
+                        44f,
+                        20f,
+                        16.5f,
+                        out float w);
+
+                    promptLabelText = !string.IsNullOrEmpty(actionLabel)
+                        ? _keyCapTagRefs.actionText
+                        : _keyCapTagRefs.keyText;
 
                     if (promptCanvas != null)
                     {
                         RectTransform canvasRt = promptCanvas.GetComponent<RectTransform>();
                         if (canvasRt != null)
                         {
-                            float w = Mathf.Max(90f, promptLabelText.preferredWidth + 26f);
-                            canvasRt.sizeDelta = new Vector2(w, 38f);
+                            canvasRt.sizeDelta = new Vector2(w, 44f);
                         }
                     }
+                }
+                else if (promptLabelText != null)
+                {
+                    promptLabelText.text = lastRenderedText;
                 }
             }
         }

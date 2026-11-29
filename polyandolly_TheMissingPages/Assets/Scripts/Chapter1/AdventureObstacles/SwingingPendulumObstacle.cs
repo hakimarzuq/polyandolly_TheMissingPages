@@ -65,6 +65,10 @@ namespace Chapter1.AdventureObstacles
 
             float angle = maxAngle * Mathf.Sin((Time.fixedTime * swingSpeed) + phaseOffset);
             float delta = angle - _lastAngle;
+            if (Application.isPlaying && ((_lastAngle <= 0f && angle > 0f) || (_lastAngle >= 0f && angle < 0f)))
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.ch1PendulumWhoosh?.PlayAt(pivotArm.position, 0.72f);
+            }
             if (Mathf.Abs(delta) > 0.0001f)
             {
                 _angularVelocitySign = Mathf.Sign(delta);
@@ -86,6 +90,10 @@ namespace Chapter1.AdventureObstacles
             if (rb == null) return;
 
             _lastHitTime = Time.time;
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.ch1PendulumBonk?.PlayAt(hitPoint, 0.95f);
+            }
 
             // Arah dorongan dominan mengikuti arah ayunan bilah di ruang dunia
             Vector3 swingDir = transform.TransformDirection(Vector3.Cross(localSwingAxis.normalized, Vector3.down)).normalized;

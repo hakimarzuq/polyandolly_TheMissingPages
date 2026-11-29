@@ -89,13 +89,16 @@ namespace Chapter1.AdventureObstacles
 
             if (_rb != null && keepKinematicWhenReleased)
             {
+                if (!_rb.isKinematic)
+                {
+#if UNITY_6000_0_OR_NEWER
+                    _rb.linearVelocity = Vector3.zero;
+#else
+                    _rb.velocity = Vector3.zero;
+#endif
+                }
                 _rb.isKinematic = true;
                 _rb.useGravity = false;
-#if UNITY_6000_0_OR_NEWER
-                _rb.linearVelocity = Vector3.zero;
-#else
-                _rb.velocity = Vector3.zero;
-#endif
             }
 
             if (returnHomeOnRelease)
@@ -149,6 +152,10 @@ namespace Chapter1.AdventureObstacles
 
             transform.position = snapTarget.position;
             transform.rotation = snapTarget.rotation;
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.sharedSocketSnap?.PlayAt(transform.position, 0.88f);
+            }
             onSnapped?.Invoke();
         }
 

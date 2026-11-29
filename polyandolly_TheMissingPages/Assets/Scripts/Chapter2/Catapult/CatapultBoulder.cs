@@ -1,5 +1,6 @@
 using UnityEngine;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter2.Catapult
 {
@@ -410,6 +411,10 @@ namespace Chapter2.Catapult
                 vfx.transform.localScale *= 2.5f;
             }
             SpawnMegaExplosionVisual(impactPos);
+            VFXManager.Play(VFXId.BossExplosion, impactPos, Vector3.up, 1.15f);
+            GameFeelManager.TriggerHitStop(0.048f, 0.05f);
+            GameFeelManager.AddCameraTrauma(0.55f, impactPos, 55f, null);
+            GameFeelManager.TriggerRumble(null, 0.6f, 0.72f, 0.2f);
 
             // 3. Getaran Layar Kamera (Screen Shake)
             TriggerScreenShake(0.35f, 0.40f);

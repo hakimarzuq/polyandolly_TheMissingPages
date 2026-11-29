@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
+using PolyAndOlly.Audio;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.Common
 {
@@ -80,6 +82,12 @@ namespace Chapter1.Common
             if (audioSource != null && activateSound != null)
             {
                 audioSource.PlayOneShot(activateSound);
+            }
+            if (Application.isPlaying)
+            {
+                VFXManager.Play(VFXId.CheckpointConfetti, transform.position + Vector3.up * 0.4f, Vector3.up, 1.0f);
+                AudioManager.Library?.vfxConfettiPopper?.PlayAt(transform.position, 0.85f);
+                GameFeelManager.TriggerRumble(null, 0.18f, 0.34f, 0.12f);
             }
 
             if (CheckpointManager.Instance != null)

@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using Chapter1.Common;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.GlassBridge
 {
@@ -358,6 +359,7 @@ namespace Chapter1.GlassBridge
         /// </summary>
         public void ConfirmSafe()
         {
+            if (isSafeLanded) return;
             isSafeLanded = true;
             if (shapeVisual != null)
             {
@@ -380,8 +382,12 @@ namespace Chapter1.GlassBridge
                 }
             }
 
-            // Putar nada sukses
-            PlayChimeSound();
+            // Putar nada sukses dan VFX sekali saat ubin benar diinjak pertama kali
+            if (Application.isPlaying)
+            {
+                PlayChimeSound();
+                VFXManager.Play(VFXId.CoinCollect, transform.position + Vector3.up * 0.18f, Vector3.up, 0.85f, new Color(0.35f, 1.0f, 0.65f, 1f));
+            }
         }
 
         /// <summary>
@@ -416,6 +422,9 @@ namespace Chapter1.GlassBridge
             PlayShatterSound();
             if (Application.isPlaying)
             {
+                VFXManager.Play(VFXId.GlassShatter, transform.position + Vector3.up * 0.1f, Vector3.up, 1.15f);
+                GameFeelManager.AddCameraTrauma(0.32f, transform.position, 24f, null);
+                GameFeelManager.TriggerRumble(null, 0.42f, 0.60f, 0.14f);
                 StartCoroutine(ShatterRoutine());
             }
         }
@@ -477,6 +486,12 @@ namespace Chapter1.GlassBridge
 
         private void PlayChimeSound()
         {
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch1GlassChime != null && lib.ch1GlassChime.CanPlayNow())
+            {
+                lib.ch1GlassChime.PlayAt(transform.position, 0.85f);
+                return;
+            }
             if (audioSource == null) return;
             AudioClip clip = GenerateChimeClip();
             audioSource.PlayOneShot(clip, 0.85f);
@@ -484,6 +499,12 @@ namespace Chapter1.GlassBridge
 
         private void PlayShatterSound()
         {
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch1GlassShatter != null && lib.ch1GlassShatter.CanPlayNow())
+            {
+                lib.ch1GlassShatter.PlayAt(transform.position, 1.0f);
+                return;
+            }
             if (audioSource == null) return;
             AudioClip clip = GenerateShatterClip();
             audioSource.PlayOneShot(clip, 1.0f);

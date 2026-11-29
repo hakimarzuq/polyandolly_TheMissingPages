@@ -217,7 +217,16 @@ namespace Chapter3.CapsuleRide
         /// </summary>
         public void ShiftLane(int delta)
         {
-            currentLane = Mathf.Clamp(currentLane + delta, 0, 2);
+            int nextLane = Mathf.Clamp(currentLane + delta, 0, 2);
+            if (nextLane != currentLane)
+            {
+                currentLane = nextLane;
+                if (Application.isPlaying)
+                {
+                    float pitch = delta > 0 ? 1.06f : 0.94f;
+                    PolyAndOlly.Audio.AudioManager.Library?.ch2CapsuleLaneSwitch?.PlayAt(transform.position, 0.82f, pitch);
+                }
+            }
         }
 
         /// <summary>
@@ -713,6 +722,10 @@ namespace Chapter3.CapsuleRide
         private void ArriveAtDestination()
         {
             Debug.Log("[CapsulePod] Kapsul TIBA DI STASIUN AKHIR DENGAN SELAMAT!");
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.ch2CapsuleBrake?.PlayAt(transform.position, 0.85f);
+            }
             Vector3 dropPos = transform.position + arrivalDropOffset;
             Unmount(dropPos);
             OnArrivedAtDestination?.Invoke();

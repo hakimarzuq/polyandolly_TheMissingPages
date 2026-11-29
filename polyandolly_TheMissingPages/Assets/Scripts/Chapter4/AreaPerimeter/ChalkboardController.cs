@@ -31,9 +31,10 @@ namespace Chapter4.AreaPerimeter
 
         private Coroutine _markAnimCoroutine;
         private static readonly Color InkNavyColor = new Color(0.06f, 0.17f, 0.36f, 1f);
-        private static readonly Color InkCorrectColor = new Color(0.04f, 0.48f, 0.16f, 1f);
-        private static readonly Color InkWrongColor = new Color(0.75f, 0.10f, 0.10f, 1f);
+        private static readonly Color InkCorrectColor = new Color(0.07f, 0.42f, 0.17f, 1f);
+        private static readonly Color InkWrongColor = new Color(0.72f, 0.11f, 0.14f, 1f);
 
+        public bool HasBlueprintMode => blueprintQuadRenderer != null;
         public string CurrentHeaderText => headerText != null ? headerText.text : string.Empty;
         public string CurrentFormulaText => formulaText != null ? formulaText.text : string.Empty;
         public string CurrentFeedbackText => feedbackText != null ? feedbackText.text : string.Empty;
@@ -82,7 +83,26 @@ namespace Chapter4.AreaPerimeter
                 audioSource.playOnAwake = false;
                 audioSource.spatialBlend = 0f;
             }
+            EnsureStorybookRenderOrder();
             HideMarks();
+        }
+
+        private void EnsureStorybookRenderOrder()
+        {
+            foreach (string quadName in new[] { "BlueprintQuad", "RightNoteCard", "BottomHintStrip" })
+            {
+                Transform q = transform.Find(quadName);
+                Renderer r = q != null ? q.GetComponent<Renderer>() : null;
+                if (r != null && r.sharedMaterial != null && r.sharedMaterial.renderQueue >= 3000)
+                {
+                    r.material.renderQueue = 2950;
+                }
+            }
+
+            if (headerText != null) headerText.sortingOrder = 10;
+            if (formulaText != null) formulaText.sortingOrder = 10;
+            if (feedbackText != null) feedbackText.sortingOrder = 10;
+            if (blueprintAnswerText != null) blueprintAnswerText.sortingOrder = 10;
         }
 
         public void SetLockedDisplay(string phaseTitle, string npcName)

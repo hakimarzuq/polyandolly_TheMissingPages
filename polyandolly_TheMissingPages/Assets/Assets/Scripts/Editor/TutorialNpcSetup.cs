@@ -181,7 +181,7 @@ namespace PolyAndOlly.EditorTools
             so.FindProperty("headTransform").objectReferenceValue = visualHeadTarget;
             so.FindProperty("questionMarkIcon").objectReferenceValue = qmGO.transform;
             so.FindProperty("interactDistance").floatValue = 3.8f;
-            so.FindProperty("promptOffset").vector3Value = new Vector3(0f, 2.65f, 0f);
+            so.FindProperty("promptOffset").vector3Value = new Vector3(0f, 1.25f, 0f);
             so.FindProperty("useProximityPopIn").boolValue = true;
             so.FindProperty("appearRadius").floatValue = 6.8f;
             so.FindProperty("disappearRadius").floatValue = 11.5f;

@@ -184,7 +184,7 @@ namespace Chapter2.Catapult
             {
                 _driverMountInteractUI.TargetPlayer = PromptTargetPlayer.Anyone;
                 _driverMountInteractUI.MaxDistance = mountRadius;
-                _driverMountInteractUI.PromptOffset = new Vector3(0f, 2.4f, 0f);
+                _driverMountInteractUI.PromptOffset = new Vector3(0f, 0.65f, 0f);
             }
 
             // 2. Hide old 3D text badge if exists

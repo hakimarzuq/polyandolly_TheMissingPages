@@ -350,7 +350,10 @@ namespace Chapter2.CapsuleRide
 
                 if (chapterCompleteFanfare != null)
                 {
-                    AudioSource.PlayClipAtPoint(chapterCompleteFanfare, transform.position, 1.0f);
+                    if (PolyAndOlly.Audio.AudioManager.Instance != null)
+                        PolyAndOlly.Audio.AudioManager.Instance.PlayClip(chapterCompleteFanfare, PolyAndOlly.Audio.AudioManager.Library?.fanfareGroup, 0.95f, 1f, null, 0f);
+                    else
+                        AudioSource.PlayClipAtPoint(chapterCompleteFanfare, transform.position, 1.0f);
                 }
 
                 TriggerChapterCompletion();

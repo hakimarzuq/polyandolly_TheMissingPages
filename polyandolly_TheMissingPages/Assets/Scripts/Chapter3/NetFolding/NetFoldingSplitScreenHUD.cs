@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using PolyAndOlly.Player;
+using PolyAndOlly.UI;
 
 namespace Chapter3.NetFolding
 {
@@ -81,7 +82,7 @@ namespace Chapter3.NetFolding
             if (ollyView != null && ollyView.gradientTexture != null) Destroy(ollyView.gradientTexture);
         }
 
-        public void ShowHUD(PlayerType player, string shapeTitle, int currentStep, int totalSteps, float greenTolerance, float orangeTolerance)
+        public void ShowHUD(PlayerType player, string shapeTitle, int currentStep, int totalSteps, float greenTolerance, float orangeTolerance, string interactKeyOverride = null)
         {
             EnsureCanvasAndViews();
 
@@ -105,7 +106,10 @@ namespace Chapter3.NetFolding
 
             if (view.promptHintText != null)
             {
-                view.promptHintText.text = "<color=#FFDF59><b>[X] / [E]</b></color> Hijau: Cepat (3x) • Kuning: Sedang • Merah: Dikit";
+                string keyLabel = !string.IsNullOrEmpty(interactKeyOverride)
+                    ? interactKeyOverride
+                    : (ActiveInputDeviceTracker.IsGamepadActive() ? "X" : (player == PlayerType.Olly ? "F" : "E"));
+                view.promptHintText.text = $"<color=#FFDF59><b>[{keyLabel}]</b></color> Hijau: Cepat (3x) • Kuning: Sedang • Merah: Dikit";
             }
 
             if (view.feedbackText != null)
@@ -389,7 +393,17 @@ namespace Chapter3.NetFolding
             panelRt.sizeDelta = new Vector2(420f, 160f);
 
             Image panelBg = root.AddComponent<Image>();
-            panelBg.color = new Color(0.06f, 0.08f, 0.12f, 0.92f);
+            Sprite foldPaper = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite(
+                player == PlayerType.Poly ? "InGameHUD/hud_paper_blue" : "InGameHUD/hud_paper_amber");
+            if (foldPaper != null)
+            {
+                panelBg.sprite = foldPaper;
+                panelBg.color = Color.white;
+            }
+            else
+            {
+                panelBg.color = new Color(0.22f, 0.15f, 0.10f, 0.94f);
+            }
             panelBg.raycastTarget = false;
 
             // Header Title

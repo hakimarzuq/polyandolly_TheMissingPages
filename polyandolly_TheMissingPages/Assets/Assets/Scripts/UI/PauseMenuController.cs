@@ -156,6 +156,11 @@ namespace PolyAndOlly.UI
                 }
                 if (settingsPanel != null && settingsPanel.activeSelf)
                 {
+                    var sp = settingsPanel.GetComponent<SettingsPanel>();
+                    if (sp != null && sp.ActiveTab == 0 && sp.CurrentKontrolSubPage != KontrolSubPage.Main)
+                    {
+                        return;
+                    }
                     if (PlayerActionMapping.IsAnyPausePressed())
                     {
                         ReturnFromSubPanel();
@@ -174,12 +179,32 @@ namespace PolyAndOlly.UI
                     return;
                 }
 
+                UpdateFooterHint(false);
+
                 // If on root pause menu, pressing Pause / Start / Esc again resumes the game immediately
                 if (PlayerActionMapping.IsAnyPausePressed())
                 {
                     Resume();
                 }
             }
+        }
+
+        private InputPromptMode? _lastPausePromptMode;
+
+        private void UpdateFooterHint(bool force = false)
+        {
+            if (footerHintText == null) return;
+
+            InputPromptMode mode = ActiveInputDeviceTracker.GetSharedMenuMode();
+            if (!force && _lastPausePromptMode.HasValue && _lastPausePromptMode.Value == mode)
+            {
+                return;
+            }
+            _lastPausePromptMode = mode;
+
+            footerHintText.text = mode == InputPromptMode.GamepadOnly
+                ? "<color=#FFE066>[☰ Start]</color> Lanjut   |   <color=#FFE066>[D-Pad / L-Stick]</color> Navigasi   |   <color=#FFE066>[A]</color> Pilih"
+                : "<color=#FFE066>[Esc]</color> Lanjut   |   <color=#FFE066>[W / S / Panah]</color> Navigasi   |   <color=#FFE066>[Enter / Space]</color> Pilih";
         }
 
         public void Pause()
@@ -199,10 +224,7 @@ namespace PolyAndOlly.UI
             if (journalPanel != null) journalPanel.gameObject.SetActive(false);
             if (journalButton != null) journalButton.gameObject.SetActive(tampilkanMenuJurnal);
 
-            if (footerHintText != null)
-            {
-                footerHintText.text = "<color=#FFE066>[Esc] / [☰]</color> Lanjut   |   <color=#FFE066>[W/S] / [D-Pad]</color> Navigasi   |   <color=#FFE066>[Space] / [A]</color> Pilih";
-            }
+            UpdateFooterHint(true);
 
             if (menuNavigator != null)
             {
@@ -226,10 +248,7 @@ namespace PolyAndOlly.UI
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (journalPanel != null) journalPanel.gameObject.SetActive(false);
 
-            if (footerHintText != null)
-            {
-                footerHintText.text = "<color=#FFE066>[Esc] / [☰]</color> Lanjut   |   <color=#FFE066>[W/S] / [D-Pad]</color> Navigasi   |   <color=#FFE066>[Space] / [A]</color> Pilih";
-            }
+            UpdateFooterHint(true);
             if (pauseCanvasRoot != null) pauseCanvasRoot.SetActive(false);
 
             CameraInputRouting.UpdateCursorLock(false);
@@ -290,7 +309,8 @@ namespace PolyAndOlly.UI
         private static bool IsJournalShortcutPressed()
         {
             var kb = Keyboard.current;
-            if (kb != null && (kb.yKey.wasPressedThisFrame || kb.jKey.wasPressedThisFrame)) return true;
+            // Hapus J karena J dipakai untuk menggeser Telekinesis ke kiri (I/J/K/L)
+            if (kb != null && kb.yKey.wasPressedThisFrame) return true;
 
             var pad = Gamepad.current;
             if (pad != null && pad.leftShoulder.wasPressedThisFrame) return true;
@@ -324,10 +344,7 @@ namespace PolyAndOlly.UI
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (journalPanel != null) journalPanel.gameObject.SetActive(false);
 
-            if (footerHintText != null)
-            {
-                footerHintText.text = "<color=#FFE066>[Esc] / [☰]</color> Lanjut   |   <color=#FFE066>[W/S] / [D-Pad]</color> Navigasi   |   <color=#FFE066>[Space] / [A]</color> Pilih";
-            }
+            UpdateFooterHint(true);
 
             if (pauseMenuPanel != null)
             {

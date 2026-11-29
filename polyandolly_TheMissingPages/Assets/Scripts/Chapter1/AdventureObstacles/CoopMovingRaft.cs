@@ -26,6 +26,7 @@ namespace Chapter1.AdventureObstacles
         private float _waitTimer = 0f;
         private bool _journeyActive = false;
         private readonly HashSet<Rigidbody> _riders = new HashSet<Rigidbody>();
+        private AudioSource _waterLoopSource;
 
         public void Configure(Vector3 offset, float moveSpeed, TextMeshPro label)
         {
@@ -62,15 +63,27 @@ namespace Chapter1.AdventureObstacles
                 if (hasPoly && hasOlly)
                 {
                     _journeyActive = true;
+                    if (Application.isPlaying)
+                    {
+                        var lib = PolyAndOlly.Audio.AudioManager.Library;
+                        lib?.sharedCircleZoneLock?.PlayAt(transform.position, 0.78f);
+                        if (_waterLoopSource == null && lib != null && lib.ch1RaftWaterLoop != null)
+                        {
+                            _waterLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch1RaftWaterLoop, 0.55f, 3f, 20f, 0.88f);
+                        }
+                        if (_waterLoopSource != null && !_waterLoopSource.isPlaying) _waterLoopSource.Play();
+                    }
                 }
                 else
                 {
+                    if (_waterLoopSource != null && _waterLoopSource.isPlaying) _waterLoopSource.Stop();
                     return;
                 }
             }
 
             if (_isWaitingAtEnd)
             {
+                if (_waterLoopSource != null && _waterLoopSource.isPlaying) _waterLoopSource.Stop();
                 _waitTimer += Time.fixedDeltaTime;
                 if (_waitTimer >= endPauseSeconds)
                 {
@@ -80,6 +93,10 @@ namespace Chapter1.AdventureObstacles
                     if (_targetPos == _endPos)
                     {
                         _journeyActive = false;
+                    }
+                    else if (_waterLoopSource != null && !_waterLoopSource.isPlaying)
+                    {
+                        _waterLoopSource.Play();
                     }
                 }
                 return;

@@ -17,7 +17,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 1
-  m_CustomRenderQueue: 2900
+  m_CustomRenderQueue: 2950
   stringTagMap:
     RenderType: Transparent
   disabledShaderPasses:
@@ -29,11 +29,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 9098ca2358c6e094599e2de997b92ef0, type: 3}
+        m_Texture: {fileID: 2800000, guid: 23e66283aef362e4d9cc7eb5f9661c54, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 9098ca2358c6e094599e2de997b92ef0, type: 3}
+        m_Texture: {fileID: 2800000, guid: 23e66283aef362e4d9cc7eb5f9661c54, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -47,7 +47,7 @@ Material:
     - _Cutoff: 0.5
     - _DstBlend: 10
     - _DstBlendAlpha: 10
-    - _QueueOffset: 0
+    - _QueueOffset: -50
     - _SampleGI: 0
     - _SrcBlend: 5
     - _SrcBlendAlpha: 1
