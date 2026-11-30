@@ -88,7 +88,7 @@ AudioSource:
   m_GameObject: {fileID: 1747363209578379636}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 8374315860453381851, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  OutputAudioMixerGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 1
@@ -193,6 +193,7 @@ MonoBehaviour:
   forwardBoost: 2.5
   perPlayerCooldown: 0.28
   padVisual: {fileID: 1149731040253502679}
+  springAccordionVisual: {fileID: 0}
   audioSource: {fileID: 2586369746174354133}
 --- !u!1 &3722530429180183961
 GameObject:

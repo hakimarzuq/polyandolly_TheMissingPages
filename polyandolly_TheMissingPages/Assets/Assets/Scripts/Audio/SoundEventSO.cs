@@ -28,6 +28,7 @@ namespace PolyAndOlly.Audio
         [SerializeField, Range(0f, 1f)] private float spatialBlend = 0f;
         [SerializeField, Min(0.1f)] private float minDistance = 16f;
         [SerializeField, Min(1f)] private float maxDistance = 65f;
+        [SerializeField] private bool useLocalizedCustomRolloff = false;
 
         private int _lastIndex = -1;
         private float _lastPlayedUnscaledTime = -999f;
@@ -39,6 +40,7 @@ namespace PolyAndOlly.Audio
         public float SpatialBlend => spatialBlend;
         public float MinDistance => minDistance;
         public float MaxDistance => maxDistance;
+        public bool UseLocalizedCustomRolloff => useLocalizedCustomRolloff;
 
         public void Configure(
             AudioClip[] newClips,
@@ -50,7 +52,8 @@ namespace PolyAndOlly.Audio
             float cooldown = 0.04f,
             bool ignorePause = false,
             float minDist = 16f,
-            float maxDist = 65f)
+            float maxDist = 65f,
+            bool localizedCustomRolloff = false)
         {
             clips = newClips;
             mixerGroup = group;
@@ -61,6 +64,7 @@ namespace PolyAndOlly.Audio
             ignoreListenerPause = ignorePause;
             minDistance = minDist;
             maxDistance = maxDist;
+            useLocalizedCustomRolloff = localizedCustomRolloff;
             _lastIndex = -1;
         }
 

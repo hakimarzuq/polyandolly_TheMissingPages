@@ -219,10 +219,10 @@ def gen_chapter1_revisi(results: List[dict]) -> None:
     upd = filter_lp(upd, 2100.0, order=2)
     save_sfx(results, "Chapter1", "SFX_Ch1_WindGenerator_Loop", make_loop(upd, 2.2, 0.3), lufs=-26.0, is_loop=True)
 
-    # 7. SlidingLaneBarrier ("sreeet—DUK!")
-    sl_fr = paper_friction(0.24, center_hz=920.0, bandwidth_hz=900.0, grit=0.78, rng=rng) * adsr(int(round(0.24 * SR)), 0.02, 0.08, 0.6, 0.06)
-    sl_th = modal_resonator(mallet_impulse(int(round(0.14 * SR)), 0.8, rng=rng), [(155.0, 0.045, 1.0), (360.0, 0.02, 0.5)])
-    save_sfx(results, "Chapter1", "SFX_Ch1_SlidingBarrier_Move", room_reverb(mix_layers((sl_fr * 0.72, 0.0), (sl_th * 0.85, 0.18)), 0.28, 0.12), lufs=-21.0)
+    # 7. SlidingLaneBarrier ("kreeek—duk!" soft damped wood glide, zero harsh paper hiss)
+    sl_fr = filter_bp(brown_noise(int(round(0.22 * SR)), rng), 180.0, 520.0) * adsr(int(round(0.22 * SR)), 0.02, 0.08, 0.55, 0.07)
+    sl_th = modal_resonator(mallet_impulse(int(round(0.14 * SR)), 0.65, rng=rng), [(145.0, 0.045, 0.9), (310.0, 0.02, 0.45)])
+    save_sfx(results, "Chapter1", "SFX_Ch1_SlidingBarrier_Move", room_reverb(filter_lp(mix_layers((sl_fr * 0.78, 0.0), (sl_th * 0.65, 0.16)), 1400.0), 0.24, 0.10), lufs=-24.0)
 
     # 8. BreakableForestProp — Ceramic Pot / Wooden Crate Shatter ("PRAK—KRAKKK—kleting-klotak!")
     for idx in range(1, 3):

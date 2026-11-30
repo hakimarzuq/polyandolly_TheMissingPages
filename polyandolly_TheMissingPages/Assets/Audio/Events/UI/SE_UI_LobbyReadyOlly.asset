@@ -15,7 +15,7 @@ MonoBehaviour:
   clips:
   - {fileID: 8300000, guid: f143b25cf3e81c64fa37560fc2db516b, type: 3}
   avoidRepeatLast: 1
-  mixerGroup: {fileID: 655047891153365371, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  mixerGroup: {fileID: -8005900698807371160, guid: 10de826bf03b1b749995ac986db78173, type: 2}
   ignoreListenerPause: 1
   volume: 0.9
   volumeJitter: {x: 0.93, y: 1}
@@ -24,3 +24,4 @@ MonoBehaviour:
   spatialBlend: 0
   minDistance: 16
   maxDistance: 65
+  useLocalizedCustomRolloff: 0

@@ -601,8 +601,8 @@ namespace PolyAndOlly.EditorTools
             lib.ch1ChasingLogRollLoop = LoadClip("SFX/Chapter1/SFX_Ch1_ChasingLog_RollLoop");
             lib.ch1ChasingLogHit = CreateOrUpdateEvent("Chapter1/SE_Ch1_ChasingLog_Hit", mx.sfxWorld, 0.98f, 0.95f, 1.05f, 0.65f, 0.12f, false,
                 LoadClips("SFX/Chapter1/SFX_Ch1_ChasingLog_Hit"));
-            lib.ch1PendulumWhoosh = CreateOrUpdateEvent("Chapter1/SE_Ch1_Pendulum_Whoosh", mx.sfxWorld, 0.72f, 0.93f, 1.07f, 0.92f, 0.18f, false,
-                LoadClips("SFX/Chapter1/SFX_Ch1_Pendulum_Whoosh"));
+            lib.ch1PendulumWhoosh = CreateOrUpdateEvent("Chapter1/SE_Ch1_Pendulum_Whoosh", mx.sfxWorld, 0.55f, 0.93f, 1.07f, 1.0f, 0.18f, false,
+                LoadClips("SFX/Chapter1/SFX_Ch1_Pendulum_Whoosh"), 4f, 20f, true, true);
             lib.ch1PendulumBonk = CreateOrUpdateEvent("Chapter1/SE_Ch1_Pendulum_Bonk", mx.sfxWorld, 0.94f, 0.95f, 1.06f, 0.75f, 0.10f, false,
                 LoadClips("SFX/Chapter1/SFX_Ch1_Pendulum_Bonk"));
             lib.ch1RotatingLogLoop = LoadClip("SFX/Chapter1/SFX_Ch1_RotatingLog_Loop");
@@ -610,18 +610,18 @@ namespace PolyAndOlly.EditorTools
             lib.ch1WindGeneratorSpinUp = CreateOrUpdateEvent("Chapter1/SE_Ch1_WindGenerator_SpinUp", mx.sfxWorld, 0.78f, 0.98f, 1.03f, 0.85f, 0.2f, false,
                 LoadClips("SFX/Chapter1/SFX_Ch1_WindGenerator_SpinUp"), 8f, 34f, true);
             lib.ch1WindGeneratorLoop = LoadClip("SFX/Chapter1/SFX_Ch1_WindGenerator_Loop");
-            lib.ch1SlidingBarrierMove = CreateOrUpdateEvent("Chapter1/SE_Ch1_SlidingBarrier_Move", mx.sfxWorld, 0.65f, 0.94f, 1.06f, 0.92f, 0.25f, false,
-                LoadClips("SFX/Chapter1/SFX_Ch1_SlidingBarrier_Move"));
+            lib.ch1SlidingBarrierMove = CreateOrUpdateEvent("Chapter1/SE_Ch1_SlidingBarrier_Move", mx.sfxWorld, 0.58f, 0.94f, 1.06f, 1.0f, 0.25f, false,
+                LoadClips("SFX/Chapter1/SFX_Ch1_SlidingBarrier_Move"), 4f, 22f, true, true);
             lib.ch1BreakPot = CreateOrUpdateEvent("Chapter1/SE_Ch1_Break_Pot", mx.sfxWorld, 0.92f, 0.94f, 1.08f, 0.85f, 0.06f, false,
                 LoadClips("SFX/Chapter1/SFX_Ch1_Break_Pot_01", "SFX/Chapter1/SFX_Ch1_Break_Pot_02"));
             lib.ch1BreakOrigami = CreateOrUpdateEvent("Chapter1/SE_Ch1_Break_Origami", mx.sfxWorld, 0.92f, 0.94f, 1.08f, 0.85f, 0.06f, false,
                 LoadClips("SFX/Chapter1/SFX_Ch1_Break_Origami_01", "SFX/Chapter1/SFX_Ch1_Break_Origami_02"));
-            lib.ch1TimingTileTick = CreateOrUpdateEvent("Chapter1/SE_Ch1_TimingTile_Tick", mx.sfxWorld, 0.72f, 0.98f, 1.02f, 0.88f, 0.08f, false,
-                LoadClips("SFX/Chapter1/SFX_Ch1_TimingTile_Tick"));
-            lib.ch1TimingTileFlip = CreateOrUpdateEvent("Chapter1/SE_Ch1_TimingTile_Flip", mx.sfxWorld, 0.80f, 0.95f, 1.05f, 0.88f, 0.12f, false,
-                LoadClips("SFX/Chapter1/SFX_Ch1_TimingTile_Flip"));
-            lib.ch1BridgeCreak = CreateOrUpdateEvent("Chapter1/SE_Ch1_Bridge_Creak", mx.sfxWorld, 0.86f, 0.96f, 1.04f, 0.75f, 0.25f, false,
-                LoadClips("SFX/Chapter1/SFX_Ch1_Bridge_Creak"));
+            lib.ch1TimingTileTick = CreateOrUpdateEvent("Chapter1/SE_Ch1_TimingTile_Tick", mx.sfxWorld, 0.65f, 0.98f, 1.02f, 1.0f, 0.08f, false,
+                LoadClips("SFX/Chapter1/SFX_Ch1_TimingTile_Tick"), 4f, 22f, true, true);
+            lib.ch1TimingTileFlip = CreateOrUpdateEvent("Chapter1/SE_Ch1_TimingTile_Flip", mx.sfxWorld, 0.72f, 0.95f, 1.05f, 1.0f, 0.12f, false,
+                LoadClips("SFX/Chapter1/SFX_Ch1_TimingTile_Flip"), 4f, 24f, true, true);
+            lib.ch1BridgeCreak = CreateOrUpdateEvent("Chapter1/SE_Ch1_Bridge_Creak", mx.sfxWorld, 0.76f, 0.96f, 1.04f, 1.0f, 0.25f, false,
+                LoadClips("SFX/Chapter1/SFX_Ch1_Bridge_Creak"), 5f, 26f, true, true);
             lib.ch1RaftWaterLoop = LoadClip("SFX/Chapter1/SFX_Ch1_Raft_WaterLoop");
             lib.ch1GateStoneGrindLoop = LoadClip("SFX/Chapter1/SFX_Ch1_Gate_StoneGrindLoop");
             lib.ch1SeesawWeak = CreateOrUpdateEvent("Chapter1/SE_Ch1_Seesaw_Weak", mx.sfxWorld, 0.80f, 0.96f, 1.04f, 0.80f, 0.10f, false,
@@ -713,7 +713,7 @@ namespace PolyAndOlly.EditorTools
                 return list.ToArray();
             }
 
-            lib.playerSkidPaper = CreateOrUpdateEvent("VFX/SE_Player_SkidPaper", mx.sfxPlayer, 0.62f, 0.96f, 1.04f, 0.78f, 0.15f, false, LoadVfxPrefix("SFX_Player_Skid_Paper_"), 6f, 26f, true);
+            lib.playerSkidPaper = CreateOrUpdateEvent("VFX/SE_Player_SkidPaper", mx.sfxPlayer, 0.62f, 0.96f, 1.04f, 0.85f, 0.15f, false, LoadVfxPrefix("SFX_Player_Skid_Paper_"), 6f, 26f, true, true);
             lib.playerAirWhooshBounce = CreateOrUpdateEvent("VFX/SE_Player_AirWhooshBounce", mx.sfxPlayer, 0.90f, 0.96f, 1.04f, 0.55f, 0.12f, false, LoadVfxPrefix("SFX_Player_AirWhoosh_Bounce_"));
             lib.vfxConfettiPopper = CreateOrUpdateEvent("VFX/SE_VFX_ConfettiPopper", mx.sfxWorld, 0.94f, 0.96f, 1.04f, 0.45f, 0.12f, false, LoadVfxPrefix("SFX_VFX_Confetti_Popper_"));
             lib.vfxSlamSubImpact = CreateOrUpdateEvent("VFX/SE_VFX_SlamSubImpact", mx.sfxPlayer, 0.96f, 0.96f, 1.04f, 0.55f, 0.08f, false, LoadVfxPrefix("SFX_VFX_Slam_SubImpact_"));
@@ -736,7 +736,8 @@ namespace PolyAndOlly.EditorTools
             AudioClip[] clips,
             float minDist = 16f,
             float maxDist = 65f,
-            bool preserveSpatialAndVol = false)
+            bool preserveSpatialAndVol = false,
+            bool localizedCustomRolloff = false)
         {
             string fullPath = $"{EventsRoot}/{relAssetPath}.asset";
             EnsureFolder(Path.GetDirectoryName(fullPath));
@@ -762,7 +763,7 @@ namespace PolyAndOlly.EditorTools
                         : Mathf.Clamp(Mathf.Max(vol, 0.88f), 0f, 1.0f));
                 effSpatial = spatial > 0f ? Mathf.Clamp(spatial, 0.35f, 0.55f) : 0f;
             }
-            evt.Configure(clips, grp, effVol, pMin, pMax, effSpatial, cooldown, ignorePause, minDist, maxDist);
+            evt.Configure(clips, grp, effVol, pMin, pMax, effSpatial, cooldown, ignorePause, minDist, maxDist, localizedCustomRolloff);
             EditorUtility.SetDirty(evt);
             return evt;
         }

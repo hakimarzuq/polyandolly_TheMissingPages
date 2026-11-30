@@ -67,6 +67,7 @@ namespace PolyAndOlly.Audio
         private Coroutine _ambFadeRoutine;
         private Coroutine _musicDuckRoutine;
         private float _musicDuckGain = 1.0f;
+        private AudioListener _cachedListener;
 
         private struct ComboState
         {
@@ -438,9 +439,39 @@ namespace PolyAndOlly.Audio
         // One-Shot Playback (Pooled, Zero Allocation, Mixer-Routed)
         // -------------------------------------------------------------------
 
+        private bool TryGetActiveListenerPosition(out Vector3 listenerPos)
+        {
+            if (_cachedListener == null || !_cachedListener.isActiveAndEnabled)
+            {
+                _cachedListener = FindAnyObjectByType<AudioListener>();
+            }
+            if (_cachedListener != null && _cachedListener.isActiveAndEnabled)
+            {
+                listenerPos = _cachedListener.transform.position;
+                return true;
+            }
+            listenerPos = Vector3.zero;
+            return false;
+        }
+
         public void PlayEvent(SoundEventSO evt, Vector3? worldPos = null, float volumeScale = 1f, float pitchMultiplier = 1f)
         {
-            if (evt == null || !evt.CanPlayNow()) return;
+            if (evt == null) return;
+
+            // Distance-cull localized obstacle SFX BEFORE checking/marking cooldown or allocating a VoicePool channel
+            if (worldPos.HasValue && (evt.UseLocalizedCustomRolloff || evt.SpatialBlend >= 0.80f))
+            {
+                if (TryGetActiveListenerPosition(out Vector3 listenerPos))
+                {
+                    float cullDist = evt.MaxDistance + 2f;
+                    if ((worldPos.Value - listenerPos).sqrMagnitude > cullDist * cullDist)
+                    {
+                        return;
+                    }
+                }
+            }
+
+            if (!evt.CanPlayNow()) return;
             AudioClip clip = evt.PickClip();
             if (clip == null) return;
 
@@ -460,7 +491,8 @@ namespace PolyAndOlly.Audio
                 worldPos ?? Vector3.zero,
                 evt.MinDistance,
                 evt.MaxDistance,
-                evt.IgnoreListenerPause
+                evt.IgnoreListenerPause,
+                worldPos.HasValue && evt.UseLocalizedCustomRolloff
             );
         }
 
@@ -534,11 +566,12 @@ namespace PolyAndOlly.Audio
             Vector3 worldPos,
             float minDist,
             float maxDist,
-            bool ignoreListenerPause)
+            bool ignoreListenerPause,
+            bool useCustomRolloff = false)
         {
             AudioSource src = AcquireVoice();
             if (src == null) return;
-            ConfigureVoice(src, clip, group, volume, pitch, spatialBlend, worldPos, minDist, maxDist, ignoreListenerPause);
+            ConfigureVoice(src, clip, group, volume, pitch, spatialBlend, worldPos, minDist, maxDist, ignoreListenerPause, useCustomRolloff);
             src.Play();
         }
 
@@ -634,7 +667,8 @@ namespace PolyAndOlly.Audio
             Vector3 worldPos,
             float minDist,
             float maxDist,
-            bool ignoreListenerPause)
+            bool ignoreListenerPause,
+            bool useCustomRolloff = false)
         {
             src.Stop();
             src.transform.position = worldPos;
@@ -643,9 +677,17 @@ namespace PolyAndOlly.Audio
             src.volume = volume;
             src.pitch = pitch;
             src.spatialBlend = spatialBlend;
-            src.rolloffMode = AudioRolloffMode.Linear;
             src.minDistance = minDist;
             src.maxDistance = maxDist;
+            if (useCustomRolloff && spatialBlend > 0.01f)
+            {
+                src.rolloffMode = AudioRolloffMode.Custom;
+                src.SetCustomCurve(AudioSourceCurveType.CustomRolloff, BuildSmoothWorldLoopCurve(minDist, maxDist));
+            }
+            else
+            {
+                src.rolloffMode = AudioRolloffMode.Linear;
+            }
             src.ignoreListenerPause = ignoreListenerPause;
             src.loop = false;
         }

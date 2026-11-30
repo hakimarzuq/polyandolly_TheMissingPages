@@ -16,7 +16,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: a9fec7cb42ba18647b08f6a9d81e9d04, type: 3}
   - {fileID: 8300000, guid: f137fcfaac5cd26459536a4462393012, type: 3}
   avoidRepeatLast: 1
-  mixerGroup: {fileID: -6372240020393541089, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  mixerGroup: {fileID: 4053660433754288511, guid: 10de826bf03b1b749995ac986db78173, type: 2}
   ignoreListenerPause: 0
   volume: 0.88
   volumeJitter: {x: 0.93, y: 1}
@@ -25,3 +25,4 @@ MonoBehaviour:
   spatialBlend: 0.55
   minDistance: 16
   maxDistance: 65
+  useLocalizedCustomRolloff: 0
