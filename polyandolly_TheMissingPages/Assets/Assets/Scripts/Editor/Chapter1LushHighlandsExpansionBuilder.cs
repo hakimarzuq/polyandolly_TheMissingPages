@@ -1377,6 +1377,7 @@ namespace PolyAndOlly.EditorTools
 
             genCtrl.Configure(fanL, fanR, fanBlades.transform, updraftBox, updraftPs, genLbl,
                 riseSpeed: 14.5f, carryDir: new Vector3(0f, 0f, 7.8f), syncWindow: 1.8f, clearY: 40.6f);
+            AttachWindFanRibbonRing(root.transform, genCtrl, fanBlades.transform, updraftPs);
             UnityEventTools.AddPersistentListener(fanL.OnButtonPressed, new UnityAction(genCtrl.NotifyLeftSlammed));
             UnityEventTools.AddPersistentListener(fanR.OnButtonPressed, new UnityAction(genCtrl.NotifyRightSlammed));
             EditorUtility.SetDirty(genCtrl);
@@ -1385,6 +1386,98 @@ namespace PolyAndOlly.EditorTools
             CreatePrimitivePart(root.transform, "UpdraftCatchApron", PrimitiveType.Cube, new Vector3(-50.0f, 39.5f, 434.5f), new Vector3(14f, 1.0f, 2.0f), Palette.GrassTop);
 
             return cpAdv4;
+        }
+
+        public static WindFanRibbonVisual AttachWindFanRibbonRing(
+            Transform sectionRoot,
+            DualSlamWindGenerator genCtrl,
+            Transform fanBlades = null,
+            ParticleSystem oldUpdraftPs = null)
+        {
+            if (sectionRoot == null || genCtrl == null) return null;
+
+            GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Models/VFX/WindFan_Ribbons.fbx");
+            if (fbx == null)
+            {
+                Debug.LogWarning("[Chapter1LushHighlandsExpansionBuilder] WindFan_Ribbons.fbx not found at Assets/Assets/Models/VFX/WindFan_Ribbons.fbx");
+                return null;
+            }
+
+            Transform existing = sectionRoot.Find("WindFan_RibbonRing");
+            if (existing != null) UnityEngine.Object.DestroyImmediate(existing.gameObject);
+
+            GameObject ringRoot = new GameObject("WindFan_RibbonRing");
+            ringRoot.transform.SetParent(sectionRoot, false);
+            Vector3 centerWorld = fanBlades != null ? fanBlades.position : sectionRoot.TransformPoint(new Vector3(-50f, 28.42f, 428f));
+            // 3 pita besar di atas kipas (Y=29.68, di atas Fan_InnerCounterRotor maxY=29.67 & GiantFanBlades maxY=28.81)
+            ringRoot.transform.position = centerWorld + new Vector3(0f, 1.26f, 0f);
+            ringRoot.transform.rotation = Quaternion.identity;
+
+            string[] colors = { "Red", "Yellow", "Blue" };
+            float[] anglesDeg = { 60f, 180f, 300f };
+            const int ribbonCount = 3;
+            const float hubRingRadius = 1.30f;
+            const float largeRibbonScale = 2.15f;
+
+            for (int i = 0; i < ribbonCount; i++)
+            {
+                string col = colors[i];
+                float angleDeg = anglesDeg[i];
+                float angleRad = angleDeg * Mathf.Deg2Rad;
+
+                GameObject slot = new GameObject($"Ribbon_{i:00}_{col}");
+                slot.transform.SetParent(ringRoot.transform, false);
+                slot.transform.localPosition = new Vector3(Mathf.Sin(angleRad) * hubRingRadius, 0f, Mathf.Cos(angleRad) * hubRingRadius);
+                slot.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
+                slot.transform.localScale = Vector3.one * largeRibbonScale;
+
+                GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(fbx, slot.transform);
+                inst.name = $"Model_{col}";
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one;
+                PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+
+                string keepRig = $"Rig_WindRibbon_{col}";
+                string keepMesh = $"WindRibbon_{col}";
+                var toDelete = new List<GameObject>();
+                foreach (Transform c in inst.transform)
+                {
+                    if (c.name != keepRig && c.name != keepMesh)
+                    {
+                        toDelete.Add(c.gameObject);
+                    }
+                    else
+                    {
+                        Vector3 lp = c.localPosition;
+                        c.localPosition = new Vector3(0f, lp.y, lp.z);
+                    }
+                }
+                foreach (var d in toDelete) UnityEngine.Object.DestroyImmediate(d);
+            }
+
+            var ribbonVis = ringRoot.AddComponent<WindFanRibbonVisual>();
+            ribbonVis.CollectSlotsFromChildren();
+            ribbonVis.ApplyImmediatePose(0f);
+
+            var so = new SerializedObject(genCtrl);
+            var prop = so.FindProperty("ribbonVisual");
+            if (prop != null)
+            {
+                prop.objectReferenceValue = ribbonVis;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            EditorUtility.SetDirty(genCtrl);
+            EditorUtility.SetDirty(ribbonVis);
+
+            if (oldUpdraftPs != null)
+            {
+                oldUpdraftPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                oldUpdraftPs.gameObject.SetActive(false);
+                EditorUtility.SetDirty(oldUpdraftPs.gameObject);
+            }
+
+            return ribbonVis;
         }
 
         // URUTAN 9A: Zona Adventure 5 (Klimaks) — Kejar-Kejaran Log Pohon Raksasa Rata di Y=45 menuju Stage_EndGoal (X: -50 -> 0, Z: +480 -> +545, Y: +40 -> +45)

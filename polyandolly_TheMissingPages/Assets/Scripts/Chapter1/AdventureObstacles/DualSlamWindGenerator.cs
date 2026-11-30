@@ -19,6 +19,7 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private List<Transform> canyonSideFanRotors = new List<Transform>();
         [SerializeField] private BoxCollider updraftTrigger;
         [SerializeField] private ParticleSystem updraftParticles;
+        [SerializeField] private WindFanRibbonVisual ribbonVisual;
         [SerializeField] private TextMeshPro statusText;
         [SerializeField] private float syncWindowSeconds = 1.8f;
         [SerializeField] private float updraftRiseSpeed = 14.5f;
@@ -81,10 +82,23 @@ namespace Chapter1.AdventureObstacles
         private void Awake()
         {
             if (updraftTrigger != null) updraftTrigger.isTrigger = true;
-            RefreshStylizedUpdraftVisuals();
-            if (!_isActive && updraftParticles != null && updraftParticles.isPlaying)
+            if (ribbonVisual == null) ribbonVisual = GetComponentInChildren<WindFanRibbonVisual>(true);
+            if (ribbonVisual != null)
             {
-                updraftParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                ribbonVisual.ApplyImmediatePose(_isActive ? 1f : 0f);
+                if (updraftParticles != null)
+                {
+                    updraftParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    updraftParticles.gameObject.SetActive(false);
+                }
+            }
+            else
+            {
+                RefreshStylizedUpdraftVisuals();
+                if (!_isActive && updraftParticles != null && updraftParticles.isPlaying)
+                {
+                    updraftParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
             }
             if (innerCounterRotor == null && fanBlades != null)
             {
@@ -149,7 +163,14 @@ namespace Chapter1.AdventureObstacles
             _isShowingIdleText = false;
             if (leftButton != null) leftButton.LockPressed();
             if (rightButton != null) rightButton.LockPressed();
-            if (updraftParticles != null && !updraftParticles.isPlaying) updraftParticles.Play(true);
+            if (ribbonVisual != null)
+            {
+                ribbonVisual.SetTargetWindStrength(1.0f);
+            }
+            else if (updraftParticles != null && !updraftParticles.isPlaying)
+            {
+                updraftParticles.Play(true);
+            }
             if (statusText != null) statusText.text = "<color=#7CFF6B>KIPAS AKTIF! Naik ke tengah kipas & terbang ke Stage 4!</color>";
 
             if (Application.isPlaying)
@@ -170,6 +191,11 @@ namespace Chapter1.AdventureObstacles
             bool leftWaiting = !_isActive && (Time.time - _leftSlamTime) <= syncWindowSeconds;
             bool rightWaiting = !_isActive && (Time.time - _rightSlamTime) <= syncWindowSeconds;
             bool halfCharged = leftWaiting || rightWaiting;
+
+            if (ribbonVisual != null)
+            {
+                ribbonVisual.SetTargetWindStrength(_isActive ? 1.0f : (halfCharged ? 0.34f : 0.0f));
+            }
 
             if (fanBlades != null)
             {
