@@ -134,7 +134,7 @@ namespace Chapter1.AdventureObstacles
                 if (m.HasProperty("_EmissionColor"))
                 {
                     m.EnableKeyword("_EMISSION");
-                    m.SetColor("_EmissionColor", col * 1.4f);
+                    m.SetColor("_EmissionColor", col * 3.2f);
                 }
             }
         }

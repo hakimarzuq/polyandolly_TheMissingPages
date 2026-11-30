@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using PolyAndOlly.Player;
@@ -31,6 +32,9 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private ParticleSystem windParticles;
         [SerializeField] private Renderer windStripeRenderer;
         [SerializeField] private TextMeshPro statusText;
+        [SerializeField] private List<Transform> sideFanRotors = new List<Transform>();
+        [SerializeField] private float sideRotorActiveSpinSpeed = 540f;
+        [SerializeField] private float sideRotorCalmSpinSpeed = 75f;
 
         private BoxCollider _triggerBox;
         private bool _isWindActive = false;
@@ -51,6 +55,19 @@ namespace Chapter1.AdventureObstacles
         {
             _triggerBox = GetComponent<BoxCollider>();
             if (_triggerBox != null) _triggerBox.isTrigger = true;
+
+            if (sideFanRotors == null) sideFanRotors = new List<Transform>();
+            if (sideFanRotors.Count == 0)
+            {
+                foreach (Transform child in GetComponentsInChildren<Transform>(true))
+                {
+                    if (child != null && child.name.StartsWith("CanyonFan_VerticalRotor"))
+                    {
+                        sideFanRotors.Add(child);
+                    }
+                }
+            }
+
             _isWindActive = alwaysActive;
             UpdateVisualState();
         }
@@ -73,6 +90,18 @@ namespace Chapter1.AdventureObstacles
             {
                 _isWindActive = activeNow;
                 UpdateVisualState();
+            }
+
+            if (sideFanRotors != null && sideFanRotors.Count > 0)
+            {
+                float spinSpeed = (_isWindActive ? sideRotorActiveSpinSpeed : sideRotorCalmSpinSpeed) * Time.deltaTime;
+                for (int i = 0; i < sideFanRotors.Count; i++)
+                {
+                    if (sideFanRotors[i] != null)
+                    {
+                        sideFanRotors[i].Rotate(spinSpeed, 0f, 0f, Space.Self);
+                    }
+                }
             }
         }
 

@@ -60,13 +60,18 @@ namespace PolyAndOlly.EditorTools
             // 2. Tune Tearaway Paper Shader tinting on island/flora materials (preserve StoneGlass readability)
             TuneTearawayIslandMaterials(preset);
 
-            // 3. Configure URP Global Post-Processing Volume + Scene Cameras (ClearFlags = Skybox)
+            // 3. Configure URP Global Post-Processing Volume, SSAO, 4096 Shadows, Reflection Probe & Scene Cameras
             VolumeProfile profile = EnsureDreamyVolumeProfile(preset);
             SetupGlobalVolumeInScene(profile);
+            ConfigureRealisticSSAOAndShadows();
+            SetupTwilightReflectionProbe();
             ConfigureSceneCamerasForDreamySkybox();
 
-            // 4. Add Dreamy Starlight Fireflies, Below-Island Mist Clouds & Soft Cave Fill Lights (0% collision)
+            // 4. Add Dreamy Starlight Fireflies, Cloud-Sea Mist & Soft Cave Fill Lights (0% collision)
             BuildDreamyAtmosphereFX(preset);
+
+            // 5. Add Multi-Depth Backdrop Islands, Waterfalls, Balloons & Fairy-Light Vines (0% collision)
+            BuildMagicalDepthScenery(preset);
 
             EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();
@@ -85,7 +90,8 @@ namespace PolyAndOlly.EditorTools
                     return new Vector3(32f, 315f, 0f);
                 case DreamyMoodPreset.SunsetTwilight:
                 default:
-                    return new Vector3(31f, 304f, 0f);
+                    // Forward-right low golden sun (+Z/+X sky) so sunset glow & backlit clouds frame the adventure horizon
+                    return new Vector3(21f, 206f, 0f);
             }
         }
 
@@ -138,24 +144,26 @@ namespace PolyAndOlly.EditorTools
                     mat.SetFloat("_SunHaloIntensity", 1.05f);
                     mat.SetFloat("_CloudOpacity", 0.38f);
                 }
-                else // SunsetTwilight (Gabungan Ref 1 + Ref 2 + Ref 3)
+                else // SunsetTwilight (Magical Golden-Twilight Depth)
                 {
-                    mat.SetColor("_ZenithColor", new Color(0.10f, 0.12f, 0.32f));
-                    mat.SetColor("_MidSkyColor", new Color(0.45f, 0.33f, 0.60f));
-                    mat.SetColor("_HorizonUpperColor", new Color(0.92f, 0.54f, 0.66f));
-                    mat.SetColor("_HorizonColor", new Color(1.0f, 0.76f, 0.54f));
-                    mat.SetColor("_NadirColor", new Color(0.24f, 0.25f, 0.48f));
-                    mat.SetColor("_SunColor", new Color(1.0f, 0.88f, 0.68f));
-                    mat.SetColor("_CloudTint", new Color(0.78f, 0.62f, 0.86f));
-                    mat.SetFloat("_StarIntensity", 1.48f);
-                    mat.SetFloat("_SunHaloIntensity", 1.05f);
-                    mat.SetFloat("_CloudOpacity", 0.54f);
+                    mat.SetColor("_ZenithColor", new Color(0.11f, 0.10f, 0.34f));
+                    mat.SetColor("_MidSkyColor", new Color(0.50f, 0.28f, 0.56f));
+                    mat.SetColor("_HorizonUpperColor", new Color(0.98f, 0.50f, 0.58f));
+                    mat.SetColor("_HorizonColor", new Color(1.00f, 0.75f, 0.46f));
+                    mat.SetColor("_NadirColor", new Color(0.32f, 0.26f, 0.50f));
+                    mat.SetColor("_SunColor", new Color(1.00f, 0.88f, 0.62f));
+                    mat.SetColor("_CloudTint", new Color(0.84f, 0.60f, 0.86f));
+                    mat.SetFloat("_StarIntensity", 1.78f);
+                    mat.SetFloat("_SunHaloIntensity", 1.48f);
+                    mat.SetFloat("_CloudOpacity", 0.76f);
+                    if (mat.HasProperty("_NebulaColor")) mat.SetColor("_NebulaColor", new Color(0.30f, 0.76f, 0.98f, 1.0f));
+                    if (mat.HasProperty("_NebulaStrength")) mat.SetFloat("_NebulaStrength", 0.58f);
                 }
 
                 mat.SetVector("_SunDirection", new Vector4(sunDirToSky.x, sunDirToSky.y, sunDirToSky.z, 0f));
-                mat.SetFloat("_SunSize", 0.038f);
-                mat.SetFloat("_HorizonGlowWidth", 0.28f);
-                mat.SetFloat("_StarDensity", 85f);
+                mat.SetFloat("_SunSize", 0.042f);
+                mat.SetFloat("_HorizonGlowWidth", 0.34f);
+                mat.SetFloat("_StarDensity", 96f);
             }
 
             EditorUtility.SetDirty(mat);
@@ -192,9 +200,9 @@ namespace PolyAndOlly.EditorTools
                     break;
                 case DreamyMoodPreset.SunsetTwilight:
                 default:
-                    l.color = new Color(1.0f, 0.85f, 0.68f);
-                    l.intensity = 1.24f;
-                    l.shadowStrength = 0.42f;
+                    l.color = new Color(1.0f, 0.82f, 0.60f);
+                    l.intensity = 1.42f;
+                    l.shadowStrength = 0.54f;
                     break;
             }
 
@@ -229,11 +237,11 @@ namespace PolyAndOlly.EditorTools
             }
             else
             {
-                RenderSettings.ambientSkyColor = new Color(0.56f, 0.56f, 0.88f);
-                RenderSettings.ambientEquatorColor = new Color(0.88f, 0.64f, 0.74f);
-                RenderSettings.ambientGroundColor = new Color(0.34f, 0.28f, 0.54f);
-                RenderSettings.fogColor = new Color(0.62f, 0.48f, 0.70f);
-                RenderSettings.fogDensity = 0.0021f;
+                RenderSettings.ambientSkyColor = new Color(0.50f, 0.48f, 0.86f);
+                RenderSettings.ambientEquatorColor = new Color(0.92f, 0.62f, 0.72f);
+                RenderSettings.ambientGroundColor = new Color(0.32f, 0.25f, 0.54f);
+                RenderSettings.fogColor = new Color(0.62f, 0.43f, 0.68f);
+                RenderSettings.fogDensity = 0.0029f;
             }
         }
 
@@ -241,10 +249,10 @@ namespace PolyAndOlly.EditorTools
         {
             Color shadowTint = preset == DreamyMoodPreset.StarryNight
                 ? new Color(0.32f, 0.44f, 0.82f, 1f)
-                : (preset == DreamyMoodPreset.PastelDawn ? new Color(0.56f, 0.48f, 0.80f, 1f) : new Color(0.48f, 0.42f, 0.80f, 1f));
+                : (preset == DreamyMoodPreset.PastelDawn ? new Color(0.56f, 0.48f, 0.80f, 1f) : new Color(0.36f, 0.30f, 0.74f, 1f));
             Color edgeColor = preset == DreamyMoodPreset.StarryNight
                 ? new Color(0.64f, 0.94f, 1.0f, 1f)
-                : new Color(1.0f, 0.90f, 0.72f, 1f);
+                : new Color(1.0f, 0.86f, 0.60f, 1f);
 
             string[] guids = AssetDatabase.FindAssets("t:Material", new[] { "Assets/TearawayJungleKit/Materials" });
             foreach (string g in guids)
@@ -254,16 +262,33 @@ namespace PolyAndOlly.EditorTools
                 if (m == null) continue;
 
                 if (m.HasProperty("_ShadowTint")) m.SetColor("_ShadowTint", shadowTint);
-                if (m.HasProperty("_ShadowTintStrength")) m.SetFloat("_ShadowTintStrength", 0.42f);
+                if (m.HasProperty("_ShadowTintStrength")) m.SetFloat("_ShadowTintStrength", 0.46f);
                 if (m.HasProperty("_EdgeColor")) m.SetColor("_EdgeColor", edgeColor);
-                if (m.HasProperty("_EdgeStrength")) m.SetFloat("_EdgeStrength", 0.34f);
+                if (m.HasProperty("_EdgeStrength")) m.SetFloat("_EdgeStrength", 0.42f);
+                if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 0.85f);
+                if (m.HasProperty("_Smoothness"))
+                {
+                    bool isFoliage = m.name.Contains("Leaf") || m.name.Contains("Grass");
+                    m.SetFloat("_Smoothness", isFoliage ? 0.22f : 0.16f);
+                }
                 if (m.HasProperty("_Translucency"))
                 {
                     bool isFoliage = m.name.Contains("Leaf") || m.name.Contains("Grass");
-                    m.SetFloat("_Translucency", isFoliage ? 0.50f : 0.28f);
+                    m.SetFloat("_Translucency", isFoliage ? 0.56f : 0.28f);
                 }
                 EditorUtility.SetDirty(m);
             }
+        }
+
+        private static T GetOrAddVolumeComponent<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            if (profile.TryGet<T>(out var existing) && existing != null) return existing;
+            var comp = profile.Add<T>(true);
+            if (!AssetDatabase.IsSubAsset(comp))
+            {
+                AssetDatabase.AddObjectToAsset(comp, profile);
+            }
+            return comp;
         }
 
         private static VolumeProfile EnsureDreamyVolumeProfile(DreamyMoodPreset preset)
@@ -275,58 +300,71 @@ namespace PolyAndOlly.EditorTools
                 AssetDatabase.CreateAsset(profile, VolumeProfilePath);
             }
 
-            if (!profile.TryGet<Tonemapping>(out var tonemapping)) tonemapping = profile.Add<Tonemapping>(true);
+            // Purge any orphaned null entries from prior saves without AddObjectToAsset
+            for (int i = profile.components.Count - 1; i >= 0; i--)
+            {
+                if (profile.components[i] == null) profile.components.RemoveAt(i);
+            }
+
+            var tonemapping = GetOrAddVolumeComponent<Tonemapping>(profile);
             tonemapping.active = true;
             tonemapping.mode.overrideState = true;
             tonemapping.mode.value = TonemappingMode.ACES;
 
-            if (!profile.TryGet<Bloom>(out var bloom)) bloom = profile.Add<Bloom>(true);
+            var bloom = GetOrAddVolumeComponent<Bloom>(profile);
             bloom.active = true;
             bloom.threshold.overrideState = true;
-            bloom.threshold.value = 0.86f;
+            bloom.threshold.value = 1.02f;
             bloom.intensity.overrideState = true;
-            bloom.intensity.value = preset == DreamyMoodPreset.StarryNight ? 1.18f : 1.05f;
+            bloom.intensity.value = preset == DreamyMoodPreset.StarryNight ? 0.78f : 0.72f;
             bloom.scatter.overrideState = true;
-            bloom.scatter.value = 0.78f;
+            bloom.scatter.value = 0.62f;
             bloom.highQualityFiltering.overrideState = true;
             bloom.highQualityFiltering.value = true;
             bloom.tint.overrideState = true;
             bloom.tint.value = preset == DreamyMoodPreset.StarryNight
                 ? new Color(0.84f, 0.96f, 1.0f)
-                : new Color(1.0f, 0.92f, 0.96f);
+                : new Color(1.0f, 0.90f, 0.84f);
 
-            if (!profile.TryGet<SplitToning>(out var split)) split = profile.Add<SplitToning>(true);
+            var split = GetOrAddVolumeComponent<SplitToning>(profile);
             split.active = true;
             split.shadows.overrideState = true;
             split.shadows.value = preset == DreamyMoodPreset.StarryNight
-                ? new Color(0.28f, 0.38f, 0.72f)
-                : new Color(0.48f, 0.44f, 0.78f);
+                ? new Color(0.24f, 0.34f, 0.68f)
+                : new Color(0.28f, 0.30f, 0.64f);
             split.highlights.overrideState = true;
             split.highlights.value = preset == DreamyMoodPreset.StarryNight
                 ? new Color(0.75f, 0.96f, 1.0f)
-                : new Color(1.0f, 0.90f, 0.74f);
+                : new Color(1.0f, 0.82f, 0.56f);
             split.balance.overrideState = true;
-            split.balance.value = -4f;
+            split.balance.value = -8f;
 
-            if (!profile.TryGet<ColorAdjustments>(out var colorAdj)) colorAdj = profile.Add<ColorAdjustments>(true);
+            var colorAdj = GetOrAddVolumeComponent<ColorAdjustments>(profile);
             colorAdj.active = true;
             colorAdj.postExposure.overrideState = true;
-            colorAdj.postExposure.value = preset == DreamyMoodPreset.StarryNight ? 0.20f : 0.16f;
+            colorAdj.postExposure.value = preset == DreamyMoodPreset.StarryNight ? 0.22f : 0.20f;
             colorAdj.contrast.overrideState = true;
-            colorAdj.contrast.value = 5f;
+            colorAdj.contrast.value = 12f;
             colorAdj.saturation.overrideState = true;
-            colorAdj.saturation.value = 15f;
+            colorAdj.saturation.value = 18f;
 
-            if (!profile.TryGet<Vignette>(out var vignette)) vignette = profile.Add<Vignette>(true);
+            var vignette = GetOrAddVolumeComponent<Vignette>(profile);
             vignette.active = true;
             vignette.intensity.overrideState = true;
-            vignette.intensity.value = 0.20f;
+            vignette.intensity.value = 0.14f;
             vignette.smoothness.overrideState = true;
-            vignette.smoothness.value = 0.48f;
+            vignette.smoothness.value = 0.55f;
             vignette.color.overrideState = true;
-            vignette.color.value = new Color(0.11f, 0.09f, 0.24f);
+            vignette.color.value = new Color(0.06f, 0.05f, 0.16f);
+
+            if (profile.TryGet<DepthOfField>(out var dof))
+            {
+                dof.active = false;
+                dof.mode.overrideState = false;
+            }
 
             EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
             return profile;
         }
 
@@ -342,6 +380,65 @@ namespace PolyAndOlly.EditorTools
             vol.priority = 10f;
             vol.sharedProfile = profile;
             EditorUtility.SetDirty(volGo);
+        }
+
+        private static void ConfigureRealisticSSAOAndShadows()
+        {
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp != null)
+            {
+                var urpSO = new SerializedObject(urp);
+                var shadowRes = urpSO.FindProperty("m_MainLightShadowmapResolution");
+                if (shadowRes != null) shadowRes.intValue = 4096;
+                var softShadows = urpSO.FindProperty("m_SoftShadowsSupported");
+                if (softShadows != null) softShadows.boolValue = true;
+                urpSO.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(urp);
+            }
+
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/PC_Renderer.asset");
+            if (renderer != null)
+            {
+                foreach (var rf in renderer.rendererFeatures)
+                {
+                    if (rf == null || !rf.GetType().Name.Contains("AmbientOcclusion")) continue;
+                    rf.SetActive(true);
+                    var rfSO = new SerializedObject(rf);
+                    SetPropFloat(rfSO, "m_Settings.Intensity", 0.92f);
+                    SetPropFloat(rfSO, "m_Settings.Radius", 0.62f);
+                    SetPropFloat(rfSO, "m_Settings.DirectLightingStrength", 0.18f);
+                    SetPropFloat(rfSO, "m_Settings.Falloff", 120f);
+                    rfSO.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(rf);
+                }
+                EditorUtility.SetDirty(renderer);
+            }
+        }
+
+        private static void SetPropFloat(SerializedObject so, string path, float val)
+        {
+            var p = so.FindProperty(path);
+            if (p != null) p.floatValue = val;
+        }
+
+        private static void SetupTwilightReflectionProbe()
+        {
+            GameObject probeGo = GameObject.Find("TwilightSky_ReflectionProbe");
+            if (probeGo == null) probeGo = new GameObject("TwilightSky_ReflectionProbe");
+            probeGo.transform.position = new Vector3(0f, 35f, 250f);
+
+            ReflectionProbe rp = probeGo.GetComponent<ReflectionProbe>();
+            if (rp == null) rp = probeGo.AddComponent<ReflectionProbe>();
+            rp.mode = ReflectionProbeMode.Realtime;
+            rp.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            rp.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            rp.clearFlags = ReflectionProbeClearFlags.Skybox;
+            rp.cullingMask = 0; // Skybox cubemap reflection only (zero runtime draw cost)
+            rp.size = new Vector3(2000f, 1200f, 2000f);
+            rp.resolution = 128;
+            rp.intensity = 0.85f;
+            rp.RenderProbe();
+            EditorUtility.SetDirty(probeGo);
         }
 
         private static void ConfigureSceneCamerasForDreamySkybox()
@@ -389,36 +486,43 @@ namespace PolyAndOlly.EditorTools
                 CreateFireflyCluster($"DreamyFireflies_{i + 1}", root.transform, moteClusters[i], new Vector3(32f, 4.8f, 34f), sparkMat, preset);
             }
 
-            // 2. Soft Billowing Cloud-Sea Mist Beds below islands + Edge-Hugging Valley Mist Wisps between island gaps
-            Texture2D cloudTex = EnsureSoftParticleTexture("Tex_Dreamy_CloudPuff.png", 128, starShape: false);
-            Material mistMat = CreateOrUpdateMistMat(preset, cloudTex);
+            // 2. Lit Volumetric Cumulus Cloud-Sea Mist Beds below islands + Valley Mist Wisps between gaps
+            EnsureCumulusCloudTextures(out Texture2D cumulusMask, out Texture2D cumulusNormal);
+            Material mistMat = CreateOrUpdateMistMat(preset, cumulusMask, cumulusNormal);
             Vector3[] cloudBeds =
             {
-                new Vector3(-20f, -26f, 20f),
-                new Vector3(20f, -28f, 145f),
-                new Vector3(-10f, -22f, 280f),
-                new Vector3(-10f, -15f, 420f),
-                new Vector3(-10f, -2f, 550f),
+                new Vector3(-35f, -31f,  25f),
+                new Vector3( 35f, -32f,  75f),
+                new Vector3(-40f, -30f, 150f),
+                new Vector3( 40f, -28f, 220f),
+                new Vector3(-25f, -23f, 295f),
+                new Vector3( 30f, -19f, 360f),
+                new Vector3(-25f, -15f, 435f),
+                new Vector3( 20f, -11f, 515f),
+                new Vector3(-10f,  -5f, 595f),
+                new Vector3(  0f,   3f, 680f),
             };
             for (int i = 0; i < cloudBeds.Length; i++)
             {
-                CreateCloudMistCluster($"DreamyCloudMist_{i + 1}", root.transform, cloudBeds[i], new Vector3(135f, 8f, 135f), mistMat, preset, 22f, 38f, 1.0f);
+                CreateCloudMistCluster($"DreamyCloudMist_{i + 1}", root.transform, cloudBeds[i], new Vector3(175f, 10f, 165f), mistMat, preset, 32f, 56f, 0.95f);
             }
 
             Vector3[] valleyWisps =
             {
-                new Vector3(-2f,  -1.5f, 48f),  // Gap Z1 -> Stage 1
-                new Vector3(24f,  -1.5f, 118f), // Gap Stage 1 -> Z2
-                new Vector3(-26f,  5.5f, 196f), // Gap Z2 -> Stage 2
-                new Vector3(-16f, 12.0f, 256f), // Gap Stage 2 -> Z3
-                new Vector3(28f,  21.0f, 336f), // Gap Z3 -> Stage 3
-                new Vector3(20f,  24.5f, 405f), // Gap Stage 3 -> Z4
-                new Vector3(-22f, 33.5f, 466f), // Gap Z4 -> Stage 4
-                new Vector3(-34f, 39.5f, 526f), // Gap Stage 4 -> Z5
+                new Vector3(-2f,  -4.5f, 48f),  // Gap Z1 -> Stage 1
+                new Vector3(24f,  -4.5f, 118f), // Gap Stage 1 -> Z2
+                new Vector3(13f,  -5.5f, 138f), // Beneath Z2 Stepping Stones
+                new Vector3(-26f,  2.5f, 196f), // Gap Z2 -> Stage 2
+                new Vector3(-16f,  9.0f, 256f), // Gap Stage 2 -> Z3
+                new Vector3(28f,  18.0f, 336f), // Gap Z3 -> Stage 3
+                new Vector3(20f,  21.5f, 405f), // Gap Stage 3 -> Z4
+                new Vector3(-42f, 18.5f, 424f), // Beneath Z4 WindCanyon Sky-Bridges
+                new Vector3(-22f, 30.5f, 466f), // Gap Z4 -> Stage 4
+                new Vector3(-34f, 36.5f, 526f), // Gap Stage 4 -> Z5
             };
             for (int i = 0; i < valleyWisps.Length; i++)
             {
-                CreateCloudMistCluster($"DreamyValleyWisp_{i + 1}", root.transform, valleyWisps[i], new Vector3(28f, 4.5f, 24f), mistMat, preset, 13f, 22f, 0.52f);
+                CreateCloudMistCluster($"DreamyValleyWisp_{i + 1}", root.transform, valleyWisps[i], new Vector3(42f, 5.0f, 36f), mistMat, preset, 16f, 28f, 0.55f);
             }
 
             // 3. Soft Golden Sunbeam Shafts + Floating Spirit Crystal Lanterns beside spaced trees (0 colliders)
@@ -467,16 +571,16 @@ namespace PolyAndOlly.EditorTools
             main.loop = true;
             main.playOnAwake = true;
             main.prewarm = true;
-            main.maxParticles = 95;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(4.0f, 7.5f);
+            main.maxParticles = 140;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(4.2f, 7.8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.20f, 0.65f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.26f, 0.58f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.30f, 0.68f);
             main.startColor = preset == DreamyMoodPreset.StarryNight
                 ? new ParticleSystem.MinMaxGradient(new Color(0.55f, 1.0f, 0.85f, 0.95f), new Color(1.0f, 0.96f, 0.50f, 0.98f))
                 : new ParticleSystem.MinMaxGradient(new Color(1.0f, 0.90f, 0.48f, 0.95f), new Color(0.62f, 0.98f, 0.92f, 0.90f));
 
             var emission = ps.emission;
-            emission.rateOverTime = 16f;
+            emission.rateOverTime = 24f;
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
@@ -530,17 +634,17 @@ namespace PolyAndOlly.EditorTools
             main.loop = true;
             main.playOnAwake = true;
             main.prewarm = true;
-            main.maxParticles = 24;
+            main.maxParticles = 60;
             main.startLifetime = new ParticleSystem.MinMaxCurve(14.0f, 22.0f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.25f, 0.75f);
             main.startSize = new ParticleSystem.MinMaxCurve(sizeMin, sizeMax);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = preset == DreamyMoodPreset.StarryNight
-                ? new ParticleSystem.MinMaxGradient(new Color(0.46f, 0.56f, 0.88f, 0.16f * alphaScale), new Color(0.64f, 0.72f, 0.96f, 0.12f * alphaScale))
-                : new ParticleSystem.MinMaxGradient(new Color(0.92f, 0.76f, 0.88f, 0.18f * alphaScale), new Color(0.98f, 0.84f, 0.78f, 0.14f * alphaScale));
+            main.startRotation = new ParticleSystem.MinMaxCurve(-0.22f, 0.22f);
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(1.0f, 0.98f, 0.98f, 0.48f * alphaScale),
+                new Color(0.95f, 0.92f, 0.98f, 0.36f * alphaScale));
 
             var emission = ps.emission;
-            emission.rateOverTime = 1.6f;
+            emission.rateOverTime = 4.2f;
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
@@ -666,11 +770,124 @@ namespace PolyAndOlly.EditorTools
             return m;
         }
 
-        private static Material CreateOrUpdateMistMat(DreamyMoodPreset preset, Texture2D cloudTex)
+        private static void EnsureCumulusCloudTextures(out Texture2D maskTex, out Texture2D normalTex)
+        {
+            const int size = 256;
+            string maskAssetPath = AtmosphereMatDir + "/Tex_Cumulus_Lobes.png";
+            string normAssetPath = AtmosphereMatDir + "/Tex_Cumulus_Normal.png";
+            string maskDiskPath = Path.GetFullPath(maskAssetPath);
+            string normDiskPath = Path.GetFullPath(normAssetPath);
+
+            if (!File.Exists(maskDiskPath) || !File.Exists(normDiskPath))
+            {
+                float[,] hMap = new float[size, size];
+                // 7 stacked cauliflower cumulus lobes forming sculpted cloud puff
+                Vector3[] lobes =
+                {
+                    new Vector3(0.00f,  0.14f, 0.42f),
+                    new Vector3(-0.28f, 0.04f, 0.34f),
+                    new Vector3( 0.28f, 0.06f, 0.35f),
+                    new Vector3(-0.16f,-0.16f, 0.32f),
+                    new Vector3( 0.18f,-0.15f, 0.32f),
+                    new Vector3(-0.42f,-0.10f, 0.24f),
+                    new Vector3( 0.42f,-0.08f, 0.24f),
+                };
+
+                float half = (size - 1) * 0.5f;
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float nx = (x - half) / half;
+                        float ny = (y - half) / half;
+                        float r = Mathf.Sqrt(nx * nx + ny * ny);
+                        float outerClip = 1f - Mathf.SmoothStep(0.55f, 0.94f, r);
+
+                        float hMax = 0f;
+                        for (int l = 0; l < lobes.Length; l++)
+                        {
+                            float dx = nx - lobes[l].x;
+                            float dy = ny - lobes[l].y;
+                            float rad = lobes[l].z;
+                            float dist = Mathf.Sqrt(dx * dx + dy * dy) / rad;
+                            float dome = Mathf.Sqrt(Mathf.Max(0f, 1f - dist * dist));
+                            if (dome > hMax) hMax = Mathf.Lerp(hMax, dome, 0.82f);
+                            else hMax = Mathf.Max(hMax, dome * 0.55f + hMax * 0.45f);
+                        }
+                        // Crisp Perlin detail ripple inside lobes for volumetric cloud fluff
+                        float detail = Mathf.PerlinNoise(x * 0.055f + 4.1f, y * 0.055f + 9.7f) * 0.20f
+                                     + Mathf.PerlinNoise(x * 0.12f + 1.3f, y * 0.12f + 7.2f) * 0.10f;
+                        hMap[x, y] = Mathf.Clamp01((hMax + detail * hMax) * outerClip);
+                    }
+                }
+
+                Texture2D mTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                Texture2D nTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                Color[] mPix = new Color[size * size];
+                Color[] nPix = new Color[size * size];
+
+                for (int y = 0; y < size; y++)
+                {
+                    int ym = Mathf.Max(0, y - 1);
+                    int yp = Mathf.Min(size - 1, y + 1);
+                    for (int x = 0; x < size; x++)
+                    {
+                        int xm = Mathf.Max(0, x - 1);
+                        int xp = Mathf.Min(size - 1, x + 1);
+                        float a = Mathf.SmoothStep(0.04f, 0.36f, hMap[x, y]);
+                        mPix[y * size + x] = new Color(1f, 1f, 1f, a);
+
+                        float dhx = (hMap[xp, y] - hMap[xm, y]) * 3.2f;
+                        float dhy = (hMap[x, yp] - hMap[x, ym]) * 3.2f;
+                        Vector3 n = new Vector3(-dhx, -dhy, 1f).normalized;
+                        nPix[y * size + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f);
+                    }
+                }
+
+                mTex.SetPixels(mPix);
+                mTex.Apply();
+                nTex.SetPixels(nPix);
+                nTex.Apply();
+
+                File.WriteAllBytes(maskDiskPath, mTex.EncodeToPNG());
+                File.WriteAllBytes(normDiskPath, nTex.EncodeToPNG());
+                Object.DestroyImmediate(mTex);
+                Object.DestroyImmediate(nTex);
+
+                AssetDatabase.ImportAsset(maskAssetPath, ImportAssetOptions.ForceUpdate);
+                AssetDatabase.ImportAsset(normAssetPath, ImportAssetOptions.ForceUpdate);
+
+                var mImp = AssetImporter.GetAtPath(maskAssetPath) as TextureImporter;
+                if (mImp != null)
+                {
+                    mImp.textureType = TextureImporterType.Default;
+                    mImp.alphaIsTransparency = true;
+                    mImp.wrapMode = TextureWrapMode.Clamp;
+                    mImp.SaveAndReimport();
+                }
+                var nImp = AssetImporter.GetAtPath(normAssetPath) as TextureImporter;
+                if (nImp != null)
+                {
+                    nImp.textureType = TextureImporterType.NormalMap;
+                    nImp.wrapMode = TextureWrapMode.Clamp;
+                    nImp.SaveAndReimport();
+                }
+            }
+
+            maskTex = AssetDatabase.LoadAssetAtPath<Texture2D>(maskAssetPath);
+            normalTex = AssetDatabase.LoadAssetAtPath<Texture2D>(normAssetPath);
+        }
+
+        private static Material CreateOrUpdateMistMat(DreamyMoodPreset preset, Texture2D maskTex, Texture2D normalTex)
         {
             string path = AtmosphereMatDir + "/Mat_Dreamy_MistCloud.mat";
             Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            Shader sh = Shader.Find("PolyAndOlly/LitCloudPuff");
+            if (sh == null)
+            {
+                AssetDatabase.ImportAsset("Assets/Shaders/Cardboard/LitCloudPuff.shader", ImportAssetOptions.ForceUpdate);
+                sh = Shader.Find("PolyAndOlly/LitCloudPuff") ?? Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            }
             if (m == null)
             {
                 m = new Material(sh);
@@ -678,26 +895,27 @@ namespace PolyAndOlly.EditorTools
                 AssetDatabase.CreateAsset(m, path);
             }
             m.shader = sh;
-            Color col = preset == DreamyMoodPreset.StarryNight
-                ? new Color(0.55f, 0.65f, 0.92f, 0.35f)
-                : (preset == DreamyMoodPreset.PastelDawn ? new Color(0.96f, 0.86f, 0.92f, 0.36f) : new Color(0.88f, 0.72f, 0.84f, 0.34f));
 
-            if (cloudTex != null)
+            if (maskTex != null && m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", maskTex);
+            if (normalTex != null && m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", normalTex);
+
+            if (preset == DreamyMoodPreset.StarryNight)
             {
-                if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", cloudTex);
-                if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", cloudTex);
+                if (m.HasProperty("_SunCloudColor")) m.SetColor("_SunCloudColor", new Color(0.66f, 0.78f, 1.0f, 1f));
+                if (m.HasProperty("_ShadowCloudColor")) m.SetColor("_ShadowCloudColor", new Color(0.18f, 0.24f, 0.48f, 1f));
+                if (m.HasProperty("_RimScatterColor")) m.SetColor("_RimScatterColor", new Color(0.75f, 0.92f, 1.0f, 1f));
             }
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
-            if (m.HasProperty("_Color")) m.SetColor("_Color", col);
-            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f); // Transparent
-            if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f); // Alpha blend
-            if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
-            m.SetOverrideTag("RenderType", "Transparent");
-            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-            m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-            m.SetInt("_ZWrite", 0);
-            m.renderQueue = 3000;
+            else
+            {
+                if (m.HasProperty("_SunCloudColor")) m.SetColor("_SunCloudColor", new Color(1.0f, 0.84f, 0.68f, 1f));
+                if (m.HasProperty("_ShadowCloudColor")) m.SetColor("_ShadowCloudColor", new Color(0.46f, 0.34f, 0.58f, 1f));
+                if (m.HasProperty("_RimScatterColor")) m.SetColor("_RimScatterColor", new Color(1.0f, 0.92f, 0.76f, 1f));
+            }
+            if (m.HasProperty("_Opacity")) m.SetFloat("_Opacity", 0.68f);
+            if (m.HasProperty("_BumpStrength")) m.SetFloat("_BumpStrength", 1.35f);
+            if (m.HasProperty("_ForwardScatter")) m.SetFloat("_ForwardScatter", 0.78f);
+
+            m.renderQueue = 2980;
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -1027,6 +1245,370 @@ namespace PolyAndOlly.EditorTools
             m.SetInt("_DstBlend", (int)BlendMode.One);
             m.SetInt("_ZWrite", 0);
             m.renderQueue = 3010;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // =====================================================================
+        // 5. MAGICAL DEPTH SCENERY (BALLOONS, WATERFALLS, SILHOUETTE BRIDGES, FAIRY VINES)
+        // =====================================================================
+        private const string MagicalDepthRootName = "MagicalDepth_Scenery";
+
+        private static void BuildMagicalDepthScenery(DreamyMoodPreset preset)
+        {
+            GameObject old = GameObject.Find(MagicalDepthRootName);
+            if (old != null) Object.DestroyImmediate(old);
+
+            GameObject root = new GameObject(MagicalDepthRootName);
+
+            Material bulbMat = CreateOrUpdateSolidGlowMat("Mat_Magical_FairyBulb",
+                preset == DreamyMoodPreset.StarryNight ? new Color(1.4f, 2.8f, 2.5f, 1f) : new Color(3.4f, 2.35f, 0.80f, 1f));
+            Material warmWinMat = CreateOrUpdateSolidGlowMat("Mat_Magical_WarmWindow",
+                new Color(3.6f, 2.4f, 0.72f, 1f));
+            Material vineMat = CreateOrUpdateSimpleLitMat("Mat_Magical_VineGreen", new Color(0.16f, 0.42f, 0.18f, 1f), 0.18f);
+            Material basketMat = CreateOrUpdateSimpleLitMat("Mat_Magical_CardboardBasket", new Color(0.48f, 0.31f, 0.18f, 1f), 0.15f);
+            Material[] balloonPalette =
+            {
+                CreateOrUpdateSimpleLitMat("Mat_Magical_BalloonCoral", new Color(0.88f, 0.34f, 0.40f, 1f), 0.12f),
+                CreateOrUpdateSimpleLitMat("Mat_Magical_BalloonGold",  new Color(0.92f, 0.68f, 0.24f, 1f), 0.12f),
+                CreateOrUpdateSimpleLitMat("Mat_Magical_BalloonTeal",  new Color(0.24f, 0.66f, 0.68f, 1f), 0.12f),
+                CreateOrUpdateSimpleLitMat("Mat_Magical_BalloonPlum",  new Color(0.56f, 0.34f, 0.68f, 1f), 0.12f),
+            };
+            Material cloudBankMat = CreateOrUpdateSimpleLitMat("Mat_Magical_HorizonCloud",
+                preset == DreamyMoodPreset.StarryNight ? new Color(0.36f, 0.44f, 0.70f, 1f) : new Color(0.95f, 0.74f, 0.80f, 1f), 0.08f);
+
+            // A. Multi-Depth Distant Silhouette Floating Islands + Twin Bridges + Warm Glowing Lights
+            var skylineSpans = new (string prefabPath, Vector3 pos, float rotY, float scale, bool addWindowLights)[]
+            {
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_03_TwinLightBridges.prefab",    new Vector3(-115f,  26f, 225f),  22f, 1.45f, true),
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_03_TwinLightBridges.prefab",    new Vector3( 125f,  34f, 285f), -28f, 1.50f, true),
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_03_TwinLightBridges.prefab",    new Vector3( -95f,  58f, 445f),  12f, 1.65f, true),
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_04_TempleAcropolis.prefab",      new Vector3(-118f,  18f, 175f),  24f, 1.35f, true),
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_06_CascadeWaterfallSteps.prefab",new Vector3( 116f,  12f, 185f), -32f, 1.45f, true),
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_05_CitadelSpires.prefab",        new Vector3(-165f,  46f, 305f),  15f, 1.65f, true),
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_07_LuminousSkyNexus.prefab",     new Vector3( 175f,  52f, 355f), -18f, 1.60f, true),
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_09_JungleOutpostTrail.prefab",   new Vector3( 108f,  44f, 465f), -40f, 1.40f, true),
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_04_TempleAcropolis.prefab",      new Vector3( 195f,  72f, 525f), -45f, 1.85f, true),
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_05_CitadelSpires.prefab",        new Vector3(-185f,  78f, 545f),  28f, 1.90f, true),
+                ("Assets/TearawayJungleKit/Prefabs/07_Combined_Islands/ComboIsland_10_GrandSkySanctuary.prefab",    new Vector3(  18f,  84f, 685f),   8f, 2.10f, true),
+                ("Assets/TearawayJungleKit/Prefabs/01_Islands/J_Island_Hero_L.prefab",                              new Vector3( -92f,  -4f, 115f),  12f, 1.50f, false),
+                ("Assets/TearawayJungleKit/Prefabs/01_Islands/J_Island_Tiered_M.prefab",                            new Vector3(  96f,  -2f, 128f), -25f, 1.55f, false),
+                ("Assets/TearawayJungleKit/Prefabs/01_Islands/J_Island_Spire_Tall.prefab",                          new Vector3( 142f,  36f, 265f),  60f, 1.90f, false),
+                ("Assets/TearawayJungleKit/Prefabs/01_Islands/J_Island_Spire_Tall.prefab",                          new Vector3(-148f,  42f, 425f), -40f, 2.10f, false),
+            };
+
+            GameObject backdropGroup = new GameObject("Distant_Silhouette_Islands");
+            backdropGroup.transform.SetParent(root.transform, false);
+            for (int i = 0; i < skylineSpans.Length; i++)
+            {
+                var def = skylineSpans[i];
+                GameObject pf = AssetDatabase.LoadAssetAtPath<GameObject>(def.prefabPath);
+                if (pf == null) continue;
+                GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(pf, backdropGroup.transform);
+                inst.name = $"SkyDepth_Island_{i + 1}";
+                inst.transform.position = def.pos;
+                inst.transform.rotation = Quaternion.Euler(0f, def.rotY, 0f);
+                inst.transform.localScale = Vector3.one * def.scale;
+                StripAllColliders(inst);
+
+                if (def.addWindowLights)
+                {
+                    AddDistantGlowingBeacons(inst.transform, def.pos, warmWinMat);
+                }
+            }
+
+            // B. Cascading Waterfalls anchored cleanly to rocky island lips spilling down into the Cloud Sea
+            GameObject wfWidePf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/TearawayJungleKit/Prefabs/05_Water_And_Bridges/J_Water_Waterfall_Wide.prefab");
+            GameObject wfTallPf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/TearawayJungleKit/Prefabs/05_Water_And_Bridges/J_Water_Waterfall_Tall.prefab");
+            GameObject shelfPf  = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/TearawayJungleKit/Prefabs/01_Islands/J_Island_Hero_L.prefab");
+            var waterfalls = new (bool wide, Vector3 wfPos, float rotY, Vector3 wfScale, Vector3 anchorCliffOffset)[]
+            {
+                (true,  new Vector3(  48f, -18f,  66f),  180f, new Vector3(4.0f,  9.5f, 4.0f), new Vector3( 4.0f, 17.8f,  2.5f)),
+                (false, new Vector3( -64f, -19f, 148f),   90f, new Vector3(3.6f, 11.0f, 3.6f), new Vector3(-3.5f, 18.2f,  0.0f)),
+                (true,  new Vector3(  68f,  -4f, 315f),  -90f, new Vector3(4.5f, 12.5f, 4.5f), new Vector3( 3.8f, 19.5f,  0.0f)),
+                (false, new Vector3( -78f,   6f, 434f),   90f, new Vector3(4.2f, 12.5f, 4.2f), new Vector3(-4.0f, 20.0f,  0.0f)),
+                (true,  new Vector3(-114f,   4f, 178f),   30f, new Vector3(5.8f, 14.0f, 5.8f), Vector3.zero),
+                (true,  new Vector3( 116f,  -2f, 190f),  -40f, new Vector3(6.2f, 15.0f, 6.2f), Vector3.zero),
+            };
+            GameObject wfGroup = new GameObject("Magical_Waterfalls");
+            wfGroup.transform.SetParent(root.transform, false);
+            for (int i = 0; i < waterfalls.Length; i++)
+            {
+                var wf = waterfalls[i];
+                GameObject pf = wf.wide ? wfWidePf : wfTallPf;
+                if (pf == null) continue;
+                GameObject wInst = (GameObject)PrefabUtility.InstantiatePrefab(pf, wfGroup.transform);
+                wInst.name = $"Magical_Waterfall_{i + 1}";
+                wInst.transform.position = wf.wfPos;
+                wInst.transform.rotation = Quaternion.Euler(0f, wf.rotY, 0f);
+                wInst.transform.localScale = wf.wfScale;
+                StripAllColliders(wInst);
+
+                if (wf.anchorCliffOffset != Vector3.zero && shelfPf != null)
+                {
+                    GameObject shelf = (GameObject)PrefabUtility.InstantiatePrefab(shelfPf, wfGroup.transform);
+                    shelf.name = $"Waterfall_CliffIsland_{i + 1}";
+                    shelf.transform.position = wf.wfPos + wf.anchorCliffOffset;
+                    shelf.transform.rotation = Quaternion.Euler(0f, wf.rotY + 25f, 0f);
+                    shelf.transform.localScale = Vector3.one * 0.95f;
+                    StripAllColliders(shelf);
+                }
+
+                // Luminous billowing splash cloud mist at each waterfall base
+                EnsureCumulusCloudTextures(out Texture2D splashMask, out Texture2D splashNorm);
+                Material splashMat = CreateOrUpdateMistMat(preset, splashMask, splashNorm);
+                CreateCloudMistCluster($"WaterfallSplash_{i + 1}", wfGroup.transform,
+                    wf.wfPos + new Vector3(0f, -12f, 0f), new Vector3(14f, 6f, 14f),
+                    splashMat, preset, 14f, 24f, 1.05f);
+            }
+
+            // C. Horizon Stylized Origami Cloud Banks (Tinted Sunset Pastel for Parallax Depth)
+            GameObject cloudModel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/TearawayJungleKit/MechanicsKit/Models/M_Ch1_OrigamiCloud.fbx");
+            if (cloudModel != null)
+            {
+                var clouds = new (Vector3 pos, float rotY, Vector3 scale)[]
+                {
+                    (new Vector3(-145f, 12f, 130f),  25f, new Vector3(14f,  8f, 12f)),
+                    (new Vector3( 155f, 16f, 160f), -35f, new Vector3(16f,  9f, 13f)),
+                    (new Vector3(-190f, 34f, 290f),  15f, new Vector3(20f, 11f, 15f)),
+                    (new Vector3( 205f, 38f, 330f), -20f, new Vector3(22f, 12f, 16f)),
+                    (new Vector3( -70f, 68f, 495f),  40f, new Vector3(18f, 10f, 14f)),
+                    (new Vector3( 115f, 74f, 540f), -15f, new Vector3(24f, 13f, 18f)),
+                    (new Vector3(   0f, 64f, 710f),   5f, new Vector3(28f, 14f, 20f)),
+                };
+                GameObject cGroup = new GameObject("Horizon_Cloud_Banks");
+                cGroup.transform.SetParent(root.transform, false);
+                for (int i = 0; i < clouds.Length; i++)
+                {
+                    GameObject cInst = (GameObject)PrefabUtility.InstantiatePrefab(cloudModel, cGroup.transform);
+                    cInst.name = $"HorizonCloudBank_{i + 1}";
+                    cInst.transform.position = clouds[i].pos;
+                    cInst.transform.rotation = Quaternion.Euler(0f, clouds[i].rotY, 0f);
+                    cInst.transform.localScale = clouds[i].scale;
+                    StripAllColliders(cInst);
+                    foreach (var mr in cInst.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        mr.sharedMaterial = cloudBankMat;
+                        mr.shadowCastingMode = ShadowCastingMode.Off;
+                    }
+                }
+            }
+
+            // D. 6 Drifting Paper-Craft Hot Air Balloons in the Sunset Horizon
+            GameObject balloonGroup = new GameObject("Paper_HotAirBalloons");
+            balloonGroup.transform.SetParent(root.transform, false);
+            var balloonDefs = new (Vector3 pos, float scale, int palIdx, float phase)[]
+            {
+                (new Vector3(-78f,  42f, 165f), 2.4f, 0, 0.2f),
+                (new Vector3( 88f,  48f, 215f), 2.8f, 1, 1.7f),
+                (new Vector3(-115f, 64f, 345f), 3.4f, 2, 3.1f),
+                (new Vector3( 125f, 70f, 415f), 3.2f, 3, 4.4f),
+                (new Vector3( -58f, 82f, 525f), 3.8f, 0, 2.5f),
+                (new Vector3(  95f, 90f, 610f), 4.2f, 1, 5.2f),
+            };
+            for (int i = 0; i < balloonDefs.Length; i++)
+            {
+                var bd = balloonDefs[i];
+                CreatePaperHotAirBalloon($"PaperHotAirBalloon_{i + 1}", balloonGroup.transform,
+                    bd.pos, bd.scale, balloonPalette[bd.palIdx % balloonPalette.Length], basketMat, bulbMat, bd.phase);
+            }
+
+            // E. Foreground Fairy-Light Vines on ReunionGate_Section & Puzzle Stage Gates (0 Colliders)
+            GameObject fairyGroup = new GameObject("FairyLight_Vines");
+            fairyGroup.transform.SetParent(root.transform, false);
+
+            GameObject rg = GameObject.Find("ReunionGate_Section");
+            if (rg != null)
+            {
+                // Cave-side face & Meadow-side face of ArchBeam_Top framing Crystal_Poly & Crystal_Olly cleanly above sightline
+                BuildFairyLightGarland("Reunion_Garland_Front", fairyGroup.transform,
+                    new Vector3(-35.2f, 5.65f, -4.85f), new Vector3(-14.8f, 5.65f, -4.85f), 14, 0.36f, vineMat, bulbMat);
+                BuildFairyLightGarland("Reunion_Garland_Back", fairyGroup.transform,
+                    new Vector3(-35.2f, 5.65f, -2.15f), new Vector3(-14.8f, 5.65f, -2.15f), 14, 0.36f, vineMat, bulbMat);
+            }
+
+            // Add glowing fairy-light garlands across main PhaseGates / Stage Thresholds
+            int gateIdx = 0;
+            foreach (GameObject go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include))
+            {
+                if (go == null) continue;
+                if (go.name == "PhaseGate" || go.name.StartsWith("PhaseGate_"))
+                {
+                    Renderer[] rends = go.GetComponentsInChildren<Renderer>(true);
+                    if (rends.Length == 0) continue;
+                    Bounds b = rends[0].bounds;
+                    for (int k = 1; k < rends.Length; k++) b.Encapsulate(rends[k].bounds);
+                    Vector3 leftEnd  = new Vector3(b.min.x + 0.4f, b.max.y - 0.35f, b.center.z - 0.7f);
+                    Vector3 rightEnd = new Vector3(b.max.x - 0.4f, b.max.y - 0.35f, b.center.z - 0.7f);
+                    BuildFairyLightGarland($"Garland_{go.transform.root.name}_{++gateIdx}",
+                        fairyGroup.transform, leftEnd, rightEnd, 10, 0.48f, vineMat, bulbMat);
+                }
+            }
+
+            EditorUtility.SetDirty(root);
+        }
+
+        private static void StripAllColliders(GameObject go)
+        {
+            if (go == null) return;
+            foreach (Collider col in go.GetComponentsInChildren<Collider>(true))
+            {
+                if (col != null) Object.DestroyImmediate(col);
+            }
+        }
+
+        private static void AddDistantGlowingBeacons(Transform parent, Vector3 anchor, Material glowMat)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                float ang = i * Mathf.PI * 0.5f + anchor.x * 0.1f;
+                Vector3 localPos = new Vector3(Mathf.Cos(ang) * 2.4f, 1.4f + (i % 2) * 0.8f, Mathf.Sin(ang) * 2.4f);
+                GameObject win = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                win.name = $"GlowingWindowBeacon_{i + 1}";
+                StripAllColliders(win);
+                win.transform.SetParent(parent, false);
+                win.transform.localPosition = localPos;
+                win.transform.localScale = new Vector3(0.36f, 0.48f, 0.36f);
+                var mr = win.GetComponent<MeshRenderer>();
+                if (mr != null)
+                {
+                    mr.sharedMaterial = glowMat;
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
+            }
+        }
+
+        private static void CreatePaperHotAirBalloon(
+            string name, Transform parent, Vector3 pos, float scale,
+            Material envelopeMat, Material basketMat, Material burnerMat, float phase)
+        {
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+            root.transform.localScale = Vector3.one * scale;
+
+            // Main low-poly paper balloon dome
+            GameObject dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            dome.name = "Envelope_Dome";
+            StripAllColliders(dome);
+            dome.transform.SetParent(root.transform, false);
+            dome.transform.localPosition = new Vector3(0f, 1.5f, 0f);
+            dome.transform.localScale = new Vector3(2.2f, 2.5f, 2.2f);
+            var mrD = dome.GetComponent<MeshRenderer>();
+            if (mrD != null) { mrD.sharedMaterial = envelopeMat; mrD.shadowCastingMode = ShadowCastingMode.Off; }
+
+            // Lower collar cone
+            GameObject skirt = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            skirt.name = "Envelope_Skirt";
+            StripAllColliders(skirt);
+            skirt.transform.SetParent(root.transform, false);
+            skirt.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+            skirt.transform.localScale = new Vector3(0.95f, 0.35f, 0.95f);
+            var mrS = skirt.GetComponent<MeshRenderer>();
+            if (mrS != null) { mrS.sharedMaterial = envelopeMat; mrS.shadowCastingMode = ShadowCastingMode.Off; }
+
+            // Warm glowing burner core between basket & envelope (catches HDR Bloom!)
+            GameObject burner = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            burner.name = "Burner_Glow";
+            StripAllColliders(burner);
+            burner.transform.SetParent(root.transform, false);
+            burner.transform.localPosition = new Vector3(0f, -0.22f, 0f);
+            burner.transform.localScale = Vector3.one * 0.34f;
+            var mrBu = burner.GetComponent<MeshRenderer>();
+            if (mrBu != null) { mrBu.sharedMaterial = burnerMat; mrBu.shadowCastingMode = ShadowCastingMode.Off; mrBu.receiveShadows = false; }
+
+            // Cardboard Basket
+            GameObject basket = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            basket.name = "Cardboard_Basket";
+            StripAllColliders(basket);
+            basket.transform.SetParent(root.transform, false);
+            basket.transform.localPosition = new Vector3(0f, -0.82f, 0f);
+            basket.transform.localScale = new Vector3(0.62f, 0.48f, 0.62f);
+            var mrBa = basket.GetComponent<MeshRenderer>();
+            if (mrBa != null) { mrBa.sharedMaterial = basketMat; mrBa.shadowCastingMode = ShadowCastingMode.Off; }
+
+            var drift = root.AddComponent<Chapter1.AdventureObstacles.FloatingAtmosphereDrift>();
+            drift.Configure(1.25f, 0.38f, 3.2f, 0.30f, phase);
+        }
+
+        private static void BuildFairyLightGarland(
+            string name, Transform parent, Vector3 startPos, Vector3 endPos,
+            int bulbCount, float sagDepth, Material vineMat, Material bulbMat)
+        {
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = (startPos + endPos) * 0.5f;
+
+            Vector3 prevPt = startPos;
+            for (int i = 0; i <= bulbCount; i++)
+            {
+                float t = i / (float)bulbCount;
+                float catenarySag = Mathf.Sin(t * Mathf.PI) * sagDepth;
+                Vector3 pt = Vector3.Lerp(startPos, endPos, t) - new Vector3(0f, catenarySag, 0f);
+
+                if (i > 0)
+                {
+                    Vector3 segMid = (prevPt + pt) * 0.5f;
+                    float segLen = Vector3.Distance(prevPt, pt);
+                    GameObject cord = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    cord.name = $"VineCord_{i}";
+                    StripAllColliders(cord);
+                    cord.transform.SetParent(root.transform, false);
+                    cord.transform.position = segMid;
+                    cord.transform.up = (pt - prevPt).normalized;
+                    cord.transform.localScale = new Vector3(0.055f, segLen * 0.52f, 0.055f);
+                    var mrC = cord.GetComponent<MeshRenderer>();
+                    if (mrC != null) { mrC.sharedMaterial = vineMat; mrC.shadowCastingMode = ShadowCastingMode.Off; }
+                }
+
+                if (i > 0 && i < bulbCount)
+                {
+                    GameObject bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    bulb.name = $"FairyBulb_{i}";
+                    StripAllColliders(bulb);
+                    bulb.transform.SetParent(root.transform, false);
+                    bulb.transform.position = pt - new Vector3(0f, 0.08f, 0f);
+                    bulb.transform.localScale = Vector3.one * ((i % 2 == 0) ? 0.16f : 0.12f);
+                    var mrB = bulb.GetComponent<MeshRenderer>();
+                    if (mrB != null) { mrB.sharedMaterial = bulbMat; mrB.shadowCastingMode = ShadowCastingMode.Off; mrB.receiveShadows = false; }
+                }
+                prevPt = pt;
+            }
+        }
+
+        private static Material CreateOrUpdateSolidGlowMat(string matName, Color hdrColor)
+        {
+            string path = $"{AtmosphereMatDir}/{matName}.mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader sh = Shader.Find("Universal Render Pipeline/Unlit");
+            if (m == null)
+            {
+                m = new Material(sh);
+                m.name = matName;
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = sh;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", hdrColor);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", hdrColor);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static Material CreateOrUpdateSimpleLitMat(string matName, Color baseCol, float smoothness)
+        {
+            string path = $"{AtmosphereMatDir}/{matName}.mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit");
+            if (m == null)
+            {
+                m = new Material(sh);
+                m.name = matName;
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = sh;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", baseCol);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
             EditorUtility.SetDirty(m);
             return m;
         }

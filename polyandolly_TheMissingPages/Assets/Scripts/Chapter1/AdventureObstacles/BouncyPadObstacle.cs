@@ -1,12 +1,15 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using PolyAndOlly.Player;
 
 namespace Chapter1.AdventureObstacles
 {
     /// <summary>
-    /// Rintangan bantalan pegas memantul bergaya Biped 2 (Obstacle_BouncyPad).
-    /// Melontarkan pemain secara vertikal (dan opsional dorongan maju) dengan efek squash & stretch.
+    /// Rintangan bantalan pegas memantul bergaya Tearaway / Biped 2 (Obstacle_BouncyPad).
+    /// Melontarkan pemain secara vertikal (dan opsional dorongan maju) dengan animasi kain elastis,
+    /// pegas akordeon sinkron, gelombang cincin cahaya HDR, burst partikel kilau, dan audio boing.
     /// Jika karakter mendarat dengan Ground Slam, memberikan Super Bounce ekstra tinggi.
     /// </summary>
     public class BouncyPadObstacle : MonoBehaviour
@@ -26,13 +29,21 @@ namespace Chapter1.AdventureObstacles
         private Vector3 _initialVisualScale = Vector3.one;
         private Vector3 _initialVisualLocalPos = Vector3.zero;
         private Vector3 _initialSpringScale = Vector3.one;
+        private Vector3 _initialSpringLocalPos = Vector3.zero;
         private Coroutine _squashRoutine;
-        private readonly System.Collections.Generic.Dictionary<BasePlayerController, float> _lastBounceTimes = new System.Collections.Generic.Dictionary<BasePlayerController, float>();
+        private Coroutine _ringRoutine;
+        private readonly Dictionary<BasePlayerController, float> _lastBounceTimes = new Dictionary<BasePlayerController, float>();
+
+        private Transform _shockwaveRing;
+        private Material _shockwaveMat;
+        private ParticleSystem _burstParticles;
+        private static Mesh _cachedRingMesh;
         private static AudioClip _boingClip;
 
         public float NormalBounceVelocity { get => normalBounceVelocity; set => normalBounceVelocity = value; }
         public float SlamSuperBounceVelocity { get => slamSuperBounceVelocity; set => slamSuperBounceVelocity = value; }
         public float ForwardBoost { get => forwardBoost; set => forwardBoost = value; }
+        public int BounceCount { get; private set; }
 
         public void SetVisual(Transform vis, Transform springVis = null)
         {
@@ -52,7 +63,24 @@ namespace Chapter1.AdventureObstacles
                 springAccordionVisual = transform.Find("AccordionSpring");
             }
             CacheVisualRestState();
+
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0.25f;
+            audioSource.volume = 0.85f;
+
+            // Pastikan solid collider di child BounceCap juga ikut meneruskan kontak bila menyentuh pemain
+            if (padVisual != null && padVisual != transform && padVisual.GetComponent<Collider>() != null)
+            {
+                if (padVisual.GetComponent<BouncyCapCollisionRelay>() == null)
+                {
+                    var relay = padVisual.gameObject.AddComponent<BouncyCapCollisionRelay>();
+                    relay.Owner = this;
+                }
+            }
+
+            EnsureBounceEffects();
         }
 
         private void CacheVisualRestState()
@@ -65,19 +93,148 @@ namespace Chapter1.AdventureObstacles
             if (springAccordionVisual != null)
             {
                 _initialSpringScale = springAccordionVisual.localScale;
+                _initialSpringLocalPos = springAccordionVisual.localPosition;
             }
+        }
+
+        private void EnsureBounceEffects()
+        {
+            // 1. Cincin gelombang cahaya pantulan HDR
+            Transform existingRing = transform.Find("BounceShockwaveRing");
+            if (existingRing != null)
+            {
+                _shockwaveRing = existingRing;
+                var mrOld = existingRing.GetComponent<MeshRenderer>();
+                if (mrOld != null) _shockwaveMat = mrOld.material;
+                _shockwaveRing.gameObject.SetActive(false);
+            }
+            else
+            {
+                GameObject ringGo = new GameObject("BounceShockwaveRing");
+                ringGo.transform.SetParent(transform, false);
+                ringGo.transform.localPosition = new Vector3(0f, 0.78f, 0f);
+                var mf = ringGo.AddComponent<MeshFilter>();
+                mf.sharedMesh = GetOrCreateRingMesh();
+                var mr = ringGo.AddComponent<MeshRenderer>();
+                Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                _shockwaveMat = new Material(sh);
+                _shockwaveMat.SetColor("_BaseColor", new Color(3.2f, 2.4f, 0.85f, 1f));
+                if (_shockwaveMat.HasProperty("_Surface")) _shockwaveMat.SetFloat("_Surface", 1f);
+                _shockwaveMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                _shockwaveMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                _shockwaveMat.SetInt("_DstBlend", (int)BlendMode.One);
+                _shockwaveMat.SetInt("_ZWrite", 0);
+                _shockwaveMat.renderQueue = 3020;
+                mr.sharedMaterial = _shockwaveMat;
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                ringGo.SetActive(false);
+                _shockwaveRing = ringGo.transform;
+            }
+
+            // 2. Semburan partikel kilau saat memantul
+            Transform existingFx = transform.Find("BounceBurstFX");
+            if (existingFx != null)
+            {
+                _burstParticles = existingFx.GetComponent<ParticleSystem>();
+            }
+            else
+            {
+                GameObject fxGo = new GameObject("BounceBurstFX");
+                fxGo.transform.SetParent(transform, false);
+                fxGo.transform.localPosition = new Vector3(0f, 0.80f, 0f);
+                _burstParticles = fxGo.AddComponent<ParticleSystem>();
+
+                var main = _burstParticles.main;
+                main.loop = false;
+                main.playOnAwake = false;
+                main.duration = 0.55f;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.32f, 0.58f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(3.2f, 6.8f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.18f, 0.36f);
+                main.gravityModifier = 0.65f;
+                main.maxParticles = 40;
+                main.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(1.0f, 0.90f, 0.42f, 1f),
+                    new Color(0.55f, 0.98f, 1.0f, 1f));
+
+                var em = _burstParticles.emission;
+                em.enabled = false;
+
+                var shape = _burstParticles.shape;
+                shape.shapeType = ParticleSystemShapeType.Circle;
+                shape.radius = 1.35f;
+                shape.rotation = new Vector3(-90f, 0f, 0f);
+
+                var colLife = _burstParticles.colorOverLifetime;
+                colLife.enabled = true;
+                var grad = new Gradient();
+                grad.SetKeys(
+                    new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                    new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.45f), new GradientAlphaKey(0f, 1f) });
+                colLife.color = grad;
+
+                var sizeLife = _burstParticles.sizeOverLifetime;
+                sizeLife.enabled = true;
+                sizeLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.1f));
+
+                var psr = fxGo.GetComponent<ParticleSystemRenderer>();
+                Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+                Material pMat = new Material(pSh);
+                pMat.SetColor("_BaseColor", new Color(2.8f, 2.2f, 0.95f, 1f));
+                if (pMat.HasProperty("_Surface")) pMat.SetFloat("_Surface", 1f);
+                pMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                pMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                pMat.SetInt("_DstBlend", (int)BlendMode.One);
+                pMat.SetInt("_ZWrite", 0);
+                pMat.renderQueue = 3025;
+                psr.sharedMaterial = pMat;
+                psr.shadowCastingMode = ShadowCastingMode.Off;
+                psr.receiveShadows = false;
+            }
+        }
+
+        private static Mesh GetOrCreateRingMesh()
+        {
+            if (_cachedRingMesh != null) return _cachedRingMesh;
+            Mesh m = new Mesh { name = "TrampolineShockwaveRing" };
+            const int segs = 32;
+            const float innerR = 1.45f;
+            const float outerR = 1.85f;
+            Vector3[] verts = new Vector3[segs * 2];
+            int[] tris = new int[segs * 6];
+            for (int i = 0; i < segs; i++)
+            {
+                float a = (i / (float)segs) * Mathf.PI * 2f;
+                float cos = Mathf.Cos(a);
+                float sin = Mathf.Sin(a);
+                verts[i * 2] = new Vector3(cos * innerR, 0f, sin * innerR);
+                verts[i * 2 + 1] = new Vector3(cos * outerR, 0f, sin * outerR);
+                int next = (i + 1) % segs;
+                int t = i * 6;
+                tris[t] = i * 2;
+                tris[t + 1] = next * 2 + 1;
+                tris[t + 2] = next * 2;
+                tris[t + 3] = i * 2;
+                tris[t + 4] = i * 2 + 1;
+                tris[t + 5] = next * 2 + 1;
+            }
+            m.vertices = verts;
+            m.triangles = tris;
+            m.RecalculateNormals();
+            _cachedRingMesh = m;
+            return m;
         }
 
         private void Update()
         {
-            // Keep thin trampoline sheet gently taut on its 4 wooden legs when idle
             if (_squashRoutine == null && padVisual != null)
             {
-                float breath = Mathf.Sin(Time.time * 2.2f) * 0.006f;
+                float breath = Mathf.Sin(Time.time * 2.4f) * 0.008f;
                 padVisual.localPosition = _initialVisualLocalPos + new Vector3(0f, breath, 0f);
                 if (springAccordionVisual != null)
                 {
-                    float sy = 1f + breath * 1.2f;
+                    float sy = 1f + breath * 1.4f;
                     springAccordionVisual.localScale = new Vector3(_initialSpringScale.x, _initialSpringScale.y * sy, _initialSpringScale.z);
                 }
             }
@@ -94,6 +251,11 @@ namespace Chapter1.AdventureObstacles
         }
 
         private void OnTriggerStay(Collider other)
+        {
+            TryBounceCollider(other);
+        }
+
+        internal void NotifyChildCollision(Collider other)
         {
             TryBounceCollider(other);
         }
@@ -132,19 +294,24 @@ namespace Chapter1.AdventureObstacles
             Vector3 newVel = new Vector3(curVel.x, vy, curVel.z) + horizVel;
             rb.velocity = newVel;
 #endif
+            player.isGrounded = false;
+            player.ResetJumps();
+
             if (forwardBoost > 0.01f)
             {
+                player.SetActivePlatformVelocity(horizVel);
                 StartCoroutine(AirCarryRoutine(player, horizVel));
             }
-            player.isGrounded = false;
+
+            BounceCount++;
             TriggerSquashAnimation(superBounce);
-            PlayBoingSound();
+            TriggerShockwaveAndParticles(superBounce);
+            PlayBoingSound(superBounce);
         }
 
         private IEnumerator AirCarryRoutine(BasePlayerController player, Vector3 horizCarry)
         {
             float elapsed = 0f;
-            yield return new WaitForSeconds(0.12f);
             while (elapsed < 1.15f && player != null && !player.isGrounded)
             {
                 player.SetActivePlatformVelocity(horizCarry);
@@ -166,20 +333,20 @@ namespace Chapter1.AdventureObstacles
 
         private IEnumerator SquashAndStretchRoutine(bool superBounce)
         {
-            float duration = 0.78f;
+            float duration = 0.88f;
             float elapsed = 0f;
-            float freq = 22.5f;   // ~3.5 elastic oscillations
-            float damping = 4.8f; // smooth harmonic decay
-            float posAmp = superBounce ? 0.34f : 0.24f;
-            float scaleAmp = superBounce ? 0.44f : 0.32f;
+            float freq = 24.0f;    // ~3.4 osilasi pantul elastis yang sangat terasa
+            float damping = 4.2f;
+            float posAmp = superBounce ? 0.36f : 0.28f;
+            float scaleAmp = superBounce ? 0.52f : 0.40f;
 
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                // Starts at -1 (impact compression), rebounds to +0.75 (launch stretch), then damped boing waves
+                // Awal tumbukan (-1) amblas ke bawah lalu memantul naik melewati titik istirahat (+0.78) secara harmonis
                 float wave = -Mathf.Cos(elapsed * freq) * Mathf.Exp(-elapsed * damping);
 
-                float stretchY = Mathf.Clamp(1.0f + wave * scaleAmp, 0.48f, 1.48f);
+                float stretchY = Mathf.Clamp(1.0f + wave * scaleAmp, 0.44f, 1.56f);
                 float stretchXZ = 1.0f / Mathf.Sqrt(stretchY);
 
                 padVisual.localScale = new Vector3(
@@ -190,12 +357,13 @@ namespace Chapter1.AdventureObstacles
 
                 if (springAccordionVisual != null)
                 {
-                    float springY = Mathf.Clamp(1.0f + wave * (scaleAmp * 1.35f), 0.35f, 1.62f);
+                    float springY = Mathf.Clamp(1.0f + wave * (scaleAmp * 1.45f), 0.30f, 1.72f);
                     float springXZ = 1.0f / Mathf.Sqrt(springY);
                     springAccordionVisual.localScale = new Vector3(
                         _initialSpringScale.x * springXZ,
                         _initialSpringScale.y * springY,
                         _initialSpringScale.z * springXZ);
+                    springAccordionVisual.localPosition = _initialSpringLocalPos + new Vector3(0f, wave * (posAmp * 0.45f), 0f);
                 }
 
                 yield return null;
@@ -206,28 +374,90 @@ namespace Chapter1.AdventureObstacles
             if (springAccordionVisual != null)
             {
                 springAccordionVisual.localScale = _initialSpringScale;
+                springAccordionVisual.localPosition = _initialSpringLocalPos;
             }
             _squashRoutine = null;
         }
 
-        private void PlayBoingSound()
+        private void TriggerShockwaveAndParticles(bool superBounce)
+        {
+            if (_burstParticles != null)
+            {
+                var main = _burstParticles.main;
+                main.startColor = superBounce
+                    ? new ParticleSystem.MinMaxGradient(new Color(0.45f, 1.0f, 1.0f, 1f), new Color(1.0f, 0.92f, 0.45f, 1f))
+                    : new ParticleSystem.MinMaxGradient(new Color(1.0f, 0.88f, 0.35f, 1f), new Color(1.0f, 0.65f, 0.25f, 1f));
+                _burstParticles.Emit(superBounce ? 28 : 20);
+            }
+
+            if (_shockwaveRing != null && _shockwaveMat != null)
+            {
+                if (_ringRoutine != null) StopCoroutine(_ringRoutine);
+                _ringRoutine = StartCoroutine(ShockwaveRingRoutine(superBounce));
+            }
+        }
+
+        private IEnumerator ShockwaveRingRoutine(bool superBounce)
+        {
+            _shockwaveRing.gameObject.SetActive(true);
+            float duration = 0.44f;
+            float elapsed = 0f;
+            Color baseCol = superBounce ? new Color(1.2f, 3.4f, 3.6f, 1f) : new Color(3.4f, 2.4f, 0.78f, 1f);
+            float startScale = 0.68f;
+            float endScale = superBounce ? 2.15f : 1.75f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float easeOut = 1f - (1f - t) * (1f - t);
+                float s = Mathf.Lerp(startScale, endScale, easeOut);
+                _shockwaveRing.localScale = new Vector3(s, 1f, s);
+                _shockwaveRing.localPosition = new Vector3(0f, Mathf.Lerp(0.76f, 1.25f, easeOut), 0f);
+
+                Color c = baseCol * (1f - t);
+                c.a = (1f - t) * 0.92f;
+                if (_shockwaveMat.HasProperty("_BaseColor")) _shockwaveMat.SetColor("_BaseColor", c);
+                else _shockwaveMat.color = c;
+                yield return null;
+            }
+
+            _shockwaveRing.gameObject.SetActive(false);
+            _ringRoutine = null;
+        }
+
+        private void PlayBoingSound(bool superBounce)
         {
             if (audioSource == null) return;
             if (_boingClip == null)
             {
                 int sr = 22050;
-                int len = (int)(sr * 0.28f);
+                int len = (int)(sr * 0.34f);
                 float[] data = new float[len];
                 for (int i = 0; i < len; i++)
                 {
                     float t = i / (float)sr;
-                    float freq = Mathf.Lerp(260f, 680f, t / 0.28f);
-                    data[i] = Mathf.Sin(2f * Mathf.PI * freq * t) * (1f - t / 0.28f) * 0.45f;
+                    float env = Mathf.Exp(-t * 8.5f);
+                    float freq = Mathf.Lerp(240f, 760f, Mathf.Pow(t / 0.34f, 0.65f));
+                    float wobble = Mathf.Sin(t * 55f) * 35f;
+                    data[i] = (Mathf.Sin(2f * Mathf.PI * (freq + wobble) * t) * 0.72f
+                             + Mathf.Sin(4f * Mathf.PI * freq * t) * 0.25f) * env * 0.55f;
                 }
                 _boingClip = AudioClip.Create("BouncyBoing", len, 1, sr, false);
                 _boingClip.SetData(data, 0);
             }
-            audioSource.PlayOneShot(_boingClip, 0.75f);
+            audioSource.pitch = superBounce ? 1.18f : 1.0f;
+            audioSource.PlayOneShot(_boingClip, superBounce ? 0.92f : 0.78f);
+        }
+
+        private sealed class BouncyCapCollisionRelay : MonoBehaviour
+        {
+            public BouncyPadObstacle Owner;
+
+            private void OnCollisionEnter(Collision collision)
+            {
+                if (Owner != null) Owner.NotifyChildCollision(collision.collider);
+            }
         }
     }
 }

@@ -25,20 +25,22 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _CloudOpacity: 0.54
-    - _HorizonGlowWidth: 0.28
-    - _StarDensity: 85
-    - _StarIntensity: 1.48
-    - _SunHaloIntensity: 1.05
-    - _SunSize: 0.038
+    - _CloudOpacity: 0.78
+    - _HorizonGlowWidth: 0.16
+    - _NebulaStrength: 0.78
+    - _StarDensity: 104
+    - _StarIntensity: 2.35
+    - _SunHaloIntensity: 1.15
+    - _SunSize: 0.036
     m_Colors:
-    - _CloudTint: {r: 0.78, g: 0.62, b: 0.86, a: 1}
-    - _HorizonColor: {r: 1, g: 0.76, b: 0.54, a: 1}
-    - _HorizonUpperColor: {r: 0.92, g: 0.54, b: 0.66, a: 1}
-    - _MidSkyColor: {r: 0.45, g: 0.33, b: 0.6, a: 1}
-    - _NadirColor: {r: 0.24, g: 0.25, b: 0.48, a: 1}
-    - _SunColor: {r: 1, g: 0.88, b: 0.68, a: 1}
-    - _SunDirection: {r: 0.7106239, g: 0.51503813, b: -0.4793219, a: 0}
-    - _ZenithColor: {r: 0.1, g: 0.12, b: 0.32, a: 1}
+    - _CloudTint: {r: 0.3, g: 0.14, b: 0.34, a: 1}
+    - _HorizonColor: {r: 1, g: 0.68, b: 0.36, a: 1}
+    - _HorizonUpperColor: {r: 0.88, g: 0.38, b: 0.42, a: 1}
+    - _MidSkyColor: {r: 0.32, g: 0.14, b: 0.38, a: 1}
+    - _NadirColor: {r: 0.18, g: 0.12, b: 0.32, a: 1}
+    - _NebulaColor: {r: 0.18, g: 0.78, b: 1, a: 1}
+    - _SunColor: {r: 1, g: 0.88, b: 0.62, a: 1}
+    - _SunDirection: {r: 0.5932701, g: 0.26723835, b: 0.75935125, a: 0}
+    - _ZenithColor: {r: 0.06, g: 0.05, b: 0.22, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

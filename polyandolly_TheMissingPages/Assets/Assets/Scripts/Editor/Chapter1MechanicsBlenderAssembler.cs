@@ -45,10 +45,15 @@ namespace PolyAndOlly.EditorTools
             ["M_Ch1_Telekinesis_EnergyOrb"]      = new[] { "Mat_Origami_GoldGlow", "Mat_J_Kraft_Bark", "Mat_J_Leaf_Lime" },
             ["M_Ch1_SlidingStoneWall"]           = new[] { "Mat_J_Stone_Moss", "Mat_J_Stone_Slate", "Mat_J_Kraft_Bark", "Mat_Stone_RuneGold", "Mat_J_Grass_Mid" },
             ["M_Ch1_AncientStoneGateDoor"]       = new[] { "Mat_J_Stone_Moss", "Mat_J_Temple_SandDk", "Mat_J_Kraft_Bark", "Mat_Stone_RuneCyan", "Mat_Stone_RuneGold", "Mat_J_Grass_Mid" },
+            ["M_Ch1_AncientStoneGateDoor_Narrow"]= new[] { "Mat_J_Stone_Moss", "Mat_J_Temple_SandDk", "Mat_J_Kraft_Bark", "Mat_Stone_RuneCyan", "Mat_Stone_RuneGold", "Mat_J_Grass_Mid" },
+            ["M_Ch1_AncientStoneGateDoor_Wide"]  = new[] { "Mat_J_Stone_Moss", "Mat_J_Temple_SandDk", "Mat_J_Kraft_Bark", "Mat_Stone_RuneCyan", "Mat_Stone_RuneGold", "Mat_J_Grass_Mid" },
             ["M_Ch1_TempleArchPillar"]           = new[] { "Mat_J_Stone_Moss", "Mat_J_Temple_Sand", "Mat_J_Kraft_Bark", "Mat_J_Grass_Mid" },
+            ["M_Ch1_TempleArchPillar_Slim"]      = new[] { "Mat_J_Stone_Moss", "Mat_J_Temple_Sand", "Mat_J_Kraft_Bark", "Mat_J_Grass_Mid" },
             ["M_Ch1_TempleArchLintel"]           = new[] { "Mat_J_Temple_Sand", "Mat_J_Stone_Moss", "Mat_J_Grass_Mid", "Mat_J_Kraft_Bark" },
+            ["M_Ch1_TempleArchLintel_Slim"]      = new[] { "Mat_J_Temple_Sand", "Mat_J_Stone_Moss", "Mat_J_Grass_Mid", "Mat_J_Kraft_Bark" },
             ["M_Ch1_StatusCrystalPrism"]         = new[] { "Mat_Origami_DangerRed" },
             ["M_Ch1_PlatformDividerWall"]        = new[] { "Mat_J_Stone_Moss", "Mat_J_Temple_SandDk", "Mat_J_Grass_Mid", "Mat_J_Kraft_Bark" },
+            ["M_Ch1_PlatformDividerWall_Puzzle"] = new[] { "Mat_J_Stone_Moss", "Mat_J_Temple_SandDk", "Mat_J_Grass_Mid", "Mat_J_Kraft_Bark" },
             ["M_Ch1_BridgeViaductColonnade"]     = new[] { "Mat_J_Stone_Moss", "Mat_J_Temple_SandDk", "Mat_J_Grass_Mid", "Mat_J_Temple_Sand", "Mat_J_Kraft_Bark" },
             ["M_Ch1_StoneBalustrade"]            = new[] { "Mat_J_Stone_Moss", "Mat_J_Kraft_Bark", "Mat_J_Grass_Mid" },
             ["M_Ch1_PuzzlePlatformIsland"]       = new[] { "Mat_J_Temple_Sand", "Mat_J_Stone_Moss", "Mat_J_Stone_Slate", "Mat_J_Grass_Mid", "Mat_J_Kraft_Bark" },
@@ -172,7 +177,13 @@ namespace PolyAndOlly.EditorTools
             }
         }
 
-        private static bool ApplyMesh(GameObject go, string assetName, bool preserveFirstMaterial = false)
+        private static bool ApplyPreferredMesh(GameObject go, string preferredAsset, string fallbackAsset, bool preserveFirstMaterial = false, bool enableRenderer = false)
+        {
+            if (ApplyMesh(go, preferredAsset, preserveFirstMaterial, enableRenderer)) return true;
+            return ApplyMesh(go, fallbackAsset, preserveFirstMaterial, enableRenderer);
+        }
+
+        private static bool ApplyMesh(GameObject go, string assetName, bool preserveFirstMaterial = false, bool enableRenderer = false)
         {
             if (go == null || !_meshCache.TryGetValue(assetName, out Mesh mesh) || mesh == null)
                 return false;
@@ -182,6 +193,7 @@ namespace PolyAndOlly.EditorTools
 
             MeshRenderer mr = go.GetComponent<MeshRenderer>();
             if (mr == null) mr = go.AddComponent<MeshRenderer>();
+            if (enableRenderer) mr.enabled = true;
 
             Material firstMat = (preserveFirstMaterial && mr.sharedMaterial != null) ? mr.sharedMaterial : null;
             mf.sharedMesh = mesh;
@@ -362,6 +374,26 @@ namespace PolyAndOlly.EditorTools
                     // Lift thin bouncing sheet cleanly above grass surface on top of its 4 wooden legs
                     bounceCap.localPosition = new Vector3(0f, 0.72f, 0f);
                     ApplyMesh(bounceCap.gameObject, "M_Ch1_Trampoline_BounceDrum");
+
+                    // Fit BounceCap solid BoxCollider cleanly to thin fabric thickness (never block root trigger above!)
+                    BoxCollider capBox = bounceCap.GetComponent<BoxCollider>();
+                    if (capBox != null)
+                    {
+                        capBox.isTrigger = false;
+                        capBox.center = Vector3.zero;
+                        capBox.size = new Vector3(0.82f, 0.08f, 0.82f);
+                        EditorUtility.SetDirty(capBox);
+                    }
+                }
+
+                // Position root Trigger BoxCollider cleanly above & surrounding the sheet (+0.54 .. +1.22 localY)
+                BoxCollider rootTrig = pad.GetComponent<BoxCollider>();
+                if (rootTrig != null)
+                {
+                    rootTrig.isTrigger = true;
+                    rootTrig.center = new Vector3(0f, 0.88f, 0f);
+                    rootTrig.size = new Vector3(4.05f, 0.68f, 4.05f);
+                    EditorUtility.SetDirty(rootTrig);
                 }
 
                 Transform oldBase = pad.transform.Find("Trampoline_BaseRim");
@@ -383,6 +415,9 @@ namespace PolyAndOlly.EditorTools
                     so.FindProperty("padVisual").objectReferenceValue = bounceCap;
                 if (so.FindProperty("springAccordionVisual") != null)
                     so.FindProperty("springAccordionVisual").objectReferenceValue = spring.transform;
+                AudioSource aud = pad.GetComponent<AudioSource>();
+                if (aud != null && so.FindProperty("audioSource") != null)
+                    so.FindProperty("audioSource").objectReferenceValue = aud;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(pad);
                 count++;
@@ -502,11 +537,15 @@ namespace PolyAndOlly.EditorTools
             foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
             {
                 if (t == null) continue;
-                if (t.name == "OrbGate" || t.name == "Z5_FinalArchDoor" || t.name == "RuneGate_Door" ||
-                    t.name == "ReunionDoor_Poly" || t.name == "ReunionDoor_Olly")
+                if (t.name == "OrbGate" || t.name == "Z5_FinalArchDoor")
                 {
                     DestroyDecorativePrimitiveChildren(t);
                     if (ApplyMesh(t.gameObject, "M_Ch1_AncientStoneGateDoor")) count++;
+                }
+                else if (t.name == "RuneGate_Door" || t.name == "ReunionDoor_Poly" || t.name == "ReunionDoor_Olly")
+                {
+                    DestroyDecorativePrimitiveChildren(t);
+                    if (ApplyPreferredMesh(t.gameObject, "M_Ch1_AncientStoneGateDoor_Narrow", "M_Ch1_AncientStoneGateDoor")) count++;
                 }
                 else if (t.name == "BigGate_Door")
                 {
@@ -516,9 +555,9 @@ namespace PolyAndOlly.EditorTools
                     if (slab != null)
                     {
                         DestroyDecorativePrimitiveChildren(slab);
-                        if (ApplyMesh(slab.gameObject, "M_Ch1_AncientStoneGateDoor")) count++;
+                        if (ApplyPreferredMesh(slab.gameObject, "M_Ch1_AncientStoneGateDoor_Wide", "M_Ch1_AncientStoneGateDoor")) count++;
                     }
-                    else if (ApplyMesh(t.gameObject, "M_Ch1_AncientStoneGateDoor"))
+                    else if (ApplyPreferredMesh(t.gameObject, "M_Ch1_AncientStoneGateDoor_Wide", "M_Ch1_AncientStoneGateDoor"))
                     {
                         count++;
                     }
@@ -531,9 +570,9 @@ namespace PolyAndOlly.EditorTools
                     {
                         DestroyDecorativePrimitiveChildren(c);
                         if (c.name.Contains("Pillar"))
-                            ApplyMesh(c.gameObject, "M_Ch1_TempleArchPillar");
+                            ApplyPreferredMesh(c.gameObject, "M_Ch1_TempleArchPillar_Slim", "M_Ch1_TempleArchPillar");
                         else if (c.name.Contains("Lintel"))
-                            ApplyMesh(c.gameObject, "M_Ch1_TempleArchLintel");
+                            ApplyPreferredMesh(c.gameObject, "M_Ch1_TempleArchLintel_Slim", "M_Ch1_TempleArchLintel");
                     }
                     count++;
                 }
@@ -625,13 +664,13 @@ namespace PolyAndOlly.EditorTools
                 {
                     Transform vis = t.Find("StoneRuinDivider_Visual");
                     if (vis != null) toDelete.Add(vis.gameObject);
-                    if (ApplyMesh(t.gameObject, "M_Ch1_PlatformDividerWall")) count++;
+                    if (ApplyPreferredMesh(t.gameObject, "M_Ch1_PlatformDividerWall_Puzzle", "M_Ch1_PlatformDividerWall", enableRenderer: true)) count++;
                 }
                 else if (n == "CenterDividerRail_Bridge")
                 {
                     Transform vis = t.Find("StoneViaductColonnade_Visual");
                     if (vis != null) toDelete.Add(vis.gameObject);
-                    if (ApplyMesh(t.gameObject, "M_Ch1_BridgeViaductColonnade")) count++;
+                    if (ApplyMesh(t.gameObject, "M_Ch1_BridgeViaductColonnade", enableRenderer: true)) count++;
                 }
                 else if (n == "NeonRailing" || n == "RailLeft" || n == "RailRight")
                 {
