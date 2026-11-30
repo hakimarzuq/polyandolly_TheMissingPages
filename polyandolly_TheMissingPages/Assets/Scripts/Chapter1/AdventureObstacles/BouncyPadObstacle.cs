@@ -146,6 +146,7 @@ namespace Chapter1.AdventureObstacles
                 fxGo.transform.SetParent(transform, false);
                 fxGo.transform.localPosition = new Vector3(0f, 0.80f, 0f);
                 _burstParticles = fxGo.AddComponent<ParticleSystem>();
+                _burstParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
                 var main = _burstParticles.main;
                 main.loop = false;
