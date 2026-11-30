@@ -73,7 +73,6 @@ namespace PolyAndOlly.UI
 
         private InteractableUI _interactUI;
         private Collider _solidCollider;
-        private BasePlayerController[] _cachedPlayers;
         private Vector3 _initialQuestionLocalPos;
         private Vector3 _baseVisualScale = Vector3.one;
 
@@ -126,10 +125,19 @@ namespace PolyAndOlly.UI
             }
         }
 
+        private void OnEnable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
+        }
+
         private void Start()
         {
             EnsureInteractUI();
-            _cachedPlayers = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
 
             if (useProximityPopIn && !_isManifested && _interactUI != null)
             {
@@ -191,21 +199,17 @@ namespace PolyAndOlly.UI
                 }
             }
 
-            // Refresh cache pemain jika diperlukan
-            if (_cachedPlayers == null || _cachedPlayers.Length == 0)
-            {
-                _cachedPlayers = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-                if (_cachedPlayers == null || _cachedPlayers.Length == 0) return;
-            }
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            if (players.Count == 0) return;
 
-            // Cari pemain terdekat (cek jarak horizontal / 3D)
+            // Cari pemain terdekat (cek jarak horizontal / 3D zero-sqrt)
             BasePlayerController nearestPlayer = null;
             float nearestDistSqr = float.MaxValue;
             Vector3 myPos = transform.position;
 
-            for (int i = 0; i < _cachedPlayers.Length; i++)
+            for (int i = 0; i < players.Count; i++)
             {
-                var p = _cachedPlayers[i];
+                var p = players[i];
                 if (p == null || !p.gameObject.activeInHierarchy || p.IsMountedVehicle) continue;
 
                 float dSqr = (p.transform.position - myPos).sqrMagnitude;
@@ -218,16 +222,14 @@ namespace PolyAndOlly.UI
 
             if (nearestPlayer == null) return;
 
-            float nearestDist = Mathf.Sqrt(nearestDistSqr);
-
             // Proximity Sparkle Pop-In Trigger
             if (useProximityPopIn)
             {
-                if (!_isManifested && nearestDist <= appearRadius)
+                if (!_isManifested && nearestDistSqr <= appearRadius * appearRadius)
                 {
                     TriggerPopIn(nearestPlayer);
                 }
-                else if (_isManifested && _popAnimDir != -1 && nearestDist > disappearRadius)
+                else if (_isManifested && _popAnimDir != -1 && nearestDistSqr > disappearRadius * disappearRadius)
                 {
                     TriggerPopOut();
                 }
@@ -244,7 +246,8 @@ namespace PolyAndOlly.UI
             }
 
             // 1. Menoleh menghadap pemain jika berada dalam jangkauan wajar
-            if (nearestDist <= Mathf.Max(8.0f, appearRadius + 1.5f))
+            float lookRadius = Mathf.Max(8.0f, appearRadius + 1.5f);
+            if (nearestDistSqr <= lookRadius * lookRadius)
             {
                 Vector3 lookDir = nearestPlayer.transform.position - transform.position;
                 lookDir.y = 0f;
@@ -257,15 +260,16 @@ namespace PolyAndOlly.UI
             }
 
             // 2. Deteksi input interaksi saat pemain berada dekat & menghadap ke NPC
-            for (int i = 0; i < _cachedPlayers.Length; i++)
+            float interactDistSqr = interactDistance * interactDistance;
+            for (int i = 0; i < players.Count; i++)
             {
-                var p = _cachedPlayers[i];
+                var p = players[i];
                 if (p == null || !p.gameObject.activeInHierarchy || p.IsMountedVehicle) continue;
 
                 Vector3 toNpc = transform.position - p.transform.position;
                 toNpc.y = 0f;
                 float dSqr = toNpc.sqrMagnitude;
-                if (dSqr <= interactDistance * interactDistance && dSqr > 0.001f)
+                if (dSqr <= interactDistSqr && dSqr > 0.001f)
                 {
                     float dot = Vector3.Dot(p.transform.forward, toNpc.normalized);
                     if (dot >= 0.20f)

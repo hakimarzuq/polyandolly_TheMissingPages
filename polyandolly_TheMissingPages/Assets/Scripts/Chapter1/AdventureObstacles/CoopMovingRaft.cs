@@ -125,14 +125,18 @@ namespace Chapter1.AdventureObstacles
             }
         }
 
+        private readonly Collider[] _overlapBuffer = new Collider[16];
+
         private void DetectRiders()
         {
             _riders.Clear();
             Vector3 half = new Vector3(3.2f, 1.2f, 3.2f);
-            Collider[] hits = Physics.OverlapBox(transform.position + Vector3.up * 0.8f, half, transform.rotation);
-            for (int i = 0; i < hits.Length; i++)
+            int hitCount = Physics.OverlapBoxNonAlloc(transform.position + Vector3.up * 0.8f, half, _overlapBuffer, transform.rotation);
+            for (int i = 0; i < hitCount; i++)
             {
-                var p = hits[i].GetComponent<BasePlayerController>() ?? hits[i].GetComponentInParent<BasePlayerController>();
+                var hit = _overlapBuffer[i];
+                if (hit == null) continue;
+                var p = hit.GetComponent<BasePlayerController>() ?? hit.GetComponentInParent<BasePlayerController>();
                 if (p != null)
                 {
                     Rigidbody rb = p.RigidbodyComponent ?? p.GetComponent<Rigidbody>();

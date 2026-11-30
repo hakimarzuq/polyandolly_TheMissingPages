@@ -152,8 +152,8 @@ namespace Chapter4.Scanner
                     foreach (var s in d._activeScannersInRange) if (s != null) viewers.Add(s.gameObject.name);
                 }
             }
-            var polyCam = GameObject.Find("Poly Camera") != null ? GameObject.Find("Poly Camera").GetComponent<Camera>() : null;
-            var ollyCam = GameObject.Find("Olly Camera") != null ? GameObject.Find("Olly Camera").GetComponent<Camera>() : null;
+            var polyCam = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayerCamera(false);
+            var ollyCam = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayerCamera(true);
             if (polyCam != null && !_origMasks.ContainsKey(polyCam)) _origMasks[polyCam] = polyCam.cullingMask;
             if (ollyCam != null && !_origMasks.ContainsKey(ollyCam)) _origMasks[ollyCam] = ollyCam.cullingMask;
             if (viewers.Count == 0)

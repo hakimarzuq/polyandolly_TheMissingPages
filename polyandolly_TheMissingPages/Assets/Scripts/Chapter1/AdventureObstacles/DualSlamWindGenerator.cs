@@ -28,6 +28,11 @@ namespace Chapter1.AdventureObstacles
         private bool _isActive = false;
         private float _currentSpinSpeed = 90f;
         private AudioSource _updraftLoopSource;
+        private readonly Collider[] _overlapBuffer = new Collider[32];
+        private readonly HashSet<BasePlayerController> _processedPlayers = new HashSet<BasePlayerController>();
+        private string _cachedIdleText;
+        private float _cachedIdleSyncWindow = -1f;
+        private bool _isShowingIdleText = false;
 
         public bool IsActive => _isActive;
 
@@ -108,12 +113,14 @@ namespace Chapter1.AdventureObstacles
                 }
                 string whoWait = leftTriggeredLast ? "POLY SIAP! OLLY SLAM SEKARANG!" : "OLLY SIAP! POLY SLAM SEKARANG!";
                 statusText.text = $"<color=#FFD54F>{whoWait}</color>\n<size=65%>Batas sinkron: {syncWindowSeconds:0.0} detik (tombol otomatis naik jika telat)</size>";
+                _isShowingIdleText = false;
             }
         }
 
         private void ActivateGenerator()
         {
             _isActive = true;
+            _isShowingIdleText = false;
             if (leftButton != null) leftButton.LockPressed();
             if (rightButton != null) rightButton.LockPressed();
             if (updraftParticles != null && !updraftParticles.isPlaying) updraftParticles.Play(true);
@@ -147,8 +154,17 @@ namespace Chapter1.AdventureObstacles
                 bool rightWaiting = (Time.time - _rightSlamTime) <= syncWindowSeconds;
                 if (!leftWaiting && !rightWaiting)
                 {
-                    string idleText = $"<b>KIPAS RAKSASA (PILAR TERPISAH)</b>\n<size=65%>Hitung 1-2-3 & <b>GROUND SLAM BERSAMAAN ({syncWindowSeconds:0.0}s)</b>!</size>";
-                    if (statusText.text != idleText) statusText.text = idleText;
+                    if (!Mathf.Approximately(_cachedIdleSyncWindow, syncWindowSeconds) || _cachedIdleText == null)
+                    {
+                        _cachedIdleSyncWindow = syncWindowSeconds;
+                        _cachedIdleText = $"<b>KIPAS RAKSASA (PILAR TERPISAH)</b>\n<size=65%>Hitung 1-2-3 & <b>GROUND SLAM BERSAMAAN ({syncWindowSeconds:0.0}s)</b>!</size>";
+                        _isShowingIdleText = false;
+                    }
+                    if (!_isShowingIdleText)
+                    {
+                        _isShowingIdleText = true;
+                        statusText.text = _cachedIdleText;
+                    }
                 }
             }
         }
@@ -160,16 +176,18 @@ namespace Chapter1.AdventureObstacles
             Vector3 center = updraftTrigger.transform.TransformPoint(updraftTrigger.center);
             Vector3 half = Vector3.Scale(updraftTrigger.size * 0.5f, updraftTrigger.transform.lossyScale);
 
-            Collider[] hits = Physics.OverlapBox(center, half, updraftTrigger.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
-            var processed = new HashSet<BasePlayerController>();
+            int hitCount = Physics.OverlapBoxNonAlloc(center, half, _overlapBuffer, updraftTrigger.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            _processedPlayers.Clear();
 
             Vector3 worldCarryDir = updraftTrigger.transform.TransformDirection(forwardCarryOffset);
             Vector3 fullCarry = new Vector3(worldCarryDir.x, 0f, worldCarryDir.z);
 
-            for (int i = 0; i < hits.Length; i++)
+            for (int i = 0; i < hitCount; i++)
             {
-                var p = hits[i].GetComponent<BasePlayerController>() ?? hits[i].GetComponentInParent<BasePlayerController>();
-                if (p == null || !processed.Add(p)) continue;
+                var hit = _overlapBuffer[i];
+                if (hit == null) continue;
+                var p = hit.GetComponent<BasePlayerController>() ?? hit.GetComponentInParent<BasePlayerController>();
+                if (p == null || !_processedPlayers.Add(p)) continue;
 
                 Rigidbody rb = p.RigidbodyComponent ?? p.GetComponent<Rigidbody>();
                 if (rb == null) continue;

@@ -89,6 +89,9 @@ namespace PolyAndOlly.Player
         private GameObject _activeTargetRingVfx;
         private Rigidbody _lastHighlightedRb;
         private float _nextTargetScanTime = 0f;
+        private readonly Collider[] _overlapBuffer = new Collider[64];
+        private Collider[] _heldColliders;
+        private Chapter4.Printer.PrinterConveyorBelt _cachedPrinterConveyor;
 
         public bool IsHoldingObject => isHolding && targetedRb != null;
         public Rigidbody HeldRigidbody => targetedRb;
@@ -108,14 +111,21 @@ namespace PolyAndOlly.Player
         public static OllyTelekinesis Instance { get; private set; }
         public static void ResetInstance() => Instance = null;
 
+        private void OnEnable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
+        }
+
         private void OnDestroy()
         {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
             CleanupTelekinesisVFX();
             if (Instance == this) Instance = null;
         }
 
         private void OnDisable()
         {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
             CleanupTelekinesisVFX();
         }
 
@@ -414,16 +424,15 @@ namespace PolyAndOlly.Player
         private void SetIgnorePlayerCollisions(Rigidbody heldRb, bool ignore)
         {
             if (heldRb == null) return;
-            Collider[] heldColliders = heldRb.GetComponentsInChildren<Collider>();
+            Collider[] heldColliders = (heldRb == targetedRb && _heldColliders != null)
+                ? _heldColliders
+                : heldRb.GetComponentsInChildren<Collider>();
             if (heldColliders == null || heldColliders.Length == 0) return;
 
-#if UNITY_6000_0_OR_NEWER
-            BasePlayerController[] players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Include);
-#else
-            BasePlayerController[] players = Object.FindObjectsOfType<BasePlayerController>(true);
-#endif
-            foreach (var player in players)
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            for (int pIdx = 0; pIdx < players.Count; pIdx++)
             {
+                var player = players[pIdx];
                 if (player == null) continue;
                 Collider[] playerColliders = player.GetComponentsInChildren<Collider>();
                 foreach (var hCol in heldColliders)
@@ -562,16 +571,17 @@ namespace PolyAndOlly.Player
             }
 
             // Failsafe depenetration at currentPos using world-space AABB (skip self & players)
-            Collider[] heldCols = targetedRb.GetComponentsInChildren<Collider>();
+            Collider[] heldCols = _heldColliders ?? targetedRb.GetComponentsInChildren<Collider>();
+            if (_heldColliders == null) _heldColliders = heldCols;
             if (heldCols != null && heldCols.Length > 0 && TryComputeHeldWorldBounds(heldCols, out Bounds heldBounds))
             {
                 Vector3 posShift = currentPos - targetedRb.position;
                 Vector3 queryCenter = heldBounds.center + posShift;
-                Collider[] overlaps = Physics.OverlapBox(queryCenter, heldBounds.extents, Quaternion.identity, detectionLayer, QueryTriggerInteraction.Ignore);
+                int overlapCount = Physics.OverlapBoxNonAlloc(queryCenter, heldBounds.extents, _overlapBuffer, Quaternion.identity, detectionLayer, QueryTriggerInteraction.Ignore);
 
-                for (int i = 0; i < overlaps.Length; i++)
+                for (int i = 0; i < overlapCount; i++)
                 {
-                    Collider other = overlaps[i];
+                    Collider other = _overlapBuffer[i];
                     if (IsIgnoredHoldCollider(other)) continue;
 
                     for (int c = 0; c < heldCols.Length; c++)
@@ -763,12 +773,13 @@ namespace PolyAndOlly.Player
 
         private Rigidbody FindClosestGrabbableCandidate(bool allowUnsnapSnapped = false, bool ensurePrompts = false)
         {
-            Collider[] colliders = Physics.OverlapSphere(transform.position, detectionRadius, detectionLayer);
+            int overlapCount = Physics.OverlapSphereNonAlloc(transform.position, detectionRadius, _overlapBuffer, detectionLayer);
             Rigidbody closestRb = null;
             float closestDistance = float.MaxValue;
 
-            foreach (Collider col in colliders)
+            for (int i = 0; i < overlapCount; i++)
             {
+                Collider col = _overlapBuffer[i];
                 if (col == null) continue;
                 if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
                 if (IsPlayerTarget(col)) continue;
@@ -829,8 +840,11 @@ namespace PolyAndOlly.Player
                 if (ufoTile != null)
                 {
                     if (ufoTile.IsSnapped) continue;
-                    var conveyor = Object.FindAnyObjectByType<Chapter4.Printer.PrinterConveyorBelt>();
-                    if (conveyor != null && conveyor.IsRunning && conveyor.CurrentCarriedObject == rb.transform) continue;
+                    if (_cachedPrinterConveyor == null)
+                    {
+                        _cachedPrinterConveyor = Object.FindAnyObjectByType<Chapter4.Printer.PrinterConveyorBelt>();
+                    }
+                    if (_cachedPrinterConveyor != null && _cachedPrinterConveyor.IsRunning && _cachedPrinterConveyor.CurrentCarriedObject == rb.transform) continue;
                 }
 
                 // Chapter 5: Rocket parts
@@ -971,9 +985,10 @@ namespace PolyAndOlly.Player
             if (targetedRb == null) return false;
 
             // 1. Cek BridgeSocket
-            var bridgeSockets = Object.FindObjectsByType<Chapter1.BridgePatching.BridgeSocket>(FindObjectsInactive.Exclude);
-            foreach (var bs in bridgeSockets)
+            var bridgeSockets = PolyAndOlly.Core.RuntimeEntityRegistry.GetBridgeSockets();
+            for (int i = 0; i < bridgeSockets.Count; i++)
             {
+                var bs = bridgeSockets[i];
                 if (bs != null && bs.IsReadyToSnap)
                 {
                     bs.ConfirmSnap();
@@ -982,9 +997,10 @@ namespace PolyAndOlly.Player
             }
 
             // 2. Cek RampSocket
-            var rampSockets = Object.FindObjectsByType<Chapter1.CliffClimbing.RampSocket>(FindObjectsInactive.Exclude);
-            foreach (var rs in rampSockets)
+            var rampSockets = PolyAndOlly.Core.RuntimeEntityRegistry.GetRampSockets();
+            for (int i = 0; i < rampSockets.Count; i++)
             {
+                var rs = rampSockets[i];
                 if (rs != null && rs.IsReadyToSnap)
                 {
                     rs.ConfirmSnap();
@@ -993,9 +1009,10 @@ namespace PolyAndOlly.Player
             }
 
             // 3. Cek CatapultBucketSocket (Chapter 2)
-            var catapultSockets = Object.FindObjectsByType<Chapter2.Catapult.CatapultBucketSocket>(FindObjectsInactive.Exclude);
-            foreach (var cs in catapultSockets)
+            var catapultSockets = PolyAndOlly.Core.RuntimeEntityRegistry.GetCatapultSockets();
+            for (int i = 0; i < catapultSockets.Count; i++)
             {
+                var cs = catapultSockets[i];
                 if (cs != null && cs.IsReadyToSnap)
                 {
                     cs.ConfirmSnap();
@@ -1004,9 +1021,10 @@ namespace PolyAndOlly.Player
             }
 
             // 4. Cek FarmPlotSocketManager (Chapter 2)
-            var farmPlots = Object.FindObjectsByType<Chapter2.Farmland.FarmPlotSocketManager>(FindObjectsInactive.Exclude);
-            foreach (var fp in farmPlots)
+            var farmPlots = PolyAndOlly.Core.RuntimeEntityRegistry.GetFarmPlots();
+            for (int i = 0; i < farmPlots.Count; i++)
             {
+                var fp = farmPlots[i];
                 if (fp != null && fp.IsReadyToSnap)
                 {
                     fp.ConfirmSnap();
@@ -1015,9 +1033,10 @@ namespace PolyAndOlly.Player
             }
 
             // 5. Cek HouseSocket (Chapter 3 - Balok Rumah)
-            var houseSockets = Object.FindObjectsByType<Chapter3.HouseAssembly.HouseSocket>(FindObjectsInactive.Exclude);
-            foreach (var hs in houseSockets)
+            var houseSockets = PolyAndOlly.Core.RuntimeEntityRegistry.GetHouseSockets();
+            for (int i = 0; i < houseSockets.Count; i++)
             {
+                var hs = houseSockets[i];
                 if (hs != null && hs.IsReadyToSnap)
                 {
                     hs.ConfirmSnap();
@@ -1026,17 +1045,19 @@ namespace PolyAndOlly.Player
             }
 
             // 6. Cek UfoFloorSocket (Chapter 4 - Ubin Lubang Lantai UFO)
-            var ufoSockets = Object.FindObjectsByType<Chapter4.Sockets.UfoFloorSocket>(FindObjectsInactive.Exclude);
+            var ufoSockets = PolyAndOlly.Core.RuntimeEntityRegistry.GetUfoSockets();
             var heldUfoTile = targetedRb.GetComponent<Chapter4.Tiles.UfoFloorTile>() ?? targetedRb.GetComponentInParent<Chapter4.Tiles.UfoFloorTile>();
             if (heldUfoTile != null && !heldUfoTile.IsSnapped)
             {
-                foreach (var us in ufoSockets)
+                const float maxUfoSnapSqr = 3.5f * 3.5f;
+                for (int i = 0; i < ufoSockets.Count; i++)
                 {
+                    var us = ufoSockets[i];
                     if (us != null && !us.IsPatched && us.RequiredShape == heldUfoTile.ShapeType)
                     {
-                        float distToSocket = Vector3.Distance(targetedRb.position, us.transform.position);
-                        float distToOlly = Vector3.Distance(transform.position, us.transform.position);
-                        if (distToSocket < 3.5f || distToOlly < 3.5f)
+                        float distToSocketSqr = (targetedRb.position - us.transform.position).sqrMagnitude;
+                        float distToOllySqr = (transform.position - us.transform.position).sqrMagnitude;
+                        if (distToSocketSqr < maxUfoSnapSqr || distToOllySqr < maxUfoSnapSqr)
                         {
                             us.PatchHole(heldUfoTile);
                             NotifyObjectSnapped(targetedRb);
@@ -1047,16 +1068,17 @@ namespace PolyAndOlly.Player
             }
 
             // Fallback: Cek HouseSocketManager (Chapter 3)
-            var houseManagers = Object.FindObjectsByType<Chapter3.HouseAssembly.HouseSocketManager>(FindObjectsInactive.Exclude);
-            foreach (var hm in houseManagers)
+            var houseManagers = PolyAndOlly.Core.RuntimeEntityRegistry.GetHouseManagers();
+            for (int i = 0; i < houseManagers.Count; i++)
             {
+                var hm = houseManagers[i];
                 if (hm != null)
                 {
                     var hpTarget = targetedRb.GetComponent<Chapter3.HouseAssembly.HousePart>() ?? targetedRb.GetComponentInParent<Chapter3.HouseAssembly.HousePart>();
                     if (hpTarget != null && !hpTarget.IsSnapped)
                     {
                         var triggerCol = hm.GetComponent<Collider>();
-                        var heldCols = targetedRb.GetComponentsInChildren<Collider>();
+                        var heldCols = _heldColliders ?? targetedRb.GetComponentsInChildren<Collider>();
                         bool intersecting = false;
                         if (triggerCol != null)
                         {
@@ -1129,6 +1151,7 @@ namespace PolyAndOlly.Player
             }
 
             targetedRb = rb;
+            _heldColliders = targetedRb.GetComponentsInChildren<Collider>();
             isHolding = true;
 
             // Strictly ignore collision between held object and player characters (Poly and Olly)
@@ -1232,6 +1255,7 @@ namespace PolyAndOlly.Player
                 targetedRb = null;
             }
 
+            _heldColliders = null;
             isHolding = false;
 
             // Reset accumulated offset to zero

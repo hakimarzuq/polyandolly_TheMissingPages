@@ -56,12 +56,14 @@ namespace Chapter1.CliffClimbing
         private GameObject _worldPromptObj;
         private bool _hasExitedSinceDetach = true;
 
-        // Custom GUI styles cached
-        private GUIStyle _promptBoxStyle;
-        private GUIStyle _promptTextStyle;
+        // Custom GUI styles cached (static shared)
+        private static GUIStyle _promptBoxStyle;
+        private static GUIStyle _promptTextStyle;
+        private Camera[] _camBuffer;
 
         private void Awake()
         {
+            useGUILayout = false;
             if (snapPoint == null)
             {
                 snapPoint = transform;
@@ -73,6 +75,16 @@ namespace Chapter1.CliffClimbing
             }
 
             CreateWorldPromptBadge();
+        }
+
+        private void OnEnable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
         }
 
         private void CreateWorldPromptBadge()
@@ -109,7 +121,7 @@ namespace Chapter1.CliffClimbing
             }
 
             // Proximity check dengan objek yang sedang dipegang Olly
-            var telekinesis = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
+            var telekinesis = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             BuildableBlock candidateBlock = null;
 
             if (telekinesis != null && telekinesis.IsHoldingObject && telekinesis.HeldRigidbody != null)
@@ -171,7 +183,7 @@ namespace Chapter1.CliffClimbing
 
         private string GetPromptKeyName()
         {
-            var olly = Object.FindAnyObjectByType<OllyController>();
+            var olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, olly);
             return string.IsNullOrEmpty(key) ? "X" : key;
         }
@@ -197,7 +209,7 @@ namespace Chapter1.CliffClimbing
 
         private bool CheckSnapInputPressed()
         {
-            var olly = Object.FindAnyObjectByType<OllyController>();
+            var olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             if (olly != null)
             {
                 InputSourceType src = olly.GetEffectiveInputSource();
@@ -237,7 +249,7 @@ namespace Chapter1.CliffClimbing
                 outlineHighlight.SetActive(false);
             }
 
-            var telekinesis = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
+            var telekinesis = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             if (telekinesis != null)
             {
                 telekinesis.NotifyObjectSnapped(blockToSnap.GetComponent<Rigidbody>());
@@ -289,8 +301,10 @@ namespace Chapter1.CliffClimbing
 
             Vector3 worldPos = SnapPoint.position + promptOffset;
 
-            foreach (Camera cam in Camera.allCameras)
+            int camCount = PolyAndOlly.Core.RuntimeEntityRegistry.GetActiveCameras(ref _camBuffer);
+            for (int i = 0; i < camCount; i++)
             {
+                Camera cam = _camBuffer[i];
                 if (cam == null || !cam.isActiveAndEnabled) continue;
 
                 Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
@@ -315,14 +329,7 @@ namespace Chapter1.CliffClimbing
 
         private Camera GetActiveCameraForPrompt()
         {
-            GameObject ollyCam = GameObject.Find("Olly Camera");
-            if (ollyCam != null)
-            {
-                var c = ollyCam.GetComponent<Camera>();
-                if (c != null && c.isActiveAndEnabled) return c;
-            }
-
-            return Camera.main;
+            return PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayerCamera(true);
         }
 
         private void InitStylesIfNeeded()

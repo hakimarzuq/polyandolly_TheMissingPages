@@ -48,16 +48,19 @@ namespace Chapter2.Farmland
         private CraftedGrass _candidateGrass;
         private GameObject _worldPromptObj;
         private TMPro.TextMeshPro _worldPromptText;
+        private readonly Collider[] _overlapBuffer = new Collider[64];
+        private Camera[] _camBuffer;
 
         public static int RepairedPlotsCount { get; private set; } = 0;
         public static event System.Action OnAllPlotsRepaired;
 
         public static bool AreAllPlotsRepaired()
         {
-            var plots = Object.FindObjectsByType<FarmPlotSocketManager>(FindObjectsInactive.Exclude);
-            if (plots == null || plots.Length == 0) return true;
-            foreach (var p in plots)
+            var plots = PolyAndOlly.Core.RuntimeEntityRegistry.GetFarmPlots();
+            if (plots == null || plots.Count == 0) return true;
+            for (int i = 0; i < plots.Count; i++)
             {
+                var p = plots[i];
                 if (p != null && !p.IsFullyRepaired) return false;
             }
             return true;
@@ -65,6 +68,7 @@ namespace Chapter2.Farmland
 
         private void Awake()
         {
+            useGUILayout = false;
             CreateWorldPromptBadge();
 
             // Pastikan spesifikasi panjang pagar sesuai rumus geometri lahan (Triple Pythagoras 3-4-5)
@@ -93,6 +97,16 @@ namespace Chapter2.Farmland
                     requiredFenceLengths = new List<float> { 8f, 8f, 4f, 4f };
                 }
             }
+        }
+
+        private void OnEnable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
         }
 
         private void Start()
@@ -387,7 +401,7 @@ namespace Chapter2.Farmland
                 return;
             }
 
-            var tk = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+            var tk = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             CraftedFence detectedFence = null;
             CraftedGrass detectedGrass = null;
 
@@ -415,7 +429,7 @@ namespace Chapter2.Farmland
             // 1b. Cek juga jika dipegang oleh OllyController langsung
             if (detectedFence == null && detectedGrass == null)
             {
-                var oc = Object.FindAnyObjectByType<PolyAndOlly.Player.OllyController>();
+                var oc = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
                 if (oc != null && oc.IsHoldingObject && oc.TargetedObject != null)
                 {
                     float distToPlot = Vector3.Distance(transform.position, oc.TargetedObject.position);
@@ -434,9 +448,11 @@ namespace Chapter2.Farmland
             // 2. Cek juga jika ada pagar atau rumput yang dibawa / didorong dekat lahan
             if (detectedFence == null && detectedGrass == null)
             {
-                Collider[] nearby = Physics.OverlapSphere(transform.position, 16.0f);
-                foreach (var col in nearby)
+                int hitCount = Physics.OverlapSphereNonAlloc(transform.position, 16.0f, _overlapBuffer);
+                for (int i = 0; i < hitCount; i++)
                 {
+                    var col = _overlapBuffer[i];
+                    if (col == null) continue;
                     var fence = col.GetComponent<CraftedFence>() ?? col.GetComponentInParent<CraftedFence>();
                     if (fence != null && !fence.IsSnapped)
                     {
@@ -539,10 +555,12 @@ namespace Chapter2.Farmland
 
         private bool IsAnyPlayerNear(Vector3 position, float radius)
         {
-            var players = GameObject.FindGameObjectsWithTag("Player");
-            foreach (var p in players)
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            float radiusSqr = radius * radius;
+            for (int i = 0; i < players.Count; i++)
             {
-                if (p != null && p.activeInHierarchy && Vector3.Distance(position, p.transform.position) <= radius)
+                var p = players[i];
+                if (p != null && p.gameObject.activeInHierarchy && (position - p.transform.position).sqrMagnitude <= radiusSqr)
                 {
                     return true;
                 }
@@ -559,7 +577,7 @@ namespace Chapter2.Farmland
             float bestDist = float.MaxValue;
             Vector3 refPos = fence.transform.position;
 
-            var tk = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+            var tk = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             if (tk != null && tk.IsHoldingObject)
             {
                 refPos = tk.transform.position;
@@ -833,14 +851,14 @@ namespace Chapter2.Farmland
                 _snappedFenceIndices.Add(matchedIndex);
 
                 // Lepas dari telekinesis Olly jika sedang dipegang
-                var tk = Object.FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+                var tk = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
                 var fenceRb = fence.GetComponent<Rigidbody>();
                 if (tk != null && fenceRb != null && tk.TargetedRigidbody == fenceRb)
                 {
                     tk.NotifyObjectSnapped(fenceRb);
                 }
 
-                var oc = Object.FindAnyObjectByType<PolyAndOlly.Player.OllyController>();
+                var oc = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
                 if (oc != null && fenceRb != null && oc.TargetedObject == fenceRb)
                 {
                     oc.ReleaseObject();
@@ -875,14 +893,14 @@ namespace Chapter2.Farmland
             if (targetCells != null && targetCells.Count > 0)
             {
                 // Lepas dari telekinesis Olly jika sedang dipegang
-                var tk = Object.FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+                var tk = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
                 var grassRb = grass.GetComponent<Rigidbody>();
                 if (tk != null && grassRb != null && tk.TargetedRigidbody == grassRb)
                 {
                     tk.NotifyObjectSnapped(grassRb);
                 }
 
-                var oc = Object.FindAnyObjectByType<PolyAndOlly.Player.OllyController>();
+                var oc = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
                 if (oc != null && grassRb != null && oc.TargetedObject == grassRb)
                 {
                     oc.ReleaseObject();
@@ -1016,8 +1034,10 @@ namespace Chapter2.Farmland
 
             Vector3 worldPos = transform.position + new Vector3(0f, 1.5f, 0f);
 
-            foreach (Camera cam in Camera.allCameras)
+            int camCount = PolyAndOlly.Core.RuntimeEntityRegistry.GetActiveCameras(ref _camBuffer);
+            for (int i = 0; i < camCount; i++)
             {
+                Camera cam = _camBuffer[i];
                 if (cam == null || !cam.isActiveAndEnabled) continue;
 
                 Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
@@ -1047,21 +1067,14 @@ namespace Chapter2.Farmland
 
         private string GetPromptKeyName()
         {
-            var olly = Object.FindAnyObjectByType<OllyController>();
+            var olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, olly);
             return string.IsNullOrEmpty(key) ? "RB" : key;
         }
 
         private Camera GetActiveCameraForPrompt()
         {
-            GameObject ollyCam = GameObject.Find("Olly Camera");
-            if (ollyCam != null)
-            {
-                var c = ollyCam.GetComponent<Camera>();
-                if (c != null && c.isActiveAndEnabled) return c;
-            }
-
-            return Camera.main;
+            return PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayerCamera(true);
         }
 
         private void InitStylesIfNeeded()

@@ -129,15 +129,15 @@ namespace Chapter1.AdventureObstacles
         {
             if (logBody == null || _chaseCompleted || _isResetting) return;
 
-            var players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-            if (players.Length == 0) return;
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            if (players.Count == 0) return;
 
             if (!_chaseStarted)
             {
                 // Mulailah kejaran setelah pemain menapaki lintasan datar di depan hub
                 if (Time.time - _lastResetTime < 0.8f) return;
 
-                for (int i = 0; i < players.Length; i++)
+                for (int i = 0; i < players.Count; i++)
                 {
                     var p = players[i];
                     if (p == null) continue;
@@ -173,7 +173,7 @@ namespace Chapter1.AdventureObstacles
 
             // Cek apakah seluruh pemain sudah melewati pilar aman
             bool allSafe = true;
-            for (int i = 0; i < players.Length; i++)
+            for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
                 if (p == null) continue;
@@ -229,8 +229,8 @@ namespace Chapter1.AdventureObstacles
 
             if (teleportPlayers && hubCheckpoint != null)
             {
-                var players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-                for (int i = 0; i < players.Length; i++)
+                var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+                for (int i = 0; i < players.Count; i++)
                 {
                     var p = players[i];
                     if (p == null) continue;

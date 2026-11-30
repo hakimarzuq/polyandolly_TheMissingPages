@@ -80,6 +80,7 @@ namespace Chapter1.GlassBridge
 
             initialLocalPos = transform.localPosition;
             initialLocalRot = transform.localRotation;
+            if (!isHintTile || !_isPlayerStanding) enabled = false;
         }
 
         public void SetInitialMaterial(Material mat)
@@ -136,6 +137,7 @@ namespace Chapter1.GlassBridge
             }
 
             if (shatterPiecesRoot != null) shatterPiecesRoot.SetActive(false);
+            enabled = false;
         }
 
         /// <summary>
@@ -242,7 +244,11 @@ namespace Chapter1.GlassBridge
 
         private void Update()
         {
-            if (isShattered || !isHintTile || !_isPlayerStanding) return;
+            if (isShattered || !isHintTile || !_isPlayerStanding)
+            {
+                enabled = false;
+                return;
+            }
 
             // Safety timeout: jika tidak ada kontak fisika lebih dari 0.3s, pemain sudah melompat pergi
             if (Time.time - _lastContactTime > 0.3f)
@@ -255,6 +261,7 @@ namespace Chapter1.GlassBridge
                     hintTileText.color = _cachedHintColor;
                     hintTileText.transform.localScale = Vector3.one;
                 }
+                enabled = false;
                 return;
             }
 
@@ -280,7 +287,9 @@ namespace Chapter1.GlassBridge
 
         private void OnCollisionEnter(Collision collision)
         {
+#if UNITY_EDITOR
             Debug.Log($"<color=cyan>[TileContact]</color> OnCollisionEnter on {name} from {collision.gameObject.name}");
+#endif
             HandlePlayerContact(collision.collider);
         }
 
@@ -296,7 +305,9 @@ namespace Chapter1.GlassBridge
 
         private void OnTriggerEnter(Collider other)
         {
+#if UNITY_EDITOR
             Debug.Log($"<color=cyan>[TileContact]</color> OnTriggerEnter on {name} from {other.gameObject.name}");
+#endif
             HandlePlayerContact(other);
         }
 
@@ -323,6 +334,7 @@ namespace Chapter1.GlassBridge
                     hintTileText.color = _cachedHintColor;
                     hintTileText.transform.localScale = Vector3.one;
                 }
+                enabled = false;
             }
         }
 
@@ -345,6 +357,7 @@ namespace Chapter1.GlassBridge
             _lastContactTime = Time.time;
             _isPlayerStanding = true;
             _lastContactPlayer = player;
+            if (isHintTile && !enabled) enabled = true;
 
             if (bridgeManager == null) bridgeManager = Object.FindAnyObjectByType<GlassBridgeManager>();
 
@@ -400,6 +413,7 @@ namespace Chapter1.GlassBridge
             isShattered = true;
             _isPlayerStanding = false;
             _currentStandTimer = 0f;
+            enabled = false;
 
             // Matikan semua collider pada ubin seketika agar pemain jatuh bebas
             foreach (var col in GetComponents<Collider>())
@@ -492,9 +506,15 @@ namespace Chapter1.GlassBridge
                 lib.ch1GlassChime.PlayAt(transform.position, 0.85f);
                 return;
             }
-            if (audioSource == null) return;
             AudioClip clip = GenerateChimeClip();
-            audioSource.PlayOneShot(clip, 0.85f);
+            if (audioSource != null)
+            {
+                audioSource.PlayOneShot(clip, 0.85f);
+            }
+            else if (Application.isPlaying)
+            {
+                AudioSource.PlayClipAtPoint(clip, transform.position, 0.85f);
+            }
         }
 
         private void PlayShatterSound()
@@ -505,9 +525,15 @@ namespace Chapter1.GlassBridge
                 lib.ch1GlassShatter.PlayAt(transform.position, 1.0f);
                 return;
             }
-            if (audioSource == null) return;
             AudioClip clip = GenerateShatterClip();
-            audioSource.PlayOneShot(clip, 1.0f);
+            if (audioSource != null)
+            {
+                audioSource.PlayOneShot(clip, 1.0f);
+            }
+            else if (Application.isPlaying)
+            {
+                AudioSource.PlayClipAtPoint(clip, transform.position, 1.0f);
+            }
         }
 
         private static AudioClip _cachedChimeClip;

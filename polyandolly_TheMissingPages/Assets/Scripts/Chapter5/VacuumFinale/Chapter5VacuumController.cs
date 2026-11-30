@@ -132,6 +132,8 @@ namespace Chapter5.VacuumFinale
         private float _lastSliderAudioPitchNorm = -1f;
         private float _suctionHumTimer = 0f;
         private int _suckedLeafCount = 0;
+        private readonly List<BasePlayerController> _touchingBuffer = new List<BasePlayerController>(4);
+        private readonly Collider[] _knobOverlapBuffer = new Collider[16];
 
         public VacuumClimaxState State => _state;
         public float PitchNormalized => _currentPitchNorm;
@@ -1163,7 +1165,8 @@ namespace Chapter5.VacuumFinale
             if (p1SliderKnob == null || _state == VacuumClimaxState.PaperEjectedReady || _state == VacuumClimaxState.Completed)
                 return;
 
-            var touching = new List<BasePlayerController>();
+            var touching = _touchingBuffer;
+            touching.Clear();
 
             if (p1SliderContact != null)
             {
@@ -1177,16 +1180,18 @@ namespace Chapter5.VacuumFinale
             }
 
             // Tambahan overlap box rapat tepat di sekitar Vacuum_P1_SliderKnob agar kontak fisik selalu responsif dari depan/samping
-            Collider[] hits = Physics.OverlapBox(
+            int hitCount = Physics.OverlapBoxNonAlloc(
                 p1SliderKnob.position,
                 new Vector3(0.95f, 1.15f, 1.15f),
+                _knobOverlapBuffer,
                 transform.rotation,
                 ~0,
                 QueryTriggerInteraction.Collide);
-            for (int i = 0; i < hits.Length; i++)
+            for (int i = 0; i < hitCount; i++)
             {
-                if (hits[i] == null) continue;
-                BasePlayerController p = hits[i].GetComponentInParent<BasePlayerController>();
+                Collider hit = _knobOverlapBuffer[i];
+                if (hit == null) continue;
+                BasePlayerController p = hit.GetComponentInParent<BasePlayerController>();
                 if (IsEligibleSliderContactPlayer(p) && !touching.Contains(p))
                     touching.Add(p);
             }

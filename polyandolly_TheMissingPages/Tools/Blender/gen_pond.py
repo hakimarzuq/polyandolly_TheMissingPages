@@ -120,6 +120,9 @@ def create_materials(textures):
         "stone_rim": make_material("Mat_Pond_StoneRim", (0.56, 0.52, 0.46), roughness=0.84, tex_image=textures["stone"], tex_tint=(0.90, 0.86, 0.80)),
         "wood_warm": make_material("Mat_Pond_WoodWarm", (0.50, 0.33, 0.18), roughness=0.72, tex_image=textures["wood"], tex_tint=(0.88, 0.78, 0.68)),
         "wood_dark": make_material("Mat_Pond_WoodDark", (0.31, 0.20, 0.11), roughness=0.78, tex_image=textures["wood"], tex_tint=(0.64, 0.55, 0.47)),
+        "deck_wood": make_material("Mat_Pond_DeckWood", (0.64, 0.42, 0.22), roughness=0.74),
+        "deck_plank_alt": make_material("Mat_Pond_DeckPlankAlt", (0.54, 0.34, 0.17), roughness=0.76),
+        "deck_trim": make_material("Mat_Pond_DeckTrim", (0.35, 0.21, 0.12), roughness=0.78),
         "marker_yellow": make_material("Mat_Pond_MarkerYellow", (0.98, 0.80, 0.16), roughness=0.45),
         "fish_orange": make_material("Mat_Pond_FishOrange", (0.96, 0.38, 0.12), roughness=0.48),
         "fish_gold": make_material("Mat_Pond_FishGold", (0.98, 0.76, 0.15), roughness=0.45),
@@ -359,6 +362,162 @@ def map_perimeter_to_rect(tri_pts, tri_centroid, half_x, half_y):
         denom = max(tx, ty, 1e-5)
         rect_pts.append((dx / denom, dy / denom))
     return rect_pts
+
+
+def clip_polygon_halfplane_2d(poly, a, b):
+    """Clip 2D polygon to left side (cross >= 0) of directed segment a -> b."""
+    if not poly:
+        return []
+    ax, ay = a
+    bx, by = b
+    ex, ey = bx - ax, by - ay
+
+    def inside(pt):
+        return (ex * (pt[1] - ay) - ey * (pt[0] - ax)) >= -1e-7
+
+    def intersect(p1, p2):
+        x1, y1 = p1
+        x2, y2 = p2
+        dx, dy = x2 - x1, y2 - y1
+        denom = ex * dy - ey * dx
+        if abs(denom) < 1e-9:
+            return p1
+        t = (ey * (x1 - ax) - ex * (y1 - ay)) / denom
+        t = max(0.0, min(1.0, t))
+        return (x1 + dx * t, y1 + dy * t)
+
+    out = []
+    n = len(poly)
+    for i in range(n):
+        cur = poly[i]
+        nxt = poly[(i + 1) % n]
+        cur_in = inside(cur)
+        nxt_in = inside(nxt)
+        if cur_in and nxt_in:
+            out.append(nxt)
+        elif cur_in and not nxt_in:
+            out.append(intersect(cur, nxt))
+        elif not cur_in and nxt_in:
+            out.append(intersect(cur, nxt))
+            out.append(nxt)
+    return out
+
+
+def clip_polygon_convex_2d(poly, convex_ccw):
+    res = list(poly)
+    n = len(convex_ccw)
+    for i in range(n):
+        res = clip_polygon_halfplane_2d(res, convex_ccw[i], convex_ccw[(i + 1) % n])
+        if not res:
+            return []
+    return res
+
+
+def dedupe_poly_2d(poly, eps=1e-4):
+    cleaned = []
+    for pt in poly:
+        if not cleaned or math.hypot(pt[0] - cleaned[-1][0], pt[1] - cleaned[-1][1]) > eps:
+            cleaned.append(pt)
+    if len(cleaned) >= 2 and math.hypot(cleaned[0][0] - cleaned[-1][0], cleaned[0][1] - cleaned[-1][1]) <= eps:
+        cleaned.pop()
+    return cleaned
+
+
+def add_extruded_poly_to_bmesh(bm, poly_2d, z_bot, z_top, mat_idx, u_dir=(1.0, 0.0), v_dir=(0.0, 1.0), uv_layer=None):
+    poly = dedupe_poly_2d(poly_2d)
+    if len(poly) < 3:
+        return
+    if signed_area_2d(poly) < 0:
+        poly.reverse()
+
+    bot_verts = [bm.verts.new((px, py, z_bot)) for px, py in poly]
+    top_verts = [bm.verts.new((px, py, z_top)) for px, py in poly]
+    n = len(poly)
+
+    try:
+        f_top = bm.faces.new(top_verts)
+        f_top.material_index = mat_idx
+        f_bot = bm.faces.new(list(reversed(bot_verts)))
+        f_bot.material_index = mat_idx
+        for i in range(n):
+            ni = (i + 1) % n
+            f_side = bm.faces.new((bot_verts[i], bot_verts[ni], top_verts[ni], top_verts[i]))
+            f_side.material_index = mat_idx
+    except ValueError:
+        return
+
+
+def build_hollow_triangle_wooden_deck_bmesh(tri_ccw):
+    """
+    Build a hollow triangular wooden boardwalk around the pond (outer triangle minus inner pond cutout):
+      - Dark wood sub-deck support skirt & mitered inner/outer rim frames (mat 1 = wood_dark)
+      - Evenly spaced transverse wooden planks across each of the 3 mitered edge quads (mat 0 = wood_warm, subtle accent = mat 1)
+    """
+    bm = bmesh.new()
+
+    rail_in_a = inset_triangle_2d(tri_ccw, -0.34)
+    plank_in = inset_triangle_2d(tri_ccw, -0.46)
+    plank_out = inset_triangle_2d(tri_ccw, -1.50)
+    rail_out_b = inset_triangle_2d(tri_ccw, -1.62)
+
+    for e_idx in range(3):
+        ne = (e_idx + 1) % 3
+
+        # 1. Sub-deck foundation skirt sealing cleanly onto ground/collar (z = -0.025 .. 0.025)
+        sub_quad = [rail_in_a[e_idx], rail_out_b[e_idx], rail_out_b[ne], rail_in_a[ne]]
+        add_extruded_poly_to_bmesh(bm, sub_quad, -0.025, 0.025, mat_idx=1)
+
+        # 2. Inner dark mitered border rail (z = 0.020 .. 0.110)
+        inner_rail_quad = [rail_in_a[e_idx], plank_in[e_idx], plank_in[ne], rail_in_a[ne]]
+        add_extruded_poly_to_bmesh(bm, inner_rail_quad, 0.020, 0.110, mat_idx=1)
+
+        # 3. Outer dark mitered border rail (z = 0.020 .. 0.114)
+        outer_rail_quad = [plank_out[e_idx], rail_out_b[e_idx], rail_out_b[ne], plank_out[ne]]
+        add_extruded_poly_to_bmesh(bm, outer_rail_quad, 0.020, 0.114, mat_idx=1)
+
+        # 4. Walkable boardwalk planks cleanly clipped inside mitered plank quad [plank_in[e], plank_out[e], plank_out[ne], plank_in[ne]]
+        miter_quad = [plank_in[e_idx], plank_out[e_idx], plank_out[ne], plank_in[ne]]
+        pa = Vector(plank_in[e_idx])
+        pb = Vector(plank_in[ne])
+        edge_vec = pb - pa
+        tangent = edge_vec.normalized()
+        outward = Vector((tangent.y, -tangent.x))
+
+        # Project all 4 vertices onto tangent axis so acute outer corners are covered end-to-end!
+        projs = [Vector(pt).dot(tangent) for pt in miter_quad]
+        s_min = min(projs) - 0.05
+        s_max = max(projs) + 0.05
+        u_vals = [Vector(pt).dot(outward) for pt in miter_quad]
+        u_min = min(u_vals) - 0.10
+        u_max = max(u_vals) + 0.10
+
+        pitch = 0.34
+        gap = 0.026
+        plank_w = pitch - gap
+        s_cur = s_min
+        p_idx = 0
+        while s_cur < s_max:
+            s0 = s_cur + gap * 0.5
+            s1 = s0 + plank_w
+            rect_pts = [
+                tuple(tangent * s0 + outward * u_min),
+                tuple(tangent * s0 + outward * u_max),
+                tuple(tangent * s1 + outward * u_max),
+                tuple(tangent * s1 + outward * u_min),
+            ]
+            clipped = clip_polygon_convex_2d(rect_pts, miter_quad)
+            if len(clipped) >= 3 and abs(signed_area_2d(clipped)) > 0.008:
+                # Subtle organic plank height variation (z = 0.086 .. 0.094) for stylized hand-built charm
+                top_z = 0.088 + (0.004 if p_idx % 2 == 0 else -0.002)
+                mat_i = 0 if p_idx % 3 != 1 else 2
+                add_extruded_poly_to_bmesh(bm, clipped, 0.024, top_z, mat_idx=mat_i)
+            s_cur += pitch
+            p_idx += 1
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bm.edges:
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.008, segments=1, affect='EDGES', clamp_overlap=True)
+    return bm
 
 
 def build_papercraft_fish(name, body_mat, fin_mat, eye_mat, parent, col, scale=1.0):
@@ -614,11 +773,11 @@ def build_cardboard_pump(prefix, pump_pos_2d, rim_entry_2d, mats, parent, col):
     # ------------------------------------------------------------------
     rim_x = max(1.4, dist_to_rim)
     hose_pts = [
-        Vector((0.56, 0.0, 0.13)),
-        Vector((0.86, 0.0, 0.11)),
-        Vector((rim_x * 0.42, 0.0, 0.12)),
-        Vector((rim_x - 0.85, 0.0, 0.34)),
-        Vector((rim_x - 0.38, 0.0, 0.57)),  # Clears top of superellipsoid coping stones cleanly!
+        Vector((0.56, 0.0, 0.14)),
+        Vector((0.86, 0.0, 0.22)),
+        Vector((rim_x * 0.42, 0.0, 0.27)),  # Clears outer wooden deck rail comfortably
+        Vector((rim_x - 0.85, 0.0, 0.41)),
+        Vector((rim_x - 0.38, 0.0, 0.59)),  # Clears top of superellipsoid coping stones cleanly!
         Vector((rim_x + 0.08, 0.0, 0.56)),
         Vector((rim_x + 0.38, 0.0, 0.38)),
         Vector((rim_x + 0.46, 0.0, 0.24)),  # Nozzle clearing inside pond basin!
@@ -928,6 +1087,19 @@ def build_pond_variant(root_parent, variant_name, tri_pts_raw, has_center_height
     )
 
     # ------------------------------------------------------------------
+    # 4b. WoodenDeck (Stage 2 Luas — Hollow Triangular Wooden Boardwalk Surrounding Pond)
+    # ------------------------------------------------------------------
+    bm_deck = build_hollow_triangle_wooden_deck_bmesh(tri)
+    finalize_bmesh_to_object(
+        bm_deck,
+        variant_name + "_WoodenDeck",
+        [mats["deck_wood"], mats["deck_trim"], mats["deck_plank_alt"]],
+        parent=var_root,
+        smooth=False,
+        collection=col,
+    )
+
+    # ------------------------------------------------------------------
     # 5. PumpGroup (2 Papercraft Jump Pumps + Hoses + WaterJets — Stage 3 Co-op)
     # ------------------------------------------------------------------
     pump_group = bpy.data.objects.new(variant_name + "_PumpGroup", None)
@@ -1055,8 +1227,8 @@ def setup_preview_scene():
     cam_data = bpy.data.cameras.new(name="Preview_Cam")
     cam_obj = bpy.data.objects.new(name="Preview_Cam", object_data=cam_data)
     bpy.context.scene.collection.objects.link(cam_obj)
-    cam_obj.location = (-2.0, 11.2, 8.2)
-    direction = Vector((0.0, 0.0, 0.0)) - cam_obj.location
+    cam_obj.location = (-2.8, 16.0, 14.0)
+    direction = Vector((0.3, 0.2, 0.0)) - cam_obj.location
     cam_obj.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
     scene.camera = cam_obj
 
@@ -1084,18 +1256,18 @@ def build_pond_scene(export_fbx=False):
     link_obj(pond_root, None)
 
     # Siku-Siku: Blender (+4.5, +3.6) -> Unity (-4.5, -3.6) Bottom-Left 90 deg.
-    # Pumps sit on the North-East meadow bank with hoses curling cleanly over hypotenuse into basin!
+    # Pumps sit on the North-East meadow bank outside the wooden deck border, with hoses arcing cleanly into basin!
     siku_pts = [(4.5, 3.6), (-4.5, 3.6), (4.5, -3.4)]
     siku_pumps = [
-        ((0.95, -3.30), (1.85, -1.55)),   # Pump 1 (North-Left outer bank) -> Unity (-0.95, +3.30)
-        ((-3.55, 0.20), (-1.75, 0.90)),   # Pump 2 (East outer bank) -> Unity (+3.55, -0.20)
+        ((0.65, -3.68), (1.85, -1.55)),   # Pump 1 (North-Left outer bank, clear of deck_outer) -> Unity (-0.65, +3.68)
+        ((-3.85, -0.18), (-1.75, 0.90)),  # Pump 2 (East outer bank, clear of deck_outer) -> Unity (+3.85, +0.18)
     ]
 
-    # Sama Kaki: symmetric left/right pumps flanking the apex!
+    # Sama Kaki: symmetric left/right pumps flanking the apex outside the wooden deck!
     samakaki_pts = [(-4.8, 3.6), (4.8, 3.6), (0.0, -3.6)]
     samakaki_pumps = [
-        ((2.60, -2.40), (1.20, -1.60)),   # Pump 1 (Left upper bank) -> Unity (-2.60, +2.40)
-        ((-2.60, -2.40), (-1.20, -1.60)), # Pump 2 (Right upper bank) -> Unity (+2.60, +2.40)
+        ((3.00, -2.67), (1.20, -1.60)),   # Pump 1 (Left upper bank) -> Unity (-3.00, +2.67)
+        ((-3.00, -2.67), (-1.20, -1.60)), # Pump 2 (Right upper bank) -> Unity (+3.00, +2.67)
     ]
 
     siku_root = build_pond_variant(pond_root, "Pond_Siku", siku_pts, False, siku_pumps, mats, rng, col_siku)

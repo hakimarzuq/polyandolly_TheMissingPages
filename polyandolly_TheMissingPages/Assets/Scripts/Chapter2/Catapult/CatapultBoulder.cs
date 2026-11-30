@@ -52,7 +52,7 @@ namespace Chapter2.Catapult
         {
             get
             {
-                var tk = OllyTelekinesis.Instance ?? Object.FindAnyObjectByType<OllyTelekinesis>();
+                var tk = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
                 return tk != null && tk.IsHoldingObject && (tk.HeldRigidbody == _rb || tk.TargetedRigidbody == _rb);
             }
         }
@@ -63,9 +63,13 @@ namespace Chapter2.Catapult
         private TMPro.TextMeshPro _promptTmp;
         private bool _isOllyNearby = false;
         private bool _hasExploded = false;
+        private readonly Collider[] _blastOverlapBuffer = new Collider[48];
+        private readonly System.Collections.Generic.HashSet<ScarecrowBoss.ScarecrowBossController> _damagedBossesScratch = new System.Collections.Generic.HashSet<ScarecrowBoss.ScarecrowBossController>();
+        private Camera[] _camBuffer;
 
         private void Awake()
         {
+            useGUILayout = false;
             _rb = GetComponent<Rigidbody>();
             if (_rb != null)
             {
@@ -156,7 +160,7 @@ namespace Chapter2.Catapult
                 return;
             }
 
-            var tk = OllyTelekinesis.Instance ?? Object.FindAnyObjectByType<OllyTelekinesis>();
+            var tk = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             if (tk == null || tk.IsHoldingObject)
             {
                 _isOllyNearby = false;
@@ -420,18 +424,19 @@ namespace Chapter2.Catapult
             TriggerScreenShake(0.35f, 0.40f);
 
             // 4. Area of Effect (AoE) Damage ke Bos & Rudal di sekitar
-            Collider[] hitCols = Physics.OverlapSphere(impactPos, blastRadius, ~0, QueryTriggerInteraction.Collide);
-            var damagedBosses = new System.Collections.Generic.HashSet<ScarecrowBoss.ScarecrowBossController>();
+            int hitCount = Physics.OverlapSphereNonAlloc(impactPos, blastRadius, _blastOverlapBuffer, ~0, QueryTriggerInteraction.Collide);
+            _damagedBossesScratch.Clear();
 
-            foreach (var col in hitCols)
+            for (int i = 0; i < hitCount; i++)
             {
+                var col = _blastOverlapBuffer[i];
                 if (col == null) continue;
 
                 // Cari ScarecrowBossController di objek collider atau induknya
                 var boss = col.GetComponent<ScarecrowBoss.ScarecrowBossController>() ?? col.GetComponentInParent<ScarecrowBoss.ScarecrowBossController>();
-                if (boss != null && !boss.IsDead && !damagedBosses.Contains(boss))
+                if (boss != null && !boss.IsDead && !_damagedBossesScratch.Contains(boss))
                 {
-                    damagedBosses.Add(boss);
+                    _damagedBossesScratch.Add(boss);
                     boss.TakeDamage(blastDamage);
                     Debug.Log($"<color=orange>[CatapultBoulder]</color> Ledakan dahsyat mengenai Boss '{boss.gameObject.name}'! Jarak: {Vector3.Distance(impactPos, boss.transform.position):F1}m (Blast Radius: {blastRadius}m)");
                 }
@@ -569,8 +574,10 @@ namespace Chapter2.Catapult
         /// </summary>
         private void TriggerScreenShake(float duration, float intensity)
         {
-            foreach (Camera cam in Camera.allCameras)
+            int camCount = PolyAndOlly.Core.RuntimeEntityRegistry.GetActiveCameras(ref _camBuffer);
+            for (int i = 0; i < camCount; i++)
             {
+                Camera cam = _camBuffer[i];
                 if (cam == null || !cam.isActiveAndEnabled) continue;
                 var shaker = cam.GetComponent<SimpleCameraShaker>();
                 if (shaker == null) shaker = cam.gameObject.AddComponent<SimpleCameraShaker>();
@@ -622,8 +629,10 @@ namespace Chapter2.Catapult
 
             Vector3 worldPos = transform.position + promptOffset;
 
-            foreach (Camera cam in Camera.allCameras)
+            int camCount = PolyAndOlly.Core.RuntimeEntityRegistry.GetActiveCameras(ref _camBuffer);
+            for (int i = 0; i < camCount; i++)
             {
+                Camera cam = _camBuffer[i];
                 if (cam == null || !cam.isActiveAndEnabled) continue;
 
                 Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
@@ -642,7 +651,7 @@ namespace Chapter2.Catapult
                 Rect badgeRect = new Rect(guiX - badgeWidth * 0.5f, guiY - badgeHeight * 0.5f, badgeWidth, badgeHeight);
 
                 GUI.Box(badgeRect, GUIContent.none, _sharedPromptBoxStyle);
-                var tk = OllyTelekinesis.Instance ?? Object.FindAnyObjectByType<OllyTelekinesis>();
+                var tk = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
                 var olly = tk != null ? tk.GetComponent<BasePlayerController>() : null;
                 string key = PolyAndOlly.Lobby.PlayerActionMapping.GetActionKeyName(PolyAndOlly.Lobby.ActionPromptType.TelekinesisGrab, olly);
                 if (string.IsNullOrEmpty(key)) key = "RB";
@@ -653,14 +662,7 @@ namespace Chapter2.Catapult
 
         private Camera GetActiveCameraForPrompt()
         {
-            GameObject ollyCam = GameObject.Find("Olly Camera");
-            if (ollyCam != null)
-            {
-                var c = ollyCam.GetComponent<Camera>();
-                if (c != null && c.isActiveAndEnabled) return c;
-            }
-
-            return Camera.main;
+            return PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayerCamera(true);
         }
 
         private static void InitStylesIfNeeded()

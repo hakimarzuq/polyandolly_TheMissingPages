@@ -49,6 +49,7 @@ namespace Chapter4.Printer
 
         private Vector2 _currentUvOffset = Vector2.zero;
         private Coroutine _deliveryCoroutine;
+        private Material _beltRuntimeMat;
 
         public bool IsRunning => isConveyorRunning;
         public float ConveyorSpeed => conveyorSpeed;
@@ -60,6 +61,7 @@ namespace Chapter4.Printer
         private void Awake()
         {
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (beltRenderer != null && Application.isPlaying) _beltRuntimeMat = beltRenderer.material;
             if (startPoint == null) startPoint = transform;
             if (exitPickupPoint == null)
             {
@@ -69,16 +71,25 @@ namespace Chapter4.Printer
             }
         }
 
+        private void OnDestroy()
+        {
+            if (_beltRuntimeMat != null)
+            {
+                Destroy(_beltRuntimeMat);
+                _beltRuntimeMat = null;
+            }
+        }
+
         private void Update()
         {
             if (!isConveyorRunning) return;
 
             // 1. Animasi UV Scrolling pada Sabuk Konveyor
-            if (beltRenderer != null && beltRenderer.material != null)
+            if (_beltRuntimeMat != null)
             {
                 float uvDelta = conveyorSpeed * Time.deltaTime * 0.5f;
                 _currentUvOffset += uvScrollAxis * uvDelta;
-                beltRenderer.material.mainTextureOffset = _currentUvOffset;
+                _beltRuntimeMat.mainTextureOffset = _currentUvOffset;
             }
 
             // 2. Rotasi Silinder Drum/Roller Penggerak

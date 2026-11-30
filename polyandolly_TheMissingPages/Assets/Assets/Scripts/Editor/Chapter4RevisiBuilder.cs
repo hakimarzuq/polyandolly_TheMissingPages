@@ -105,6 +105,7 @@ namespace Chapter4.Editor
             public Material pondMudDeep;
             public Material pondConcrete;
             public Material pondConcreteCurb;
+            public Material pondDeckPlankAlt;
             public Material liquidWater;
             public Material pondMarkerYellow;
             public Material pondFishOrange;
@@ -345,6 +346,7 @@ namespace Chapter4.Editor
                 pondMudDeep = EnsureLitTexturedMat("Mat_Ch4_PondMudDeep", wellEarthTex, new Color(0.56f, 0.48f, 0.41f), new Vector2(3.5f, 3.5f)),
                 pondConcrete = EnsureLitTexturedMat("Mat_Ch4_PondConcrete", wellStoneTex, new Color(0.84f, 0.85f, 0.88f), new Vector2(2.4f, 2.4f), smoothness: 0.28f),
                 pondConcreteCurb = EnsureLitMat("Mat_Ch4_PondConcreteCurb", new Color(0.52f, 0.54f, 0.57f)),
+                pondDeckPlankAlt = EnsureLitMat("Mat_Ch4_PondDeckPlankAlt", new Color(0.54f, 0.34f, 0.17f)),
                 liquidWater = EnsureLiquidWaterMat("Mat_Ch4_LiquidWater", wellWaterTex),
                 pondMarkerYellow = EnsureLitMat("Mat_Ch4_PondMarkerYellow", new Color(0.98f, 0.82f, 0.18f)),
                 pondFishOrange = EnsureLitMat("Mat_Ch4_PondFishOrange", new Color(0.96f, 0.42f, 0.12f)),
@@ -415,9 +417,9 @@ namespace Chapter4.Editor
                 "Pak Tani Eko - Fase 3",
                 new[]
                 {
-                    "Halo Poly dan Olly! Di depan sana ada kolam ikan yang hancur. Paman harus membuatnya kembali!",
-                    "Paman perlu membuat dinding kolam agar air dapat ditampung di kolam. Untuk itu bantu paman hitung keliling kolam ikan itu!",
-                    "Setelah membuat dinding kolam, paman perlu membuat dasaran kolam untuk menampung air. Untuk itu bantu paman hitung luas dasaran kolam ikan itu!"
+                    "Halo Poly dan Olly! Di depan sana ada kolam ikan yang pondasi dasarnya sudah siap, tetapi dinding dan lantai kayunya rusak!",
+                    "Pertama, paman perlu membuat dinding batu kolam agar air dapat ditampung. Bantu paman hitung keliling kolam ikan itu!",
+                    "Setelah dinding kolam selesai, bantu paman memasang lantai kayu di sekeliling kolam! Hitung luas segitiga luar dikurangi luas segitiga dalam kolam."
                 });
 
             // Bangun Puzzle Lengkap Fase 1, Fase 2, Fase 3
@@ -455,7 +457,7 @@ namespace Chapter4.Editor
                 areaPraise: "Benar! Penutup sumur akan segera dipasang!"
             ));
 
-            // --- FASE 3: Kolam Ikan Segitiga (Siku-Siku -> Keliling Tanggul Batu -> Cor Beton -> 2 Pompa Air + Ikan Papercraft -> Angkat Palang Terowongan) ---
+            // --- FASE 3: Kolam Ikan Segitiga (Pondasi Awal -> Keliling Tanggul Batu -> Luas Lantai Kayu (Luar - Dalam) -> 2 Pompa Air + Ikan -> Terowongan) ---
             GameObject tunnelPortalCore = SetupTunnelToChapter5(
                 worldRoot.transform,
                 new Vector3(0f, 0f, 151.0f),
@@ -651,9 +653,9 @@ namespace Chapter4.Editor
             instance.ConfigurePhase(
                 phaseIndex, phaseTitle, npcDisplayName, PhaseShapeType.TrianglePond,
                 12, 9, 36,
-                12, 9, 54,
+                16, 12, 42,
                 false, 0, 0,
-                "L = 1/2 x a x t", areaPraise,
+                "L = L_luar - L_dalam", areaPraise,
                 npc, paperGrid, chalkboard, null
             );
             instance.ConfigurePondAssets(
@@ -1198,6 +1200,9 @@ namespace Chapter4.Editor
                 { "Mat_Pond_StoneRim", mats.wellStoneRim },
                 { "Mat_Pond_WoodWarm", mats.wellWoodWarm },
                 { "Mat_Pond_WoodDark", mats.wellWoodDark },
+                { "Mat_Pond_DeckWood", mats.warmWood },
+                { "Mat_Pond_DeckTrim", mats.darkWood },
+                { "Mat_Pond_DeckPlankAlt", mats.pondDeckPlankAlt },
                 { "Mat_Pond_Rope", mats.wellRope },
                 { "Mat_Pond_MarkerYellow", mats.pondMarkerYellow },
                 { "Mat_Pond_FishOrange", mats.pondFishOrange },
@@ -1248,12 +1253,17 @@ namespace Chapter4.Editor
             var pitBox = basinFloor.AddComponent<BoxCollider>();
             pitBox.size = new Vector3(13.2f, 0.25f, 11.2f);
 
-            // Patok-patok ukuran Segitiga Siku-Siku di sekeliling kolam (Sama Kaki & Papan Pompa dihapus sesuai permintaan)
+            // Patok-patok ukuran Segitiga Dalam (Pond) & Segitiga Luar (Lantai Kayu)
             GameObject sikuStakesRoot = new GameObject("Stakes_Siku");
             sikuStakesRoot.transform.SetParent(root.transform, false);
-            TextMeshPro[] sikuA = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeA", new Vector3(-2.65f, 0f, -5.05f), 0f, mats, scale: 0.76f);
-            TextMeshPro[] sikuT = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeT", new Vector3(-5.85f, 0f, 0.25f), -42f, mats, scale: 0.78f);
-            TextMeshPro[] sikuC = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeC", new Vector3(3.85f, 0f, -3.15f), 42f, mats, scale: 0.78f);
+            TextMeshPro[] sikuA = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeA", new Vector3(-2.10f, 0f, -3.95f), 0f, mats, scale: 0.72f);
+            TextMeshPro[] sikuT = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeT", new Vector3(-4.95f, 0f, 0.20f), -42f, mats, scale: 0.72f);
+            TextMeshPro[] sikuC = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeC", new Vector3(2.50f, 0f, -1.60f), 42f, mats, scale: 0.72f);
+
+            GameObject sikuOuterStakesRoot = new GameObject("Stakes_Siku_Outer");
+            sikuOuterStakesRoot.transform.SetParent(root.transform, false);
+            TextMeshPro[] sikuOuterA = CreateDoubleSidedPondStake(sikuOuterStakesRoot.transform, "Siku_OuterStakeA", new Vector3(-0.40f, 0f, -5.85f), 0f, mats, scale: 0.84f, useWarmWoodPlate: true);
+            TextMeshPro[] sikuOuterT = CreateDoubleSidedPondStake(sikuOuterStakesRoot.transform, "Siku_OuterStakeT", new Vector3(-6.85f, 0f, 1.05f), -42f, mats, scale: 0.84f, useWarmWoodPlate: true);
 
             AnimatedPondPlot plot = root.AddComponent<AnimatedPondPlot>();
             plot.ConfigureReferences(
@@ -1269,7 +1279,10 @@ namespace Chapter4.Editor
                 null,
                 null,
                 null,
-                null);
+                null,
+                sikuOuterStakesRoot,
+                sikuOuterA,
+                sikuOuterT);
             plot.ApplyEditModePreview(true, false);
             return plot;
         }
@@ -1279,7 +1292,7 @@ namespace Chapter4.Editor
             Transform vRoot = FindDeepChild(fbxRoot, prefix);
             if (vRoot == null) return new AnimatedPondPlot.VariantRefs();
 
-            // Tambahkan static MeshCollider di GroundCollar & ConcreteFloor agar pinggir rumput, lereng, & dasar beton padat dipijak
+            // Tambahkan static MeshCollider di GroundCollar, ConcreteFloor, & WoodenDeck agar seluruh pijakan padat dipijak
             Transform collar = FindDeepChild(vRoot, $"{prefix}_GroundCollar");
             if (collar != null && collar.GetComponent<Collider>() == null)
             {
@@ -1299,6 +1312,17 @@ namespace Chapter4.Editor
                 {
                     var mcC = concreteFloor.gameObject.AddComponent<MeshCollider>();
                     mcC.sharedMesh = mfC.sharedMesh;
+                }
+            }
+
+            Transform woodenDeck = FindDeepChild(vRoot, $"{prefix}_WoodenDeck");
+            if (woodenDeck != null && woodenDeck.GetComponent<Collider>() == null)
+            {
+                var mfD = woodenDeck.GetComponent<MeshFilter>();
+                if (mfD != null && mfD.sharedMesh != null)
+                {
+                    var mcD = woodenDeck.gameObject.AddComponent<MeshCollider>();
+                    mcD.sharedMesh = mfD.sharedMesh;
                 }
             }
 
@@ -1345,6 +1369,7 @@ namespace Chapter4.Editor
                 heightMarkersGroup = FindDeepChild(vRoot, $"{prefix}_HeightMarkers"),
                 embankmentEdges = edges,
                 concreteFloor = concreteFloor,
+                woodenDeck = woodenDeck,
                 pumpGroupRoot = FindDeepChild(vRoot, $"{prefix}_PumpGroup"),
                 pumpPads = pumpPads,
                 waterVolume = FindDeepChild(vRoot, $"{prefix}_WaterVolume"),
@@ -1358,7 +1383,8 @@ namespace Chapter4.Editor
             Vector3 localPos,
             float yawDeg,
             MaterialPalette mats,
-            float scale = 1f)
+            float scale = 1f,
+            bool useWarmWoodPlate = false)
         {
             GameObject stakeGo = new GameObject(name);
             stakeGo.transform.SetParent(parent, false);
@@ -1371,7 +1397,7 @@ namespace Chapter4.Editor
             post.transform.SetParent(stakeGo.transform, false);
             post.transform.localPosition = new Vector3(0f, 0.62f, 0f);
             post.transform.localScale = new Vector3(0.14f, 1.24f, 0.14f);
-            post.GetComponent<Renderer>().sharedMaterial = mats.darkWood;
+            post.GetComponent<Renderer>().sharedMaterial = useWarmWoodPlate ? mats.warmWood : mats.darkWood;
             Object.DestroyImmediate(post.GetComponent<Collider>());
 
             const float plateWidth = 2.65f;
@@ -1381,7 +1407,7 @@ namespace Chapter4.Editor
             signBg.transform.SetParent(stakeGo.transform, false);
             signBg.transform.localPosition = new Vector3(0f, 1.18f, 0f);
             signBg.transform.localScale = new Vector3(plateWidth, plateHeight, 0.14f);
-            signBg.GetComponent<Renderer>().sharedMaterial = mats.darkWood;
+            signBg.GetComponent<Renderer>().sharedMaterial = useWarmWoodPlate ? mats.warmWood : mats.darkWood;
             Object.DestroyImmediate(signBg.GetComponent<Collider>());
 
             TextMeshPro front = CreateBoardText(stakeGo.transform, "StakeText_Front", new Vector3(0f, 1.18f, -0.09f), 3.6f, Color.white, new Vector2(plateWidth - 0.18f, plateHeight - 0.12f));
@@ -2128,7 +2154,7 @@ namespace Chapter4.Editor
                     ? "Pengenalan Misi"
                     : (i == 1
                         ? "Tahap 1: Keliling"
-                        : (title.Contains("Fase 3") ? "Tahap 2 & 3: Cor & Pompa" : "Tahap 2: Luas"));
+                        : (title.Contains("Fase 3") ? "Tahap 2 & 3: Lantai Kayu & Pompa" : "Tahap 2: Luas"));
                 tutPages.Add(new TutorialPage(pageHead, pages[i]));
             }
             var fPages = typeof(TutorialNpc).GetField("pages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

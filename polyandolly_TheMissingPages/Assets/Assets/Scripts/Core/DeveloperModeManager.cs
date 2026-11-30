@@ -95,6 +95,7 @@ namespace PolyAndOlly.Core
 
         private void Awake()
         {
+            useGUILayout = false;
             if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);
@@ -938,33 +939,48 @@ namespace PolyAndOlly.Core
 
         #region OnGUI Display (HUD)
 
+        private GUIStyle _cachedToastStyle;
+        private GUIStyle _cachedHintStyle;
+
         private void OnGUI()
         {
+            useGUILayout = IsDeveloperModeActive;
+
             // 1. Toast Notification Banner (Muncul di tengah atas layar)
             if (toastTimer > 0f && !string.IsNullOrEmpty(toastMessage))
             {
-                GUIStyle toastStyle = new GUIStyle(GUI.skin.box);
-                toastStyle.fontSize = 17;
-                toastStyle.fontStyle = FontStyle.Bold;
-                toastStyle.alignment = TextAnchor.MiddleCenter;
-                toastStyle.normal.textColor = Color.yellow;
+                if (_cachedToastStyle == null)
+                {
+                    _cachedToastStyle = new GUIStyle(GUI.skin.box)
+                    {
+                        fontSize = 17,
+                        fontStyle = FontStyle.Bold,
+                        alignment = TextAnchor.MiddleCenter
+                    };
+                    _cachedToastStyle.normal.textColor = Color.yellow;
+                }
 
                 float toastW = 550f;
                 float toastH = 70f;
                 Rect toastRect = new Rect((Screen.width - toastW) * 0.5f, 25f, toastW, toastH);
 
                 GUI.backgroundColor = new Color(0.05f, 0.05f, 0.1f, 0.9f);
-                GUI.Box(toastRect, toastMessage, toastStyle);
+                GUI.Box(toastRect, toastMessage, _cachedToastStyle);
             }
 
             if (!IsDeveloperModeActive)
             {
                 if (showIdleActivationHint)
                 {
-                    GUIStyle hintStyle = new GUIStyle(GUI.skin.label);
-                    hintStyle.fontSize = 11;
-                    hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.4f);
-                    GUI.Label(new Rect(15, Screen.height - 25, 300, 20), "Tekan [F1] untuk Developer Mode", hintStyle);
+                    if (_cachedHintStyle == null)
+                    {
+                        _cachedHintStyle = new GUIStyle(GUI.skin.label)
+                        {
+                            fontSize = 11
+                        };
+                        _cachedHintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.4f);
+                    }
+                    GUI.Label(new Rect(15, Screen.height - 25, 300, 20), "Tekan [F1] untuk Developer Mode", _cachedHintStyle);
                 }
                 return;
             }

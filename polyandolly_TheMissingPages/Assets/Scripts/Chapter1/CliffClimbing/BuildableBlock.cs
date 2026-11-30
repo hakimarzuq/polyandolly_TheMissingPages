@@ -30,8 +30,11 @@ namespace Chapter1.CliffClimbing
         public event Action<BuildableBlock> OnSnapped;
         public event Action<BuildableBlock> OnUnsnapped;
 
+        private Camera[] _camBuffer;
+
         private void Awake()
         {
+            useGUILayout = false;
             if (rb == null)
             {
                 rb = GetComponent<Rigidbody>();
@@ -146,16 +149,18 @@ namespace Chapter1.CliffClimbing
             if (GetComponent<PolyAndOlly.UI.InteractableUI>() != null) return;
             if (IsHeldByTelekinesis) return;
 
-            var tele = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+            var tele = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             if (tele == null || tele.IsHoldingObject) return;
 
-            float dist = Vector3.Distance(tele.transform.position, transform.position);
-            if (dist > 5.5f) return;
+            float distSqr = (tele.transform.position - transform.position).sqrMagnitude;
+            if (distSqr > 30.25f) return;
 
             Vector3 worldPos = transform.position + Vector3.up * 1.0f;
 
-            foreach (Camera cam in Camera.allCameras)
+            int camCount = PolyAndOlly.Core.RuntimeEntityRegistry.GetActiveCameras(ref _camBuffer);
+            for (int i = 0; i < camCount; i++)
             {
+                Camera cam = _camBuffer[i];
                 if (cam == null || !cam.isActiveAndEnabled) continue;
 
                 Vector3 screenPos = cam.WorldToScreenPoint(worldPos);

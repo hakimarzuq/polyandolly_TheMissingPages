@@ -35,10 +35,11 @@ namespace Chapter1.AdventureObstacles
 
             if (!_isUnfolded && !_isCollapsed)
             {
-                var players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-                for (int i = 0; i < players.Length; i++)
+                var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+                float distSqr = unfoldTriggerDistance * unfoldTriggerDistance;
+                for (int i = 0; i < players.Count; i++)
                 {
-                    if (players[i] != null && Vector3.Distance(players[i].transform.position, transform.position) <= unfoldTriggerDistance)
+                    if (players[i] != null && (players[i].transform.position - transform.position).sqrMagnitude <= distSqr)
                     {
                         _isUnfolded = true;
                         if (tileCollider != null) tileCollider.enabled = true;

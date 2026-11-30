@@ -212,7 +212,7 @@ namespace PolyAndOlly.Cameras
             {
                 if (screenSide == ScreenSide.LeftHalf)
                 {
-                    var polyCtrl = Object.FindAnyObjectByType<PolyController>();
+                    var polyCtrl = PolyAndOlly.Core.RuntimeEntityRegistry.GetPoly();
                     if (polyCtrl != null) target = polyCtrl.transform;
                     else
                     {
@@ -222,7 +222,7 @@ namespace PolyAndOlly.Cameras
                 }
                 else if (screenSide == ScreenSide.RightHalf)
                 {
-                    var ollyCtrl = Object.FindAnyObjectByType<OllyController>();
+                    var ollyCtrl = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
                     if (ollyCtrl != null) target = ollyCtrl.transform;
                     else
                     {
@@ -559,7 +559,7 @@ namespace PolyAndOlly.Cameras
             {
                 if (screenSide == ScreenSide.LeftHalf)
                 {
-                    var polyCtrl = Object.FindAnyObjectByType<PolyController>();
+                    var polyCtrl = PolyAndOlly.Core.RuntimeEntityRegistry.GetPoly();
                     if (polyCtrl != null) target = polyCtrl.transform;
                     else
                     {
@@ -569,7 +569,7 @@ namespace PolyAndOlly.Cameras
                 }
                 else if (screenSide == ScreenSide.RightHalf)
                 {
-                    var ollyCtrl = Object.FindAnyObjectByType<OllyController>();
+                    var ollyCtrl = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
                     if (ollyCtrl != null) target = ollyCtrl.transform;
                     else
                     {

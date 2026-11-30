@@ -567,6 +567,43 @@ def diag_segitiga_siku(bp, d, w, h, fill_area=False):
     draw_label_pill(d, (p_top[0] + p_br[0]) // 2 + 170, (p_top[1] + p_br[1]) // 2 - 40, "Sisi Miring (c)", f)
 
 
+def diag_segitiga_siku_deck(bp, d, w, h):
+    """Hollow right-triangle wooden deck around triangular pond (Luas Segitiga Luar - Luas Segitiga Dalam)."""
+    cx, cy = w // 2 + 30, h // 2 - 10
+    w_tri, h_tri = 880, 740
+    out_top = (cx - w_tri // 2 + 40, cy - h_tri // 2)
+    out_bl = (out_top[0], cy + h_tri // 2)
+    out_br = (out_top[0] + w_tri, out_bl[1])
+
+    # Parallel inward inset d = 128 px for uniform boardwalk thickness on all 3 edges
+    d_in = 128
+    hyp = math.hypot(w_tri, h_tri)
+    in_bl = (out_bl[0] + d_in, out_bl[1] - d_in)
+    in_top = (in_bl[0], int(round(out_top[1] + d_in * (hyp + h_tri) / w_tri)))
+    in_br = (int(round(out_br[0] - d_in * (hyp + w_tri) / h_tri)), in_bl[1])
+
+    # Outer warm wooden deck ring (solid stylized wood brown matching Blender WoodenDeck)
+    d.polygon([out_top, out_bl, out_br], fill=(178, 122, 70, 240))
+    d.line([out_top, out_bl, out_br, out_top], fill=(255, 255, 255, 255), width=12, joint="curve")
+
+    # Inner hollow pond basin triangle cutout (blueprint cobalt / pond void)
+    d.polygon([in_top, in_bl, in_br], fill=(32, 108, 198, 250))
+    d.line([in_top, in_bl, in_br, in_top], fill=(245, 206, 70, 255), width=10, joint="curve")
+
+    draw_right_angle_mark(d, out_bl, 1, -1, size=54)
+    draw_right_angle_mark(d, in_bl, 1, -1, size=38)
+
+    f_out = load_font(36, bold=True)
+    f_in = load_font(31, bold=True)
+    # Outer triangle labels cleanly outside border
+    draw_label_pill(d, (out_bl[0] + out_br[0]) // 2, out_bl[1] + 68, "Alas Luar (a₂)", f_out)
+    draw_label_pill(d, out_bl[0] - 195, (out_top[1] + out_bl[1]) // 2, "Tinggi Luar (t₂)", f_out)
+
+    # Inner triangle labels clearly contrasting inside/along pond cutout
+    draw_label_pill(d, (in_bl[0] + in_br[0]) // 2 + 25, in_bl[1] - 46, "Alas Dalam (a₁)", f_in)
+    draw_label_pill(d, in_bl[0] + 150, (in_top[1] + in_bl[1]) // 2 - 22, "Tinggi Dalam (t₁)", f_in)
+
+
 def diag_segitiga_kaki(bp, d, w, h, fill_area=False):
     cx, cy = w // 2, h // 2
     p_top = (cx, cy - 320)
@@ -821,7 +858,7 @@ def main():
         ("Tex_Ch4_Mat_Lingkaran_K.png", "LINGKARAN", lambda bp, d, w, h: diag_lingkaran(bp, d, w, h, False), "RUMUS KELILING", "K = 2 × π × r  |  π × d", True, "cm", 403),
         ("Tex_Ch4_Mat_Lingkaran_L.png", "LINGKARAN", lambda bp, d, w, h: diag_lingkaran(bp, d, w, h, True), "RUMUS LUAS", "L = π × r²", True, "cm²", 404),
         ("Tex_Ch4_Mat_SegitigaSiku_K.png", "SEGITIGA SIKU-SIKU", lambda bp, d, w, h: diag_segitiga_siku(bp, d, w, h, False), "RUMUS KELILING", "K = a + t + c", True, "m", 405),
-        ("Tex_Ch4_Mat_SegitigaSiku_L.png", "SEGITIGA SIKU-SIKU", lambda bp, d, w, h: diag_segitiga_siku(bp, d, w, h, True), "RUMUS LUAS", "L = ½ × a × t", True, "m²", 406),
+        ("Tex_Ch4_Mat_SegitigaSiku_L.png", "LANTAI KAYU KOLAM", diag_segitiga_siku_deck, "RUMUS LUAS LANTAI", "L = (½×a₂×t₂) − (½×a₁×t₁)", True, "m²", 406),
         ("Tex_Ch4_Mat_SegitigaKaki_K.png", "SEGITIGA SAMA KAKI", lambda bp, d, w, h: diag_segitiga_kaki(bp, d, w, h, False), "RUMUS KELILING", "K = a + s + s", True, "m", 407),
         ("Tex_Ch4_Mat_SegitigaKaki_L.png", "SEGITIGA SAMA KAKI", lambda bp, d, w, h: diag_segitiga_kaki(bp, d, w, h, True), "RUMUS LUAS", "L = ½ × a × t", True, "m²", 408),
     ]

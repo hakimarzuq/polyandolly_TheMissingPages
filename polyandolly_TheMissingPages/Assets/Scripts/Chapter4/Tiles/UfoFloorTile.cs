@@ -97,27 +97,33 @@ namespace Chapter4.Tiles
 
             EnsurePickupPromptCreated();
 
-            // Cari Olly terdekat untuk kalkulasi jarak interaksi
-            var ollys = UnityEngine.Object.FindObjectsByType<OllyController>(FindObjectsSortMode.None);
+            // Cari Olly terdekat dari RuntimeEntityRegistry (zero-alloc)
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
             OllyController closestOlly = null;
-            float minDist = 999f;
+            float minDistSqr = float.MaxValue;
             Vector3 pos = transform.position;
-            foreach (var o in ollys)
+            for (int i = 0; i < players.Count; i++)
             {
-                if (o == null) continue;
-                float d = Vector3.Distance(pos, o.transform.position);
-                if (d < minDist)
+                if (players[i] is OllyController o && o != null)
                 {
-                    minDist = d;
-                    closestOlly = o;
+                    float dSqr = (pos - o.transform.position).sqrMagnitude;
+                    if (dSqr < minDistSqr)
+                    {
+                        minDistSqr = dSqr;
+                        closestOlly = o;
+                    }
                 }
+            }
+            if (closestOlly == null)
+            {
+                closestOlly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
+                if (closestOlly != null) minDistSqr = (pos - closestOlly.transform.position).sqrMagnitude;
             }
             _ollyController = closestOlly;
             _ollyTransform = closestOlly != null ? closestOlly.transform : null;
-            float distToOlly = minDist;
-            _inRange = distToOlly <= 6.0f;
+            _inRange = minDistSqr <= 36.0f;
 
-            var ollyTk = (_ollyController != null) ? _ollyController.GetComponent<OllyTelekinesis>() : null;
+            var ollyTk = (_ollyController != null) ? (_ollyController.TelekinesisModule ?? _ollyController.GetComponent<OllyTelekinesis>()) : null;
             bool ollyIsHolding = (ollyTk != null && ollyTk.IsHoldingObject);
 
             // Kondisi tampilkan UI Ambil: ubin belum dipegang, belum terpasang, Olly dalam range, dan Olly tidak sedang membawa objek lain

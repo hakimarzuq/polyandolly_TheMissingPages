@@ -40,6 +40,7 @@ namespace Chapter4.Treadmill
         private float _currentChargePercent = 0f;
         private readonly HashSet<GameObject> _runnersOnTreadmill = new HashSet<GameObject>();
         private bool _isFullyCharged = false;
+        private Material _cachedBeltMat;
 
         public float CurrentChargePercent => _currentChargePercent;
         public bool IsFullyCharged => _isFullyCharged;
@@ -49,6 +50,15 @@ namespace Chapter4.Treadmill
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
             if (warpPortalVisual != null) warpPortalVisual.SetActive(false);
             UpdateDisplay();
+        }
+
+        private void OnDestroy()
+        {
+            if (_cachedBeltMat != null)
+            {
+                Destroy(_cachedBeltMat);
+                _cachedBeltMat = null;
+            }
         }
 
         private void OnTriggerEnter(Collider other)
@@ -104,13 +114,14 @@ namespace Chapter4.Treadmill
                 }
 
                 // Animasi tekstur belt treadmill berjalan
-                if (beltRendererTransform != null)
+                if (_cachedBeltMat == null && beltRendererTransform != null)
                 {
                     var r = beltRendererTransform.GetComponent<Renderer>();
-                    if (r != null && r.material != null)
-                    {
-                        r.material.mainTextureOffset += new Vector2(0f, -pushBackForce * Time.deltaTime * 0.5f);
-                    }
+                    if (r != null) _cachedBeltMat = r.material;
+                }
+                if (_cachedBeltMat != null)
+                {
+                    _cachedBeltMat.mainTextureOffset += new Vector2(0f, -pushBackForce * Time.deltaTime * 0.5f);
                 }
 
                 UpdateDisplay();

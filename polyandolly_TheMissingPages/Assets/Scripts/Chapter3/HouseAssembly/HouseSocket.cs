@@ -69,6 +69,20 @@ namespace Chapter3.HouseAssembly
         private GameObject _titleLabelObj;
         private MeshRenderer _slotHologramRenderer;
         private bool _hasExitedSinceDetach = true;
+        private MaterialPropertyBlock _holoMpb;
+        private static readonly int BaseColorPropId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorPropId = Shader.PropertyToID("_Color");
+        private static readonly int EmissionColorPropId = Shader.PropertyToID("_EmissionColor");
+
+        private void OnEnable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
+        }
 
         private void Awake()
         {
@@ -320,13 +334,14 @@ namespace Chapter3.HouseAssembly
 
         private bool IsClosestCompatibleSocket(Vector3 partPos)
         {
-            float myDist = Vector3.Distance(SnapPoint.position, partPos);
-            var allSockets = FindObjectsByType<HouseSocket>(FindObjectsInactive.Exclude);
-            foreach (var other in allSockets)
+            float myDistSqr = (SnapPoint.position - partPos).sqrMagnitude;
+            var allSockets = PolyAndOlly.Core.RuntimeEntityRegistry.GetHouseSockets();
+            for (int i = 0; i < allSockets.Count; i++)
             {
+                var other = allSockets[i];
                 if (other == null || other == this || other.IsFilled || other.ExpectedPartType != expectedPartType) continue;
-                float otherDist = Vector3.Distance(other.SnapPoint.position, partPos);
-                if (otherDist + 0.02f < myDist)
+                float otherDistSqr = (other.SnapPoint.position - partPos).sqrMagnitude;
+                if (otherDistSqr < myDistSqr - 0.0004f)
                 {
                     return false;
                 }
@@ -342,22 +357,28 @@ namespace Chapter3.HouseAssembly
                 return;
             }
 
-            // 1. Animasi pulsasi halus pada zona merah Chapter 1 (SnapVisualizer_Red)
-            if (_slotHologramRenderer != null && _slotHologramRenderer.material != null)
+            // 1. Animasi pulsasi halus pada zona merah (MaterialPropertyBlock zero-alloc)
+            if (_slotHologramRenderer != null && _slotHologramRenderer.sharedMaterial != null)
             {
+                Material sharedMat = _slotHologramRenderer.sharedMaterial;
+                if (_holoMpb == null) _holoMpb = new MaterialPropertyBlock();
+
                 float speed = IsReadyToSnap ? 4.5f : 1.8f;
                 float pulse = Mathf.PingPong(Time.time * speed, 0.25f);
                 Color redCol = new Color(1.0f, 0.05f, 0.05f, 0.45f + pulse);
-                _slotHologramRenderer.material.color = redCol;
-                if (_slotHologramRenderer.material.HasProperty("_EmissionColor"))
+
+                _slotHologramRenderer.GetPropertyBlock(_holoMpb);
+                if (sharedMat.HasProperty(BaseColorPropId)) _holoMpb.SetColor(BaseColorPropId, redCol);
+                if (sharedMat.HasProperty(ColorPropId)) _holoMpb.SetColor(ColorPropId, redCol);
+                if (sharedMat.HasProperty(EmissionColorPropId))
                 {
-                    _slotHologramRenderer.material.SetColor("_EmissionColor", new Color(1.0f, 0.08f, 0.08f) * (IsReadyToSnap ? 1.5f : 0.4f));
+                    _holoMpb.SetColor(EmissionColorPropId, new Color(1.0f, 0.08f, 0.08f) * (IsReadyToSnap ? 1.5f : 0.4f));
                 }
+                _slotHologramRenderer.SetPropertyBlock(_holoMpb);
             }
 
             // 2. Deteksi Proximity dengan Objek HousePart yang Sedang Dipegang Olly
-            var telekinesis = OllyTelekinesis.Instance;
-            if (telekinesis == null) telekinesis = FindAnyObjectByType<OllyTelekinesis>();
+            var telekinesis = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             HousePart candidatePart = null;
 
             if (telekinesis != null && telekinesis.IsHoldingObject && telekinesis.HeldRigidbody != null)
@@ -426,7 +447,7 @@ namespace Chapter3.HouseAssembly
 
         private string GetPromptKeyName()
         {
-            var olly = FindAnyObjectByType<OllyController>();
+            var olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, olly);
             return string.IsNullOrEmpty(key) ? "X" : key;
         }
@@ -462,7 +483,7 @@ namespace Chapter3.HouseAssembly
 
         private bool CheckSnapInputPressed()
         {
-            var olly = FindAnyObjectByType<OllyController>();
+            var olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             if (olly != null)
             {
                 InputSourceType src = olly.GetEffectiveInputSource();
@@ -473,7 +494,7 @@ namespace Chapter3.HouseAssembly
                 }
             }
 
-            var poly = FindAnyObjectByType<PolyController>();
+            var poly = PolyAndOlly.Core.RuntimeEntityRegistry.GetPoly();
             if (poly != null)
             {
                 InputSourceType src = poly.GetEffectiveInputSource();
@@ -542,7 +563,7 @@ namespace Chapter3.HouseAssembly
             }
 
             // Lepaskan dari telekinesis Olly dengan notifikasi snap khusus (cooldown agar tidak langsung terambil lagi)
-            var telekinesis = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
+            var telekinesis = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             if (telekinesis != null && telekinesis.IsHoldingObject && telekinesis.HeldRigidbody == partToSnap.GetComponent<Rigidbody>())
             {
                 telekinesis.NotifyObjectSnapped(partToSnap.GetComponent<Rigidbody>());
@@ -589,20 +610,8 @@ namespace Chapter3.HouseAssembly
 
         private Camera GetActiveCameraForPrompt()
         {
-            var olly = FindAnyObjectByType<OllyController>();
-            if (olly != null && olly.CurrentActiveCamera != null)
-            {
-                return olly.CurrentActiveCamera;
-            }
-
-            GameObject ollyCamObj = GameObject.Find("Olly Camera");
-            if (ollyCamObj != null)
-            {
-                var cam = ollyCamObj.GetComponent<Camera>();
-                if (cam != null && cam.isActiveAndEnabled) return cam;
-            }
-
-            if (Camera.main != null) return Camera.main;
+            Camera cam = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayerCamera(true);
+            if (cam != null) return cam;
 
 #if UNITY_EDITOR
             if (UnityEditor.SceneView.lastActiveSceneView != null && UnityEditor.SceneView.lastActiveSceneView.camera != null)

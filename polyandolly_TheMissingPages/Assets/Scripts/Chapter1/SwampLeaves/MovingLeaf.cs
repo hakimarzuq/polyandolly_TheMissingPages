@@ -86,6 +86,7 @@ namespace Chapter1.SwampLeaves
         // Active riders on this platform
         private readonly HashSet<Rigidbody> _riders = new HashSet<Rigidbody>();
         private readonly List<Rigidbody> _ridersToRemove = new List<Rigidbody>();
+        private readonly Collider[] _overlapBuffer = new Collider[16];
 
         public MovementAxis Axis => movementAxis;
         public float MoveDistance => moveDistance;
@@ -203,12 +204,13 @@ namespace Chapter1.SwampLeaves
             // Proactive Rider Detection above the leaf surface to ensure sticky tracking even across bounces
             float halfRadius = Mathf.Max(_initialScale.x, _initialScale.z) * 0.85f;
             Vector3 checkCenter = transform.position + Vector3.up * 0.4f;
-            Collider[] hits = Physics.OverlapBox(checkCenter, new Vector3(halfRadius, 0.45f, halfRadius), transform.rotation);
-            for (int i = 0; i < hits.Length; i++)
+            int hitCount = Physics.OverlapBoxNonAlloc(checkCenter, new Vector3(halfRadius, 0.45f, halfRadius), _overlapBuffer, transform.rotation);
+            for (int i = 0; i < hitCount; i++)
             {
-                if (IsPlayer(hits[i].gameObject))
+                Collider hit = _overlapBuffer[i];
+                if (hit != null && IsPlayer(hit.gameObject))
                 {
-                    var pRb = hits[i].attachedRigidbody;
+                    var pRb = hit.attachedRigidbody;
                     if (pRb != null && pRb.position.y >= transform.position.y - 0.2f)
                     {
                         _riders.Add(pRb);

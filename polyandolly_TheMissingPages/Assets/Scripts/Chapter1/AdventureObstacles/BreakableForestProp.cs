@@ -20,14 +20,17 @@ namespace Chapter1.AdventureObstacles
         {
             if (_broken) return;
 
-            var players = Object.FindObjectsByType<PlayerSlam>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            float radiusSqr = slamTriggerRadius * slamTriggerRadius;
+            for (int i = 0; i < players.Count; i++)
             {
-                var s = players[i];
+                var p = players[i];
+                if (p == null) continue;
+                var s = p.GetComponent<PlayerSlam>();
                 if (s == null) continue;
                 if (s.IsDescending || s.IsStunned)
                 {
-                    if (Vector3.Distance(s.transform.position, transform.position) <= slamTriggerRadius)
+                    if ((s.transform.position - transform.position).sqrMagnitude <= radiusSqr)
                     {
                         Shatter();
                         return;

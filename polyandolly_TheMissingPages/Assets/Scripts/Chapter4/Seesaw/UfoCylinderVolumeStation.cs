@@ -37,6 +37,7 @@ namespace Chapter4.Seesaw
 
         private void Awake()
         {
+            useGUILayout = false;
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
             UpdateDisplay();
         }

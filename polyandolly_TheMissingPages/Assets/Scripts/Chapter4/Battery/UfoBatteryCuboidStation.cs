@@ -51,6 +51,7 @@ namespace Chapter4.Battery
 
         private void Awake()
         {
+            useGUILayout = false;
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
             UpdateDisplay();
         }

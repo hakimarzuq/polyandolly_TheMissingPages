@@ -129,7 +129,7 @@ namespace PolyAndOlly.Core
         private static int _displayModeIndex = 0;
         private static bool _vsync = true;
         private static int _aaModeIndex = 2; // Default: SMAA
-        private static int _msaaIndex = 2;   // Default: 4x MSAA
+        private static int _msaaIndex = 1;   // Default: 2x MSAA (optimal for split-screen SMAA)
         private static int _renderScaleIndex = 1; // Default: 100%
         private static int _shadowQualityIndex = 2; // Default: High
         private static bool _bloomEnabled = true;
@@ -219,7 +219,7 @@ namespace PolyAndOlly.Core
             _displayModeIndex = Mathf.Clamp(PlayerPrefs.GetInt(KeyDisplayMode, _isFullscreen ? 0 : 2), 0, DisplayModeNames.Length - 1);
             _vsync = PlayerPrefs.GetInt(KeyVsync, 1) == 1;
             _aaModeIndex = Mathf.Clamp(PlayerPrefs.GetInt(KeyAntiAliasing, 2), 0, AntiAliasingNames.Length - 1); // Default: SMAA
-            _msaaIndex = Mathf.Clamp(PlayerPrefs.GetInt(KeyMsaa, 2), 0, MsaaNames.Length - 1); // Default: 4x MSAA
+            _msaaIndex = Mathf.Clamp(PlayerPrefs.GetInt(KeyMsaa, 1), 0, MsaaNames.Length - 1); // Default: 2x MSAA
             _renderScaleIndex = Mathf.Clamp(PlayerPrefs.GetInt(KeyRenderScale, 1), 0, RenderScaleNames.Length - 1); // Default: 100%
             _shadowQualityIndex = Mathf.Clamp(PlayerPrefs.GetInt(KeyShadowQuality, 2), 0, ShadowQualityNames.Length - 1); // Default: High
             _bloomEnabled = PlayerPrefs.GetInt(KeyBloom, 1) == 1;
@@ -403,7 +403,7 @@ namespace PolyAndOlly.Core
 
                 case QualityPresetHigh:
                     _aaModeIndex = 2; // SMAA High
-                    _msaaIndex = 2;   // 4x MSAA
+                    _msaaIndex = 1;   // 2x MSAA
                     _renderScaleIndex = 1; // 100%
                     _shadowQualityIndex = 2; // High (80m)
                     _bloomEnabled = true;

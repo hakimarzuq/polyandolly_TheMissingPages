@@ -87,6 +87,10 @@ namespace PolyAndOlly.UI
         private InputSourceType lastInputSource = (InputSourceType)(-1);
         private Gamepad lastGamepad = null;
         private string lastRenderedText = "";
+        private Collider _cachedBestCollider;
+        private bool _searchedBestCollider;
+        private float _nextEvalTime = 0f;
+        private const float EvalIntervalSeconds = 0.05f;
 
         public bool IsPromptVisible => isVisible;
         public bool IsVisible => isVisible;
@@ -131,6 +135,8 @@ namespace PolyAndOlly.UI
         private void Awake()
         {
             attachedRb = GetComponent<Rigidbody>();
+            CacheBestPromptCollider();
+            _nextEvalTime = Time.time + Random.Range(0f, EvalIntervalSeconds);
             EnsureReferencesCached();
             EnsureCanvasCreated();
 
@@ -165,17 +171,17 @@ namespace PolyAndOlly.UI
                 switch (targetPlayer)
                 {
                     case PromptTargetPlayer.OllyOnly:
-                        OllyController olly = Object.FindAnyObjectByType<OllyController>();
+                        OllyController olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
                         if (olly != null)
                         {
                             characterTarget = olly.transform;
                             cachedPlayerController = olly;
-                            cachedTelekinesis = olly.GetComponent<OllyTelekinesis>();
+                            cachedTelekinesis = olly.TelekinesisModule != null ? olly.TelekinesisModule : olly.GetComponent<OllyTelekinesis>();
                         }
                         break;
 
                     case PromptTargetPlayer.PolyOnly:
-                        PolyController poly = Object.FindAnyObjectByType<PolyController>();
+                        PolyController poly = PolyAndOlly.Core.RuntimeEntityRegistry.GetPoly();
                         if (poly != null)
                         {
                             characterTarget = poly.transform;
@@ -185,8 +191,8 @@ namespace PolyAndOlly.UI
 
                     case PromptTargetPlayer.Anyone:
                         // Default to Olly, fallback to Poly
-                        BasePlayerController anyPlayer = Object.FindAnyObjectByType<OllyController>();
-                        if (anyPlayer == null) anyPlayer = Object.FindAnyObjectByType<PolyController>();
+                        BasePlayerController anyPlayer = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
+                        if (anyPlayer == null) anyPlayer = PolyAndOlly.Core.RuntimeEntityRegistry.GetPoly();
                         if (anyPlayer != null)
                         {
                             characterTarget = anyPlayer.transform;
@@ -204,17 +210,7 @@ namespace PolyAndOlly.UI
             // 2. Resolve Target Camera
             if (targetCamera == null)
             {
-                string camName = (targetPlayer == PromptTargetPlayer.PolyOnly) ? "Poly Camera" : "Olly Camera";
-                GameObject camObj = GameObject.Find(camName);
-                if (camObj != null)
-                {
-                    targetCamera = camObj.GetComponent<Camera>();
-                }
-
-                if (targetCamera == null)
-                {
-                    targetCamera = Camera.main;
-                }
+                targetCamera = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayerCamera(targetPlayer != PromptTargetPlayer.PolyOnly);
             }
         }
 
@@ -332,8 +328,16 @@ namespace PolyAndOlly.UI
 
         private void Update()
         {
-            EvaluateVisibilityConditions();
-            AnimatePromptVisibility();
+            if (Time.time >= _nextEvalTime || isVisible)
+            {
+                _nextEvalTime = Time.time + EvalIntervalSeconds;
+                EvaluateVisibilityConditions();
+            }
+
+            if (isVisible || currentAlpha > 0.001f)
+            {
+                AnimatePromptVisibility();
+            }
 
             if (isVisible)
             {
@@ -355,12 +359,10 @@ namespace PolyAndOlly.UI
                     return activeCam;
                 }
 
-                string camName = (cachedPlayerController is PolyController) ? "Poly Camera" : "Olly Camera";
-                var camObj = GameObject.Find(camName);
-                if (camObj != null)
+                Camera namedCam = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayerCamera(!(cachedPlayerController is PolyController));
+                if (namedCam != null && namedCam.isActiveAndEnabled)
                 {
-                    var foundCam = camObj.GetComponent<Camera>();
-                    if (foundCam != null && foundCam.isActiveAndEnabled) return foundCam;
+                    return namedCam;
                 }
             }
 
@@ -391,20 +393,38 @@ namespace PolyAndOlly.UI
             return transform.position + promptOffset;
         }
 
-        private Collider GetBestPromptCollider()
+        private void CacheBestPromptCollider()
         {
+            _searchedBestCollider = true;
             Collider[] cols = GetComponents<Collider>();
-            if (cols == null || cols.Length == 0) return null;
+            if (cols == null || cols.Length == 0)
+            {
+                _cachedBestCollider = null;
+                return;
+            }
 
             Collider triggerFallback = null;
             for (int i = 0; i < cols.Length; i++)
             {
                 Collider c = cols[i];
                 if (c == null || !c.enabled) continue;
-                if (!c.isTrigger) return c;
+                if (!c.isTrigger)
+                {
+                    _cachedBestCollider = c;
+                    return;
+                }
                 if (triggerFallback == null) triggerFallback = c;
             }
-            return triggerFallback;
+            _cachedBestCollider = triggerFallback;
+        }
+
+        private Collider GetBestPromptCollider()
+        {
+            if (!_searchedBestCollider || (_cachedBestCollider != null && !_cachedBestCollider.enabled))
+            {
+                CacheBestPromptCollider();
+            }
+            return _cachedBestCollider;
         }
 
         private void LateUpdate()
@@ -428,29 +448,30 @@ namespace PolyAndOlly.UI
         private void EvaluateVisibilityConditions()
         {
             BasePlayerController activeTarget = null;
+            Vector3 myPos = transform.position;
 
             if (targetPlayer == PromptTargetPlayer.Anyone)
             {
-                var poly = Object.FindFirstObjectByType<PolyController>();
-                var olly = Object.FindFirstObjectByType<OllyController>();
+                var poly = PolyAndOlly.Core.RuntimeEntityRegistry.GetPoly();
+                var olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
 
-                float distPoly = (poly != null && poly.gameObject.activeInHierarchy) 
-                    ? Vector3.Distance(transform.position, poly.transform.position) : float.MaxValue;
-                float distOlly = (olly != null && olly.gameObject.activeInHierarchy) 
-                    ? Vector3.Distance(transform.position, olly.transform.position) : float.MaxValue;
+                float distPolySqr = (poly != null && poly.gameObject.activeInHierarchy)
+                    ? (myPos - poly.transform.position).sqrMagnitude : float.MaxValue;
+                float distOllySqr = (olly != null && olly.gameObject.activeInHierarchy)
+                    ? (myPos - olly.transform.position).sqrMagnitude : float.MaxValue;
 
-                if (distPoly < float.MaxValue || distOlly < float.MaxValue)
+                if (distPolySqr < float.MaxValue || distOllySqr < float.MaxValue)
                 {
-                    activeTarget = (distPoly <= distOlly) ? (BasePlayerController)poly : (BasePlayerController)olly;
+                    activeTarget = (distPolySqr <= distOllySqr) ? (BasePlayerController)poly : (BasePlayerController)olly;
                 }
             }
             else if (targetPlayer == PromptTargetPlayer.PolyOnly)
             {
-                activeTarget = Object.FindFirstObjectByType<PolyController>();
+                activeTarget = PolyAndOlly.Core.RuntimeEntityRegistry.GetPoly();
             }
             else
             {
-                activeTarget = Object.FindFirstObjectByType<OllyController>();
+                activeTarget = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             }
 
             if (activeTarget == null)
@@ -461,9 +482,12 @@ namespace PolyAndOlly.UI
 
             characterTarget = activeTarget.transform;
             cachedPlayerController = activeTarget;
-            if (activeTarget is OllyController)
+            if (activeTarget is OllyController ollyCtrl)
             {
-                if (cachedTelekinesis == null) cachedTelekinesis = activeTarget.GetComponent<OllyTelekinesis>();
+                if (cachedTelekinesis == null)
+                {
+                    cachedTelekinesis = ollyCtrl.TelekinesisModule != null ? ollyCtrl.TelekinesisModule : activeTarget.GetComponent<OllyTelekinesis>();
+                }
             }
             else
             {
@@ -480,9 +504,9 @@ namespace PolyAndOlly.UI
                 }
             }
 
-            // Condition 1: Distance Check to closest active player
-            float distance = Vector3.Distance(transform.position, characterTarget.position);
-            bool isWithinDistance = distance <= maxDistance;
+            // Condition 1: Distance Check to closest active player (zero-sqrt)
+            float distSqr = (myPos - characterTarget.position).sqrMagnitude;
+            bool isWithinDistance = distSqr <= (maxDistance * maxDistance);
 
             if (!isWithinDistance)
             {

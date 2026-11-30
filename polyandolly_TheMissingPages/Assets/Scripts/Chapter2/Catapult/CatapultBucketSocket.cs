@@ -34,9 +34,11 @@ namespace Chapter2.Catapult
 
         private CatapultBoulder _candidateBoulder;
         private GameObject _worldPromptObj;
+        private Camera[] _camBuffer;
 
         private void Awake()
         {
+            useGUILayout = false;
             if (catapult == null)
             {
                 catapult = GetComponentInParent<CatapultController>() ?? FindAnyObjectByType<CatapultController>();
@@ -56,6 +58,16 @@ namespace Chapter2.Catapult
             if (col != null) col.isTrigger = true;
 
             CreateWorldPromptBadge();
+        }
+
+        private void OnEnable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
         }
 
         private void CreateWorldPromptBadge()
@@ -100,7 +112,7 @@ namespace Chapter2.Catapult
             }
 
             // 1. Deteksi apakah Olly sedang membawa CatapultBoulder di dekat mangkuk
-            var tk = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
+            var tk = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             CatapultBoulder candidate = null;
 
             if (tk != null && tk.IsHoldingObject && tk.HeldRigidbody != null)
@@ -206,7 +218,7 @@ namespace Chapter2.Catapult
             SetReadyState(false, null);
 
             // Lepaskan dari telekinesis Olly secara bersih (dengan cooldown snap)
-            var tk = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
+            var tk = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             var rb = boulderToLoad.GetComponent<Rigidbody>();
             if (tk != null && rb != null)
             {
@@ -238,8 +250,10 @@ namespace Chapter2.Catapult
 
             Vector3 worldPos = (snapPoint != null ? snapPoint.position : transform.position) + promptOffset;
 
-            foreach (Camera cam in Camera.allCameras)
+            int camCount = PolyAndOlly.Core.RuntimeEntityRegistry.GetActiveCameras(ref _camBuffer);
+            for (int i = 0; i < camCount; i++)
             {
+                Camera cam = _camBuffer[i];
                 if (cam == null || !cam.isActiveAndEnabled) continue;
 
                 Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
@@ -264,14 +278,7 @@ namespace Chapter2.Catapult
 
         private Camera GetActiveCameraForPrompt()
         {
-            GameObject ollyCam = GameObject.Find("Olly Camera");
-            if (ollyCam != null)
-            {
-                var c = ollyCam.GetComponent<Camera>();
-                if (c != null && c.isActiveAndEnabled) return c;
-            }
-
-            return Camera.main;
+            return PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayerCamera(true);
         }
 
         private void InitStylesIfNeeded()

@@ -73,6 +73,7 @@ namespace Chapter4.Floor2
 
         // State Rotasi
         private float _currentAngle = 0f;
+        private Collider[] _overlapBuffer;
         private bool _isRotatingStep = false;
         private float _stepTimer = 0f;
         private float _stepStartAngle = 0f;
@@ -270,10 +271,11 @@ namespace Chapter4.Floor2
             Vector3 checkCenter = newPos + Vector3.up * (halfY + 0.35f);
             Vector3 checkHalfExtents = new Vector3(halfX, 0.5f, halfZ);
 
-            Collider[] hits = Physics.OverlapBox(checkCenter, checkHalfExtents, Quaternion.identity);
-            for (int i = 0; i < hits.Length; i++)
+            if (_overlapBuffer == null) _overlapBuffer = new Collider[16];
+            int hitCount = Physics.OverlapBoxNonAlloc(checkCenter, checkHalfExtents, _overlapBuffer, Quaternion.identity);
+            for (int i = 0; i < hitCount; i++)
             {
-                var hit = hits[i];
+                var hit = _overlapBuffer[i];
                 if (hit == null) continue;
 
                 if (IsPlayer(hit.gameObject))

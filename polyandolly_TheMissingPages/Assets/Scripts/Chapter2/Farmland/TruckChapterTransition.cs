@@ -48,6 +48,7 @@ namespace Chapter2.Farmland
 
         private float _fadeAlpha = 0f;
         private Texture2D _fadeTexture;
+        private GUIStyle _bannerLabelStyle;
         private float _lastCheckTime = 0f;
 
         private void OnEnable()
@@ -64,6 +65,7 @@ namespace Chapter2.Farmland
 
         private void Awake()
         {
+            useGUILayout = false;
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
 
             // PENTING: Lepaskan script manager ini dari parent (truckRoot) agar tetap aktif
@@ -431,9 +433,18 @@ namespace Chapter2.Farmland
             }
         }
 
+        private void OnDestroy()
+        {
+            if (_fadeTexture != null)
+            {
+                Destroy(_fadeTexture);
+                _fadeTexture = null;
+            }
+        }
+
         private void OnGUI()
         {
-            if (_fadeAlpha > 0f)
+            if (_fadeAlpha <= 0f) return;
             {
                 if (_fadeTexture == null)
                 {
@@ -451,14 +462,17 @@ namespace Chapter2.Farmland
                 string banner = SceneTransitionTrigger.GetBannerTextForScene(nextSceneName);
                 if (_fadeAlpha > 0.25f && !string.IsNullOrEmpty(banner))
                 {
-                    var labelStyle = new GUIStyle(GUI.skin.label)
+                    if (_bannerLabelStyle == null)
                     {
-                        alignment = TextAnchor.MiddleCenter,
-                        fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.045f), 22, 42),
-                        fontStyle = FontStyle.Bold
-                    };
-                    labelStyle.normal.textColor = new Color(0.2f, 1f, 0.85f, Mathf.Clamp01((_fadeAlpha - 0.25f) / 0.75f));
-                    GUI.Label(new Rect(0, 0, Screen.width, Screen.height), banner, labelStyle);
+                        _bannerLabelStyle = new GUIStyle(GUI.skin.label)
+                        {
+                            alignment = TextAnchor.MiddleCenter,
+                            fontStyle = FontStyle.Bold
+                        };
+                    }
+                    _bannerLabelStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.045f), 22, 42);
+                    _bannerLabelStyle.normal.textColor = new Color(0.2f, 1f, 0.85f, Mathf.Clamp01((_fadeAlpha - 0.25f) / 0.75f));
+                    GUI.Label(new Rect(0, 0, Screen.width, Screen.height), banner, _bannerLabelStyle);
                 }
             }
         }

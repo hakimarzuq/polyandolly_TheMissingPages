@@ -32,6 +32,9 @@ namespace Chapter1.AdventureObstacles
         private bool _prevBActive = false;
         private bool _prevBlinkHigh = false;
         private int _warnTickStep = 0;
+        private Material[] _tileRuntimeMaterials;
+        private static readonly int BaseColorPropId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorPropId = Shader.PropertyToID("_EmissionColor");
 
         public void Configure(List<PatternTile> tileList, float halfCycle = 2.6f)
         {
@@ -41,6 +44,7 @@ namespace Chapter1.AdventureObstacles
             {
                 if (t.tileRoot != null) t.restY = t.tileRoot.localPosition.y;
             }
+            CacheRuntimeMaterials();
         }
 
         private void Awake()
@@ -48,6 +52,35 @@ namespace Chapter1.AdventureObstacles
             foreach (var t in tiles)
             {
                 if (t.tileRoot != null) t.restY = t.tileRoot.localPosition.y;
+            }
+            CacheRuntimeMaterials();
+        }
+
+        private void OnDestroy()
+        {
+            if (_tileRuntimeMaterials != null)
+            {
+                for (int i = 0; i < _tileRuntimeMaterials.Length; i++)
+                {
+                    if (_tileRuntimeMaterials[i] != null) Destroy(_tileRuntimeMaterials[i]);
+                }
+                _tileRuntimeMaterials = null;
+            }
+        }
+
+        private void CacheRuntimeMaterials()
+        {
+            if (!Application.isPlaying || tiles == null) return;
+            _tileRuntimeMaterials = new Material[tiles.Count];
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                var r = tiles[i].barIndicatorRenderer;
+                if (r != null)
+                {
+                    Material m = r.material;
+                    if (m != null && m.HasProperty(EmissionColorPropId)) m.EnableKeyword("_EMISSION");
+                    _tileRuntimeMaterials[i] = m;
+                }
             }
         }
 
@@ -112,15 +145,24 @@ namespace Chapter1.AdventureObstacles
                 if (tile.barIndicatorRenderer != null)
                 {
                     Color col = !active ? _offColor : (warn ? Color.Lerp(_offColor, _warnColor, blink) : _safeColor);
-                    Material m = Application.isPlaying ? tile.barIndicatorRenderer.material : tile.barIndicatorRenderer.sharedMaterial;
+                    Material m = null;
+                    if (Application.isPlaying)
+                    {
+                        if (_tileRuntimeMaterials == null || _tileRuntimeMaterials.Length != tiles.Count) CacheRuntimeMaterials();
+                        m = (_tileRuntimeMaterials != null && i < _tileRuntimeMaterials.Length) ? _tileRuntimeMaterials[i] : tile.barIndicatorRenderer.material;
+                    }
+                    else
+                    {
+                        m = tile.barIndicatorRenderer.sharedMaterial;
+                    }
+
                     if (m != null)
                     {
-                        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
+                        if (m.HasProperty(BaseColorPropId)) m.SetColor(BaseColorPropId, col);
                         m.color = col;
-                        if (m.HasProperty("_EmissionColor"))
+                        if (m.HasProperty(EmissionColorPropId))
                         {
-                            m.EnableKeyword("_EMISSION");
-                            m.SetColor("_EmissionColor", active ? col * (warn ? 1.4f : 1.1f) : Color.black);
+                            m.SetColor(EmissionColorPropId, active ? col * (warn ? 1.4f : 1.1f) : Color.black);
                         }
                     }
                 }

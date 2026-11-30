@@ -66,6 +66,7 @@ namespace Chapter3.HouseAssembly
 
         private void OnEnable()
         {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
             var crane = FindAnyObjectByType<FactoryCraneController>();
             if (crane != null)
             {
@@ -76,6 +77,7 @@ namespace Chapter3.HouseAssembly
 
         private void OnDisable()
         {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
             var crane = FindAnyObjectByType<FactoryCraneController>();
             if (crane != null)
             {

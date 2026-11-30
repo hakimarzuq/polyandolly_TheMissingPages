@@ -55,6 +55,7 @@ namespace Chapter5.Cannon
 
         private void Awake()
         {
+            useGUILayout = false;
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
             UpdateDisplay();
         }
