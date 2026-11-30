@@ -59,6 +59,18 @@ namespace PolyAndOlly.UI
         [Header("Events")]
         public UnityEvent OnDialogClosed = new UnityEvent();
 
+        [Header("Optional Study Material (Seperti Chapter 1)")]
+        [SerializeField] private StudyMaterialConfig studyMaterial = new StudyMaterialConfig
+        {
+            idMateri = "",
+            judulMateri = "MATERI GEOMETRI",
+            jumlahHalaman = 0,
+            tombolGeserKiriKanan = true,
+            masukKeJurnal = true
+        };
+        [SerializeField] private int studyPhaseIndex = 0;
+        [SerializeField] private bool showStudyMaterialOnly = false;
+
         private InteractableUI _interactUI;
         private Collider _solidCollider;
         private BasePlayerController[] _cachedPlayers;
@@ -81,6 +93,15 @@ namespace PolyAndOlly.UI
         public bool UseProximityPopIn { get => useProximityPopIn; set => useProximityPopIn = value; }
         public float AppearRadius { get => appearRadius; set => appearRadius = value; }
         public bool IsManifested => _isManifested;
+        public StudyMaterialConfig StudyMaterial => studyMaterial;
+
+        private void OnValidate()
+        {
+            if (studyMaterial != null)
+            {
+                studyMaterial.SyncPageCount();
+            }
+        }
 
         private void Awake()
         {
@@ -113,6 +134,12 @@ namespace PolyAndOlly.UI
             if (useProximityPopIn && !_isManifested && _interactUI != null)
             {
                 _interactUI.enabled = false;
+            }
+
+            if (studyMaterial != null && studyMaterial.HasMaterial)
+            {
+                studyMaterial.SyncPageCount();
+                StudyJournalManager.RegisterMaterial(studyMaterial);
             }
         }
 
@@ -260,7 +287,44 @@ namespace PolyAndOlly.UI
             {
                 TriggerPopIn(player);
             }
-            TutorialGuideUI.Instance.Open(npcTitle, pages, player, HandleDialogClosed);
+
+            bool hasStudy = studyMaterial != null && studyMaterial.HasMaterial;
+            if ((showStudyMaterialOnly || pages == null || pages.Count == 0) && hasStudy)
+            {
+                OpenStudyMaterialOrFinish();
+                return;
+            }
+
+            TutorialGuideUI.Instance.Open(npcTitle, pages, player, HandleTextDialogClosed);
+        }
+
+        private void HandleTextDialogClosed()
+        {
+            if (studyMaterial != null && studyMaterial.HasMaterial)
+            {
+                OpenStudyMaterialOrFinish();
+                return;
+            }
+
+            HandleDialogClosed();
+        }
+
+        private void OpenStudyMaterialOrFinish()
+        {
+            GeometryStudyGuideUI studyUI = GeometryStudyGuideUI.Instance;
+            if (studyUI == null)
+            {
+                studyUI = FindAnyObjectByType<GeometryStudyGuideUI>(FindObjectsInactive.Include);
+            }
+
+            if (studyUI != null && studyMaterial != null && studyMaterial.HasMaterial)
+            {
+                studyUI.OpenWithConfig(studyMaterial, studyPhaseIndex, HandleDialogClosed);
+            }
+            else
+            {
+                HandleDialogClosed();
+            }
         }
 
         private void HandleDialogClosed()

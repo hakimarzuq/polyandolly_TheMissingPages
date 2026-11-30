@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
@@ -8,6 +9,7 @@ using Chapter3.NetFolding;
 using Chapter3.NetBuild;
 using Chapter1.Common;
 using Chapter1.RiverCrossing;
+using Chapter1.StudyMonument;
 using PolyAndOlly.UI;
 using PolyAndOlly.Lobby;
 
@@ -17,6 +19,8 @@ namespace Chapter3.Editor
     {
         private const string ScenePath = "Assets/Scenes/SC_Chapter3-Revisi.unity";
         private const string PrefabDir = "Assets/Assets/Prefabs/NetBuild";
+        private const string StudyGuideCanvasPrefabPath = "Assets/Assets/Prefabs/StudyMonument/StudyGuideCanvas.prefab";
+        private const string MateriCh3Dir = "Assets/Assets/Prefabs/materi/ch_3";
 
         [MenuItem("Tools/Chapter3/Build All Chapter 3 Revisi (Prefabs + Scene)")]
         public static void BuildAll()
@@ -837,8 +841,9 @@ namespace Chapter3.Editor
             Transform cp1 = SetupCheckpoint("Checkpoint_1_Fase2Start", new Vector3(0f, 4.7f, 46f), new Vector3(-1.5f, 4.7f, 46f), new Vector3(1.5f, 4.7f, 46f), 1, false);
             Transform cp2 = SetupCheckpoint("Checkpoint_2_Fase3Start", new Vector3(0f, 4.7f, 116f), new Vector3(-1.5f, 4.7f, 116f), new Vector3(1.5f, 4.7f, 116f), 2, false);
 
-            // Setup NPCs
+            // Setup NPCs & StudyGuideCanvas (Materi bergambar ala Chapter 1)
             SetupNPCs(cp0, cp1, cp2, out TutorialNpc npc1, out TutorialNpc npc2, out TutorialNpc npc3);
+            EnsureStudyGuideCanvas();
 
             // Setup Phase Entry Triggers (memicu Fase 1, 2, & 3 bebas urutan saat pemain berpindah atau teleport ke pulau mana pun)
             SetupPhaseTrigger(envRoot, "PhaseTrigger_Fase1", new Vector3(0f, 2.5f, 6f), new Vector3(32f, 6.0f, 24f), 0);
@@ -1366,7 +1371,11 @@ namespace Chapter3.Editor
                     "Selamat datang di Bengkel Geometri Chapter 3!\n\nDi bab ini, kalian akan merangkai jaring-jaring 2D menjadi bangun ruang 3D yang megah!",
                     "TUGAS FASE 1: MEMBUAT TANGGA\n\nKalian membutuhkan 6 BUAH BALOK untuk menyusun tangga 6 undakan menuju tebing Fase 2.\n\nSetelah dialog ini ditutup, daftar target (Balok 0/6) akan muncul di pojok kiri atas layar!",
                     "CARA MERANGKAI:\n\n1. Amati bentuk jaring di cekungan platform. Hanya ada 2 jaring yang benar dan sisanya adalah pengecoh!\n2. Dekati jaring lalu tekan tombol [X] (Gamepad) atau [E]/[F] (Keyboard).\n3. Zona hijau dapat berpindah acak di kiri, tengah, atau kanan. Tekan tepat di zona hijau 3x hingga 100%!"
-                });
+                },
+                "Ch3_Materi_Fase1",
+                "MATERI FASE 1: JARING-JARING BALOK",
+                0,
+                $"{MateriCh3Dir}/f1.jpg");
 
             // NPC 2: Fase 2
             npc2 = SetupSingleNPC("NPC_Tutorial_Ch3_Fase2", new Vector3(3.5f, 4.2f, 48f), npcPrefab,
@@ -1376,7 +1385,11 @@ namespace Chapter3.Editor
                     "Hebat! Kalian berhasil menyelesaikan tangga dan mencapai Fase 2!\n\nDi depan membentang sungai beracun yang harus diseberangi.",
                     "TUGAS FASE 2: MEMBUAT JEMBATAN\n\nKalian harus merangkai:\n• 6 BUAH TABUNG sebagai pilar pondasi di dalam air\n• 6 BUAH BALOK sebagai alas lantai jalan jembatan",
                     "KERJASAMA TIM:\n\nDari 6 platform, hanya 2 jaring yang benar dan 4 lainnya pengecoh! Daftar target (Tabung 0/6 & Balok 0/6) akan tampil di kiri atas.\n\nPoly dan Olly dapat merangkai bersamaan di platform berbeda!"
-                });
+                },
+                "Ch3_Materi_Fase2",
+                "MATERI FASE 2: JEMBATAN TABUNG & BALOK",
+                1,
+                $"{MateriCh3Dir}/f2.jpg");
 
             // NPC 3: Fase 3
             npc3 = SetupSingleNPC("NPC_Tutorial_Ch3_Fase3", new Vector3(3.5f, 4.2f, 118f), npcPrefab,
@@ -1386,10 +1399,228 @@ namespace Chapter3.Editor
                     "Luar biasa! Jembatan telah rampung dan kalian tiba di dataran istana!\n\nIni adalah tantangan pamungkas: Membangun Istana Kerajaan ala Disney!",
                     "TUGAS FASE 3: ISTANA MEGAH\n\nBahan bangun ruang yang dibutuhkan:\n• 4 TABUNG (Badan 4 Menara Sudut)\n• 4 KERUCUT (Atap Runcing Menara)\n• 5 BALOK (3 Dinding Benteng, 1 Gerbang Lintel, 1 Bangunan Utama)\n• 1 PRISMA SEGITIGA (Atap Bangunan Utama)",
                     "PORTAL FINAL:\n\nHati-hati, di Fase 3 terdapat 6 jaring pengecoh (Kubus & Limas)! Begitu seluruh istana berdiri megah, Portal menuju Chapter 4 Revisi akan terbuka!"
-                });
+                },
+                "Ch3_Materi_Fase3",
+                "MATERI FASE 3: ISTANA KERAJAAN",
+                2,
+                $"{MateriCh3Dir}/f3.jpg");
         }
 
-        private static TutorialNpc SetupSingleNPC(string name, Vector3 pos, GameObject prefab, string header, string[] pages)
+        public static void EnsureStudyGuideCanvas()
+        {
+            GameObject old = GameObject.Find("StudyGuideCanvas");
+            if (old != null) Object.DestroyImmediate(old);
+
+            GameObject canvasGO = new GameObject("StudyGuideCanvas");
+            Canvas canvas = canvasGO.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 100;
+
+            CanvasScaler scaler = canvasGO.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+
+            canvasGO.AddComponent<GraphicRaycaster>();
+            CanvasGroup cg = canvasGO.AddComponent<CanvasGroup>();
+
+            GameObject panelRoot = new GameObject("StudyGuidePanel", typeof(Image));
+            panelRoot.transform.SetParent(canvasGO.transform, false);
+            RectTransform panelRect = panelRoot.GetComponent<RectTransform>();
+            panelRect.anchorMin = new Vector2(0.12f, 0.08f);
+            panelRect.anchorMax = new Vector2(0.88f, 0.92f);
+            panelRect.offsetMin = Vector2.zero;
+            panelRect.offsetMax = Vector2.zero;
+            panelRoot.GetComponent<Image>().color = new Color(0.05f, 0.07f, 0.12f, 0.96f);
+
+            GameObject titleGO = new GameObject("TitleText", typeof(TextMeshProUGUI));
+            titleGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform titleRect = titleGO.GetComponent<RectTransform>();
+            titleRect.anchorMin = new Vector2(0.05f, 0.87f);
+            titleRect.anchorMax = new Vector2(0.95f, 0.96f);
+            titleRect.offsetMin = Vector2.zero;
+            titleRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI titleTMP = titleGO.GetComponent<TextMeshProUGUI>();
+            titleTMP.text = "MATERI CHAPTER 3";
+            titleTMP.fontSize = 30;
+            titleTMP.fontStyle = FontStyles.Bold;
+            titleTMP.alignment = TextAlignmentOptions.Center;
+            titleTMP.color = new Color(0.2f, 0.95f, 1.0f);
+
+            GameObject cardGO = new GameObject("CardContainer", typeof(Image));
+            cardGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform cardRect = cardGO.GetComponent<RectTransform>();
+            cardRect.anchorMin = new Vector2(0.05f, 0.14f);
+            cardRect.anchorMax = new Vector2(0.95f, 0.78f);
+            cardRect.offsetMin = Vector2.zero;
+            cardRect.offsetMax = Vector2.zero;
+            cardGO.GetComponent<Image>().color = new Color(0.09f, 0.12f, 0.18f, 0.98f);
+
+            GameObject nameGO = new GameObject("ShapeName", typeof(TextMeshProUGUI));
+            nameGO.transform.SetParent(cardGO.transform, false);
+            RectTransform nameRect = nameGO.GetComponent<RectTransform>();
+            nameRect.anchorMin = new Vector2(0.05f, 0.78f);
+            nameRect.anchorMax = new Vector2(0.95f, 0.94f);
+            nameRect.offsetMin = Vector2.zero;
+            nameRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI nameTMP = nameGO.GetComponent<TextMeshProUGUI>();
+            nameTMP.fontSize = 28;
+            nameTMP.fontStyle = FontStyles.Bold;
+            nameTMP.alignment = TextAlignmentOptions.Center;
+            nameTMP.color = Color.white;
+
+            GameObject descGO = new GameObject("ShapeDescription", typeof(TextMeshProUGUI));
+            descGO.transform.SetParent(cardGO.transform, false);
+            RectTransform descRect = descGO.GetComponent<RectTransform>();
+            descRect.anchorMin = new Vector2(0.05f, 0.05f);
+            descRect.anchorMax = new Vector2(0.95f, 0.75f);
+            descRect.offsetMin = Vector2.zero;
+            descRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI descTMP = descGO.GetComponent<TextMeshProUGUI>();
+            descTMP.fontSize = 20;
+            descTMP.alignment = TextAlignmentOptions.TopLeft;
+            descTMP.color = new Color(0.9f, 0.9f, 0.95f);
+
+            GameObject imgGO = new GameObject("PageImageDisplay", typeof(Image));
+            imgGO.transform.SetParent(cardGO.transform, false);
+            RectTransform imgRect = imgGO.GetComponent<RectTransform>();
+            imgRect.anchorMin = new Vector2(0.05f, 0.05f);
+            imgRect.anchorMax = new Vector2(0.95f, 0.95f);
+            imgRect.offsetMin = Vector2.zero;
+            imgRect.offsetMax = Vector2.zero;
+            Image pageImg = imgGO.GetComponent<Image>();
+            pageImg.preserveAspect = true;
+            imgGO.SetActive(false);
+
+            GameObject prevBtnGO = new GameObject("Btn_PrevPage", typeof(Image), typeof(Button));
+            prevBtnGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform pRect = prevBtnGO.GetComponent<RectTransform>();
+            pRect.anchorMin = new Vector2(0.01f, 0.44f);
+            pRect.anchorMax = new Vector2(0.05f, 0.56f);
+            pRect.offsetMin = Vector2.zero;
+            pRect.offsetMax = Vector2.zero;
+            prevBtnGO.GetComponent<Image>().color = new Color(0.15f, 0.55f, 0.95f, 0.9f);
+            Button prevBtn = prevBtnGO.GetComponent<Button>();
+
+            GameObject prevLblGO = new GameObject("Label", typeof(TextMeshProUGUI));
+            prevLblGO.transform.SetParent(prevBtnGO.transform, false);
+            RectTransform plRect = prevLblGO.GetComponent<RectTransform>();
+            plRect.anchorMin = Vector2.zero;
+            plRect.anchorMax = Vector2.one;
+            plRect.offsetMin = Vector2.zero;
+            plRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI plTMP = prevLblGO.GetComponent<TextMeshProUGUI>();
+            plTMP.text = "◄";
+            plTMP.fontSize = 24;
+            plTMP.fontStyle = FontStyles.Bold;
+            plTMP.alignment = TextAlignmentOptions.Center;
+            plTMP.color = Color.white;
+
+            GameObject nextBtnGO = new GameObject("Btn_NextPage", typeof(Image), typeof(Button));
+            nextBtnGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform nRect = nextBtnGO.GetComponent<RectTransform>();
+            nRect.anchorMin = new Vector2(0.95f, 0.44f);
+            nRect.anchorMax = new Vector2(0.99f, 0.56f);
+            nRect.offsetMin = Vector2.zero;
+            nRect.offsetMax = Vector2.zero;
+            nextBtnGO.GetComponent<Image>().color = new Color(0.15f, 0.55f, 0.95f, 0.9f);
+            Button nextBtn = nextBtnGO.GetComponent<Button>();
+
+            GameObject nextLblGO = new GameObject("Label", typeof(TextMeshProUGUI));
+            nextLblGO.transform.SetParent(nextBtnGO.transform, false);
+            RectTransform nlRect = nextLblGO.GetComponent<RectTransform>();
+            nlRect.anchorMin = Vector2.zero;
+            nlRect.anchorMax = Vector2.one;
+            nlRect.offsetMin = Vector2.zero;
+            nlRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI nlTMP = nextLblGO.GetComponent<TextMeshProUGUI>();
+            nlTMP.text = "►";
+            nlTMP.fontSize = 24;
+            nlTMP.fontStyle = FontStyles.Bold;
+            nlTMP.alignment = TextAlignmentOptions.Center;
+            nlTMP.color = Color.white;
+
+            GameObject pageGO = new GameObject("PaginationText", typeof(TextMeshProUGUI));
+            pageGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform pageRect = pageGO.GetComponent<RectTransform>();
+            pageRect.anchorMin = new Vector2(0.35f, 0.10f);
+            pageRect.anchorMax = new Vector2(0.65f, 0.14f);
+            pageRect.offsetMin = Vector2.zero;
+            pageRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI pageTMP = pageGO.GetComponent<TextMeshProUGUI>();
+            pageTMP.text = "Halaman 1 / 1";
+            pageTMP.fontSize = 18;
+            pageTMP.alignment = TextAlignmentOptions.Center;
+            pageTMP.fontStyle = FontStyles.Bold;
+            pageTMP.color = new Color(0.2f, 0.9f, 1.0f);
+
+            GameObject hintGO = new GameObject("FooterHintText", typeof(TextMeshProUGUI));
+            hintGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform hintRect = hintGO.GetComponent<RectTransform>();
+            hintRect.anchorMin = new Vector2(0.05f, 0.005f);
+            hintRect.anchorMax = new Vector2(0.95f, 0.035f);
+            hintRect.offsetMin = Vector2.zero;
+            hintRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI hintTMP = hintGO.GetComponent<TextMeshProUGUI>();
+            hintTMP.text = "[A / D / Panah]: Geser Halaman   |   [Esc]: Tutup Materi";
+            hintTMP.fontSize = 14;
+            hintTMP.alignment = TextAlignmentOptions.Center;
+            hintTMP.color = new Color(0.7f, 0.8f, 0.95f);
+
+            GameObject closeBtnGO = new GameObject("CloseButton", typeof(Image), typeof(Button));
+            closeBtnGO.transform.SetParent(panelRoot.transform, false);
+            RectTransform closeRect = closeBtnGO.GetComponent<RectTransform>();
+            closeRect.anchorMin = new Vector2(0.36f, 0.04f);
+            closeRect.anchorMax = new Vector2(0.64f, 0.09f);
+            closeRect.offsetMin = Vector2.zero;
+            closeRect.offsetMax = Vector2.zero;
+            closeBtnGO.GetComponent<Image>().color = new Color(0.9f, 0.15f, 0.3f);
+            Button closeBtn = closeBtnGO.GetComponent<Button>();
+
+            GameObject closeLabelGO = new GameObject("Label", typeof(TextMeshProUGUI));
+            closeLabelGO.transform.SetParent(closeBtnGO.transform, false);
+            RectTransform clRect = closeLabelGO.GetComponent<RectTransform>();
+            clRect.anchorMin = Vector2.zero;
+            clRect.anchorMax = Vector2.one;
+            clRect.offsetMin = Vector2.zero;
+            clRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI clTMP = closeLabelGO.GetComponent<TextMeshProUGUI>();
+            clTMP.text = "<b>[ESC] TUTUP MATERI</b>";
+            clTMP.fontSize = 18;
+            clTMP.alignment = TextAlignmentOptions.Center;
+            clTMP.color = Color.white;
+
+            var studyUI = canvasGO.AddComponent<GeometryStudyGuideUI>();
+            SerializedObject so = new SerializedObject(studyUI);
+            so.FindProperty("canvas").objectReferenceValue = canvas;
+            so.FindProperty("canvasGroup").objectReferenceValue = cg;
+            so.FindProperty("mainPanel").objectReferenceValue = panelRoot;
+            so.FindProperty("headerTitleText").objectReferenceValue = titleTMP;
+            so.FindProperty("closeButtonLabel").objectReferenceValue = clTMP;
+            so.FindProperty("shapeTitleText").objectReferenceValue = nameTMP;
+            so.FindProperty("shapePropertiesText").objectReferenceValue = descTMP;
+            so.FindProperty("closeButton").objectReferenceValue = closeBtn;
+            so.FindProperty("pageImageDisplay").objectReferenceValue = pageImg;
+            so.FindProperty("prevShapeButton").objectReferenceValue = prevBtn;
+            so.FindProperty("nextShapeButton").objectReferenceValue = nextBtn;
+            so.FindProperty("paginationText").objectReferenceValue = pageTMP;
+            so.FindProperty("footerHintText").objectReferenceValue = hintTMP;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            panelRoot.SetActive(false);
+        }
+
+        private static TutorialNpc SetupSingleNPC(
+            string name,
+            Vector3 pos,
+            GameObject prefab,
+            string header,
+            string[] pages,
+            string idMateri = "",
+            string judulMateri = "",
+            int studyPhaseIndex = 0,
+            string spritePath = "")
         {
             GameObject npc = GameObject.Find(name);
             if (npc == null && prefab != null)
@@ -1405,21 +1636,42 @@ namespace Chapter3.Editor
             npc.transform.position = pos;
 
             var tutorial = GetOrAddComponent<TutorialNpc>(npc);
-            var fTitle = typeof(TutorialNpc).GetField("npcTitle", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (fTitle != null) fTitle.SetValue(tutorial, header);
+            SerializedObject soNpc = new SerializedObject(tutorial);
+            soNpc.FindProperty("npcTitle").stringValue = header;
 
-            var tutPages = new List<TutorialPage>();
-            if (pages != null)
+            SerializedProperty pagesProp = soNpc.FindProperty("pages");
+            int count = pages != null ? pages.Length : 0;
+            pagesProp.arraySize = count;
+            for (int i = 0; i < count; i++)
             {
-                for (int i = 0; i < pages.Length; i++)
-                {
-                    string pTitle = (i == 0) ? "Ikhtisar Panduan" : (i == 1 ? "Target Bangunan" : "Petunjuk & Tips");
-                    tutPages.Add(new TutorialPage(pTitle, pages[i]));
-                }
+                string pTitle = (i == 0) ? "Ikhtisar Panduan" : (i == 1 ? "Target Bangunan" : "Petunjuk & Tips");
+                SerializedProperty elem = pagesProp.GetArrayElementAtIndex(i);
+                elem.FindPropertyRelative("pageTitle").stringValue = pTitle;
+                elem.FindPropertyRelative("pageContent").stringValue = pages[i];
             }
 
-            var fPages = typeof(TutorialNpc).GetField("pages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (fPages != null) fPages.SetValue(tutorial, tutPages);
+            if (!string.IsNullOrEmpty(spritePath))
+            {
+                Sprite sp = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+                SerializedProperty spMat = soNpc.FindProperty("studyMaterial");
+                if (spMat != null)
+                {
+                    spMat.FindPropertyRelative("idMateri").stringValue = idMateri;
+                    spMat.FindPropertyRelative("judulMateri").stringValue = judulMateri;
+                    spMat.FindPropertyRelative("jumlahHalaman").intValue = 1;
+                    spMat.FindPropertyRelative("tombolGeserKiriKanan").boolValue = true;
+                    spMat.FindPropertyRelative("masukKeJurnal").boolValue = true;
+                    SerializedProperty pagesArr = spMat.FindPropertyRelative("gambarHalaman");
+                    pagesArr.arraySize = 1;
+                    pagesArr.GetArrayElementAtIndex(0).objectReferenceValue = sp;
+                }
+                soNpc.FindProperty("studyPhaseIndex").intValue = studyPhaseIndex;
+                soNpc.FindProperty("showStudyMaterialOnly").boolValue = false;
+            }
+
+            soNpc.ApplyModifiedProperties();
+            EditorUtility.SetDirty(tutorial);
+
             return tutorial;
         }
 

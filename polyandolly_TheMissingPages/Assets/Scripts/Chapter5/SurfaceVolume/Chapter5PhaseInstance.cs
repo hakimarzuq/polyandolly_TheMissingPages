@@ -1,0 +1,968 @@
+using System;
+using UnityEngine;
+using PolyAndOlly.UI;
+using Chapter4.AreaPerimeter;
+
+namespace Chapter5.SurfaceVolume
+{
+    public enum Chapter5PhaseState
+    {
+        LockedByNpc = 0,
+        SurfaceAreaStep = 1,
+        AnimatingShell = 2,
+        VolumeStep = 3,
+        AnimatingFill = 4,
+        Completed = 5
+    }
+
+    /// <summary>
+    /// Mengatur satu pulau/fase di Chapter 5 Revisi (Bukit Kincir Angin Penggilingan):
+    /// 1) Terkunci sampai pemain berbicara dengan NPC Penjaga Pulau (blueprint tersembunyi & keypad non-aktif).
+    /// 2) Memilih 1 dari 3 preset ukuran secara acak dan memperbarui patok 3D di lapangan.
+    /// 3) Tahap 1 (Luas Permukaan / Lp): membangun seluruh dinding luar beserta tutup atas semi-transparan (kertas kalkir).
+    /// 4) Tahap 2 (Volume / V): mengisi ruang bagian dalam hingga penuh, mengunci tutup atas menjadi solid, dan menurunkan jembatan lipat / mengangkat gerbang mekanis.
+    /// 5) Jika jawaban salah saat menekan ENTER, papan tulis memberi tanda silang merah + buzzer dan kotak jawaban otomatis ter-reset kosong.
+    /// </summary>
+    public class Chapter5PhaseInstance : MonoBehaviour
+    {
+        [Header("Phase Identity")]
+        [SerializeField] private int phaseIndex = 0;
+        [SerializeField] private string islandTitle = "Rumah Merpati Pos";
+        [SerializeField] private string npcDisplayName = "Pak Petugas Bagas";
+        [SerializeField] private Chapter5SolidType solidType = Chapter5SolidType.Cube;
+
+        [Header("Scene References")]
+        [SerializeField] private TutorialNpc phaseNpc;
+        [SerializeField] private PaperNumberGrid paperGrid;
+        [SerializeField] private ChalkboardController chalkboard;
+        [SerializeField] private Chapter5SolidPlot solidPlot;
+        [SerializeField] private Chapter5FoldingBridge exitBridgeOrGate;
+
+        [Header("Random Seed Config")]
+        [SerializeField] private bool useFixedSeed = false;
+        [SerializeField] private int randomSeed = 5051;
+
+        [Header("Runtime Active Preset & Answers")]
+        [SerializeField] private int activePresetIndex = 0;
+        [SerializeField] private int dimA = 4;
+        [SerializeField] private int dimB = 4;
+        [SerializeField] private int dimC = 4;
+        [SerializeField] private int dimH = 4;
+        [SerializeField] private int expectedSurfaceArea = 96;
+        [SerializeField] private int expectedVolume = 64;
+
+        [Header("Editable Chalkboard Text Overrides (Otomatis Terisi Default & Sinkron dengan TMP)")]
+        [SerializeField] private string customLockedFeedback = "";
+        [SerializeField] private string customStage1Header = "";
+        [SerializeField] private string customStage2Header = "";
+        [TextArea(2, 4)]
+        [SerializeField] private string customStage1Formula = "";
+        [TextArea(2, 4)]
+        [SerializeField] private string customStage2Formula = "";
+        [TextArea(2, 3)]
+        [SerializeField] private string customKeypadHint = "";
+        [TextArea(2, 3)]
+        [SerializeField] private string customWrongFeedback = "";
+        [TextArea(2, 3)]
+        [SerializeField] private string customSurfaceAreaPraise = "";
+        [TextArea(2, 3)]
+        [SerializeField] private string customVolumePraise = "";
+
+        [HideInInspector] [SerializeField] private int lastPreviewMode = -1;
+        [HideInInspector] [SerializeField] private string lastRenderedHeader = "";
+        [HideInInspector] [SerializeField] private string lastRenderedFormula = "";
+        [HideInInspector] [SerializeField] private string lastRenderedFeedback = "";
+
+        private struct SolidPresetSpec
+        {
+            public int a;
+            public int b;
+            public int c;
+            public int h;
+            public int expectedLp;
+            public int expectedV;
+        }
+
+        // Fase 1 — Kubus (s)
+        private static readonly SolidPresetSpec[] s_CubePresets =
+        {
+            new SolidPresetSpec { a = 4, b = 4, c = 4, h = 4, expectedLp = 96,  expectedV = 64  }, // Set A: s=4
+            new SolidPresetSpec { a = 5, b = 5, c = 5, h = 5, expectedLp = 150, expectedV = 125 }, // Set B: s=5
+            new SolidPresetSpec { a = 7, b = 7, c = 7, h = 7, expectedLp = 294, expectedV = 343 }, // Set C: s=7
+        };
+
+        // Fase 2 — Balok (p, l, t)
+        private static readonly SolidPresetSpec[] s_CuboidPresets =
+        {
+            new SolidPresetSpec { a = 6,  b = 4, c = 0, h = 3, expectedLp = 108, expectedV = 72  }, // Set A: 6x4x3
+            new SolidPresetSpec { a = 8,  b = 5, c = 0, h = 4, expectedLp = 184, expectedV = 160 }, // Set B: 8x5x4
+            new SolidPresetSpec { a = 10, b = 4, c = 0, h = 5, expectedLp = 220, expectedV = 200 }, // Set C: 10x4x5
+        };
+
+        // Fase 2 — Tenda Kemah Penjelajah (Prisma Segitiga Sama Kaki: a, t_tri, s, tp)
+        // Urutan terbalik: Tahap 1 = Volume (V), Tahap 2 = Luas Permukaan (Lp)
+        private static readonly SolidPresetSpec[] s_PrismPresets =
+        {
+            new SolidPresetSpec { a = 6, b = 4, c = 5, h = 5, expectedLp = 104, expectedV = 60 }, // Set A: a=6, t△=4, s=5, tp=5
+            new SolidPresetSpec { a = 6, b = 4, c = 5, h = 8, expectedLp = 152, expectedV = 96 }, // Set B: a=6, t△=4, s=5, tp=8
+            new SolidPresetSpec { a = 8, b = 3, c = 5, h = 6, expectedLp = 132, expectedV = 72 }, // Set C: a=8, t△=3, s=5, tp=6
+        };
+
+        // Fase 4 — Tabung Silo (r, t) dengan pi = 22/7
+        private static readonly SolidPresetSpec[] s_CylinderPresets =
+        {
+            new SolidPresetSpec { a = 7, b = 0, c = 0, h = 3,  expectedLp = 440, expectedV = 462  }, // Set A: r=7, t=3
+            new SolidPresetSpec { a = 7, b = 0, c = 0, h = 8,  expectedLp = 660, expectedV = 1232 }, // Set B: r=7, t=8
+            new SolidPresetSpec { a = 7, b = 0, c = 0, h = 10, expectedLp = 748, expectedV = 1540 }, // Set C: r=7, t=10
+        };
+
+        private const string KeypadHintLine =
+            "Injak angka 0-9 di kertas keypad, HAPUS untuk menghapus 1 digit, dan ENTER untuk memeriksa jawaban.";
+        private const string WrongResetFeedbackLine =
+            "Jawabanmu kurang tepat! Kotak jawaban di-reset kosong, ayo hitung ulang!";
+        private const string StackedPiFraction = "<line-height=78%><u>22</u>\n7</line-height>";
+
+        private Chapter5PhaseState _state = Chapter5PhaseState.LockedByNpc;
+        private bool _npcUnlocked;
+        private string _typedInput = string.Empty;
+        private System.Random _rng;
+
+        public int PhaseIndex => phaseIndex;
+        public string IslandTitle => islandTitle;
+        public string NpcDisplayName => npcDisplayName;
+        public Chapter5SolidType SolidType => solidType;
+        public bool IsVolumeFirstOrder => solidType == Chapter5SolidType.TriangularPrism;
+        public Chapter5PhaseState CurrentState => _state;
+        public bool IsNpcUnlocked => _npcUnlocked;
+        public string TypedKeypadInput => _typedInput;
+        public int ActivePresetIndex => activePresetIndex;
+        public int DimA => dimA;
+        public int DimB => dimB;
+        public int DimC => dimC;
+        public int DimH => dimH;
+        public int ExpectedSurfaceArea => expectedSurfaceArea;
+        public int ExpectedVolume => expectedVolume;
+        public TutorialNpc PhaseNpc => phaseNpc;
+        public PaperNumberGrid PaperGrid => paperGrid;
+        public ChalkboardController Chalkboard => chalkboard;
+        public Chapter5SolidPlot SolidPlot => solidPlot;
+        public Chapter5FoldingBridge ExitBridgeOrGate => exitBridgeOrGate;
+
+        public event Action<Chapter5PhaseInstance> OnPhaseStateChanged;
+        public event Action<Chapter5PhaseInstance> OnPhaseCompleted;
+
+        public void ConfigurePhase(
+            int index,
+            string title,
+            string npcName,
+            Chapter5SolidType type,
+            TutorialNpc npc,
+            PaperNumberGrid grid,
+            ChalkboardController board,
+            Chapter5SolidPlot plot,
+            Chapter5FoldingBridge exitBridge)
+        {
+            phaseIndex = index;
+            islandTitle = title;
+            npcDisplayName = npcName;
+            solidType = type;
+            phaseNpc = npc;
+            paperGrid = grid;
+            chalkboard = board;
+            solidPlot = plot;
+            exitBridgeOrGate = exitBridge;
+            ApplyPresetByIndex(0);
+            PopulateDefaultEditableTextsIfEmpty();
+        }
+
+        private void Awake()
+        {
+            BindListeners();
+        }
+
+        private void Start()
+        {
+            InitializeLockState();
+        }
+
+        private void OnDestroy()
+        {
+            UnbindListeners();
+        }
+
+        private void BindListeners()
+        {
+            if (phaseNpc != null)
+            {
+                phaseNpc.OnDialogClosed.RemoveListener(HandleNpcDialogClosed);
+                phaseNpc.OnDialogClosed.AddListener(HandleNpcDialogClosed);
+            }
+
+            if (paperGrid != null)
+            {
+                paperGrid.OnKeypadKeyPressed -= HandleKeypadKeyPressed;
+                paperGrid.OnKeypadKeyPressed += HandleKeypadKeyPressed;
+            }
+        }
+
+        private void UnbindListeners()
+        {
+            if (phaseNpc != null)
+            {
+                phaseNpc.OnDialogClosed.RemoveListener(HandleNpcDialogClosed);
+            }
+
+            if (paperGrid != null)
+            {
+                paperGrid.OnKeypadKeyPressed -= HandleKeypadKeyPressed;
+            }
+        }
+
+        private System.Random GetOrCreateRng()
+        {
+            if (_rng == null)
+            {
+                int seed = useFixedSeed
+                    ? (randomSeed + phaseIndex * 131)
+                    : unchecked(Environment.TickCount * 397 ^ (GetHashCode() * 7919) ^ (phaseIndex * 1013));
+                _rng = new System.Random(seed);
+            }
+            return _rng;
+        }
+
+        public void SetFixedRandomSeed(int seed)
+        {
+            useFixedSeed = true;
+            randomSeed = seed;
+            _rng = new System.Random(seed);
+        }
+
+        public void RollRandomPreset()
+        {
+            SolidPresetSpec[] table = GetPresetTable();
+            int idx = GetOrCreateRng().Next(0, table.Length);
+            ApplyPresetByIndex(idx);
+        }
+
+        public void ApplyPresetByIndex(int presetIdx)
+        {
+            SolidPresetSpec[] table = GetPresetTable();
+            activePresetIndex = Mathf.Clamp(presetIdx, 0, table.Length - 1);
+            SolidPresetSpec spec = table[activePresetIndex];
+
+            dimA = spec.a;
+            dimB = spec.b;
+            dimC = spec.c;
+            dimH = spec.h;
+            expectedSurfaceArea = spec.expectedLp;
+            expectedVolume = spec.expectedV;
+
+            UpdateFieldStakeLabels();
+        }
+
+        private SolidPresetSpec[] GetPresetTable()
+        {
+            switch (solidType)
+            {
+                case Chapter5SolidType.Cube:
+                    return s_CubePresets;
+                case Chapter5SolidType.Cuboid:
+                    return s_CuboidPresets;
+                case Chapter5SolidType.TriangularPrism:
+                    return s_PrismPresets;
+                case Chapter5SolidType.CylinderSilo:
+                default:
+                    return s_CylinderPresets;
+            }
+        }
+
+        private void UpdateFieldStakeLabels()
+        {
+            if (solidPlot == null) return;
+
+            switch (solidType)
+            {
+                case Chapter5SolidType.Cube:
+                    solidPlot.ApplyCubeStakeLabels(dimA);
+                    break;
+                case Chapter5SolidType.Cuboid:
+                    solidPlot.ApplyCuboidStakeLabels(dimA, dimB, dimH);
+                    break;
+                case Chapter5SolidType.TriangularPrism:
+                    solidPlot.ApplyPrismStakeLabels(dimA, dimB, dimC, dimH);
+                    break;
+                case Chapter5SolidType.CylinderSilo:
+                    solidPlot.ApplyCylinderStakeLabels(dimA, dimH);
+                    break;
+            }
+        }
+
+        public void InitializeLockState()
+        {
+            _npcUnlocked = false;
+            _typedInput = string.Empty;
+            _state = Chapter5PhaseState.LockedByNpc;
+
+            RollRandomPreset();
+
+            if (paperGrid != null)
+            {
+                paperGrid.SetLocked(true, true);
+            }
+
+            if (solidPlot != null)
+            {
+                solidPlot.ResetToInitialWireframeState();
+                UpdateFieldStakeLabels();
+            }
+
+            if (exitBridgeOrGate != null)
+            {
+                if (exitBridgeOrGate.StartAlwaysOpen)
+                    exitBridgeOrGate.SetOpenImmediate();
+                else
+                    exitBridgeOrGate.ResetToClosedImmediate();
+            }
+
+            if (chalkboard != null)
+            {
+                chalkboard.SetBlueprintHiddenLockedDisplay(
+                    islandTitle,
+                    GetLockedFeedbackText());
+            }
+
+            OnPhaseStateChanged?.Invoke(this);
+        }
+
+        public void HandleNpcDialogClosed()
+        {
+            UnlockPhaseByNpc();
+        }
+
+        public void UnlockPhaseByNpc()
+        {
+            if (_npcUnlocked && _state != Chapter5PhaseState.LockedByNpc) return;
+
+            _npcUnlocked = true;
+            _typedInput = string.Empty;
+            _state = IsVolumeFirstOrder
+                ? Chapter5PhaseState.VolumeStep
+                : Chapter5PhaseState.SurfaceAreaStep;
+
+            if (paperGrid != null)
+            {
+                paperGrid.SetLocked(false);
+                paperGrid.ResetKeypadTrackers(true);
+            }
+
+            RefreshLiveChalkboard();
+            OnPhaseStateChanged?.Invoke(this);
+        }
+
+        public void HandleKeypadKeyPressed(int keyCode)
+        {
+            if (!_npcUnlocked) return;
+            if (_state != Chapter5PhaseState.SurfaceAreaStep && _state != Chapter5PhaseState.VolumeStep)
+                return;
+
+            if (keyCode >= 0 && keyCode <= 9)
+            {
+                if (_typedInput.Length < 5)
+                {
+                    if (_typedInput == "0") _typedInput = keyCode.ToString();
+                    else _typedInput += keyCode.ToString();
+                    RefreshLiveChalkboard();
+                }
+            }
+            else if (keyCode == PaperNumberTile.BackspaceKeyCode)
+            {
+                if (_typedInput.Length > 0)
+                {
+                    _typedInput = _typedInput.Substring(0, _typedInput.Length - 1);
+                }
+                RefreshLiveChalkboard();
+            }
+            else if (keyCode == PaperNumberTile.EnterKeyCode)
+            {
+                SubmitKeypadAnswer();
+            }
+        }
+
+        private void SubmitKeypadAnswer()
+        {
+            if (string.IsNullOrEmpty(_typedInput))
+            {
+                return;
+            }
+
+            if (!int.TryParse(_typedInput, out int typedVal))
+            {
+                _typedInput = string.Empty;
+                RefreshLiveChalkboard();
+                return;
+            }
+
+            int lpStageIdx = IsVolumeFirstOrder ? 1 : 0;
+            int vStageIdx = IsVolumeFirstOrder ? 0 : 1;
+
+            if (_state == Chapter5PhaseState.SurfaceAreaStep)
+            {
+                if (typedVal == expectedSurfaceArea)
+                {
+                    string acceptedDigits = _typedInput;
+                    _state = Chapter5PhaseState.AnimatingShell;
+                    if (paperGrid != null) paperGrid.SetLocked(true);
+
+                    chalkboard?.ShowBlueprintCorrect(
+                        lpStageIdx,
+                        acceptedDigits,
+                        GetSurfaceAreaSolvedPraise(),
+                        $"Benar!\n<b>{acceptedDigits} {GetAreaUnit()}</b>");
+                    OnPhaseStateChanged?.Invoke(this);
+
+                    if (solidPlot != null) solidPlot.PlayShellBuildSequence(HandleShellBuildComplete);
+                    else HandleShellBuildComplete();
+                }
+                else
+                {
+                    // Aturan 2: Saat jawaban salah, kotak jawaban otomatis ter-reset kosong agar pemain menghitung ulang
+                    _typedInput = string.Empty;
+                    chalkboard?.ShowBlueprintWrong(
+                        lpStageIdx,
+                        "...",
+                        GetWrongFeedbackText(),
+                        BuildFormulaStatusLine(lpStageIdx));
+                    solidPlot?.PulsePlotError();
+                }
+            }
+            else if (_state == Chapter5PhaseState.VolumeStep)
+            {
+                if (typedVal == expectedVolume)
+                {
+                    string acceptedDigits = _typedInput;
+                    _state = Chapter5PhaseState.AnimatingFill;
+                    if (paperGrid != null) paperGrid.SetLocked(true);
+
+                    chalkboard?.ShowBlueprintCorrect(
+                        vStageIdx,
+                        acceptedDigits,
+                        GetVolumeSolvedPraise(),
+                        $"Benar!\n<b>{acceptedDigits} {GetVolumeUnit()}</b>");
+                    OnPhaseStateChanged?.Invoke(this);
+
+                    if (solidPlot != null) solidPlot.PlayVolumeFillSequence(HandleVolumeFillComplete);
+                    else HandleVolumeFillComplete();
+                }
+                else
+                {
+                    // Aturan 2: Saat jawaban salah, kotak jawaban otomatis ter-reset kosong agar pemain menghitung ulang
+                    _typedInput = string.Empty;
+                    chalkboard?.ShowBlueprintWrong(
+                        vStageIdx,
+                        "...",
+                        GetWrongFeedbackText(),
+                        BuildFormulaStatusLine(vStageIdx));
+                    solidPlot?.PulsePlotError();
+                }
+            }
+        }
+
+        private void HandleShellBuildComplete()
+        {
+            if (IsVolumeFirstOrder)
+            {
+                _state = Chapter5PhaseState.Completed;
+                if (exitBridgeOrGate != null)
+                {
+                    exitBridgeOrGate.PlayOpenSequence();
+                }
+                OnPhaseStateChanged?.Invoke(this);
+                OnPhaseCompleted?.Invoke(this);
+                return;
+            }
+
+            _typedInput = string.Empty;
+            _state = Chapter5PhaseState.VolumeStep;
+
+            if (paperGrid != null)
+            {
+                paperGrid.SetLocked(false);
+                paperGrid.ResetKeypadTrackers(true);
+            }
+
+            RefreshLiveChalkboard();
+            OnPhaseStateChanged?.Invoke(this);
+        }
+
+        private void HandleVolumeFillComplete()
+        {
+            if (IsVolumeFirstOrder)
+            {
+                _typedInput = string.Empty;
+                _state = Chapter5PhaseState.SurfaceAreaStep;
+
+                if (paperGrid != null)
+                {
+                    paperGrid.SetLocked(false);
+                    paperGrid.ResetKeypadTrackers(true);
+                }
+
+                RefreshLiveChalkboard();
+                OnPhaseStateChanged?.Invoke(this);
+                return;
+            }
+
+            _state = Chapter5PhaseState.Completed;
+
+            if (exitBridgeOrGate != null)
+            {
+                exitBridgeOrGate.PlayOpenSequence();
+            }
+
+            OnPhaseStateChanged?.Invoke(this);
+            OnPhaseCompleted?.Invoke(this);
+        }
+
+        public void RefreshLiveChalkboard(string customHint = null)
+        {
+            if (chalkboard == null) return;
+
+            int stageIdx;
+            if (IsVolumeFirstOrder)
+            {
+                stageIdx = (_state == Chapter5PhaseState.SurfaceAreaStep ||
+                            _state == Chapter5PhaseState.AnimatingShell ||
+                            _state == Chapter5PhaseState.Completed) ? 1 : 0;
+            }
+            else
+            {
+                stageIdx = (_state == Chapter5PhaseState.VolumeStep ||
+                            _state == Chapter5PhaseState.AnimatingFill ||
+                            _state == Chapter5PhaseState.Completed) ? 1 : 0;
+            }
+
+            string header = BuildHeaderLine(stageIdx);
+            string formulaLine = BuildFormulaStatusLine(stageIdx);
+            string hint = customHint ?? GetKeypadHintText();
+
+            chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, hint, formulaLine);
+        }
+
+        /// <summary>
+        /// Mengisi seluruh field teks Inspector yang masih kosong dengan teks default aktif,
+        /// sehingga user langsung melihat kalimat asli saat klik 'Edit Teks'.
+        /// </summary>
+        public bool PopulateDefaultEditableTextsIfEmpty()
+        {
+            bool changed = false;
+            if (string.IsNullOrWhiteSpace(customLockedFeedback)) { customLockedFeedback = $"Bicara dengan {npcDisplayName} terlebih dulu!"; changed = true; }
+            if (string.IsNullOrWhiteSpace(customStage1Header)) { customStage1Header = BuildDefaultHeaderLine(0); changed = true; }
+            if (string.IsNullOrWhiteSpace(customStage2Header)) { customStage2Header = BuildDefaultHeaderLine(1); changed = true; }
+            if (string.IsNullOrWhiteSpace(customStage1Formula)) { customStage1Formula = BuildDefaultFormulaTemplate(0); changed = true; }
+            if (string.IsNullOrWhiteSpace(customStage2Formula)) { customStage2Formula = BuildDefaultFormulaTemplate(1); changed = true; }
+            if (string.IsNullOrWhiteSpace(customKeypadHint)) { customKeypadHint = KeypadHintLine; changed = true; }
+            if (string.IsNullOrWhiteSpace(customWrongFeedback)) { customWrongFeedback = WrongResetFeedbackLine; changed = true; }
+            if (string.IsNullOrWhiteSpace(customSurfaceAreaPraise)) { customSurfaceAreaPraise = GetDefaultSurfaceAreaSolvedPraise(); changed = true; }
+            if (string.IsNullOrWhiteSpace(customVolumePraise)) { customVolumePraise = GetDefaultVolumeSolvedPraise(); changed = true; }
+            return changed;
+        }
+
+        [ContextMenu("Isi Ulang Semua Teks Default")]
+        public void ResetAllEditableTextsToDefault()
+        {
+            customLockedFeedback = $"Bicara dengan {npcDisplayName} terlebih dulu!";
+            customStage1Header = BuildDefaultHeaderLine(0);
+            customStage2Header = BuildDefaultHeaderLine(1);
+            customStage1Formula = BuildDefaultFormulaTemplate(0);
+            customStage2Formula = BuildDefaultFormulaTemplate(1);
+            customKeypadHint = KeypadHintLine;
+            customWrongFeedback = WrongResetFeedbackLine;
+            customSurfaceAreaPraise = GetDefaultSurfaceAreaSolvedPraise();
+            customVolumePraise = GetDefaultVolumeSolvedPraise();
+            int mode = lastPreviewMode >= 0 ? lastPreviewMode : 1;
+            ApplyEditModeChalkboardPreview(mode, activePresetIndex, syncTmpBeforeApply: false);
+        }
+
+        /// <summary>
+        /// Menyinkronkan editan langsung pada TextMeshPro papan tulis (HeaderText/FormulaText/FeedbackText)
+        /// ke field Chapter5PhaseInstance agar tidak pernah hilang saat pindah Set A/B/C, Tahap, atau Play Mode.
+        /// </summary>
+        public bool SyncManualTmpEditsIntoConfig()
+        {
+            bool changed = PopulateDefaultEditableTextsIfEmpty();
+            if (chalkboard == null) return changed;
+
+            // Jika scene belum memiliki snapshot baseline (migrasi pertama), tebak stage dari teks yang tampil
+            if (lastPreviewMode < 0)
+            {
+                string f = chalkboard.CurrentFormulaText;
+                if (f == "Terkunci" || f == "TERKUNCI")
+                {
+                    lastPreviewMode = 0;
+                    lastRenderedHeader = islandTitle;
+                    lastRenderedFormula = "Terkunci";
+                    lastRenderedFeedback = GetLockedFeedbackText();
+                }
+                else
+                {
+                    int inferredStage = chalkboard.CurrentHeaderText == BuildDefaultHeaderLine(1) ? 1 : 0;
+                    lastPreviewMode = inferredStage == 1 ? 2 : 1;
+                    lastRenderedHeader = BuildHeaderLine(inferredStage);
+                    lastRenderedFormula = BuildFormulaStatusLine(inferredStage, string.Empty);
+                    lastRenderedFeedback = GetKeypadHintText();
+                }
+            }
+
+            string curHeader = chalkboard.CurrentHeaderText;
+            string curFormula = chalkboard.CurrentFormulaText;
+            string curFeedback = chalkboard.CurrentFeedbackText;
+
+            switch (lastPreviewMode)
+            {
+                case 0: // Terkunci
+                    if (!string.Equals(curHeader, lastRenderedHeader, StringComparison.Ordinal))
+                    {
+                        islandTitle = curHeader;
+                        lastRenderedHeader = curHeader;
+                        changed = true;
+                    }
+                    if (!string.Equals(curFeedback, lastRenderedFeedback, StringComparison.Ordinal))
+                    {
+                        customLockedFeedback = curFeedback;
+                        lastRenderedFeedback = curFeedback;
+                        changed = true;
+                    }
+                    break;
+
+                case 1: // Tahap 1 Aktif
+                    if (!string.Equals(curHeader, lastRenderedHeader, StringComparison.Ordinal))
+                    {
+                        customStage1Header = curHeader;
+                        lastRenderedHeader = curHeader;
+                        changed = true;
+                    }
+                    if (!string.Equals(curFormula, lastRenderedFormula, StringComparison.Ordinal))
+                    {
+                        customStage1Formula = ConvertRenderedFormulaToTemplate(curFormula);
+                        lastRenderedFormula = curFormula;
+                        changed = true;
+                    }
+                    if (!string.Equals(curFeedback, lastRenderedFeedback, StringComparison.Ordinal))
+                    {
+                        customKeypadHint = curFeedback;
+                        lastRenderedFeedback = curFeedback;
+                        changed = true;
+                    }
+                    break;
+
+                case 2: // Tahap 2 Aktif
+                    if (!string.Equals(curHeader, lastRenderedHeader, StringComparison.Ordinal))
+                    {
+                        customStage2Header = curHeader;
+                        lastRenderedHeader = curHeader;
+                        changed = true;
+                    }
+                    if (!string.Equals(curFormula, lastRenderedFormula, StringComparison.Ordinal))
+                    {
+                        customStage2Formula = ConvertRenderedFormulaToTemplate(curFormula);
+                        lastRenderedFormula = curFormula;
+                        changed = true;
+                    }
+                    if (!string.Equals(curFeedback, lastRenderedFeedback, StringComparison.Ordinal))
+                    {
+                        customKeypadHint = curFeedback;
+                        lastRenderedFeedback = curFeedback;
+                        changed = true;
+                    }
+                    break;
+
+                case 3: // Jawaban Benar ✓
+                    if (!string.Equals(curHeader, lastRenderedHeader, StringComparison.Ordinal))
+                    {
+                        customStage1Header = curHeader;
+                        lastRenderedHeader = curHeader;
+                        changed = true;
+                    }
+                    if (!string.Equals(curFeedback, lastRenderedFeedback, StringComparison.Ordinal))
+                    {
+                        if (IsVolumeFirstOrder) customVolumePraise = curFeedback;
+                        else customSurfaceAreaPraise = curFeedback;
+                        lastRenderedFeedback = curFeedback;
+                        changed = true;
+                    }
+                    break;
+
+                case 4: // Jawaban Salah ✗
+                    if (!string.Equals(curHeader, lastRenderedHeader, StringComparison.Ordinal))
+                    {
+                        customStage1Header = curHeader;
+                        lastRenderedHeader = curHeader;
+                        changed = true;
+                    }
+                    if (!string.Equals(curFormula, lastRenderedFormula, StringComparison.Ordinal))
+                    {
+                        customStage1Formula = ConvertRenderedFormulaToTemplate(curFormula);
+                        lastRenderedFormula = curFormula;
+                        changed = true;
+                    }
+                    if (!string.Equals(curFeedback, lastRenderedFeedback, StringComparison.Ordinal))
+                    {
+                        customWrongFeedback = curFeedback;
+                        lastRenderedFeedback = curFeedback;
+                        changed = true;
+                    }
+                    break;
+            }
+
+            return changed;
+        }
+
+        private static string ConvertRenderedFormulaToTemplate(string rendered)
+        {
+            if (string.IsNullOrEmpty(rendered)) return string.Empty;
+            if (rendered.Contains("{0}")) return rendered;
+            if (rendered.Contains("<b>...</b>")) return rendered.Replace("<b>...</b>", "{0}");
+            int dotsIdx = rendered.IndexOf("...", StringComparison.Ordinal);
+            if (dotsIdx >= 0)
+            {
+                return rendered.Substring(0, dotsIdx) + "{0}" + rendered.Substring(dotsIdx + 3);
+            }
+            return rendered;
+        }
+
+        /// <summary>
+        /// Helper khusus Edit Mode Inspect & Polish untuk meninjau seluruh status papan tulis
+        /// (0 = Terkunci, 1 = Tahap 1 Aktif, 2 = Tahap 2 Aktif, 3 = Jawaban Benar ✓, 4 = Jawaban Salah ✗)
+        /// tanpa menjalankan Coroutine atau Audio. Otomatis menyinkronkan editan TMP user lebih dulu.
+        /// </summary>
+        public void ApplyEditModeChalkboardPreview(int previewMode, int presetIndex = -1, bool syncTmpBeforeApply = true)
+        {
+            if (syncTmpBeforeApply)
+            {
+                SyncManualTmpEditsIntoConfig();
+            }
+
+            if (presetIndex >= 0)
+            {
+                ApplyPresetByIndex(presetIndex);
+            }
+            else
+            {
+                UpdateFieldStakeLabels();
+            }
+
+            if (chalkboard == null) return;
+
+            switch (previewMode)
+            {
+                case 0: // Terkunci
+                    chalkboard.SetBlueprintHiddenLockedDisplay(islandTitle, GetLockedFeedbackText());
+                    break;
+
+                case 1: // Tahap 1 Aktif
+                    chalkboard.PreviewBlueprintMarkImmediate(
+                        0,
+                        BuildHeaderLine(0),
+                        "...",
+                        BuildFormulaStatusLine(0, string.Empty),
+                        GetKeypadHintText(),
+                        showCheckmark: false,
+                        showCrossmark: false);
+                    break;
+
+                case 2: // Tahap 2 Aktif
+                    chalkboard.PreviewBlueprintMarkImmediate(
+                        1,
+                        BuildHeaderLine(1),
+                        "...",
+                        BuildFormulaStatusLine(1, string.Empty),
+                        GetKeypadHintText(),
+                        showCheckmark: false,
+                        showCrossmark: false);
+                    break;
+
+                case 3: // Jawaban Benar (✓) — tampilkan jawaban Tahap 1
+                {
+                    int answerVal = IsVolumeFirstOrder ? expectedVolume : expectedSurfaceArea;
+                    string unit = IsVolumeFirstOrder ? GetVolumeUnit() : GetAreaUnit();
+                    string praise = IsVolumeFirstOrder ? GetVolumeSolvedPraise() : GetSurfaceAreaSolvedPraise();
+                    chalkboard.PreviewBlueprintMarkImmediate(
+                        0,
+                        BuildHeaderLine(0),
+                        answerVal.ToString(),
+                        $"Benar!\n<b>{answerVal} {unit}</b>",
+                        praise,
+                        showCheckmark: true,
+                        showCrossmark: false);
+                    break;
+                }
+
+                case 4: // Jawaban Salah (✗)
+                    chalkboard.PreviewBlueprintMarkImmediate(
+                        0,
+                        BuildHeaderLine(0),
+                        "?",
+                        BuildFormulaStatusLine(0, string.Empty),
+                        GetWrongFeedbackText(),
+                        showCheckmark: false,
+                        showCrossmark: true);
+                    break;
+            }
+
+            lastPreviewMode = previewMode;
+            lastRenderedHeader = chalkboard.CurrentHeaderText;
+            lastRenderedFormula = chalkboard.CurrentFormulaText;
+            lastRenderedFeedback = chalkboard.CurrentFeedbackText;
+        }
+
+        private string GetLockedFeedbackText()
+        {
+            return string.IsNullOrWhiteSpace(customLockedFeedback)
+                ? $"Bicara dengan {npcDisplayName} terlebih dulu!"
+                : customLockedFeedback;
+        }
+
+        private string GetKeypadHintText()
+        {
+            return string.IsNullOrWhiteSpace(customKeypadHint) ? KeypadHintLine : customKeypadHint;
+        }
+
+        private string GetWrongFeedbackText()
+        {
+            return string.IsNullOrWhiteSpace(customWrongFeedback) ? WrongResetFeedbackLine : customWrongFeedback;
+        }
+
+        private string BuildHeaderLine(int stageIdx)
+        {
+            if (stageIdx == 0 && !string.IsNullOrWhiteSpace(customStage1Header))
+                return customStage1Header;
+            if (stageIdx != 0 && !string.IsNullOrWhiteSpace(customStage2Header))
+                return customStage2Header;
+
+            return BuildDefaultHeaderLine(stageIdx);
+        }
+
+        private string BuildDefaultHeaderLine(int stageIdx)
+        {
+            switch (solidType)
+            {
+                case Chapter5SolidType.Cube:
+                    return stageIdx == 0
+                        ? "Hitung luas permukaan rumah merpati!"
+                        : "Hitung volume rumah merpati!";
+                case Chapter5SolidType.Cuboid:
+                    return stageIdx == 0
+                        ? "Hitung luas permukaan bak!"
+                        : "Hitung volume bak tepung!";
+                case Chapter5SolidType.TriangularPrism:
+                    return stageIdx == 0
+                        ? "Hitung volume ruang tenda!"
+                        : "Hitung luas kain terpal tenda!";
+                case Chapter5SolidType.CylinderSilo:
+                default:
+                    return stageIdx == 0
+                        ? "Hitung luas permukaan menara!"
+                        : "Hitung volume menara kincir!";
+            }
+        }
+
+        private string BuildFormulaStatusLine(int stageIdx, string overrideInput = null)
+        {
+            string activeTyped = overrideInput != null ? overrideInput : _typedInput;
+            string typedDisp = string.IsNullOrEmpty(activeTyped) ? "..." : $"<b>{activeTyped}</b>";
+
+            string customTemplate = stageIdx == 0 ? customStage1Formula : customStage2Formula;
+            if (!string.IsNullOrWhiteSpace(customTemplate))
+            {
+                return customTemplate.Contains("{0}")
+                    ? customTemplate.Replace("{0}", typedDisp)
+                    : customTemplate;
+            }
+
+            return BuildDefaultFormulaTemplate(stageIdx).Replace("{0}", typedDisp);
+        }
+
+        private string BuildDefaultFormulaTemplate(int stageIdx)
+        {
+            switch (solidType)
+            {
+                case Chapter5SolidType.Cube:
+                    return stageIdx == 0
+                        ? "Lp = 6 × s²\ns = rusuk\nJawaban: {0} m²"
+                        : "V = s³\n(s × s × s)\nJawaban: {0} m³";
+
+                case Chapter5SolidType.Cuboid:
+                    return stageIdx == 0
+                        ? "Lp = 2 × (p×l + p×t + l×t)\nJawaban: {0} m²"
+                        : "V = p × l × t\nJawaban: {0} m³";
+
+                case Chapter5SolidType.TriangularPrism:
+                    return stageIdx == 0
+                        ? "V = (½ × a × t△) × tp\nKerangka & Isi Tenda\nJawaban: {0} m³"
+                        : "Lp = (2 × L alas) + (K alas × tp)\nL alas = ½×a×t△ | K alas = a+s+s\nJawaban: {0} m²";
+
+                case Chapter5SolidType.CylinderSilo:
+                default:
+                    return stageIdx == 0
+                        ? $"Lp = 2 × π × r × (r + t)\nπ = {StackedPiFraction}\nJawaban: {{0}} m²"
+                        : $"V = π × r² × t\nπ = {StackedPiFraction}\nJawaban: {{0}} m³";
+            }
+        }
+
+        private string GetAreaUnit()
+        {
+            return "m²";
+        }
+
+        private string GetVolumeUnit()
+        {
+            return "m³";
+        }
+
+        private string GetSurfaceAreaSolvedPraise()
+        {
+            return string.IsNullOrWhiteSpace(customSurfaceAreaPraise)
+                ? GetDefaultSurfaceAreaSolvedPraise()
+                : customSurfaceAreaPraise;
+        }
+
+        private string GetDefaultSurfaceAreaSolvedPraise()
+        {
+            switch (solidType)
+            {
+                case Chapter5SolidType.Cube:
+                    return "Benar! Keenam sisi kardus melipat membentuk Rumah Merpati Kubus!";
+                case Chapter5SolidType.Cuboid:
+                    return "Benar! Dinding bak balok dan tutup atas transparan segera dipasang!";
+                case Chapter5SolidType.TriangularPrism:
+                    return "Benar! Kain terpal membungkus tenda dan bendera berkibar gagah melawan angin!";
+                case Chapter5SolidType.CylinderSilo:
+                default:
+                    return "Benar! Dinding menara kincir dan jendela mika transparan segera dibangun!";
+            }
+        }
+
+        private string GetVolumeSolvedPraise()
+        {
+            return string.IsNullOrWhiteSpace(customVolumePraise)
+                ? GetDefaultVolumeSolvedPraise()
+                : customVolumePraise;
+        }
+
+        private string GetDefaultVolumeSolvedPraise()
+        {
+            switch (solidType)
+            {
+                case Chapter5SolidType.Cube:
+                    return "Benar! Sarang jerami & merpati origami terisi penuh, ayo lanjut jelajahi Pulau 2!";
+                case Chapter5SolidType.Cuboid:
+                    return "Benar! Kincir mengisi bak dengan karung tepung!";
+                case Chapter5SolidType.TriangularPrism:
+                    return "Benar! Kerangka kayu tenda dan seluruh perbekalan di dalamnya segera muncul!";
+                case Chapter5SolidType.CylinderSilo:
+                default:
+                    return "Benar! Mesin roda gigi terakit, baling-baling berputar kencang, dan daya mengalir lewat kabel ke Mesin Vacuum!";
+            }
+        }
+    }
+}

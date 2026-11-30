@@ -12,41 +12,77 @@ namespace Chapter4.AreaPerimeter
     /// </summary>
     public class PaperNumberGrid : MonoBehaviour
     {
-        [Header("Tiles (1..20)")]
+        [Header("Tiles")]
         [SerializeField] private List<PaperNumberTile> tiles = new List<PaperNumberTile>();
 
-        [Header("Evaluation Timing")]
+        [Header("Mode & Evaluation Timing")]
+        [SerializeField] private bool isKeypadMode = false;
         [SerializeField] private float settleDelay = 0.60f;
+        [SerializeField] private float keypadPressDelay = 0.20f;
         [SerializeField] private float minPlayerHeight = -0.6f;
         [SerializeField] private float maxPlayerHeight = 2.6f;
 
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
 
+        private struct PlayerKeypadTracker
+        {
+            public int activeKey;
+            public float dwellTimer;
+            public bool firedForCurrentStep;
+        }
+
         private PolyController _poly;
         private OllyController _olly;
 
-        private int _currentPolyNumber;
-        private int _currentOllyNumber;
+        private int _currentPolyNumber = PaperNumberTile.NoTileCode;
+        private int _currentOllyNumber = PaperNumberTile.NoTileCode;
         private float _settleTimer;
         private bool _settledForCurrentPair;
         private bool _isLocked = true;
 
+        private PlayerKeypadTracker _polyKeypad;
+        private PlayerKeypadTracker _ollyKeypad;
+
         // Mencegah langsung memicu evaluasi pada pasangan angka lama tepat setelah transisi step / jawaban salah
         private bool _requireChangeBeforeEval;
-        private int _lockedPairPoly;
-        private int _lockedPairOlly;
+        private int _lockedPairPoly = PaperNumberTile.NoTileCode;
+        private int _lockedPairOlly = PaperNumberTile.NoTileCode;
 
-        public int CurrentPolyNumber => _currentPolyNumber;
-        public int CurrentOllyNumber => _currentOllyNumber;
+        public bool IsKeypadMode => isKeypadMode;
+        public int CurrentPolyNumber => _currentPolyNumber == PaperNumberTile.NoTileCode ? 0 : _currentPolyNumber;
+        public int CurrentOllyNumber => _currentOllyNumber == PaperNumberTile.NoTileCode ? 0 : _currentOllyNumber;
         public bool IsLocked => _isLocked;
 
         public event Action<int, int> OnSelectionChanged;
         public event Action<int, int> OnSelectionSettled;
+        public event Action<int> OnKeypadKeyPressed;
 
         public void SetTiles(List<PaperNumberTile> newTiles)
         {
             tiles = newTiles ?? new List<PaperNumberTile>();
+        }
+
+        public void SetKeypadMode(bool enabled)
+        {
+            isKeypadMode = enabled;
+            ResetKeypadTrackers();
+        }
+
+        public void ResetKeypadTrackers(bool requireStepOffCurrent = true)
+        {
+            _polyKeypad = new PlayerKeypadTracker
+            {
+                activeKey = requireStepOffCurrent ? _currentPolyNumber : PaperNumberTile.NoTileCode,
+                dwellTimer = 0f,
+                firedForCurrentStep = requireStepOffCurrent && _currentPolyNumber != PaperNumberTile.NoTileCode
+            };
+            _ollyKeypad = new PlayerKeypadTracker
+            {
+                activeKey = requireStepOffCurrent ? _currentOllyNumber : PaperNumberTile.NoTileCode,
+                dwellTimer = 0f,
+                firedForCurrentStep = requireStepOffCurrent && _currentOllyNumber != PaperNumberTile.NoTileCode
+            };
         }
 
         public void SetLocked(bool locked, bool clearVisuals = false)
@@ -54,9 +90,10 @@ namespace Chapter4.AreaPerimeter
             _isLocked = locked;
             _settleTimer = 0f;
             _settledForCurrentPair = false;
+            ResetKeypadTrackers();
             if (locked && clearVisuals)
             {
-                RefreshTileVisuals(0, 0, true);
+                RefreshTileVisuals(PaperNumberTile.NoTileCode, PaperNumberTile.NoTileCode, true);
             }
             else if (!locked)
             {
@@ -96,7 +133,8 @@ namespace Chapter4.AreaPerimeter
         private void Start()
         {
             ResolvePlayers();
-            RefreshTileVisuals(0, 0, true);
+            ResetKeypadTrackers();
+            RefreshTileVisuals(PaperNumberTile.NoTileCode, PaperNumberTile.NoTileCode, true);
         }
 
         private void ResolvePlayers()
@@ -109,20 +147,20 @@ namespace Chapter4.AreaPerimeter
         {
             if (_poly == null || _olly == null) ResolvePlayers();
 
-            int polyNum = (_poly != null) ? DetectTileNumber(_poly.transform.position) : 0;
-            int ollyNum = (_olly != null) ? DetectTileNumber(_olly.transform.position) : 0;
+            int polyKey = (_poly != null) ? DetectTileKey(_poly.transform.position) : PaperNumberTile.NoTileCode;
+            int ollyKey = (_olly != null) ? DetectTileKey(_olly.transform.position) : PaperNumberTile.NoTileCode;
 
             if (_isLocked)
             {
-                _currentPolyNumber = polyNum;
-                _currentOllyNumber = ollyNum;
+                _currentPolyNumber = polyKey;
+                _currentOllyNumber = ollyKey;
                 return;
             }
 
-            if (polyNum != _currentPolyNumber || ollyNum != _currentOllyNumber)
+            if (polyKey != _currentPolyNumber || ollyKey != _currentOllyNumber)
             {
-                _currentPolyNumber = polyNum;
-                _currentOllyNumber = ollyNum;
+                _currentPolyNumber = polyKey;
+                _currentOllyNumber = ollyKey;
                 _settleTimer = 0f;
                 _settledForCurrentPair = false;
 
@@ -134,17 +172,26 @@ namespace Chapter4.AreaPerimeter
 
                 RefreshTileVisuals(_currentPolyNumber, _currentOllyNumber, false);
 
-                if ((polyNum > 0 || ollyNum > 0) && audioSource != null)
+                if ((polyKey != PaperNumberTile.NoTileCode || ollyKey != PaperNumberTile.NoTileCode) && audioSource != null && !isKeypadMode)
                 {
                     audioSource.pitch = 1f;
                     audioSource.PlayOneShot(Chapter4AudioSynth.GetPencilSelectClip(), 0.7f);
                 }
 
-                OnSelectionChanged?.Invoke(_currentPolyNumber, _currentOllyNumber);
+                OnSelectionChanged?.Invoke(CurrentPolyNumber, CurrentOllyNumber);
+            }
+
+            if (isKeypadMode)
+            {
+                UpdatePlayerKeypad(ref _polyKeypad, polyKey, Time.deltaTime);
+                UpdatePlayerKeypad(ref _ollyKeypad, ollyKey, Time.deltaTime);
+                return;
             }
 
             if (!_requireChangeBeforeEval &&
                 !_settledForCurrentPair &&
+                _currentPolyNumber != PaperNumberTile.NoTileCode &&
+                _currentOllyNumber != PaperNumberTile.NoTileCode &&
                 _currentPolyNumber > 0 &&
                 _currentOllyNumber > 0)
             {
@@ -157,15 +204,66 @@ namespace Chapter4.AreaPerimeter
             }
         }
 
-        private int DetectTileNumber(Vector3 worldPos)
+        private void UpdatePlayerKeypad(ref PlayerKeypadTracker tracker, int detectedKey, float dt)
+        {
+            if (detectedKey == PaperNumberTile.NoTileCode)
+            {
+                tracker.activeKey = PaperNumberTile.NoTileCode;
+                tracker.dwellTimer = 0f;
+                tracker.firedForCurrentStep = false;
+                return;
+            }
+
+            if (detectedKey != tracker.activeKey)
+            {
+                tracker.activeKey = detectedKey;
+                tracker.dwellTimer = 0f;
+                tracker.firedForCurrentStep = false;
+                return;
+            }
+
+            if (tracker.firedForCurrentStep) return;
+
+            tracker.dwellTimer += dt;
+            if (tracker.dwellTimer >= keypadPressDelay)
+            {
+                tracker.firedForCurrentStep = true;
+                PulseTile(detectedKey);
+
+                if (audioSource != null)
+                {
+                    audioSource.pitch = 1f;
+                    AudioClip clip = detectedKey == PaperNumberTile.BackspaceKeyCode
+                        ? Chapter4AudioSynth.GetBackspaceClip()
+                        : Chapter4AudioSynth.GetPencilSelectClip();
+                    audioSource.PlayOneShot(clip, 0.75f);
+                }
+
+                OnKeypadKeyPressed?.Invoke(detectedKey);
+            }
+        }
+
+        private void PulseTile(int keyCode)
+        {
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                if (tiles[i] != null && tiles[i].NumberValue == keyCode)
+                {
+                    tiles[i].TriggerKeyPressPulse();
+                    break;
+                }
+            }
+        }
+
+        private int DetectTileKey(Vector3 worldPos)
         {
             Vector3 localPos = transform.InverseTransformPoint(worldPos);
             if (localPos.y < minPlayerHeight || localPos.y > maxPlayerHeight)
             {
-                return 0;
+                return PaperNumberTile.NoTileCode;
             }
 
-            int bestNum = 0;
+            int bestKey = PaperNumberTile.NoTileCode;
             float bestDistSq = float.MaxValue;
 
             for (int i = 0; i < tiles.Count; i++)
@@ -183,22 +281,22 @@ namespace Chapter4.AreaPerimeter
                     if (distSq < bestDistSq)
                     {
                         bestDistSq = distSq;
-                        bestNum = tile.NumberValue;
+                        bestKey = tile.NumberValue;
                     }
                 }
             }
 
-            return bestNum;
+            return bestKey;
         }
 
-        private void RefreshTileVisuals(int polyNum, int ollyNum, bool immediate)
+        private void RefreshTileVisuals(int polyKey, int ollyKey, bool immediate)
         {
             for (int i = 0; i < tiles.Count; i++)
             {
                 PaperNumberTile tile = tiles[i];
                 if (tile == null) continue;
-                bool hasP = tile.NumberValue == polyNum && polyNum > 0;
-                bool hasO = tile.NumberValue == ollyNum && ollyNum > 0;
+                bool hasP = polyKey != PaperNumberTile.NoTileCode && tile.NumberValue == polyKey;
+                bool hasO = ollyKey != PaperNumberTile.NoTileCode && tile.NumberValue == ollyKey;
                 tile.SetOccupancy(hasP, hasO, immediate);
             }
         }

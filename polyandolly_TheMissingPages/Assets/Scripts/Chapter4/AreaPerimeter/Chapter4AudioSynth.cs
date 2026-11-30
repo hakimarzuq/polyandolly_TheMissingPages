@@ -17,6 +17,8 @@ namespace Chapter4.AreaPerimeter
         private static AudioClip _fencePopClip;
         private static AudioClip _waterGrowClip;
         private static AudioClip _phaseCompleteClip;
+        private static AudioClip _stonePlaceClip;
+        private static AudioClip _backspaceClip;
 
         public static AudioClip GetPencilSelectClip()
         {
@@ -118,6 +120,35 @@ namespace Chapter4.AreaPerimeter
                 });
             }
             return _phaseCompleteClip;
+        }
+
+        public static AudioClip GetStonePlaceClip()
+        {
+            if (_stonePlaceClip == null)
+            {
+                _stonePlaceClip = CreateClip("SFX_Ch4_StonePlace", 0.13f, (t, dur) =>
+                {
+                    float env = Mathf.Exp(-t * 28f);
+                    float thud = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(210f, 115f, t / dur) * t);
+                    float knock = Mathf.Sin(2f * Mathf.PI * 390f * t) * 0.35f;
+                    return (thud * 0.8f + knock) * env * 0.45f;
+                });
+            }
+            return _stonePlaceClip;
+        }
+
+        public static AudioClip GetBackspaceClip()
+        {
+            if (_backspaceClip == null)
+            {
+                _backspaceClip = CreateClip("SFX_Ch4_Backspace", 0.08f, (t, dur) =>
+                {
+                    float env = Mathf.Exp(-t * 40f);
+                    float freq = Mathf.Lerp(620f, 340f, t / dur);
+                    return Mathf.Sin(2f * Mathf.PI * freq * t) * env * 0.32f;
+                });
+            }
+            return _backspaceClip;
         }
 
         private static AudioClip CreateClip(string clipName, float durationSeconds, Func<float, float, float> sampleFunc)
