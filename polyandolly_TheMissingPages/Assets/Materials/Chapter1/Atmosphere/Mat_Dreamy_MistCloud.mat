@@ -8,19 +8,18 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Mat_Dreamy_MistCloud
-  m_Shader: {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}
+  m_Shader: {fileID: 4800000, guid: e66cdc2e5a522b4428979340536e5927, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _SURFACE_TYPE_TRANSPARENT
+  m_ValidKeywords: []
   m_InvalidKeywords:
   - _FLIPBOOKBLENDING_OFF
+  - _SURFACE_TYPE_TRANSPARENT
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 3000
-  stringTagMap:
-    RenderType: Transparent
+  m_CustomRenderQueue: 2980
+  stringTagMap: {}
   disabledShaderPasses:
   - SHADOWCASTER
   - DepthOnly
@@ -29,11 +28,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: a37477bac0cbf2348b15428ce0958d05, type: 3}
+        m_Texture: {fileID: 2800000, guid: a41035900a8ed534f94dd6bd713419c2, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 560f090b997ae5c45a247be78bb8e26f, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
@@ -51,6 +50,7 @@ Material:
     - _AlphaToMask: 0
     - _Blend: 0
     - _BlendOp: 0
+    - _BumpStrength: 1.35
     - _CameraFadingEnabled: 0
     - _CameraFarFadeDistance: 2
     - _CameraNearFadeDistance: 1
@@ -65,7 +65,9 @@ Material:
     - _DstBlendAlpha: 10
     - _FlipbookBlending: 0
     - _FlipbookMode: 0
+    - _ForwardScatter: 0.82
     - _Mode: 0
+    - _Opacity: 0.52
     - _QueueOffset: 0
     - _SampleGI: 0
     - _SoftParticlesEnabled: 0
@@ -82,7 +84,10 @@ Material:
     - _CameraFadeParams: {r: 0, g: Infinity, b: 0, a: 0}
     - _Color: {r: 0.88, g: 0.72, b: 0.8399999, a: 0.34}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _RimScatterColor: {r: 1, g: 0.9, b: 0.72, a: 1}
+    - _ShadowCloudColor: {r: 0.34, g: 0.22, b: 0.44, a: 1}
     - _SoftParticleFadeParams: {r: 0, g: 0, b: 0, a: 0}
+    - _SunCloudColor: {r: 1, g: 0.84, b: 0.66, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &3927829426156383106

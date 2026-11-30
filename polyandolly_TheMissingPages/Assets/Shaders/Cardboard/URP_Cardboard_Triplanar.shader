@@ -10,6 +10,7 @@ Shader "PolyAndOlly/Cardboard_Triplanar"
 
         _Smoothness("Smoothness", Range(0.0, 1.0)) = 0.20
         _Metallic("Metallic", Range(0.0, 1.0)) = 0.0
+        [HDR] _EmissionColor("Emission Color", Color) = (0, 0, 0, 0)
 
         [Header(Anti Stretch Triplanar Settings)]
         _Tiling("Tiling Frequency (per meter)", Float) = 1.0
@@ -48,6 +49,7 @@ Shader "PolyAndOlly/Cardboard_Triplanar"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -79,6 +81,7 @@ Shader "PolyAndOlly/Cardboard_Triplanar"
                 float4 _BaseMap_ST;
                 float4 _BumpMap_ST;
                 half4  _BaseColor;
+                half4  _EmissionColor;
                 half   _Smoothness;
                 half   _Metallic;
                 half   _BumpScale;
@@ -124,6 +127,7 @@ Shader "PolyAndOlly/Cardboard_Triplanar"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
+                float3 safeScale = max(abs(input.worldScale), float3(0.0001, 0.0001, 0.0001));
                 float3 projPos;
                 float3 projNormal;
 
@@ -137,8 +141,8 @@ Shader "PolyAndOlly/Cardboard_Triplanar"
                 {
                     // Object/Local Space Projection (Scale Compensated)
                     // Objek berputar/bergeser tekstur ikut menempel, objek memanjang tekstur mengulang tanpa stretch
-                    projPos = input.positionOS * input.worldScale;
-                    projNormal = normalize(input.normalOS);
+                    projPos = input.positionOS * safeScale;
+                    projNormal = normalize(input.normalOS / safeScale);
                 }
 
                 // Kalkulasi blend weights triplanar
@@ -176,7 +180,7 @@ Shader "PolyAndOlly/Cardboard_Triplanar"
                     }
                     else
                     {
-                        finalNormalWS = normalize(TransformObjectToWorldNormal(blendedNormal));
+                        finalNormalWS = normalize(mul((float3x3)unity_ObjectToWorld, blendedNormal / safeScale));
                     }
                 #else
                     finalNormalWS = normalize(input.normalWS);
@@ -199,6 +203,7 @@ Shader "PolyAndOlly/Cardboard_Triplanar"
                 surfaceData.smoothness = _Smoothness;
                 surfaceData.normalTS = half3(0, 0, 1);
                 surfaceData.occlusion = 1.0;
+                surfaceData.emission = _EmissionColor.rgb;
 
                 half4 finalColor = UniversalFragmentPBR(inputData, surfaceData);
                 finalColor.rgb = MixFog(finalColor.rgb, inputData.fogCoord);
@@ -244,6 +249,28 @@ Shader "PolyAndOlly/Cardboard_Triplanar"
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex DepthNormalsVertex
+            #pragma fragment DepthNormalsFragment
+
+            #pragma shader_feature_local _NORMALMAP
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile_instancing
+
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthNormalsPass.hlsl"
             ENDHLSL
         }
     }

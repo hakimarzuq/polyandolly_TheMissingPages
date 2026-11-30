@@ -65,10 +65,16 @@ namespace Chapter1.RiverCrossing
             }
 
             // 2. Cek apakah pemain yang masuk ke air
-            if (!IsValidPlayer(other, out GameObject playerObj)) return;
+            if (!IsValidPlayer(other, out GameObject playerObj) || playerObj == null) return;
 
+            float now = Time.unscaledTime;
+            if (_lastPlayerTriggerTime.TryGetValue(playerObj, out float prev) && now - prev < 0.45f) return;
+            _lastPlayerTriggerTime[playerObj] = now;
             HandlePlayerDeath(playerObj);
         }
+
+        private readonly System.Collections.Generic.Dictionary<GameObject, float> _lastPlayerTriggerTime =
+            new System.Collections.Generic.Dictionary<GameObject, float>();
 
         private void OnTriggerStay(Collider other)
         {
@@ -78,7 +84,14 @@ namespace Chapter1.RiverCrossing
             if (stone != null)
             {
                 HandleGeometricStoneEntry(stone);
+                return;
             }
+
+            if (!IsValidPlayer(other, out GameObject playerObj) || playerObj == null) return;
+            float now = Time.unscaledTime;
+            if (_lastPlayerTriggerTime.TryGetValue(playerObj, out float prev) && now - prev < 0.45f) return;
+            _lastPlayerTriggerTime[playerObj] = now;
+            HandlePlayerDeath(playerObj);
         }
 
         private void HandleGeometricStoneEntry(GeometricStone stone)

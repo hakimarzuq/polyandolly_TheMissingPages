@@ -55,6 +55,7 @@ Shader "PolyAndOlly/Tearaway_JunglePaper"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
@@ -135,6 +136,7 @@ Shader "PolyAndOlly/Tearaway_JunglePaper"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
+                float3 safeScale = max(abs(input.worldScale), float3(0.0001, 0.0001, 0.0001));
                 float3 projPos;
                 float3 projNormal;
 
@@ -145,8 +147,8 @@ Shader "PolyAndOlly/Tearaway_JunglePaper"
                 }
                 else
                 {
-                    projPos = input.positionOS * input.worldScale;
-                    projNormal = normalize(input.normalOS);
+                    projPos = input.positionOS * safeScale;
+                    projNormal = normalize(input.normalOS / safeScale);
                 }
 
                 float3 blendWeights = pow(abs(projNormal), _BlendSharpness);
@@ -160,8 +162,8 @@ Shader "PolyAndOlly/Tearaway_JunglePaper"
                 half4 colY = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uvY);
                 half4 colZ = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uvZ);
                 half3 paperGrain = (colX.rgb * blendWeights.x + colY.rgb * blendWeights.y + colZ.rgb * blendWeights.z);
-                // Keep cardboard grain crisp without washing out vivid jungle cardstock colors
-                half3 albedoRGB = _BaseColor.rgb * lerp(half3(1.0, 1.0, 1.0), paperGrain, 0.28h);
+                // Crisp tactile cardboard/grass grain relief
+                half3 albedoRGB = _BaseColor.rgb * lerp(half3(1.0, 1.0, 1.0), paperGrain, 0.38h);
 
                 half3 finalNormalWS;
                 #if defined(_NORMALMAP)
@@ -179,7 +181,7 @@ Shader "PolyAndOlly/Tearaway_JunglePaper"
                     if (_Space > 0.5)
                         finalNormalWS = blendedNormal;
                     else
-                        finalNormalWS = normalize(TransformObjectToWorldNormal(blendedNormal));
+                        finalNormalWS = normalize(mul((float3x3)unity_ObjectToWorld, blendedNormal / safeScale));
                 #else
                     finalNormalWS = normalize(input.normalWS);
                 #endif
@@ -207,25 +209,42 @@ Shader "PolyAndOlly/Tearaway_JunglePaper"
 
                 half4 pbrCol = UniversalFragmentPBR(inputData, surfaceData);
 
-                // Tearaway Dreamy Luminous Lavender Shadow Tint on unlit/shadowed regions
+                // Sample URP Screen Space Ambient Occlusion so crevices, bushes & character feet keep deep contact shadows
+                half aoIndirect = 1.0h;
+                #if defined(_SCREEN_SPACE_OCCLUSION)
+                    AmbientOcclusionFactor aoFactor = GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV);
+                    aoIndirect = aoFactor.indirectAmbientOcclusion;
+                #endif
+
+                // Realistic twilight shadow depth blended with Tearaway indigo hue (preserving readable relief + contact AO!)
                 half NdotL = saturate(dot(finalNormalWS, mainLight.direction));
                 half litMask = saturate(NdotL * mainLight.shadowAttenuation);
-                half softShadow = smoothstep(0.02h, 0.78h, litMask);
-                half3 atmosphericShadow = lerp(albedoRGB * (_ShadowTint.rgb * 1.48h), _ShadowTint.rgb * 0.68h + albedoRGB * 0.44h, 0.50h);
-                half3 indigoShade = lerp(pbrCol.rgb, max(pbrCol.rgb * 0.78h, atmosphericShadow), _ShadowTintStrength);
+                half softShadow = smoothstep(0.03h, 0.28h, litMask);
+                half3 atmosphericShadow = lerp(albedoRGB * (_ShadowTint.rgb * 1.15h), _ShadowTint.rgb * 0.52h + albedoRGB * 0.48h, 0.48h);
+                atmosphericShadow *= lerp(0.62h, 1.0h, aoIndirect);
+                half3 indigoShade = lerp(pbrCol.rgb, lerp(pbrCol.rgb * 0.96h, atmosphericShadow, 0.58h), _ShadowTintStrength);
                 half3 styledColor = lerp(indigoShade, pbrCol.rgb, softShadow);
 
                 // Soft twilight wrap & Subsurface Paper Translucency (backlit leaves, petals, grass)
                 half backLight = saturate(dot(viewDirWS, -mainLight.direction));
                 half wrapSun = saturate(NdotL * 0.5h + 0.5h);
-                half3 transGlow = albedoRGB * mainLight.color * ((pow(backLight, 2.2h) * 0.78h + wrapSun * 0.14h) * _Translucency);
+                half sunReach = lerp(0.18h, 1.0h, softShadow);
+                half3 transGlow = albedoRGB * mainLight.color * ((pow(backLight, 2.4h) * 0.90h + wrapSun * 0.14h) * _Translucency * sunReach);
                 styledColor += transGlow;
 
-                // Soft dreamy pastel Fresnel rim
-                half fresnel = pow(1.0h - saturate(dot(finalNormalWS, viewDirWS)), 2.4h);
-                styledColor += _EdgeColor.rgb * (fresnel * _EdgeStrength * (0.45h + 0.55h * litMask));
+                // Crisp golden rim highlight along sunlit edges
+                half fresnel = pow(1.0h - saturate(dot(finalNormalWS, viewDirWS)), 2.6h);
+                styledColor += _EdgeColor.rgb * (fresnel * _EdgeStrength * (0.14h + 0.86h * softShadow) * aoIndirect);
 
+                // Low-elevation atmospheric valley haze & golden sunset in-scattering (keeps distant island silhouettes dark & sharp!)
+                float camDist = length(_WorldSpaceCameraPos.xyz - input.positionWS);
+                float distFade = saturate((camDist - 55.0) / 260.0);
+                float lowHeightBoost = saturate((8.0 - input.positionWS.y) / 28.0);
+                float sunInscatter = pow(saturate(dot(-viewDirWS, mainLight.direction)), 4.0);
+                half3 valleyMistCol = lerp(unity_FogColor.rgb, mainLight.color * 1.02h, 0.18h + 0.52h * sunInscatter);
+                half heightFogAmt = saturate(distFade * (0.10h + 0.75h * lowHeightBoost));
                 styledColor = MixFog(styledColor, inputData.fogCoord);
+                styledColor = lerp(styledColor, valleyMistCol, heightFogAmt * 0.22h);
                 return half4(styledColor, _BaseColor.a);
             }
             ENDHLSL
@@ -269,6 +288,28 @@ Shader "PolyAndOlly/Tearaway_JunglePaper"
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex DepthNormalsVertex
+            #pragma fragment DepthNormalsFragment
+
+            #pragma shader_feature_local _NORMALMAP
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile_instancing
+
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthNormalsPass.hlsl"
             ENDHLSL
         }
     }
