@@ -250,19 +250,32 @@ namespace PolyAndOlly.EditorTools
 
         private static GeometryStudyGuideUI EnsureStudyGuideCanvasInScene(Scene scene, StringBuilder report)
         {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(StudyGuidePrefabPath);
             var existing = FindInScene<GeometryStudyGuideUI>(scene);
             if (existing.Count > 0)
             {
-                var canvas = existing[0].GetComponent<Canvas>();
-                if (canvas != null && canvas.sortingOrder < 90)
+                bool isAlreadyPrefab = prefab != null && PrefabUtility.GetCorrespondingObjectFromSource(existing[0].gameObject) == prefab;
+                if (isAlreadyPrefab || prefab == null)
                 {
-                    canvas.sortingOrder = 95;
-                    EditorUtility.SetDirty(canvas);
+                    var canvas = existing[0].GetComponent<Canvas>();
+                    if (canvas != null && canvas.sortingOrder < 90)
+                    {
+                        canvas.sortingOrder = 95;
+                        EditorUtility.SetDirty(canvas);
+                    }
+                    return existing[0];
                 }
-                return existing[0];
+
+                // Ganti StudyGuideCanvas prosedural lama dengan instance StudyGuideCanvas.prefab Tearaway
+                for (int i = 0; i < existing.Count; i++)
+                {
+                    if (existing[i] != null)
+                    {
+                        UnityEngine.Object.DestroyImmediate(existing[i].gameObject);
+                    }
+                }
             }
 
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(StudyGuidePrefabPath);
             if (prefab == null)
             {
                 Debug.LogError($"[TearawayMateriUnityIntegrator] StudyGuideCanvas prefab not found at {StudyGuidePrefabPath}!");
@@ -279,7 +292,7 @@ namespace PolyAndOlly.EditorTools
                     canvas.sortingOrder = 95;
                 }
                 EditorUtility.SetDirty(instance);
-                report.AppendLine($"    + Instantiated StudyGuideCanvas prefab in {scene.name}.");
+                report?.AppendLine($"    + Instantiated StudyGuideCanvas prefab in {scene.name}.");
                 return instance.GetComponent<GeometryStudyGuideUI>();
             }
             return null;
@@ -333,56 +346,112 @@ namespace PolyAndOlly.EditorTools
             }
         }
 
+        private static readonly string[] Ch1AllSpreadNames =
+        {
+            "Ch1/Ch1_01_Lingkaran.png",
+            "Ch1/Ch1_02_Elips.png",
+            "Ch1/Ch1_03_Oval.png",
+            "Ch1/Ch1_04_Persegi.png",
+            "Ch1/Ch1_05_PersegiPanjang.png",
+            "Ch1/Ch1_06_Jajargenjang.png",
+            "Ch1/Ch1_07_Trapesium.png",
+            "Ch1/Ch1_08_LayangLayang.png",
+            "Ch1/Ch1_09_BelahKetupat.png",
+            "Ch1/Ch1_10_SegitigaSamaSisi.png",
+            "Ch1/Ch1_11_SegitigaSikuSiku.png",
+            "Ch1/Ch1_12_SegitigaSamaKaki.png",
+            "Ch1/Ch1_13_SegitigaLancip.png",
+            "Ch1/Ch1_14_SegitigaTumpul.png",
+            "Ch1/Ch1_15_SegitigaSembarang.png",
+        };
+
+        /// <summary>
+        /// Sumber kebenaran tunggal untuk materi Tearaway pada gerbang fase Chapter 1 (Fase 1–3).
+        /// </summary>
+        public static int ApplyChapter1GateMaterial(PhaseCheckpointGateController gate, ref int missing)
+        {
+            if (gate == null) return 0;
+
+            if (gate.PhaseIndex == 0)
+            {
+                var list = new List<Sprite>
+                {
+                    LoadSpread("Ch1/Ch1_01_Lingkaran.png", ref missing),
+                    LoadSpread("Ch1/Ch1_02_Elips.png", ref missing),
+                    LoadSpread("Ch1/Ch1_03_Oval.png", ref missing),
+                };
+                AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase1", "MATERI FASE 1: KURVA & LINGKARAN", list, true, true);
+                return list.Count;
+            }
+            if (gate.PhaseIndex == 1)
+            {
+                var list = new List<Sprite>
+                {
+                    LoadSpread("Ch1/Ch1_10_SegitigaSamaSisi.png", ref missing),
+                    LoadSpread("Ch1/Ch1_11_SegitigaSikuSiku.png", ref missing),
+                    LoadSpread("Ch1/Ch1_12_SegitigaSamaKaki.png", ref missing),
+                    LoadSpread("Ch1/Ch1_13_SegitigaLancip.png", ref missing),
+                    LoadSpread("Ch1/Ch1_14_SegitigaTumpul.png", ref missing),
+                    LoadSpread("Ch1/Ch1_15_SegitigaSembarang.png", ref missing),
+                };
+                AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase2", "MATERI FASE 2: KELUARGA SEGITIGA", list, true, true);
+                return list.Count;
+            }
+            if (gate.PhaseIndex == 2)
+            {
+                var list = new List<Sprite>
+                {
+                    LoadSpread("Ch1/Ch1_04_Persegi.png", ref missing),
+                    LoadSpread("Ch1/Ch1_05_PersegiPanjang.png", ref missing),
+                    LoadSpread("Ch1/Ch1_06_Jajargenjang.png", ref missing),
+                    LoadSpread("Ch1/Ch1_07_Trapesium.png", ref missing),
+                    LoadSpread("Ch1/Ch1_08_LayangLayang.png", ref missing),
+                    LoadSpread("Ch1/Ch1_09_BelahKetupat.png", ref missing),
+                };
+                AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase3", "MATERI FASE 3: KELUARGA SEGI EMPAT", list, true, true);
+                return list.Count;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// Mengisi seluruh 15 spread Chapter 1 ke GeometryStudyMonument bila monumen ada di scene.
+        /// </summary>
+        public static int ApplyChapter1MonumentMaterial(GeometryStudyMonument monument, ref int missing)
+        {
+            if (monument == null) return 0;
+
+            var list = new List<Sprite>(Ch1AllSpreadNames.Length);
+            for (int i = 0; i < Ch1AllSpreadNames.Length; i++)
+            {
+                list.Add(LoadSpread(Ch1AllSpreadNames[i], ref missing));
+            }
+            AssignStudyMaterialSerialized(monument, "materiMonumen", "Materi_Monumen_Geometri", "ENSIKLOPEDIA GEOMETRI MATEMATIKA", list, true, true);
+            return list.Count;
+        }
+
         private static void WireChapter1(StringBuilder report, ref int triggers, ref int spritesTotal, ref int missing)
         {
             var scene = EditorSceneManager.OpenScene(Ch1Scene, OpenSceneMode.Single);
             report.AppendLine($"[Ch.1] {scene.name}");
             EnsureStudyGuideCanvasInScene(scene, report);
 
+            var monuments = FindInScene<GeometryStudyMonument>(scene);
+            foreach (var monument in monuments)
+            {
+                int count = ApplyChapter1MonumentMaterial(monument, ref missing);
+                triggers++; spritesTotal += count;
+                report.AppendLine($"    - {monument.name} (Monumen): {count} spreads assigned.");
+            }
+
             var gates = FindInScene<PhaseCheckpointGateController>(scene);
             foreach (var gate in gates)
             {
-                if (gate.PhaseIndex == 0)
+                int count = ApplyChapter1GateMaterial(gate, ref missing);
+                if (count > 0)
                 {
-                    var list = new List<Sprite>
-                    {
-                        LoadSpread("Ch1/Ch1_01_Lingkaran.png", ref missing),
-                        LoadSpread("Ch1/Ch1_02_Elips.png", ref missing),
-                        LoadSpread("Ch1/Ch1_03_Oval.png", ref missing),
-                    };
-                    AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase1", "MATERI FASE 1: KURVA & LINGKARAN", list, true, true);
-                    triggers++; spritesTotal += list.Count;
-                    report.AppendLine($"    - {gate.name} (Fase 1): {list.Count} spreads assigned.");
-                }
-                else if (gate.PhaseIndex == 1)
-                {
-                    var list = new List<Sprite>
-                    {
-                        LoadSpread("Ch1/Ch1_10_SegitigaSamaSisi.png", ref missing),
-                        LoadSpread("Ch1/Ch1_11_SegitigaSikuSiku.png", ref missing),
-                        LoadSpread("Ch1/Ch1_12_SegitigaSamaKaki.png", ref missing),
-                        LoadSpread("Ch1/Ch1_13_SegitigaLancip.png", ref missing),
-                        LoadSpread("Ch1/Ch1_14_SegitigaTumpul.png", ref missing),
-                        LoadSpread("Ch1/Ch1_15_SegitigaSembarang.png", ref missing),
-                    };
-                    AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase2", "MATERI FASE 2: KELUARGA SEGITIGA", list, true, true);
-                    triggers++; spritesTotal += list.Count;
-                    report.AppendLine($"    - {gate.name} (Fase 2): {list.Count} spreads assigned.");
-                }
-                else if (gate.PhaseIndex == 2)
-                {
-                    var list = new List<Sprite>
-                    {
-                        LoadSpread("Ch1/Ch1_04_Persegi.png", ref missing),
-                        LoadSpread("Ch1/Ch1_05_PersegiPanjang.png", ref missing),
-                        LoadSpread("Ch1/Ch1_06_Jajargenjang.png", ref missing),
-                        LoadSpread("Ch1/Ch1_07_Trapesium.png", ref missing),
-                        LoadSpread("Ch1/Ch1_08_LayangLayang.png", ref missing),
-                        LoadSpread("Ch1/Ch1_09_BelahKetupat.png", ref missing),
-                    };
-                    AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase3", "MATERI FASE 3: KELUARGA SEGI EMPAT", list, true, true);
-                    triggers++; spritesTotal += list.Count;
-                    report.AppendLine($"    - {gate.name} (Fase 3): {list.Count} spreads assigned.");
+                    triggers++; spritesTotal += count;
+                    report.AppendLine($"    - {gate.name} (Fase {gate.PhaseIndex + 1}): {count} spreads assigned.");
                 }
                 else
                 {
