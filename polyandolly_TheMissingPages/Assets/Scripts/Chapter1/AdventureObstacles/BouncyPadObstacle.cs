@@ -20,9 +20,12 @@ namespace Chapter1.AdventureObstacles
 
         [Header("Visual & Audio")]
         [SerializeField] private Transform padVisual;
+        [SerializeField] private Transform springAccordionVisual;
         [SerializeField] private AudioSource audioSource;
 
         private Vector3 _initialVisualScale = Vector3.one;
+        private Vector3 _initialVisualLocalPos = Vector3.zero;
+        private Vector3 _initialSpringScale = Vector3.one;
         private Coroutine _squashRoutine;
         private readonly System.Collections.Generic.Dictionary<BasePlayerController, float> _lastBounceTimes = new System.Collections.Generic.Dictionary<BasePlayerController, float>();
         private static AudioClip _boingClip;
@@ -31,10 +34,11 @@ namespace Chapter1.AdventureObstacles
         public float SlamSuperBounceVelocity { get => slamSuperBounceVelocity; set => slamSuperBounceVelocity = value; }
         public float ForwardBoost { get => forwardBoost; set => forwardBoost = value; }
 
-        public void SetVisual(Transform vis)
+        public void SetVisual(Transform vis, Transform springVis = null)
         {
             padVisual = vis;
-            if (padVisual != null) _initialVisualScale = padVisual.localScale;
+            if (springVis != null) springAccordionVisual = springVis;
+            CacheVisualRestState();
         }
 
         private void Awake()
@@ -43,11 +47,40 @@ namespace Chapter1.AdventureObstacles
             {
                 padVisual = transform.Find("BounceCap") ?? transform;
             }
+            if (springAccordionVisual == null)
+            {
+                springAccordionVisual = transform.Find("AccordionSpring");
+            }
+            CacheVisualRestState();
+            if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        }
+
+        private void CacheVisualRestState()
+        {
             if (padVisual != null)
             {
                 _initialVisualScale = padVisual.localScale;
+                _initialVisualLocalPos = padVisual.localPosition;
             }
-            if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (springAccordionVisual != null)
+            {
+                _initialSpringScale = springAccordionVisual.localScale;
+            }
+        }
+
+        private void Update()
+        {
+            // Keep thin trampoline sheet gently taut on its 4 wooden legs when idle
+            if (_squashRoutine == null && padVisual != null)
+            {
+                float breath = Mathf.Sin(Time.time * 2.2f) * 0.006f;
+                padVisual.localPosition = _initialVisualLocalPos + new Vector3(0f, breath, 0f);
+                if (springAccordionVisual != null)
+                {
+                    float sy = 1f + breath * 1.2f;
+                    springAccordionVisual.localScale = new Vector3(_initialSpringScale.x, _initialSpringScale.y * sy, _initialSpringScale.z);
+                }
+            }
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -104,7 +137,7 @@ namespace Chapter1.AdventureObstacles
                 StartCoroutine(AirCarryRoutine(player, horizVel));
             }
             player.isGrounded = false;
-            TriggerSquashAnimation();
+            TriggerSquashAnimation(superBounce);
             PlayBoingSound();
         }
 
@@ -124,38 +157,56 @@ namespace Chapter1.AdventureObstacles
             }
         }
 
-        private void TriggerSquashAnimation()
+        public void TriggerSquashAnimation(bool superBounce = false)
         {
             if (padVisual == null) return;
             if (_squashRoutine != null) StopCoroutine(_squashRoutine);
-            _squashRoutine = StartCoroutine(SquashAndStretchRoutine());
+            _squashRoutine = StartCoroutine(SquashAndStretchRoutine(superBounce));
         }
 
-        private IEnumerator SquashAndStretchRoutine()
+        private IEnumerator SquashAndStretchRoutine(bool superBounce)
         {
-            Vector3 squashed = new Vector3(_initialVisualScale.x * 1.18f, _initialVisualScale.y * 0.55f, _initialVisualScale.z * 1.18f);
-            Vector3 stretched = new Vector3(_initialVisualScale.x * 0.90f, _initialVisualScale.y * 1.28f, _initialVisualScale.z * 0.90f);
+            float duration = 0.78f;
+            float elapsed = 0f;
+            float freq = 22.5f;   // ~3.5 elastic oscillations
+            float damping = 4.8f; // smooth harmonic decay
+            float posAmp = superBounce ? 0.34f : 0.24f;
+            float scaleAmp = superBounce ? 0.44f : 0.32f;
 
-            padVisual.localScale = squashed;
-            yield return new WaitForSeconds(0.06f);
-
-            float t = 0f;
-            while (t < 0.14f)
+            while (elapsed < duration)
             {
-                t += Time.deltaTime;
-                padVisual.localScale = Vector3.Lerp(squashed, stretched, t / 0.14f);
-                yield return null;
-            }
+                elapsed += Time.deltaTime;
+                // Starts at -1 (impact compression), rebounds to +0.75 (launch stretch), then damped boing waves
+                float wave = -Mathf.Cos(elapsed * freq) * Mathf.Exp(-elapsed * damping);
 
-            t = 0f;
-            while (t < 0.18f)
-            {
-                t += Time.deltaTime;
-                padVisual.localScale = Vector3.Lerp(stretched, _initialVisualScale, t / 0.18f);
+                float stretchY = Mathf.Clamp(1.0f + wave * scaleAmp, 0.48f, 1.48f);
+                float stretchXZ = 1.0f / Mathf.Sqrt(stretchY);
+
+                padVisual.localScale = new Vector3(
+                    _initialVisualScale.x * stretchXZ,
+                    _initialVisualScale.y * stretchY,
+                    _initialVisualScale.z * stretchXZ);
+                padVisual.localPosition = _initialVisualLocalPos + new Vector3(0f, wave * posAmp, 0f);
+
+                if (springAccordionVisual != null)
+                {
+                    float springY = Mathf.Clamp(1.0f + wave * (scaleAmp * 1.35f), 0.35f, 1.62f);
+                    float springXZ = 1.0f / Mathf.Sqrt(springY);
+                    springAccordionVisual.localScale = new Vector3(
+                        _initialSpringScale.x * springXZ,
+                        _initialSpringScale.y * springY,
+                        _initialSpringScale.z * springXZ);
+                }
+
                 yield return null;
             }
 
             padVisual.localScale = _initialVisualScale;
+            padVisual.localPosition = _initialVisualLocalPos;
+            if (springAccordionVisual != null)
+            {
+                springAccordionVisual.localScale = _initialSpringScale;
+            }
             _squashRoutine = null;
         }
 

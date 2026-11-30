@@ -149,15 +149,12 @@ namespace Chapter1.AdventureObstacles
                 polyDoor.localPosition = Vector3.Lerp(_polyClosedLocal, _polyClosedLocal + doorOpenLocalOffset, _openRatio);
             if (ollyDoor != null)
                 ollyDoor.localPosition = Vector3.Lerp(_ollyClosedLocal, _ollyClosedLocal + doorOpenLocalOffset, _openRatio);
-            if (centerDividerWall != null)
-                centerDividerWall.localPosition = Vector3.Lerp(_dividerClosedLocal, _dividerClosedLocal + dividerOpenLocalOffset, _openRatio);
 
             if (!_collidersDisabled && _openRatio >= 0.65f)
             {
                 _collidersDisabled = true;
                 DisableDoorColliders(polyDoor);
                 DisableDoorColliders(ollyDoor);
-                DisableDoorColliders(centerDividerWall);
             }
         }
 

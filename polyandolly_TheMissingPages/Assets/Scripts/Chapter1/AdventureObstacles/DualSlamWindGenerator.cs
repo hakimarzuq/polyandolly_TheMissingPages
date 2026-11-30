@@ -14,6 +14,8 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private SlamButton leftButton;
         [SerializeField] private SlamButton rightButton;
         [SerializeField] private Transform fanBlades;
+        [SerializeField] private Transform innerCounterRotor;
+        [SerializeField] private List<Transform> canyonSideFanRotors = new List<Transform>();
         [SerializeField] private BoxCollider updraftTrigger;
         [SerializeField] private ParticleSystem updraftParticles;
         [SerializeField] private TextMeshPro statusText;
@@ -25,7 +27,9 @@ namespace Chapter1.AdventureObstacles
         private float _leftSlamTime = -100f;
         private float _rightSlamTime = -100f;
         private bool _isActive = false;
-        private float _currentSpinSpeed = 90f;
+        private float _currentSpinSpeed = 75f;
+        private Vector3 _innerRotorBaseLocalPos;
+        private bool _hasInnerRotorBasePos;
 
         public bool IsActive => _isActive;
 
@@ -61,6 +65,28 @@ namespace Chapter1.AdventureObstacles
             if (!_isActive && updraftParticles != null && updraftParticles.isPlaying)
             {
                 updraftParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+            if (innerCounterRotor == null && fanBlades != null)
+            {
+                innerCounterRotor = fanBlades.parent != null
+                    ? fanBlades.parent.Find("Fan_InnerCounterRotor")
+                    : transform.Find("Fan_InnerCounterRotor");
+            }
+            if (innerCounterRotor != null)
+            {
+                _innerRotorBaseLocalPos = innerCounterRotor.localPosition;
+                _hasInnerRotorBasePos = true;
+            }
+            if (canyonSideFanRotors == null || canyonSideFanRotors.Count == 0)
+            {
+                canyonSideFanRotors = new List<Transform>();
+                foreach (Transform t in GetComponentsInChildren<Transform>(true))
+                {
+                    if (t != null && t.name.StartsWith("CanyonFan_VerticalRotor"))
+                    {
+                        canyonSideFanRotors.Add(t);
+                    }
+                }
             }
         }
 
@@ -103,17 +129,46 @@ namespace Chapter1.AdventureObstacles
 
         private void Update()
         {
+            bool leftWaiting = !_isActive && (Time.time - _leftSlamTime) <= syncWindowSeconds;
+            bool rightWaiting = !_isActive && (Time.time - _rightSlamTime) <= syncWindowSeconds;
+            bool halfCharged = leftWaiting || rightWaiting;
+
             if (fanBlades != null)
             {
-                float targetSpeed = _isActive ? 720f : 90f;
-                _currentSpinSpeed = Mathf.MoveTowards(_currentSpinSpeed, targetSpeed, 900f * Time.deltaTime);
+                float targetSpeed = _isActive ? 780f : (halfCharged ? 340f : 75f);
+                float accel = _isActive ? 1100f : 650f;
+                _currentSpinSpeed = Mathf.MoveTowards(_currentSpinSpeed, targetSpeed, accel * Time.deltaTime);
                 fanBlades.Rotate(0f, _currentSpinSpeed * Time.deltaTime, 0f, Space.Self);
+            }
+
+            if (innerCounterRotor != null)
+            {
+                if (!_hasInnerRotorBasePos)
+                {
+                    _innerRotorBaseLocalPos = innerCounterRotor.localPosition;
+                    _hasInnerRotorBasePos = true;
+                }
+                innerCounterRotor.Rotate(0f, -_currentSpinSpeed * 0.68f * Time.deltaTime, 0f, Space.Self);
+                float targetLift = _isActive ? 0.32f : (halfCharged ? 0.14f : 0.0f);
+                float bob = Mathf.Sin(Time.time * (_isActive ? 5.5f : 2.4f)) * 0.06f;
+                Vector3 goalPos = _innerRotorBaseLocalPos + new Vector3(0f, targetLift + bob, 0f);
+                innerCounterRotor.localPosition = Vector3.Lerp(innerCounterRotor.localPosition, goalPos, Time.deltaTime * 6f);
+            }
+
+            if (canyonSideFanRotors != null)
+            {
+                float sideSpeed = 540f * Time.deltaTime;
+                for (int i = 0; i < canyonSideFanRotors.Count; i++)
+                {
+                    if (canyonSideFanRotors[i] != null)
+                    {
+                        canyonSideFanRotors[i].Rotate(sideSpeed, 0f, 0f, Space.Self);
+                    }
+                }
             }
 
             if (!_isActive && statusText != null)
             {
-                bool leftWaiting = (Time.time - _leftSlamTime) <= syncWindowSeconds;
-                bool rightWaiting = (Time.time - _rightSlamTime) <= syncWindowSeconds;
                 if (!leftWaiting && !rightWaiting)
                 {
                     string idleText = $"<b>KIPAS RAKSASA (PILAR TERPISAH)</b>\n<size=65%>Hitung 1-2-3 & <b>GROUND SLAM BERSAMAAN ({syncWindowSeconds:0.0}s)</b>!</size>";
