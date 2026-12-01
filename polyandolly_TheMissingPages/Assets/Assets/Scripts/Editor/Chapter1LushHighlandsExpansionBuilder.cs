@@ -595,20 +595,10 @@ namespace PolyAndOlly.EditorTools
             // Indikator lantai transparan arah hembusan angin
             GameObject stripe = CreatePrimitivePart(root.transform, "WindFloorIndicator", PrimitiveType.Cube, new Vector3(0f, 0.04f, 0f), new Vector3(4.8f, 0.04f, 9.0f), Palette.RiverCyan, removeCollider: true);
 
-            // Particle System garis angin
+            // Particle System pita angin & helai daun origami (zero default square quads)
             GameObject psGO = new GameObject("WindParticles");
             psGO.transform.SetParent(root.transform, false);
-            psGO.transform.localPosition = new Vector3(-3.2f, 1.4f, 0f);
-            psGO.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             ParticleSystem ps = psGO.AddComponent<ParticleSystem>();
-            var main = ps.main;
-            main.startLifetime = 0.85f;
-            main.startSpeed = 10f;
-            main.startSize = 0.25f;
-            main.startColor = new Color(0.85f, 0.98f, 1.0f, 0.8f);
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(8.5f, 2.2f, 0.5f);
 
             TextMeshPro statusTMP = CreateWorldLabel(root.transform, "WindStatusText", new Vector3(0f, 3.4f, 0f),
                 "<color=#00E5FF>ANGIN KENCANG TERUS-MENERUS!\nPoly Besar (1.5x) Jadi Perisai bagi Olly!</color>", 3.2f, Color.white);
@@ -1367,30 +1357,7 @@ namespace PolyAndOlly.EditorTools
             psUpGO.transform.localPosition = new Vector3(0f, -7.8f, 0f);
             psUpGO.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
             ParticleSystem updraftPs = psUpGO.AddComponent<ParticleSystem>();
-            var uMain = updraftPs.main;
-            uMain.playOnAwake = false;
-            uMain.startSpeed = 13.5f;
-            uMain.startLifetime = 1.25f;
-            uMain.startSize = 0.42f;
-            uMain.maxParticles = 120;
-            uMain.startColor = new Color(0.45f, 0.96f, 1.0f, 0.9f);
-            var uEmit = updraftPs.emission;
-            uEmit.rateOverTime = 55f;
-            var uShape = updraftPs.shape;
-            uShape.enabled = true;
-            uShape.shapeType = ParticleSystemShapeType.Circle;
-            uShape.radius = 3.8f;
-            var uRenderer = psUpGO.GetComponent<ParticleSystemRenderer>();
-            if (uRenderer != null)
-            {
-                Shader pShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit") ?? Shader.Find("Sprites/Default");
-                if (pShader != null)
-                {
-                    Material pMat = new Material(pShader);
-                    pMat.color = new Color(0.45f, 0.96f, 1.0f, 0.85f);
-                    uRenderer.sharedMaterial = pMat;
-                }
-            }
+            PolyAndOlly.VFX.StylizedWindVfxHelper.ConfigureVerticalUpdraft(updraftPs, updraftBox);
 
             TextMeshPro genLbl = CreateWorldLabel(root.transform, "DualSlamLabel", new Vector3(-50.0f, 32.8f, 422.5f),
                 "<b>KIPAS RAKSASA (PILAR TERPISAH)</b>\n<size=65%>Hitung 1-2-3 & <b>GROUND SLAM BERSAMAAN (1.8s)</b>!</size>", 3.0f, Color.white);
@@ -1410,6 +1377,7 @@ namespace PolyAndOlly.EditorTools
 
             genCtrl.Configure(fanL, fanR, fanBlades.transform, updraftBox, updraftPs, genLbl,
                 riseSpeed: 14.5f, carryDir: new Vector3(0f, 0f, 7.8f), syncWindow: 1.8f, clearY: 40.6f);
+            AttachWindFanRibbonRing(root.transform, genCtrl, fanBlades.transform, updraftPs);
             UnityEventTools.AddPersistentListener(fanL.OnButtonPressed, new UnityAction(genCtrl.NotifyLeftSlammed));
             UnityEventTools.AddPersistentListener(fanR.OnButtonPressed, new UnityAction(genCtrl.NotifyRightSlammed));
             EditorUtility.SetDirty(genCtrl);
@@ -1418,6 +1386,98 @@ namespace PolyAndOlly.EditorTools
             CreatePrimitivePart(root.transform, "UpdraftCatchApron", PrimitiveType.Cube, new Vector3(-50.0f, 39.5f, 434.5f), new Vector3(14f, 1.0f, 2.0f), Palette.GrassTop);
 
             return cpAdv4;
+        }
+
+        public static WindFanRibbonVisual AttachWindFanRibbonRing(
+            Transform sectionRoot,
+            DualSlamWindGenerator genCtrl,
+            Transform fanBlades = null,
+            ParticleSystem oldUpdraftPs = null)
+        {
+            if (sectionRoot == null || genCtrl == null) return null;
+
+            GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Models/VFX/WindFan_Ribbons.fbx");
+            if (fbx == null)
+            {
+                Debug.LogWarning("[Chapter1LushHighlandsExpansionBuilder] WindFan_Ribbons.fbx not found at Assets/Assets/Models/VFX/WindFan_Ribbons.fbx");
+                return null;
+            }
+
+            Transform existing = sectionRoot.Find("WindFan_RibbonRing");
+            if (existing != null) UnityEngine.Object.DestroyImmediate(existing.gameObject);
+
+            GameObject ringRoot = new GameObject("WindFan_RibbonRing");
+            ringRoot.transform.SetParent(sectionRoot, false);
+            Vector3 centerWorld = fanBlades != null ? fanBlades.position : sectionRoot.TransformPoint(new Vector3(-50f, 28.42f, 428f));
+            // 3 pita besar di atas kipas (Y=29.68, di atas Fan_InnerCounterRotor maxY=29.67 & GiantFanBlades maxY=28.81)
+            ringRoot.transform.position = centerWorld + new Vector3(0f, 1.26f, 0f);
+            ringRoot.transform.rotation = Quaternion.identity;
+
+            string[] colors = { "Red", "Yellow", "Blue" };
+            float[] anglesDeg = { 60f, 180f, 300f };
+            const int ribbonCount = 3;
+            const float hubRingRadius = 1.30f;
+            const float largeRibbonScale = 2.15f;
+
+            for (int i = 0; i < ribbonCount; i++)
+            {
+                string col = colors[i];
+                float angleDeg = anglesDeg[i];
+                float angleRad = angleDeg * Mathf.Deg2Rad;
+
+                GameObject slot = new GameObject($"Ribbon_{i:00}_{col}");
+                slot.transform.SetParent(ringRoot.transform, false);
+                slot.transform.localPosition = new Vector3(Mathf.Sin(angleRad) * hubRingRadius, 0f, Mathf.Cos(angleRad) * hubRingRadius);
+                slot.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
+                slot.transform.localScale = Vector3.one * largeRibbonScale;
+
+                GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(fbx, slot.transform);
+                inst.name = $"Model_{col}";
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one;
+                PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+
+                string keepRig = $"Rig_WindRibbon_{col}";
+                string keepMesh = $"WindRibbon_{col}";
+                var toDelete = new List<GameObject>();
+                foreach (Transform c in inst.transform)
+                {
+                    if (c.name != keepRig && c.name != keepMesh)
+                    {
+                        toDelete.Add(c.gameObject);
+                    }
+                    else
+                    {
+                        Vector3 lp = c.localPosition;
+                        c.localPosition = new Vector3(0f, lp.y, lp.z);
+                    }
+                }
+                foreach (var d in toDelete) UnityEngine.Object.DestroyImmediate(d);
+            }
+
+            var ribbonVis = ringRoot.AddComponent<WindFanRibbonVisual>();
+            ribbonVis.CollectSlotsFromChildren();
+            ribbonVis.ApplyImmediatePose(0f);
+
+            var so = new SerializedObject(genCtrl);
+            var prop = so.FindProperty("ribbonVisual");
+            if (prop != null)
+            {
+                prop.objectReferenceValue = ribbonVis;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            EditorUtility.SetDirty(genCtrl);
+            EditorUtility.SetDirty(ribbonVis);
+
+            if (oldUpdraftPs != null)
+            {
+                oldUpdraftPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                oldUpdraftPs.gameObject.SetActive(false);
+                EditorUtility.SetDirty(oldUpdraftPs.gameObject);
+            }
+
+            return ribbonVis;
         }
 
         // URUTAN 9A: Zona Adventure 5 (Klimaks) — Kejar-Kejaran Log Pohon Raksasa Rata di Y=45 menuju Stage_EndGoal (X: -50 -> 0, Z: +480 -> +545, Y: +40 -> +45)

@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using PolyAndOlly.Audio;
+using PolyAndOlly.VFX;
 using Chapter5.Boss;
 
 namespace Chapter5.Cannon
@@ -53,6 +55,7 @@ namespace Chapter5.Cannon
 
         private void Awake()
         {
+            useGUILayout = false;
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
             UpdateDisplay();
         }
@@ -123,6 +126,13 @@ namespace Chapter5.Cannon
             Debug.Log("[GiantMoonCannon] FIRE!! MERIAM MENEMBAKKAN ROKET GEOMETRI KE UFO!");
 
             if (muzzleBlastParticles != null) muzzleBlastParticles.Play();
+            Vector3 muzzlePos = muzzleFirePoint != null ? muzzleFirePoint.position : transform.position + Vector3.up * 4f;
+            VFXManager.Play(VFXId.BossExplosion, muzzlePos, transform.forward, 1.25f);
+            GameFeelManager.TriggerHitStop(0.06f, 0.04f);
+            GameFeelManager.AddCameraTrauma(0.65f, muzzlePos, 70f, null);
+            GameFeelManager.AddCameraFovPunch(5.0f, null);
+            GameFeelManager.TriggerRumble(null, 0.75f, 0.88f, 0.28f);
+            AudioManager.Instance?.DuckMusic(-5f, 0.35f, 0.6f);
             if (audioSource != null && cannonFireBoomSound != null)
             {
                 audioSource.PlayOneShot(cannonFireBoomSound);

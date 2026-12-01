@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEditor;
@@ -8,8 +9,10 @@ using PolyAndOlly.Lobby;
 namespace PolyAndOlly.EditorTools
 {
     /// <summary>
-    /// Editor tool that builds the JoinManagerPanel prefab with 3-column layout,
-    /// Poly/Olly portraits, slot anchors, and full component wiring.
+    /// Builds the Tearaway Papercraft JoinManagerPanel prefab with:
+    /// - Full 1920x1080 FigCraft Tearaway accordion board (coop_full_stage_bg.png)
+    /// - Live 3D Idle Poly & Olly rendered via self-contained CoopCharacter3DStage (works in MainMenu & PauseMenu)
+    /// - 4 fixed center device rows + stitched paper chips + craft action buttons.
     /// Prefab saved to: Assets/Assets/Prefabs/UI/JoinManagerPanel.prefab.
     /// </summary>
     public static class JoinManagerPrefabBuilder
@@ -17,8 +20,17 @@ namespace PolyAndOlly.EditorTools
         private const string PrefabDir = "Assets/Assets/Prefabs/UI";
         private const string PrefabPath = "Assets/Assets/Prefabs/UI/JoinManagerPanel.prefab";
         private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
-        private const string PolyTexPath = "Assets/Assets/Characters/Poly/tripo_image_f374a5a4-bfb1-4339-95c0-c76fcf995f60_0_0.jpg";
-        private const string OllyTexPath = "Assets/Assets/Characters/Olly/tripo_image_7421a43c-3080-44a6-a04d-c8911881e2af_0_0.jpg";
+
+        private const string StageBgPath = "Assets/Resources/UI/TearawayUI/CoopJoin/coop_full_stage_bg.png";
+        private const string BadgeReadyPath = "Assets/Resources/UI/TearawayUI/CoopJoin/coop_badge_green.png";
+        private const string BadgeWaitingPath = "Assets/Resources/UI/TearawayUI/CoopJoin/coop_badge_yellow.png";
+        private const string IconGamepadPath = "Assets/Resources/UI/TearawayUI/CoopJoin/coop_icon_gamepad.png";
+        private const string IconKeyboardPath = "Assets/Resources/UI/TearawayUI/CoopJoin/coop_icon_keyboard.png";
+        private const string BtnBackPath = "Assets/Resources/UI/TearawayUI/ConfirmDialog/btn_cancel_bg.png";
+        private const string BtnStartPath = "Assets/Resources/UI/TearawayUI/PauseMenu/pause_btn_green.png";
+
+        private const string PolyPrefabPath = "Assets/Resources/Prefabs/Poly_Player.prefab";
+        private const string OllyPrefabPath = "Assets/Resources/Prefabs/Olly_Player.prefab";
 
         [MenuItem("Tools/Poly & Olly/Build Join Manager Prefab")]
         public static GameObject BuildPrefab()
@@ -29,343 +41,235 @@ namespace PolyAndOlly.EditorTools
             }
 
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-            Texture2D polyTex = AssetDatabase.LoadAssetAtPath<Texture2D>(PolyTexPath);
-            Texture2D ollyTex = AssetDatabase.LoadAssetAtPath<Texture2D>(OllyTexPath);
+            Sprite stageBgSprite = AssetDatabase.LoadAssetAtPath<Sprite>(StageBgPath);
+            Sprite badgeReadySprite = AssetDatabase.LoadAssetAtPath<Sprite>(BadgeReadyPath);
+            Sprite badgeWaitingSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BadgeWaitingPath);
+            Sprite gpSprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconGamepadPath);
+            Sprite kbSprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconKeyboardPath);
+            Sprite btnBackSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BtnBackPath);
+            Sprite btnStartSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BtnStartPath);
 
-            // 1. Root Panel
+            GameObject polyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PolyPrefabPath);
+            GameObject ollyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OllyPrefabPath);
+
+            // 1. Root Panel (Full-screen Tearaway Papercraft Stage)
             GameObject root = new GameObject("JoinManagerPanel", typeof(RectTransform));
             RectTransform rootRt = root.GetComponent<RectTransform>();
             SetFullStretch(rootRt);
 
             Image rootBg = root.AddComponent<Image>();
-            rootBg.color = new Color(0.05f, 0.07f, 0.10f, 0.96f);
+            rootBg.color = stageBgSprite != null ? Color.white : new Color(0.55f, 0.37f, 0.24f, 1f);
+            if (stageBgSprite != null)
+            {
+                rootBg.sprite = stageBgSprite;
+                rootBg.preserveAspect = false;
+            }
 
             var controller = root.AddComponent<JoinManagerController>();
             var panel = root.AddComponent<JoinManagerPanel>();
+            var stage3D = root.AddComponent<CoopCharacter3DStage>();
 
-            // 2. Header Panel
-            GameObject headerObj = CreateUIObj("HeaderPanel", root.transform);
-            RectTransform headerRt = headerObj.GetComponent<RectTransform>();
-            headerRt.anchorMin = new Vector2(0f, 1f);
-            headerRt.anchorMax = new Vector2(1f, 1f);
-            headerRt.pivot = new Vector2(0.5f, 1f);
-            headerRt.anchoredPosition = new Vector2(0f, -15f);
-            headerRt.sizeDelta = new Vector2(0f, 90f);
-
-            TMP_Text titleTmp = CreateText("TitleText", headerObj.transform, font, 32f, FontStyles.Bold,
-                new Color(1f, 0.85f, 0.25f, 1f), TextAlignmentOptions.Center);
+            // 2. Top Yellow Ribbon Title (matches coop_full_stage_bg.png yellow banner at figX=358..1554, figY=28..108)
+            TMP_Text titleTmp = CreateText("TitleText", root.transform, font, 31f, FontStyles.Bold,
+                new Color(0.14f, 0.10f, 0.07f, 1f), TextAlignmentOptions.Center);
             RectTransform titleRt = titleTmp.GetComponent<RectTransform>();
-            titleRt.anchorMin = new Vector2(0f, 0.5f);
-            titleRt.anchorMax = new Vector2(1f, 1f);
-            titleRt.offsetMin = Vector2.zero;
-            titleRt.offsetMax = Vector2.zero;
-            titleTmp.text = "JOIN & PILIH KARAKTER";
+            SetCenterRect(titleRt, -4f, 472f, 1140f, 68f);
+            titleTmp.text = "PILIH KARAKTER & KONTROLER";
 
-            TMP_Text instructionTmp = CreateText("InstructionText", headerObj.transform, font, 18f, FontStyles.Normal,
-                new Color(0.85f, 0.88f, 0.92f, 1f), TextAlignmentOptions.Center);
-            RectTransform instRt = instructionTmp.GetComponent<RectTransform>();
-            instRt.anchorMin = new Vector2(0f, 0f);
-            instRt.anchorMax = new Vector2(1f, 0.5f);
-            instRt.offsetMin = Vector2.zero;
-            instRt.offsetMax = Vector2.zero;
-            instructionTmp.text = "Geser perangkat ke Poly atau Olly. Keduanya tekan Ready [A] / [Space] untuk Memulai!";
+            // Hidden/subtle instruction text kept wired for controller compatibility (already baked in stage header)
+            TMP_Text instructionTmp = CreateText("InstructionText", root.transform, font, 14f, FontStyles.Normal,
+                new Color(0.29f, 0.21f, 0.15f, 0f), TextAlignmentOptions.Center);
+            SetCenterRect(instructionTmp.GetComponent<RectTransform>(), 0f, 340f, 520f, 24f);
+            instructionTmp.text = string.Empty;
 
-            // 3. Three Columns Container (Compact height 510px so bottom action buttons are never clipped)
-            GameObject colsObj = CreateUIObj("ThreeColumnsContainer", root.transform);
-            RectTransform colsRt = colsObj.GetComponent<RectTransform>();
-            colsRt.anchorMin = new Vector2(0.5f, 0.5f);
-            colsRt.anchorMax = new Vector2(0.5f, 0.5f);
-            colsRt.pivot = new Vector2(0.5f, 0.5f);
-            colsRt.anchoredPosition = new Vector2(0f, 10f);
-            colsRt.sizeDelta = new Vector2(1540f, 510f);
+            // ================= LEFT COLUMN: POLY (3D IDLE + ATTACHED CHIP SLOT) =================
+            // Transparent holder aligning with Poly's column
+            GameObject polyCol = CreateUIObj("PolyColumn", root.transform);
+            SetCenterRect(polyCol.GetComponent<RectTransform>(), -598f, 0f, 540f, 800f);
+            Image polyBg = polyCol.AddComponent<Image>();
+            polyBg.color = new Color(1f, 1f, 1f, 0f);
+            polyBg.raycastTarget = false;
 
-            // ================= LEFT COLUMN: POLY =================
-            GameObject polyCard = CreateUIObj("PolyColumn", colsObj.transform);
-            RectTransform polyRt = polyCard.GetComponent<RectTransform>();
-            polyRt.anchorMin = new Vector2(0f, 0.5f);
-            polyRt.anchorMax = new Vector2(0f, 0.5f);
-            polyRt.pivot = new Vector2(0.5f, 0.5f);
-            polyRt.anchoredPosition = new Vector2(235f, 0f);
-            polyRt.sizeDelta = new Vector2(440f, 490f);
+            // Poly Status Badge Pill (top-right inside Poly blue card above the crinkled box)
+            GameObject polyBadgeObj = CreateUIObj("PolyStatusBadgeObj", root.transform);
+            SetCenterRect(polyBadgeObj.GetComponent<RectTransform>(), -446f, 304f, 196f, 48f);
+            Image polyBadgeImg = polyBadgeObj.AddComponent<Image>();
+            polyBadgeImg.sprite = badgeWaitingSprite;
+            polyBadgeImg.color = Color.white;
+            polyBadgeImg.preserveAspect = true;
+            polyBadgeImg.raycastTarget = false;
 
-            Image polyBg = polyCard.AddComponent<Image>();
-            polyBg.color = new Color(0.08f, 0.28f, 0.55f, 0.95f);
+            TMP_Text polyStatusTmp = CreateText("PolyStatusBadge", polyBadgeObj.transform, font, 16f, FontStyles.Bold,
+                new Color(0.14f, 0.10f, 0.07f, 1f), TextAlignmentOptions.Center);
+            SetFullStretch(polyStatusTmp.GetComponent<RectTransform>());
+            polyStatusTmp.text = "MENUNGGU...";
 
-            TMP_Text polyNameTmp = CreateText("PolyHeader", polyCard.transform, font, 28f, FontStyles.Bold,
-                Color.white, TextAlignmentOptions.Center);
-            RectTransform pNameRt = polyNameTmp.GetComponent<RectTransform>();
-            pNameRt.anchorMin = new Vector2(0f, 1f);
-            pNameRt.anchorMax = new Vector2(1f, 1f);
-            pNameRt.pivot = new Vector2(0.5f, 1f);
-            pNameRt.anchoredPosition = new Vector2(0f, -10f);
-            pNameRt.sizeDelta = new Vector2(-20f, 36f);
+            // Poly 3D Idle Portrait RawImage (centered inside blue crinkled paper box: figX=114..610, figY=272..690)
+            GameObject polyPortObj = CreateUIObj("PolyPortrait", root.transform);
+            SetCenterRect(polyPortObj.GetComponent<RectTransform>(), -598f, 58f, 412f, 412f);
+            RawImage polyRaw = polyPortObj.AddComponent<RawImage>();
+            polyRaw.color = Color.white;
+            polyRaw.raycastTarget = false;
+
+            // Hidden Poly Name Text kept wired (POLY label is already styled on coop_full_stage_bg)
+            TMP_Text polyNameTmp = CreateText("PolyHeader", polyCol.transform, font, 22f, FontStyles.Bold,
+                new Color(0.10f, 0.25f, 0.45f, 0f), TextAlignmentOptions.Left);
+            SetCenterRect(polyNameTmp.GetComponent<RectTransform>(), -180f, -195f, 180f, 36f);
             polyNameTmp.text = "POLY";
 
-            TMP_Text polySubTmp = CreateText("PolySubtitle", polyCard.transform, font, 17f, FontStyles.Bold,
-                new Color(0.6f, 0.85f, 1.0f, 1f), TextAlignmentOptions.Center);
-            RectTransform pSubRt = polySubTmp.GetComponent<RectTransform>();
-            pSubRt.anchorMin = new Vector2(0f, 1f);
-            pSubRt.anchorMax = new Vector2(1f, 1f);
-            pSubRt.pivot = new Vector2(0.5f, 1f);
-            pSubRt.anchoredPosition = new Vector2(0f, -44f);
-            pSubRt.sizeDelta = new Vector2(-20f, 22f);
-            polySubTmp.text = "[ SLOT PLAYER 1 ]";
+            // Poly Empty Prompt (shown when no device assigned to Poly)
+            GameObject polyEmptyObj = CreateUIObj("PolyEmptyPrompt", root.transform);
+            SetCenterRect(polyEmptyObj.GetComponent<RectTransform>(), -598f, -296f, 468f, 92f);
+            Image pEmptyBg = polyEmptyObj.AddComponent<Image>();
+            pEmptyBg.color = new Color(1f, 0.98f, 0.94f, 0.55f);
+            pEmptyBg.raycastTarget = false;
+            TMP_Text pEmptyTmp = CreateText("Text", polyEmptyObj.transform, font, 17f, FontStyles.Bold,
+                new Color(0.16f, 0.28f, 0.46f, 0.95f), TextAlignmentOptions.Center);
+            SetFullStretch(pEmptyTmp.GetComponent<RectTransform>());
+            pEmptyTmp.text = "<< GESER KONTROLER KE SINI\n(Slot Player 1 — Poly)";
 
-            // Poly Portrait Box
-            GameObject polyPortObj = CreateUIObj("PolyPortrait", polyCard.transform);
-            RectTransform polyPortRt = polyPortObj.GetComponent<RectTransform>();
-            polyPortRt.anchorMin = new Vector2(0.5f, 0.5f);
-            polyPortRt.anchorMax = new Vector2(0.5f, 0.5f);
-            polyPortRt.pivot = new Vector2(0.5f, 0.5f);
-            polyPortRt.anchoredPosition = new Vector2(0f, 60f);
-            polyPortRt.sizeDelta = new Vector2(170f, 170f);
-            RawImage polyRaw = polyPortObj.AddComponent<RawImage>();
-            if (polyTex != null) polyRaw.texture = polyTex;
+            // Poly Slot Anchor (where assigned chip docks below Poly name & heart patch)
+            GameObject polySlotAnchorObj = CreateUIObj("PolySlotAnchor", root.transform);
+            SetCenterRect(polySlotAnchorObj.GetComponent<RectTransform>(), -598f, -296f, 494f, 108f);
 
-            // Poly Empty Prompt
-            GameObject polyEmptyObj = CreateUIObj("PolyEmptyPrompt", polyCard.transform);
-            RectTransform pEmptyRt = polyEmptyObj.GetComponent<RectTransform>();
-            pEmptyRt.anchorMin = new Vector2(0.5f, 0f);
-            pEmptyRt.anchorMax = new Vector2(0.5f, 0f);
-            pEmptyRt.pivot = new Vector2(0.5f, 0f);
-            pEmptyRt.anchoredPosition = new Vector2(0f, 95f);
-            pEmptyRt.sizeDelta = new Vector2(400f, 65f);
-            TMP_Text pEmptyTmp = polyEmptyObj.AddComponent<TextMeshProUGUI>();
-            pEmptyTmp.font = font;
-            pEmptyTmp.fontSize = 17f;
-            pEmptyTmp.fontStyle = FontStyles.Italic;
-            pEmptyTmp.alignment = TextAlignmentOptions.Center;
-            pEmptyTmp.color = new Color(0.85f, 0.85f, 0.85f, 0.8f);
-            pEmptyTmp.text = "<< GESER PERANGKAT KE SINI\n(Slot Kosong)";
-
-            // Poly Slot Anchor (where the chip will dock)
-            GameObject polySlotAnchorObj = CreateUIObj("PolySlotAnchor", polyCard.transform);
-            RectTransform polySlotAnchorRt = polySlotAnchorObj.GetComponent<RectTransform>();
-            polySlotAnchorRt.anchorMin = new Vector2(0.5f, 0f);
-            polySlotAnchorRt.anchorMax = new Vector2(0.5f, 0f);
-            polySlotAnchorRt.pivot = new Vector2(0.5f, 0f);
-            polySlotAnchorRt.anchoredPosition = new Vector2(0f, 85f);
-            polySlotAnchorRt.sizeDelta = new Vector2(430f, 85f);
-
-            // Poly Status Badge
-            TMP_Text polyStatusTmp = CreateText("PolyStatusBadge", polyCard.transform, font, 18f, FontStyles.Bold,
-                new Color(1f, 0.85f, 0.2f, 1f), TextAlignmentOptions.Center);
-            RectTransform pStatRt = polyStatusTmp.GetComponent<RectTransform>();
-            pStatRt.anchorMin = new Vector2(0f, 0f);
-            pStatRt.anchorMax = new Vector2(1f, 0f);
-            pStatRt.pivot = new Vector2(0.5f, 0f);
-            pStatRt.anchoredPosition = new Vector2(0f, 15f);
-            pStatRt.sizeDelta = new Vector2(-20f, 36f);
-            polyStatusTmp.text = "KOSONG";
-
-            // ================= CENTER COLUMN: DEVICE POOL =================
-            GameObject centerCol = CreateUIObj("CenterColumn", colsObj.transform);
-            RectTransform centerRt = centerCol.GetComponent<RectTransform>();
-            centerRt.anchorMin = new Vector2(0.5f, 0.5f);
-            centerRt.anchorMax = new Vector2(0.5f, 0.5f);
-            centerRt.pivot = new Vector2(0.5f, 0.5f);
-            centerRt.anchoredPosition = new Vector2(0f, 0f);
-            centerRt.sizeDelta = new Vector2(540f, 490f);
-
-            Image centerBg = centerCol.AddComponent<Image>();
-            centerBg.color = new Color(0.11f, 0.13f, 0.17f, 0.95f);
-
-            TMP_Text poolHeaderTmp = CreateText("PoolHeader", centerCol.transform, font, 24f, FontStyles.Bold,
-                new Color(1f, 0.9f, 0.5f, 1f), TextAlignmentOptions.Center);
-            RectTransform poolHeadRt = poolHeaderTmp.GetComponent<RectTransform>();
-            poolHeadRt.anchorMin = new Vector2(0f, 1f);
-            poolHeadRt.anchorMax = new Vector2(1f, 1f);
-            poolHeadRt.pivot = new Vector2(0.5f, 1f);
-            poolHeadRt.anchoredPosition = new Vector2(0f, -10f);
-            poolHeadRt.sizeDelta = new Vector2(-20f, 32f);
-            poolHeaderTmp.text = "PERANGKAT INPUT";
-
-            TMP_Text poolSubTmp = CreateText("PoolSubtitle", centerCol.transform, font, 13f, FontStyles.Normal,
-                new Color(0.75f, 0.78f, 0.82f, 1f), TextAlignmentOptions.Center);
-            RectTransform poolSubRt = poolSubTmp.GetComponent<RectTransform>();
-            poolSubRt.anchorMin = new Vector2(0f, 1f);
-            poolSubRt.anchorMax = new Vector2(1f, 1f);
-            poolSubRt.pivot = new Vector2(0.5f, 1f);
-            poolSubRt.anchoredPosition = new Vector2(0f, -42f);
-            poolSubRt.sizeDelta = new Vector2(-20f, 20f);
-            poolSubTmp.text = "<- Geser Kiri: Poly  |  Geser Kanan: Olly ->";
-
-            // Center Pool Container (where 4 fixed device rows sit)
-            GameObject poolContainerObj = CreateUIObj("CenterPoolContainer", centerCol.transform);
-            RectTransform poolContRt = poolContainerObj.GetComponent<RectTransform>();
-            poolContRt.anchorMin = new Vector2(0.5f, 0.5f);
-            poolContRt.anchorMax = new Vector2(0.5f, 0.5f);
-            poolContRt.pivot = new Vector2(0.5f, 0.5f);
-            poolContRt.anchoredPosition = new Vector2(0f, -25f);
-            poolContRt.sizeDelta = new Vector2(480f, 390f);
+            // ================= CENTER COLUMN: DEVICE POOL (4 FIXED ROWS) =================
+            GameObject poolContainerObj = CreateUIObj("CenterPoolContainer", root.transform);
+            SetCenterRect(poolContainerObj.GetComponent<RectTransform>(), 0f, 78f, 540f, 404f);
 
             var vlg = poolContainerObj.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 8f;
+            vlg.spacing = 10f;
             vlg.childAlignment = TextAnchor.UpperCenter;
             vlg.childControlWidth = false;
             vlg.childControlHeight = false;
             vlg.childForceExpandWidth = false;
             vlg.childForceExpandHeight = false;
 
-            // 4 Fixed Row Anchors for: KB Profile 1, KB Profile 2, Gamepad 1, Gamepad 2
-            var rowAnchors = new System.Collections.Generic.List<RectTransform>();
+            var rowAnchors = new List<RectTransform>();
             for (int r = 0; r < 4; r++)
             {
                 GameObject rObj = CreateUIObj($"Row{r}_Anchor", poolContainerObj.transform);
                 RectTransform rRt = rObj.GetComponent<RectTransform>();
-                rRt.sizeDelta = new Vector2(460f, 82f);
+                rRt.sizeDelta = new Vector2(510f, 92f);
                 rowAnchors.Add(rRt);
             }
 
-            // ================= RIGHT COLUMN: OLLY =================
-            GameObject ollyCard = CreateUIObj("OllyColumn", colsObj.transform);
-            RectTransform ollyRt = ollyCard.GetComponent<RectTransform>();
-            ollyRt.anchorMin = new Vector2(1f, 0.5f);
-            ollyRt.anchorMax = new Vector2(1f, 0.5f);
-            ollyRt.pivot = new Vector2(0.5f, 0.5f);
-            ollyRt.anchoredPosition = new Vector2(-235f, 0f);
-            ollyRt.sizeDelta = new Vector2(440f, 490f);
+            // ================= RIGHT COLUMN: OLLY (3D IDLE + ATTACHED CHIP SLOT) =================
+            GameObject ollyCol = CreateUIObj("OllyColumn", root.transform);
+            SetCenterRect(ollyCol.GetComponent<RectTransform>(), 596f, 0f, 540f, 800f);
+            Image ollyBg = ollyCol.AddComponent<Image>();
+            ollyBg.color = new Color(1f, 1f, 1f, 0f);
+            ollyBg.raycastTarget = false;
 
-            Image ollyBg = ollyCard.AddComponent<Image>();
-            ollyBg.color = new Color(0.18f, 0.44f, 0.12f, 0.95f);
+            // Olly Status Badge Pill (top-right inside Olly pink card)
+            GameObject ollyBadgeObj = CreateUIObj("OllyStatusBadgeObj", root.transform);
+            SetCenterRect(ollyBadgeObj.GetComponent<RectTransform>(), 744f, 304f, 196f, 48f);
+            Image ollyBadgeImg = ollyBadgeObj.AddComponent<Image>();
+            ollyBadgeImg.sprite = badgeWaitingSprite;
+            ollyBadgeImg.color = Color.white;
+            ollyBadgeImg.preserveAspect = true;
+            ollyBadgeImg.raycastTarget = false;
 
-            TMP_Text ollyNameTmp = CreateText("OllyHeader", ollyCard.transform, font, 28f, FontStyles.Bold,
-                Color.white, TextAlignmentOptions.Center);
-            RectTransform oNameRt = ollyNameTmp.GetComponent<RectTransform>();
-            oNameRt.anchorMin = new Vector2(0f, 1f);
-            oNameRt.anchorMax = new Vector2(1f, 1f);
-            oNameRt.pivot = new Vector2(0.5f, 1f);
-            oNameRt.anchoredPosition = new Vector2(0f, -10f);
-            oNameRt.sizeDelta = new Vector2(-20f, 36f);
+            TMP_Text ollyStatusTmp = CreateText("OllyStatusBadge", ollyBadgeObj.transform, font, 16f, FontStyles.Bold,
+                new Color(0.14f, 0.10f, 0.07f, 1f), TextAlignmentOptions.Center);
+            SetFullStretch(ollyStatusTmp.GetComponent<RectTransform>());
+            ollyStatusTmp.text = "MENUNGGU...";
+
+            // Olly 3D Idle Portrait RawImage (centered inside pink crinkled paper box: figX=1308..1804, figY=272..690)
+            GameObject ollyPortObj = CreateUIObj("OllyPortrait", root.transform);
+            SetCenterRect(ollyPortObj.GetComponent<RectTransform>(), 596f, 58f, 412f, 412f);
+            RawImage ollyRaw = ollyPortObj.AddComponent<RawImage>();
+            ollyRaw.color = Color.white;
+            ollyRaw.raycastTarget = false;
+
+            TMP_Text ollyNameTmp = CreateText("OllyHeader", ollyCol.transform, font, 22f, FontStyles.Bold,
+                new Color(0.45f, 0.12f, 0.22f, 0f), TextAlignmentOptions.Left);
+            SetCenterRect(ollyNameTmp.GetComponent<RectTransform>(), -180f, -195f, 180f, 36f);
             ollyNameTmp.text = "OLLY";
 
-            TMP_Text ollySubTmp = CreateText("OllySubtitle", ollyCard.transform, font, 17f, FontStyles.Bold,
-                new Color(0.75f, 1.0f, 0.65f, 1f), TextAlignmentOptions.Center);
-            RectTransform oSubRt = ollySubTmp.GetComponent<RectTransform>();
-            oSubRt.anchorMin = new Vector2(0f, 1f);
-            oSubRt.anchorMax = new Vector2(1f, 1f);
-            oSubRt.pivot = new Vector2(0.5f, 1f);
-            oSubRt.anchoredPosition = new Vector2(0f, -44f);
-            oSubRt.sizeDelta = new Vector2(-20f, 22f);
-            ollySubTmp.text = "[ SLOT PLAYER 2 ]";
-
-            // Olly Portrait Box
-            GameObject ollyPortObj = CreateUIObj("OllyPortrait", ollyCard.transform);
-            RectTransform ollyPortRt = ollyPortObj.GetComponent<RectTransform>();
-            ollyPortRt.anchorMin = new Vector2(0.5f, 0.5f);
-            ollyPortRt.anchorMax = new Vector2(0.5f, 0.5f);
-            ollyPortRt.pivot = new Vector2(0.5f, 0.5f);
-            ollyPortRt.anchoredPosition = new Vector2(0f, 60f);
-            ollyPortRt.sizeDelta = new Vector2(170f, 170f);
-            RawImage ollyRaw = ollyPortObj.AddComponent<RawImage>();
-            if (ollyTex != null) ollyRaw.texture = ollyTex;
-
             // Olly Empty Prompt
-            GameObject ollyEmptyObj = CreateUIObj("OllyEmptyPrompt", ollyCard.transform);
-            RectTransform oEmptyRt = ollyEmptyObj.GetComponent<RectTransform>();
-            oEmptyRt.anchorMin = new Vector2(0.5f, 0f);
-            oEmptyRt.anchorMax = new Vector2(0.5f, 0f);
-            oEmptyRt.pivot = new Vector2(0.5f, 0f);
-            oEmptyRt.anchoredPosition = new Vector2(0f, 95f);
-            oEmptyRt.sizeDelta = new Vector2(400f, 65f);
-            TMP_Text oEmptyTmp = ollyEmptyObj.AddComponent<TextMeshProUGUI>();
-            oEmptyTmp.font = font;
-            oEmptyTmp.fontSize = 17f;
-            oEmptyTmp.fontStyle = FontStyles.Italic;
-            oEmptyTmp.alignment = TextAlignmentOptions.Center;
-            oEmptyTmp.color = new Color(0.85f, 0.85f, 0.85f, 0.8f);
-            oEmptyTmp.text = "GESER PERANGKAT KE SINI >>\n(Slot Kosong)";
+            GameObject ollyEmptyObj = CreateUIObj("OllyEmptyPrompt", root.transform);
+            SetCenterRect(ollyEmptyObj.GetComponent<RectTransform>(), 596f, -296f, 468f, 92f);
+            Image oEmptyBg = ollyEmptyObj.AddComponent<Image>();
+            oEmptyBg.color = new Color(1f, 0.97f, 0.95f, 0.55f);
+            oEmptyBg.raycastTarget = false;
+            TMP_Text oEmptyTmp = CreateText("Text", ollyEmptyObj.transform, font, 17f, FontStyles.Bold,
+                new Color(0.46f, 0.14f, 0.22f, 0.95f), TextAlignmentOptions.Center);
+            SetFullStretch(oEmptyTmp.GetComponent<RectTransform>());
+            oEmptyTmp.text = "GESER KONTROLER KE SINI >>\n(Slot Player 2 — Olly)";
 
-            // Olly Slot Anchor (where the chip will dock)
-            GameObject ollySlotAnchorObj = CreateUIObj("OllySlotAnchor", ollyCard.transform);
-            RectTransform ollySlotAnchorRt = ollySlotAnchorObj.GetComponent<RectTransform>();
-            ollySlotAnchorRt.anchorMin = new Vector2(0.5f, 0f);
-            ollySlotAnchorRt.anchorMax = new Vector2(0.5f, 0f);
-            ollySlotAnchorRt.pivot = new Vector2(0.5f, 0f);
-            ollySlotAnchorRt.anchoredPosition = new Vector2(0f, 85f);
-            ollySlotAnchorRt.sizeDelta = new Vector2(430f, 85f);
+            // Olly Slot Anchor
+            GameObject ollySlotAnchorObj = CreateUIObj("OllySlotAnchor", root.transform);
+            SetCenterRect(ollySlotAnchorObj.GetComponent<RectTransform>(), 596f, -296f, 494f, 108f);
 
-            // Olly Status Badge
-            TMP_Text ollyStatusTmp = CreateText("OllyStatusBadge", ollyCard.transform, font, 18f, FontStyles.Bold,
-                new Color(1f, 0.85f, 0.2f, 1f), TextAlignmentOptions.Center);
-            RectTransform oStatRt = ollyStatusTmp.GetComponent<RectTransform>();
-            oStatRt.anchorMin = new Vector2(0f, 0f);
-            oStatRt.anchorMax = new Vector2(1f, 0f);
-            oStatRt.pivot = new Vector2(0.5f, 0f);
-            oStatRt.anchoredPosition = new Vector2(0f, 15f);
-            oStatRt.sizeDelta = new Vector2(-20f, 36f);
-            ollyStatusTmp.text = "KOSONG";
+            // ================= BOTTOM BAR: STATUS STRIP + CRAFT ACTION BUTTONS =================
+            TMP_Text bottomStatusTmp = CreateText("BottomStatusText", root.transform, font, 17.5f, FontStyles.Bold,
+                new Color(0.98f, 0.96f, 0.90f, 1f), TextAlignmentOptions.Center);
+            SetCenterRect(bottomStatusTmp.GetComponent<RectTransform>(), 0f, -451f, 1040f, 46f);
+            bottomStatusTmp.text = "Geser perangkat ke kiri (Poly) atau kanan (Olly) — kedua karakter wajib terisi";
 
-            // 4. Bottom Panel & Action Buttons (Always clearly anchored at bottom with high contrast)
-            GameObject bottomObj = CreateUIObj("BottomPanel", root.transform);
-            RectTransform bottomRt = bottomObj.GetComponent<RectTransform>();
-            bottomRt.anchorMin = new Vector2(0f, 0f);
-            bottomRt.anchorMax = new Vector2(1f, 0f);
-            bottomRt.pivot = new Vector2(0.5f, 0f);
-            bottomRt.anchoredPosition = new Vector2(0f, 20f);
-            bottomRt.sizeDelta = new Vector2(-80f, 70f);
-
-            TMP_Text bottomStatusTmp = CreateText("BottomStatusText", bottomObj.transform, font, 18f, FontStyles.Bold,
-                Color.yellow, TextAlignmentOptions.Center);
-            RectTransform bStatRt = bottomStatusTmp.GetComponent<RectTransform>();
-            bStatRt.anchorMin = new Vector2(0.2f, 0f);
-            bStatRt.anchorMax = new Vector2(0.8f, 1f);
-            bStatRt.offsetMin = Vector2.zero;
-            bStatRt.offsetMax = Vector2.zero;
-            bottomStatusTmp.text = "Geser perangkat untuk mengisi slot Poly dan Olly (Kedua slot wajib terisi)";
-
-            // Back Button
-            GameObject backBtnObj = CreateUIObj("Btn_Back", bottomObj.transform);
-            RectTransform backRt = backBtnObj.GetComponent<RectTransform>();
-            backRt.anchorMin = new Vector2(0f, 0.5f);
-            backRt.anchorMax = new Vector2(0f, 0.5f);
-            backRt.pivot = new Vector2(0f, 0.5f);
-            backRt.anchoredPosition = new Vector2(10f, 0f);
-            backRt.sizeDelta = new Vector2(220f, 55f);
+            // Back Button (Left of bottom status ribbon)
+            GameObject backBtnObj = CreateUIObj("Btn_Back", root.transform);
+            SetCenterRect(backBtnObj.GetComponent<RectTransform>(), -706f, -451f, 212f, 64f);
             Image backImg = backBtnObj.AddComponent<Image>();
-            backImg.color = new Color(0.28f, 0.12f, 0.12f, 0.95f);
+            backImg.sprite = btnBackSprite;
+            backImg.color = Color.white;
+            backImg.preserveAspect = false;
             Button backBtn = backBtnObj.AddComponent<Button>();
-            TMP_Text backTxt = CreateText("Text", backBtnObj.transform, font, 20f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            TMP_Text backTxt = CreateText("Text", backBtnObj.transform, font, 19f, FontStyles.Bold,
+                Color.white, TextAlignmentOptions.Center);
             SetFullStretch(backTxt.GetComponent<RectTransform>());
-            backTxt.text = "[B] KEMBALI";
+            backTxt.text = "[Esc] KEMBALI";
 
-            // Start Button
-            GameObject startBtnObj = CreateUIObj("Btn_Start", bottomObj.transform);
-            RectTransform startRt = startBtnObj.GetComponent<RectTransform>();
-            startRt.anchorMin = new Vector2(1f, 0.5f);
-            startRt.anchorMax = new Vector2(1f, 0.5f);
-            startRt.pivot = new Vector2(1f, 0.5f);
-            startRt.anchoredPosition = new Vector2(-10f, 0f);
-            startRt.sizeDelta = new Vector2(260f, 55f);
+            // Start Button (Right of bottom status ribbon)
+            GameObject startBtnObj = CreateUIObj("Btn_Start", root.transform);
+            SetCenterRect(startBtnObj.GetComponent<RectTransform>(), 700f, -451f, 236f, 64f);
             Image startImg = startBtnObj.AddComponent<Image>();
-            startImg.color = new Color(0.18f, 0.55f, 0.22f, 0.95f);
+            startImg.sprite = btnStartSprite;
+            startImg.color = Color.white;
+            startImg.preserveAspect = false;
             Button startBtn = startBtnObj.AddComponent<Button>();
             startBtn.interactable = false;
-            TMP_Text startTxt = CreateText("Text", startBtnObj.transform, font, 22f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            var startColors = startBtn.colors;
+            startColors.disabledColor = new Color(0.68f, 0.68f, 0.68f, 0.72f);
+            startBtn.colors = startColors;
+            TMP_Text startTxt = CreateText("Text", startBtnObj.transform, font, 18.5f, FontStyles.Bold,
+                Color.white, TextAlignmentOptions.Center);
             SetFullStretch(startTxt.GetComponent<RectTransform>());
-            startTxt.text = "MULAI GAME [A]";
+            startTxt.text = "MULAI GAME";
 
             // 5. Template Chip View
-            GameObject templateChip = ProceduralChipViewBuilder.BuildChipGameObject(poolContRt);
+            GameObject templateChip = ProceduralChipViewBuilder.BuildChipGameObject(poolContainerObj.transform);
             templateChip.name = "ChipView_Template";
             templateChip.SetActive(false);
 
-            // 6. Connect Serialized Fields on JoinManagerPanel
-            SetField(panel, "polySlotAnchor", polySlotAnchorRt);
-            SetField(panel, "centerPoolContainer", poolContRt);
-            SetField(panel, "ollySlotAnchor", ollySlotAnchorRt);
+            // 6. Wire CoopCharacter3DStage
+            SetField(stage3D, "polyTargetImage", polyRaw);
+            SetField(stage3D, "ollyTargetImage", ollyRaw);
+            SetField(stage3D, "polyPrefab", polyPrefab);
+            SetField(stage3D, "ollyPrefab", ollyPrefab);
+
+            // 7. Wire JoinManagerPanel
+            SetField(panel, "polySlotAnchor", polySlotAnchorObj.GetComponent<RectTransform>());
+            SetField(panel, "centerPoolContainer", poolContainerObj.GetComponent<RectTransform>());
+            SetField(panel, "ollySlotAnchor", ollySlotAnchorObj.GetComponent<RectTransform>());
 
             SetField(panel, "polyCardBackground", polyBg);
             SetField(panel, "polyPortraitImage", polyRaw);
             SetField(panel, "polyNameText", polyNameTmp);
+            SetField(panel, "polyStatusBadgeBg", polyBadgeImg);
             SetField(panel, "polyStatusText", polyStatusTmp);
             SetField(panel, "polyEmptyPrompt", polyEmptyObj);
 
             SetField(panel, "ollyCardBackground", ollyBg);
             SetField(panel, "ollyPortraitImage", ollyRaw);
             SetField(panel, "ollyNameText", ollyNameTmp);
+            SetField(panel, "ollyStatusBadgeBg", ollyBadgeImg);
             SetField(panel, "ollyStatusText", ollyStatusTmp);
             SetField(panel, "ollyEmptyPrompt", ollyEmptyObj);
+
+            SetField(panel, "character3DStage", stage3D);
+            SetField(panel, "badgeReadySprite", badgeReadySprite);
+            SetField(panel, "badgeWaitingSprite", badgeWaitingSprite);
 
             SetField(panel, "titleText", titleTmp);
             SetField(panel, "instructionText", instructionTmp);
@@ -378,8 +282,6 @@ namespace PolyAndOlly.EditorTools
             SetField(panel, "chipViewTemplate", templateChip);
             SetField(panel, "centerPoolRows", rowAnchors);
 
-            Sprite gpSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Assets/Textures/UI/icon_gamepad.png");
-            Sprite kbSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Assets/Textures/UI/icon_keyboard.png");
             SetField(panel, "gamepadSprite", gpSprite);
             SetField(panel, "keyboardSprite", kbSprite);
 
@@ -390,7 +292,7 @@ namespace PolyAndOlly.EditorTools
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
 
-            Debug.Log($"<color=green>[JoinManagerPrefabBuilder]</color> Prefab successfully created at '{PrefabPath}'!");
+            Debug.Log($"<color=green>[JoinManagerPrefabBuilder]</color> Tearaway 3D-Idle Prefab created at '{PrefabPath}'!");
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
@@ -415,6 +317,15 @@ namespace PolyAndOlly.EditorTools
             tmp.alignment = align;
             tmp.extraPadding = true;
             return tmp;
+        }
+
+        private static void SetCenterRect(RectTransform rt, float x, float y, float w, float h)
+        {
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(w, h);
         }
 
         private static void SetFullStretch(RectTransform rt, float padding = 0f)

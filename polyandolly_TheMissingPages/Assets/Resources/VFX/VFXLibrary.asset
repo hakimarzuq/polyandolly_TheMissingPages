@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9221d6491d2ae640b0a3ccf4c7227dc, type: 3}
+  m_Name: VFXLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.VFX.VFXLibrarySO
+  entries:
+  - id: 0
+    prefab: {fileID: 2559304176121247106, guid: 6c083ea46d7493f4ba81c41288228e70, type: 3}
+  - id: 1
+    prefab: {fileID: 4374896432760259538, guid: 06e47e9b458ffd945a8a1034b2eef1ee, type: 3}
+  - id: 2
+    prefab: {fileID: 1000412959125558437, guid: b1cf363619eea2a44a13e56b13f7b9b6, type: 3}
+  - id: 3
+    prefab: {fileID: 957778559095789142, guid: 480183141779c5c41a1f5553d77b82fb, type: 3}
+  - id: 4
+    prefab: {fileID: 4531863117189695606, guid: 07738bf3e1313d54ca90d6436ed4fc3d, type: 3}
+  - id: 5
+    prefab: {fileID: 2735040814531320694, guid: 253cb2f4a1588344889ba9b4d430d9d3, type: 3}
+  - id: 6
+    prefab: {fileID: 6232371176220518799, guid: 249a1d937fcc3564c9dc96ebf07c9b45, type: 3}
+  - id: 7
+    prefab: {fileID: 7784917226579802240, guid: 34152b1cbfb3f394a9c0437685f8e604, type: 3}
+  - id: 8
+    prefab: {fileID: 7333574261103943502, guid: 473c5e6215737a6478fe03c0c747ba34, type: 3}
+  - id: 9
+    prefab: {fileID: 9089825656339370886, guid: bda7fe0b6dc913b4a894b1e6c2887515, type: 3}
+  - id: 10
+    prefab: {fileID: 1942798977675608797, guid: b6095706ccac87742b9fd8ad62b8d16a, type: 3}
+  - id: 11
+    prefab: {fileID: 2321545808883711127, guid: 67b7ea275c8163e4b88bb54227acc8bc, type: 3}
+  - id: 12
+    prefab: {fileID: 2109274228425425287, guid: 9596d5c0f02b0254bbd3f76779fb1269, type: 3}
+  - id: 13
+    prefab: {fileID: 4173129627946912590, guid: 31ba428ab50dedd4fb70fdd66a008528, type: 3}
+  - id: 14
+    prefab: {fileID: 774111583335094484, guid: bf4727d084e4c684b9729ada9c477b1c, type: 3}
+  - id: 15
+    prefab: {fileID: 1951249162727523743, guid: 2d7967cb90318e948a7e8434609bfb70, type: 3}
+  - id: 16
+    prefab: {fileID: 764517665066862112, guid: bb1625c0fe971cc40a48f766abc2f381, type: 3}
+  - id: 17
+    prefab: {fileID: 6988971505907123966, guid: 19cd7d0245b331e4f9e3f4e6cbe734f2, type: 3}
+  - id: 18
+    prefab: {fileID: 158817636070674407, guid: f24085524071eda4e888af72ae8e1e49, type: 3}
+  - id: 19
+    prefab: {fileID: 3386142558822913684, guid: dc42e07fd8c6159469e37dfe81211192, type: 3}
+  - id: 20
+    prefab: {fileID: 3062661965602950114, guid: d5949d1c8986a474b8fc17262d30dfe4, type: 3}
+  - id: 21
+    prefab: {fileID: 8472132258985804707, guid: a1874682cd146bb4594a70aed7559fbd, type: 3}
+  - id: 22
+    prefab: {fileID: 4921395701798065444, guid: ffbae753f6a4cbe4eba185c16b5529d8, type: 3}
+  - id: 23
+    prefab: {fileID: 6540441234363658382, guid: 04cf09c908432e3418c5bb869a38bf0a, type: 3}
+  - id: 24
+    prefab: {fileID: 5044762310837297212, guid: db20e4cc4fd9f1148a9ac69b1d747182, type: 3}
+  - id: 25
+    prefab: {fileID: 2845347201166719716, guid: 02b4653d21a176d41bdf218c6bac0c82, type: 3}
+  - id: 26
+    prefab: {fileID: 969715371722461216, guid: 1747761f90d5c814993218a017e65052, type: 3}
+  - id: 27
+    prefab: {fileID: 3506022861108151466, guid: 4b239fd366049bf4da5f7746a402bdd1, type: 3}
+  - id: 28
+    prefab: {fileID: 1124542299674335796, guid: 618c25cd1262ce0468e320f3a3237706, type: 3}
+  - id: 29
+    prefab: {fileID: 2760429742265112869, guid: 8ba8430ec1e23cc4e86cc64a3d14a5e7, type: 3}
+  - id: 30
+    prefab: {fileID: 8624895153468259162, guid: 88f0278415fe6614faa824cf32d8dc25, type: 3}
+  dropShadowMaterial: {fileID: 2100000, guid: 0ad2ae8afdb21db42912f4d1efa14cf2, type: 2}
+  telekinesisBeamMaterial: {fileID: 2100000, guid: 6424934c016b3d348b988b2e5c8ff1bd, type: 2}
+  paperDebrisMaterial: {fileID: 2100000, guid: 574da8f615cbcc042b721bfaffd57095, type: 2}
+  windRibbonMaterial: {fileID: 2100000, guid: 1850515916b466943b2eb5a7c69ff14b, type: 2}
+  sparkleStarMaterial: {fileID: 2100000, guid: 96172208fffcef1468c66837e525d12a, type: 2}
+  origamiTriangleMesh: {fileID: 1129060755112736843, guid: 2cf4de4fd7489bf4f91c926b665c347e, type: 3}
+  paperStripMesh: {fileID: 6501772789564472666, guid: 2cf4de4fd7489bf4f91c926b665c347e, type: 3}
+  crumpledPaperMesh: {fileID: -7155992793221023243, guid: 2cf4de4fd7489bf4f91c926b665c347e, type: 3}
+  sparkleStar4Mesh: {fileID: 7522359244383728194, guid: 2cf4de4fd7489bf4f91c926b665c347e, type: 3}

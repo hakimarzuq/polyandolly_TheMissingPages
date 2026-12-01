@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using PolyAndOlly.Audio;
+using PolyAndOlly.VFX;
 
 namespace Chapter2.ScarecrowBoss
 {
@@ -87,10 +89,15 @@ namespace Chapter2.ScarecrowBoss
             }
         }
 
+        private MaterialPropertyBlock _flashMpb;
+        private static readonly int BaseColorPropId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorPropId = Shader.PropertyToID("_Color");
+
         private void Awake()
         {
             currentHealth = maxHealth;
             _nextAttackTime = Time.time + Random.Range(4f, 6f);
+            _flashMpb = new MaterialPropertyBlock();
 
             if (bodyRenderers == null || bodyRenderers.Length == 0)
             {
@@ -99,9 +106,15 @@ namespace Chapter2.ScarecrowBoss
 
             foreach (var r in bodyRenderers)
             {
-                if (r != null && r.material.HasProperty("_Color"))
+                if (r == null || r.sharedMaterial == null) continue;
+                var sm = r.sharedMaterial;
+                if (sm.HasProperty(BaseColorPropId))
                 {
-                    _originalColors[r] = r.material.color;
+                    _originalColors[r] = sm.GetColor(BaseColorPropId);
+                }
+                else if (sm.HasProperty(ColorPropId))
+                {
+                    _originalColors[r] = sm.GetColor(ColorPropId);
                 }
             }
         }
@@ -239,10 +252,11 @@ namespace Chapter2.ScarecrowBoss
         /// </summary>
         public bool ArePlayersInBossArena()
         {
-            var players = GameObject.FindGameObjectsWithTag("Player");
-            foreach (var p in players)
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            for (int i = 0; i < players.Count; i++)
             {
-                if (p != null && p.activeInHierarchy && p.transform.position.z >= 135f)
+                var p = players[i];
+                if (p != null && p.gameObject.activeInHierarchy && p.transform.position.z >= 135f)
                 {
                     return true;
                 }
@@ -250,22 +264,25 @@ namespace Chapter2.ScarecrowBoss
             return false;
         }
 
+        private readonly List<PolyAndOlly.Player.BasePlayerController> _arenaPlayersScratch = new List<PolyAndOlly.Player.BasePlayerController>(4);
+
         private Vector3 GetTargetPosition()
         {
             // Cari player yang berada di dalam arena boss ground (Z >= 135)
-            var players = GameObject.FindGameObjectsWithTag("Player");
-            List<GameObject> arenaPlayers = new List<GameObject>();
-            foreach (var p in players)
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            _arenaPlayersScratch.Clear();
+            for (int i = 0; i < players.Count; i++)
             {
-                if (p != null && p.activeInHierarchy && p.transform.position.z >= 135f)
+                var p = players[i];
+                if (p != null && p.gameObject.activeInHierarchy && p.transform.position.z >= 135f)
                 {
-                    arenaPlayers.Add(p);
+                    _arenaPlayersScratch.Add(p);
                 }
             }
 
-            if (arenaPlayers.Count > 0)
+            if (_arenaPlayersScratch.Count > 0)
             {
-                var chosenPlayer = arenaPlayers[Random.Range(0, arenaPlayers.Count)];
+                var chosenPlayer = _arenaPlayersScratch[Random.Range(0, _arenaPlayersScratch.Count)];
                 if (chosenPlayer != null)
                 {
                     return chosenPlayer.transform.position;
@@ -304,6 +321,10 @@ namespace Chapter2.ScarecrowBoss
             _nextAttackTime = Mathf.Max(_nextAttackTime, Time.time + 6.0f);
 
             StartCoroutine(FlashRoutine());
+            VFXManager.Play(VFXId.SlamImpact, transform.position + Vector3.up * 1.6f, Vector3.up, 1.25f);
+            GameFeelManager.TriggerHitStop(0.05f, 0.05f);
+            GameFeelManager.AddCameraTrauma(0.45f, transform.position, 45f, null);
+            GameFeelManager.TriggerRumble(null, 0.6f, 0.72f, 0.18f);
 
             Debug.Log($"[ScarecrowBoss] '{bossName}' terkena damage! Sisa HP: {currentHealth}/{maxHealth}");
 
@@ -315,11 +336,16 @@ namespace Chapter2.ScarecrowBoss
 
         private IEnumerator FlashRoutine()
         {
+            if (_flashMpb == null) _flashMpb = new MaterialPropertyBlock();
+
             foreach (var kvp in _originalColors)
             {
-                if (kvp.Key != null && kvp.Key.material.HasProperty("_Color"))
+                if (kvp.Key != null && kvp.Key.sharedMaterial != null)
                 {
-                    kvp.Key.material.color = hitFlashColor;
+                    kvp.Key.GetPropertyBlock(_flashMpb);
+                    if (kvp.Key.sharedMaterial.HasProperty(BaseColorPropId)) _flashMpb.SetColor(BaseColorPropId, hitFlashColor);
+                    if (kvp.Key.sharedMaterial.HasProperty(ColorPropId)) _flashMpb.SetColor(ColorPropId, hitFlashColor);
+                    kvp.Key.SetPropertyBlock(_flashMpb);
                 }
             }
 
@@ -327,9 +353,9 @@ namespace Chapter2.ScarecrowBoss
 
             foreach (var kvp in _originalColors)
             {
-                if (kvp.Key != null && kvp.Key.material.HasProperty("_Color"))
+                if (kvp.Key != null)
                 {
-                    kvp.Key.material.color = kvp.Value;
+                    kvp.Key.SetPropertyBlock(null);
                 }
             }
         }
@@ -341,6 +367,12 @@ namespace Chapter2.ScarecrowBoss
             _globalNextSalvoAllowedTime = Mathf.Max(_globalNextSalvoAllowedTime, Time.time + 3.0f);
 
             Debug.Log($"[ScarecrowBoss] '{bossName}' KELAH / DEFEATED!");
+            VFXManager.Play(VFXId.BossExplosion, transform.position + Vector3.up * 1.5f, Vector3.up, 1.45f);
+            GameFeelManager.TriggerHitStop(0.075f, 0.04f);
+            GameFeelManager.AddCameraTrauma(0.75f, transform.position, 60f, null);
+            GameFeelManager.AddCameraFovPunch(4.5f, null);
+            GameFeelManager.TriggerRumble(null, 0.8f, 0.9f, 0.30f);
+            AudioManager.Instance?.DuckMusic(-5.5f, 0.4f, 0.65f);
             OnDefeated?.Invoke();
 
             // Efek tumbang ke belakang

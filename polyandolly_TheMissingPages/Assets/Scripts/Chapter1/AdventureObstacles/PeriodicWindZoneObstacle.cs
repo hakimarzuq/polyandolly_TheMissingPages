@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.AdventureObstacles
 {
@@ -38,6 +39,13 @@ namespace Chapter1.AdventureObstacles
 
         private BoxCollider _triggerBox;
         private bool _isWindActive = false;
+        private AudioSource _windLoopSource;
+        private bool _shieldedThisStep = false;
+        private Material _windStripeRuntimeMat;
+        private readonly Collider[] _overlapBuffer = new Collider[32];
+        private readonly RaycastHit[] _sphereCastBuffer = new RaycastHit[16];
+        private readonly System.Collections.Generic.HashSet<BasePlayerController> _processedPlayers = new System.Collections.Generic.HashSet<BasePlayerController>();
+        private static readonly int BaseColorPropId = Shader.PropertyToID("_BaseColor");
 
         public Vector3 LocalWindDirection { get => localWindDirection; set => localWindDirection = value; }
         public float PhaseOffset { get => phaseOffset; set => phaseOffset = value; }
@@ -49,12 +57,30 @@ namespace Chapter1.AdventureObstacles
             windParticles = particles;
             windStripeRenderer = stripeRend;
             statusText = label;
+            RefreshStylizedWindVisuals();
+        }
+
+        public void RefreshStylizedWindVisuals(Material windRibbonMat = null, Material paperMeshMat = null, Mesh paperMesh = null)
+        {
+            if (windParticles == null) return;
+            if (_triggerBox == null) _triggerBox = GetComponent<BoxCollider>();
+            StylizedWindVfxHelper.ConfigureHorizontalWind(
+                windParticles,
+                _triggerBox,
+                localWindDirection,
+                windRibbonMat,
+                paperMeshMat,
+                paperMesh);
         }
 
         private void Awake()
         {
             _triggerBox = GetComponent<BoxCollider>();
             if (_triggerBox != null) _triggerBox.isTrigger = true;
+            if (windStripeRenderer != null && Application.isPlaying)
+            {
+                _windStripeRuntimeMat = windStripeRenderer.material;
+            }
 
             if (sideFanRotors == null) sideFanRotors = new List<Transform>();
             if (sideFanRotors.Count == 0)
@@ -69,7 +95,32 @@ namespace Chapter1.AdventureObstacles
             }
 
             _isWindActive = alwaysActive;
+            RefreshStylizedWindVisuals();
             UpdateVisualState();
+        }
+
+        private void OnDestroy()
+        {
+            if (_windStripeRuntimeMat != null)
+            {
+                Destroy(_windStripeRuntimeMat);
+                _windStripeRuntimeMat = null;
+            }
+        }
+
+        private void Start()
+        {
+            if (!Application.isPlaying) return;
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch1WindZoneLoop != null)
+            {
+                _windLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch1WindZoneLoop, 0f, 8f, 32f, 1.0f);
+                if (_isWindActive && _windLoopSource != null)
+                {
+                    _windLoopSource.volume = 0.45f;
+                    _windLoopSource.Play();
+                }
+            }
         }
 
         private void Update()
@@ -92,6 +143,17 @@ namespace Chapter1.AdventureObstacles
                 UpdateVisualState();
             }
 
+            if (_windLoopSource != null)
+            {
+                float targetVol = !_isWindActive ? 0f : (_shieldedThisStep ? 0.22f : 0.45f);
+                if (_isWindActive && !_windLoopSource.isPlaying) _windLoopSource.Play();
+                _windLoopSource.volume = Mathf.MoveTowards(_windLoopSource.volume, targetVol, Time.deltaTime * 2.2f);
+                if (!_isWindActive && _windLoopSource.volume <= 0.01f && _windLoopSource.isPlaying)
+                {
+                    _windLoopSource.Stop();
+                }
+            }
+
             if (sideFanRotors != null && sideFanRotors.Count > 0)
             {
                 float spinSpeed = (_isWindActive ? sideRotorActiveSpinSpeed : sideRotorCalmSpinSpeed) * Time.deltaTime;
@@ -109,17 +171,21 @@ namespace Chapter1.AdventureObstacles
         {
             if (windParticles != null)
             {
-                if (_isWindActive && !windParticles.isPlaying) windParticles.Play();
-                else if (!_isWindActive && windParticles.isPlaying) windParticles.Stop();
+                if (_isWindActive && !windParticles.isPlaying) windParticles.Play(true);
+                else if (!_isWindActive && windParticles.isPlaying) windParticles.Stop(true);
             }
 
             if (windStripeRenderer != null)
             {
                 Color c = _isWindActive ? new Color(0.2f, 0.92f, 1.0f, 0.48f) : new Color(0.6f, 0.85f, 0.95f, 0.12f);
-                if (windStripeRenderer.material.HasProperty("_BaseColor"))
-                    windStripeRenderer.material.SetColor("_BaseColor", c);
-                else
-                    windStripeRenderer.material.color = c;
+                Material mat = Application.isPlaying ? (_windStripeRuntimeMat ?? (_windStripeRuntimeMat = windStripeRenderer.material)) : windStripeRenderer.sharedMaterial;
+                if (mat != null)
+                {
+                    if (mat.HasProperty(BaseColorPropId))
+                        mat.SetColor(BaseColorPropId, c);
+                    else
+                        mat.color = c;
+                }
             }
 
             if (statusText != null)
@@ -132,6 +198,7 @@ namespace Chapter1.AdventureObstacles
 
         private void FixedUpdate()
         {
+            _shieldedThisStep = false;
             if (!_isWindActive || _triggerBox == null) return;
 
             Vector3 worldDir = transform.TransformDirection(localWindDirection.normalized);
@@ -141,16 +208,18 @@ namespace Chapter1.AdventureObstacles
             Vector3 boxCenter = transform.TransformPoint(_triggerBox.center);
             Vector3 halfExtents = Vector3.Scale(_triggerBox.size * 0.5f, transform.lossyScale);
 
-            Collider[] hits = Physics.OverlapBox(boxCenter, halfExtents, transform.rotation, ~0, QueryTriggerInteraction.Collide);
-            var poly = Object.FindAnyObjectByType<PolyController>();
+            int hitCount = Physics.OverlapBoxNonAlloc(boxCenter, halfExtents, _overlapBuffer, transform.rotation, ~0, QueryTriggerInteraction.Collide);
+            var poly = PolyAndOlly.Core.RuntimeEntityRegistry.GetPoly();
 
-            var processedPlayers = new System.Collections.Generic.HashSet<BasePlayerController>();
-            for (int i = 0; i < hits.Length; i++)
+            _processedPlayers.Clear();
+            for (int i = 0; i < hitCount; i++)
             {
-                var player = hits[i].GetComponent<BasePlayerController>() ?? hits[i].GetComponentInParent<BasePlayerController>();
+                var hit = _overlapBuffer[i];
+                if (hit == null) continue;
+                var player = hit.GetComponent<BasePlayerController>() ?? hit.GetComponentInParent<BasePlayerController>();
                 if (player == null) continue;
 
-                if (!processedPlayers.Add(player)) continue;
+                if (!_processedPlayers.Add(player)) continue;
 
                 Rigidbody rb = player.RigidbodyComponent ?? player.GetComponent<Rigidbody>();
                 if (rb == null) continue;
@@ -167,6 +236,7 @@ namespace Chapter1.AdventureObstacles
                     if (IsShieldedByLargePoly(player, poly, worldDir))
                     {
                         // Olly terlindung sempurna di balik collider Poly Raksasa
+                        _shieldedThisStep = true;
                         player.ClearPlatformVelocity();
                         continue;
                     }
@@ -196,10 +266,12 @@ namespace Chapter1.AdventureObstacles
 
             // 2. Cek langsung apakah tubuh/collider Poly 1.5x menghalangi arah datang angin menuju Olly
             Vector3 castOrigin = protectedPlayer.transform.position + Vector3.up * 0.8f - windDir * shieldRange;
-            RaycastHit[] hits = Physics.SphereCastAll(castOrigin, 0.75f, windDir, shieldRange, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < hits.Length; i++)
+            int hitCount = Physics.SphereCastNonAlloc(castOrigin, 0.75f, windDir, _sphereCastBuffer, shieldRange, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hitCount; i++)
             {
-                var hitPoly = hits[i].collider.GetComponent<PolyController>() ?? hits[i].collider.GetComponentInParent<PolyController>();
+                var col = _sphereCastBuffer[i].collider;
+                if (col == null) continue;
+                var hitPoly = col.GetComponent<PolyController>() ?? col.GetComponentInParent<PolyController>();
                 if (hitPoly == poly)
                 {
                     return true;

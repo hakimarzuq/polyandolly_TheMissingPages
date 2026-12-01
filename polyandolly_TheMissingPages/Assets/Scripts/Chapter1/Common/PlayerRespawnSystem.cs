@@ -134,6 +134,11 @@ namespace Chapter1.Common
             // Eksekusi teleportasi karakter dengan sinkronisasi fisika dan kamera yang bersih
             TeleportCharacter(playerObj, spawnPos, spawnRot);
 
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.sharedRespawnPop?.PlayAt(spawnPos, 0.85f);
+            }
+
             Debug.Log($"[PlayerRespawnSystem] Player '{playerObj.name}' (P{playerNumber}) di-respawn ke checkpoint: {(targetCheckpoint != null ? targetCheckpoint.gameObject.name : "Fallback Platform")}");
             OnPlayerRespawned?.Invoke(playerObj);
         }

@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using PolyAndOlly.Audio;
+using PolyAndOlly.VFX;
 using Chapter5.Ending;
 
 namespace Chapter5.Boss
@@ -105,6 +107,12 @@ namespace Chapter5.Boss
             {
                 Instantiate(explosionVfxPrefab, transform.position, Quaternion.identity);
             }
+            VFXManager.Play(VFXId.BossExplosion, transform.position, Vector3.up, 1.55f);
+            GameFeelManager.TriggerHitStop(0.085f, 0.04f);
+            GameFeelManager.AddCameraTrauma(0.80f, transform.position, 80f, null);
+            GameFeelManager.AddCameraFovPunch(5.5f, null);
+            GameFeelManager.TriggerRumble(null, 0.85f, 0.95f, 0.35f);
+            AudioManager.Instance?.DuckMusic(-6f, 0.45f, 0.75f);
 
             // Sembunyikan badan UFO (hancur berkeping-keping)
             if (saucerBody != null) saucerBody.gameObject.SetActive(false);

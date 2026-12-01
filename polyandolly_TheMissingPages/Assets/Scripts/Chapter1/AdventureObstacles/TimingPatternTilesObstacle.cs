@@ -28,6 +28,13 @@ namespace Chapter1.AdventureObstacles
         private Color _safeColor = new Color(1.0f, 0.84f, 0.14f);
         private Color _warnColor = new Color(1.0f, 0.35f, 0.18f);
         private Color _offColor = new Color(0.24f, 0.24f, 0.28f);
+        private bool _prevAActive = true;
+        private bool _prevBActive = false;
+        private bool _prevBlinkHigh = false;
+        private int _warnTickStep = 0;
+        private Material[] _tileRuntimeMaterials;
+        private static readonly int BaseColorPropId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorPropId = Shader.PropertyToID("_EmissionColor");
 
         public void Configure(List<PatternTile> tileList, float halfCycle = 2.6f)
         {
@@ -37,6 +44,7 @@ namespace Chapter1.AdventureObstacles
             {
                 if (t.tileRoot != null) t.restY = t.tileRoot.localPosition.y;
             }
+            CacheRuntimeMaterials();
         }
 
         private void Awake()
@@ -44,6 +52,35 @@ namespace Chapter1.AdventureObstacles
             foreach (var t in tiles)
             {
                 if (t.tileRoot != null) t.restY = t.tileRoot.localPosition.y;
+            }
+            CacheRuntimeMaterials();
+        }
+
+        private void OnDestroy()
+        {
+            if (_tileRuntimeMaterials != null)
+            {
+                for (int i = 0; i < _tileRuntimeMaterials.Length; i++)
+                {
+                    if (_tileRuntimeMaterials[i] != null) Destroy(_tileRuntimeMaterials[i]);
+                }
+                _tileRuntimeMaterials = null;
+            }
+        }
+
+        private void CacheRuntimeMaterials()
+        {
+            if (!Application.isPlaying || tiles == null) return;
+            _tileRuntimeMaterials = new Material[tiles.Count];
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                var r = tiles[i].barIndicatorRenderer;
+                if (r != null)
+                {
+                    Material m = r.material;
+                    if (m != null && m.HasProperty(EmissionColorPropId)) m.EnableKeyword("_EMISSION");
+                    _tileRuntimeMaterials[i] = m;
+                }
             }
         }
 
@@ -60,6 +97,31 @@ namespace Chapter1.AdventureObstacles
             bool bWarn = bActive && tMod > (period - warningBlinkSeconds);
 
             float blink = (Mathf.Sin(Time.time * 22f) > 0f) ? 1f : 0.25f;
+
+            if (Application.isPlaying && tiles.Count > 0)
+            {
+                Vector3 audioPos = tiles[tiles.Count / 2].tileRoot != null ? tiles[tiles.Count / 2].tileRoot.position : transform.position;
+                if (aActive != _prevAActive || bActive != _prevBActive)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.ch1TimingTileFlip?.PlayAt(audioPos, 0.78f);
+                    _warnTickStep = 0;
+                }
+                bool anyWarn = aWarn || bWarn;
+                bool blinkHigh = blink > 0.5f;
+                if (anyWarn && blinkHigh && !_prevBlinkHigh)
+                {
+                    float pitch = 1.0f + Mathf.Min(_warnTickStep, 3) * 0.10f;
+                    PolyAndOlly.Audio.AudioManager.Library?.ch1TimingTileTick?.PlayAt(audioPos, 0.68f, pitch);
+                    _warnTickStep++;
+                }
+                else if (!anyWarn)
+                {
+                    _warnTickStep = 0;
+                }
+                _prevAActive = aActive;
+                _prevBActive = bActive;
+                _prevBlinkHigh = blinkHigh;
+            }
 
             for (int i = 0; i < tiles.Count; i++)
             {
@@ -83,15 +145,24 @@ namespace Chapter1.AdventureObstacles
                 if (tile.barIndicatorRenderer != null)
                 {
                     Color col = !active ? _offColor : (warn ? Color.Lerp(_offColor, _warnColor, blink) : _safeColor);
-                    Material m = Application.isPlaying ? tile.barIndicatorRenderer.material : tile.barIndicatorRenderer.sharedMaterial;
+                    Material m = null;
+                    if (Application.isPlaying)
+                    {
+                        if (_tileRuntimeMaterials == null || _tileRuntimeMaterials.Length != tiles.Count) CacheRuntimeMaterials();
+                        m = (_tileRuntimeMaterials != null && i < _tileRuntimeMaterials.Length) ? _tileRuntimeMaterials[i] : tile.barIndicatorRenderer.material;
+                    }
+                    else
+                    {
+                        m = tile.barIndicatorRenderer.sharedMaterial;
+                    }
+
                     if (m != null)
                     {
-                        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
+                        if (m.HasProperty(BaseColorPropId)) m.SetColor(BaseColorPropId, col);
                         m.color = col;
-                        if (m.HasProperty("_EmissionColor"))
+                        if (m.HasProperty(EmissionColorPropId))
                         {
-                            m.EnableKeyword("_EMISSION");
-                            m.SetColor("_EmissionColor", active ? col * (warn ? 1.4f : 1.1f) : Color.black);
+                            m.SetColor(EmissionColorPropId, active ? col * (warn ? 1.4f : 1.1f) : Color.black);
                         }
                     }
                 }

@@ -1,10 +1,11 @@
 using UnityEngine;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.AdventureObstacles
 {
     /// <summary>
-    /// Pot tanah liat / kotak kayu di Zona 1 yang pecah menjadi kepingan fisika saat terkena Ground Slam.
+    /// Pot tanah liat / kotak kayu di Zona 1 yang pecah menjadi serpihan papercraft saat terkena Ground Slam.
     /// </summary>
     public class BreakableForestProp : MonoBehaviour
     {
@@ -19,14 +20,17 @@ namespace Chapter1.AdventureObstacles
         {
             if (_broken) return;
 
-            var players = Object.FindObjectsByType<PlayerSlam>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            float radiusSqr = slamTriggerRadius * slamTriggerRadius;
+            for (int i = 0; i < players.Count; i++)
             {
-                var s = players[i];
+                var p = players[i];
+                if (p == null) continue;
+                var s = p.GetComponent<PlayerSlam>();
                 if (s == null) continue;
                 if (s.IsDescending || s.IsStunned)
                 {
-                    if (Vector3.Distance(s.transform.position, transform.position) <= slamTriggerRadius)
+                    if ((s.transform.position - transform.position).sqrMagnitude <= radiusSqr)
                     {
                         Shatter();
                         return;
@@ -49,6 +53,14 @@ namespace Chapter1.AdventureObstacles
         {
             if (_broken) return;
             _broken = true;
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.ch1BreakPot?.PlayAt(transform.position, 0.92f);
+                VFXManager.PlayOrigamiDebris(transform.position + Vector3.up * 0.35f, shardColor, 1.0f, transform.position);
+                GameFeelManager.TriggerHitStop(0.042f, 0.06f);
+                GameFeelManager.AddCameraTrauma(0.30f, transform.position, 22f, null);
+                GameFeelManager.TriggerRumble(null, 0.40f, 0.55f, 0.12f);
+            }
 
             foreach (var col in GetComponentsInChildren<Collider>())
             {
@@ -59,24 +71,7 @@ namespace Chapter1.AdventureObstacles
                 r.enabled = false;
             }
 
-            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Material shardMat = new Material(sh);
-            if (shardMat.HasProperty("_BaseColor")) shardMat.SetColor("_BaseColor", shardColor);
-            shardMat.color = shardColor;
-
-            for (int i = 0; i < 5; i++)
-            {
-                GameObject chunk = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                chunk.name = "PropDebris";
-                chunk.transform.position = transform.position + Random.insideUnitSphere * 0.35f + Vector3.up * 0.3f;
-                chunk.transform.localScale = Vector3.one * Random.Range(0.2f, 0.35f);
-                chunk.GetComponent<Renderer>().sharedMaterial = shardMat;
-                var rb = chunk.AddComponent<Rigidbody>();
-                rb.AddExplosionForce(260f, transform.position, 2.5f, 1.2f);
-                Destroy(chunk, 3.0f);
-            }
-
-            Destroy(gameObject, 3.2f);
+            Destroy(gameObject, 2.0f);
         }
     }
 }

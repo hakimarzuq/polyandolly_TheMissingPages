@@ -41,6 +41,7 @@ namespace Chapter4.Floor2
         // Rider tracking per tower unit
         private readonly List<HashSet<Rigidbody>> _unitRiders = new List<HashSet<Rigidbody>>();
         private readonly List<Rigidbody> _testRiders = new List<Rigidbody>();
+        private readonly Collider[] _overlapBuffer = new Collider[16];
 
         private void Awake()
         {
@@ -102,10 +103,10 @@ namespace Chapter4.Floor2
 
                         Vector3 boxCenter = block.position + Vector3.up * (block.lossyScale.y * 0.5f + 0.35f);
                         Vector3 boxHalf = new Vector3(block.lossyScale.x * 0.48f, 0.4f, block.lossyScale.z * 0.48f);
-                        Collider[] hits = Physics.OverlapBox(boxCenter, boxHalf, block.rotation);
-                        for (int h = 0; h < hits.Length; h++)
+                        int hitCount = Physics.OverlapBoxNonAlloc(boxCenter, boxHalf, _overlapBuffer, block.rotation);
+                        for (int h = 0; h < hitCount; h++)
                         {
-                            var hit = hits[h];
+                            var hit = _overlapBuffer[h];
                             if (hit == null) continue;
                             if (IsPlayer(hit.gameObject))
                             {

@@ -69,8 +69,11 @@ namespace Chapter1.BridgePatching
             }
         }
 
+        private Camera[] _camBuffer;
+
         private void Awake()
         {
+            useGUILayout = false;
             if (rb == null)
             {
                 rb = GetComponent<Rigidbody>();
@@ -144,7 +147,7 @@ namespace Chapter1.BridgePatching
             if (stoneCollider == null) stoneCollider = GetComponent<Collider>();
 
             // 1. Lepaskan dari telekinesis terlebih dahulu jika sedang dipegang
-            var ollyTele = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+            var ollyTele = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             if (ollyTele != null && ollyTele.HeldRigidbody == rb)
             {
                 ollyTele.ReleaseObject();
@@ -391,16 +394,18 @@ namespace Chapter1.BridgePatching
             if (GetComponent<PolyAndOlly.UI.InteractableUI>() != null) return;
             if (IsHeldByTelekinesis) return;
 
-            var tele = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
+            var tele = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             if (tele == null || tele.IsHoldingObject) return;
 
-            float dist = Vector3.Distance(tele.transform.position, transform.position);
-            if (dist > 5.0f) return;
+            float distSqr = (tele.transform.position - transform.position).sqrMagnitude;
+            if (distSqr > 25.0f) return;
 
             Vector3 worldPos = transform.position + Vector3.up * 0.7f;
 
-            foreach (Camera cam in Camera.allCameras)
+            int camCount = PolyAndOlly.Core.RuntimeEntityRegistry.GetActiveCameras(ref _camBuffer);
+            for (int i = 0; i < camCount; i++)
             {
+                Camera cam = _camBuffer[i];
                 if (cam == null || !cam.isActiveAndEnabled) continue;
 
                 Vector3 screenPos = cam.WorldToScreenPoint(worldPos);

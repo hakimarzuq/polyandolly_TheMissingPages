@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 7769691374047234871}
   - component: {fileID: 2613931384906058657}
   - component: {fileID: 2366728419306746090}
+  - component: {fileID: 8925258476247153764}
   m_Layer: 0
   m_Name: Hologram_AnswerPanel_Row1
   m_TagString: Untagged
@@ -133,11 +134,110 @@ MonoBehaviour:
   panelRenderer: {fileID: 2613931384906058657}
   initialSolidAlpha: 0.85
   transparentHologramAlpha: 0.12
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   transitionDuration: 0.5
   targetPod: {fileID: 1330005879929623822}
-  audioSource: {fileID: 0}
-  openSound: {fileID: 0}
+  audioSource: {fileID: 8925258476247153764}
+  openSound: {fileID: 8300000, guid: 5e9df8aa142335a47bfd77521c8a5f70, type: 3}
+--- !u!82 &8925258476247153764
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 16132485752333550}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &119825067318526103
 GameObject:
   m_ObjectHideFlags: 0
@@ -316,6 +416,7 @@ GameObject:
   - component: {fileID: 689925226753426931}
   - component: {fileID: 5570217134573193907}
   - component: {fileID: 3269472381312622603}
+  - component: {fileID: 6449643880780774441}
   m_Layer: 0
   m_Name: Hologram_AnswerPanel_Row2
   m_TagString: Untagged
@@ -436,11 +537,110 @@ MonoBehaviour:
   panelRenderer: {fileID: 5570217134573193907}
   initialSolidAlpha: 0.85
   transparentHologramAlpha: 0.12
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   transitionDuration: 0.5
   targetPod: {fileID: 1742427592391052904}
-  audioSource: {fileID: 0}
-  openSound: {fileID: 0}
+  audioSource: {fileID: 6449643880780774441}
+  openSound: {fileID: 8300000, guid: 5e9df8aa142335a47bfd77521c8a5f70, type: 3}
+--- !u!82 &6449643880780774441
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 192366305693946747}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &540447308702168483
 GameObject:
   m_ObjectHideFlags: 0
@@ -514,10 +714,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 3120710973603979722}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1742427592391052904}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 4279902577035668599}
@@ -1308,10 +1510,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 7591158288403981715}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1330005879929623822}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 5946790156371028290}
@@ -1592,10 +1796,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 8190089667898275958}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1742427592391052904}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 8584706830449425879}
@@ -1807,6 +2013,14 @@ MonoBehaviour:
   podPlayerB: {fileID: 1330005879929623822}
   stationBCheckpoint: {fileID: 0}
   stationCCheckpoint: {fileID: 3903619615657591800}
+  questionVanishMode: 0
+  questionVanishDistance: 18
+  questionVanishLeadTime: 2.4
+  questionFadeDuration: 0.5
+  answerVanishMode: 0
+  answerVanishDistance: 18
+  answerVanishLeadTime: 2.4
+  answerFadeDuration: 0.5
   rows:
   - rowName: Baris 1
     isPlayerAQuestion: 1
@@ -1819,6 +2033,11 @@ MonoBehaviour:
     answerLane2: {fileID: 2366728419306746090}
     correctShape: 1
     correctLaneIndex: 0
+    overrideVanish: 0
+    vanishMode: 0
+    vanishDistance: 18
+    vanishLeadTime: 2.4
+    fadeDuration: 0.5
   - rowName: Baris 2
     isPlayerAQuestion: 0
     targetLane0: {fileID: 2106300102279505464}
@@ -1830,6 +2049,11 @@ MonoBehaviour:
     answerLane2: {fileID: 3269472381312622603}
     correctShape: 2
     correctLaneIndex: 2
+    overrideVanish: 0
+    vanishMode: 0
+    vanishDistance: 18
+    vanishLeadTime: 2.4
+    fadeDuration: 0.5
   - rowName: Baris 3
     isPlayerAQuestion: 1
     targetLane0: {fileID: 3027730190701865946}
@@ -1841,6 +2065,11 @@ MonoBehaviour:
     answerLane2: {fileID: 8897567921943616046}
     correctShape: 4
     correctLaneIndex: 0
+    overrideVanish: 0
+    vanishMode: 0
+    vanishDistance: 18
+    vanishLeadTime: 2.4
+    fadeDuration: 0.5
   - rowName: Baris 4
     isPlayerAQuestion: 0
     targetLane0: {fileID: 8471425931479590066}
@@ -1852,7 +2081,12 @@ MonoBehaviour:
     answerLane2: {fileID: 5311393217465889273}
     correctShape: 1
     correctLaneIndex: 2
-  chapterCompleteFanfare: {fileID: 0}
+    overrideVanish: 0
+    vanishMode: 0
+    vanishDistance: 18
+    vanishLeadTime: 2.4
+    fadeDuration: 0.5
+  chapterCompleteFanfare: {fileID: 8300000, guid: 4902f90b85f85054d92ca4c52a9d28e7, type: 3}
   nextSceneName: SC_Chapter3-Revisi
   transitionDelay: 2
   fadeDuration: 1.2
@@ -1998,6 +2232,7 @@ GameObject:
   - component: {fileID: 7254420311002802881}
   - component: {fileID: 2629948349420365694}
   - component: {fileID: 8897567921943616046}
+  - component: {fileID: 391746027629788282}
   m_Layer: 0
   m_Name: Hologram_AnswerPanel_Row3
   m_TagString: Untagged
@@ -2118,11 +2353,110 @@ MonoBehaviour:
   panelRenderer: {fileID: 2629948349420365694}
   initialSolidAlpha: 0.85
   transparentHologramAlpha: 0.12
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   transitionDuration: 0.5
   targetPod: {fileID: 1330005879929623822}
-  audioSource: {fileID: 0}
-  openSound: {fileID: 0}
+  audioSource: {fileID: 391746027629788282}
+  openSound: {fileID: 8300000, guid: 5e9df8aa142335a47bfd77521c8a5f70, type: 3}
+--- !u!82 &391746027629788282
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1756013489005950537}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1837314474590109324
 GameObject:
   m_ObjectHideFlags: 0
@@ -2249,10 +2583,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 6894409322831655471}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1742427592391052904}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 3705564019871641588}
@@ -3271,10 +3607,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 1523947820776944717}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1330005879929623822}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 245176397989556240}
@@ -4584,6 +4922,7 @@ MonoBehaviour:
   spawnPointPlayer2: {fileID: 0}
   checkpointIndex: 2
   isInitialCheckpoint: 0
+  isAdventureSubCheckpoint: 0
   requireBothPlayers: 1
   OnCheckpointActivated:
     m_PersistentCalls:
@@ -4632,6 +4971,7 @@ GameObject:
   - component: {fileID: 1742427592391052904}
   - component: {fileID: 7489656019785871761}
   - component: {fileID: 4589749172619621534}
+  - component: {fileID: 8305144698061771647}
   m_Layer: 0
   m_Name: Capsule_Pod_Fase2_A
   m_TagString: Untagged
@@ -4708,6 +5048,7 @@ MonoBehaviour:
   manualDismountOffset: {x: -2.2, y: 0.2, z: 0}
   arrivalDropOffset: {x: 2, y: 0.5, z: 0}
   stationCheckpoint: {fileID: 0}
+  requiredStudyGate: {fileID: 0}
   waitForPartner: 1
   partnerVehicle: {fileID: 1330005879929623822}
   isMounted: 0
@@ -4720,10 +5061,10 @@ MonoBehaviour:
   mountPromptVisual: {fileID: 0}
   seatPoint: {fileID: 6748869022547221046}
   promptBadgeOffset: {x: 0, y: 0.35, z: 0}
-  audioSource: {fileID: 0}
-  mountSound: {fileID: 0}
-  crashSound: {fileID: 0}
-  engineHumSound: {fileID: 0}
+  audioSource: {fileID: 8305144698061771647}
+  mountSound: {fileID: 8300000, guid: 5f7c697b1204aca40af907024743f25d, type: 3}
+  crashSound: {fileID: 8300000, guid: b8638d09858a7b24badf5d4b99f0ade9, type: 3}
+  engineHumSound: {fileID: 8300000, guid: 3a84a2632a882ef48a63a2574bdda5fe, type: 3}
   OnMounted:
     m_PersistentCalls:
       m_Calls: []
@@ -4787,6 +5128,103 @@ MonoBehaviour:
   fadeSpeed: 8
   usePopScale: 1
   hideWhileHeld: 1
+--- !u!82 &8305144698061771647
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4966571803864513788}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &4988583104251329226
 GameObject:
   m_ObjectHideFlags: 0
@@ -6020,10 +6458,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 5059576300404878152}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1330005879929623822}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 2914266677000536735}
@@ -6212,10 +6652,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 112979379460356276}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1742427592391052904}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 5328776207905741710}
@@ -6292,10 +6734,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 3781454371835150566}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1330005879929623822}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 6074283526412473194}
@@ -6406,10 +6850,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 800434297848629195}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1330005879929623822}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 2659805078616077456}
@@ -7021,6 +7467,7 @@ GameObject:
   - component: {fileID: 1330005879929623822}
   - component: {fileID: 6715527460917095914}
   - component: {fileID: 584374508867449645}
+  - component: {fileID: 6663363381539950486}
   m_Layer: 0
   m_Name: Capsule_Pod_Fase2_B
   m_TagString: Untagged
@@ -7097,6 +7544,7 @@ MonoBehaviour:
   manualDismountOffset: {x: -2.2, y: 0.2, z: 0}
   arrivalDropOffset: {x: 2, y: 0.5, z: 0}
   stationCheckpoint: {fileID: 0}
+  requiredStudyGate: {fileID: 0}
   waitForPartner: 1
   partnerVehicle: {fileID: 1742427592391052904}
   isMounted: 0
@@ -7109,10 +7557,10 @@ MonoBehaviour:
   mountPromptVisual: {fileID: 0}
   seatPoint: {fileID: 8952278219010165084}
   promptBadgeOffset: {x: 0, y: 0.35, z: 0}
-  audioSource: {fileID: 0}
-  mountSound: {fileID: 0}
-  crashSound: {fileID: 0}
-  engineHumSound: {fileID: 0}
+  audioSource: {fileID: 6663363381539950486}
+  mountSound: {fileID: 8300000, guid: 5f7c697b1204aca40af907024743f25d, type: 3}
+  crashSound: {fileID: 8300000, guid: b8638d09858a7b24badf5d4b99f0ade9, type: 3}
+  engineHumSound: {fileID: 8300000, guid: 3a84a2632a882ef48a63a2574bdda5fe, type: 3}
   OnMounted:
     m_PersistentCalls:
       m_Calls: []
@@ -7176,6 +7624,103 @@ MonoBehaviour:
   fadeSpeed: 8
   usePopScale: 1
   hideWhileHeld: 1
+--- !u!82 &6663363381539950486
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6895617492954121562}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &6929375080698808837
 GameObject:
   m_ObjectHideFlags: 0
@@ -7617,6 +8162,7 @@ GameObject:
   - component: {fileID: 337480075708361681}
   - component: {fileID: 211782806830510271}
   - component: {fileID: 5311393217465889273}
+  - component: {fileID: 1673508199029394669}
   m_Layer: 0
   m_Name: Hologram_AnswerPanel_Row4
   m_TagString: Untagged
@@ -7737,11 +8283,110 @@ MonoBehaviour:
   panelRenderer: {fileID: 211782806830510271}
   initialSolidAlpha: 0.85
   transparentHologramAlpha: 0.12
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   transitionDuration: 0.5
   targetPod: {fileID: 1742427592391052904}
-  audioSource: {fileID: 0}
-  openSound: {fileID: 0}
+  audioSource: {fileID: 1673508199029394669}
+  openSound: {fileID: 8300000, guid: 5e9df8aa142335a47bfd77521c8a5f70, type: 3}
+--- !u!82 &1673508199029394669
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7256975666337749381}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 16
+  MaxDistance: 65
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &7426259363607493941
 GameObject:
   m_ObjectHideFlags: 0
@@ -7847,10 +8492,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 2899337819660134734}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1330005879929623822}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 2092454127969686789}
@@ -8345,10 +8992,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 3529793775535253762}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1742427592391052904}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 2527221384132186395}
@@ -9131,10 +9780,12 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 6705519937267493059}
   successParticles: {fileID: 0}
-  successSound: {fileID: 0}
-  wrongCrashSound: {fileID: 0}
-  hologramTransitionSound: {fileID: 0}
+  successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
+  wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
+  hologramTransitionSound: {fileID: 8300000, guid: ac16e69f165b7fe4b9507a86e04eaa7b, type: 3}
+  vanishMode: 0
   approachDistance: 18
+  vanishLeadTime: 2.4
   targetPod: {fileID: 1742427592391052904}
   hologramTransitionDuration: 0.5
   waveFloatAnimator: {fileID: 7287741925577331869}

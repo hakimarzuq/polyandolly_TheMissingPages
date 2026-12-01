@@ -252,8 +252,8 @@ namespace Chapter2.Farmland
                 return;
             }
 
-            var tk = PolyAndOlly.Player.OllyTelekinesis.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyTelekinesis>();
-            var oc = PolyAndOlly.Player.OllyController.Instance ?? FindAnyObjectByType<PolyAndOlly.Player.OllyController>();
+            var tk = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
+            var oc = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
 
             bool isHeld = (tk != null && tk.IsHoldingObject && (tk.HeldRigidbody == _rb || (tk.HeldRigidbody != null && tk.HeldRigidbody.gameObject == gameObject)))
                        || (oc != null && oc.IsHoldingObject && oc.TargetedObject == _rb);

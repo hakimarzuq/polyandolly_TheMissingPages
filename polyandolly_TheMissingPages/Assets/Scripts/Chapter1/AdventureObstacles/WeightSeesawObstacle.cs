@@ -218,6 +218,10 @@ namespace Chapter1.AdventureObstacles
 
         private IEnumerator WeakBounceRoutine()
         {
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.ch1SeesawWeak?.PlayAt(transform.position, 0.80f);
+            }
             _targetTiltDeg = 6f;
             yield return new WaitForSeconds(0.25f);
             _targetTiltDeg = plankIdleTiltDeg;
@@ -237,6 +241,12 @@ namespace Chapter1.AdventureObstacles
 
         private void PlayLaunchSound()
         {
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch1SeesawLaunch != null && lib.ch1SeesawLaunch.CanPlayNow())
+            {
+                lib.ch1SeesawLaunch.PlayAt(transform.position, 0.95f);
+                return;
+            }
             if (audioSource == null) return;
             if (_launchClip == null)
             {

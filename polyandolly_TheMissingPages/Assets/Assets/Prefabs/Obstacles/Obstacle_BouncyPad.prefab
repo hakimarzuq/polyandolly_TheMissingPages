@@ -88,7 +88,7 @@ AudioSource:
   m_GameObject: {fileID: 1747363209578379636}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 1
@@ -99,11 +99,11 @@ AudioSource:
   Spatialize: 0
   SpatializePostEffects: 0
   Priority: 128
-  DopplerLevel: 1
-  MinDistance: 1
+  DopplerLevel: 0
+  MinDistance: 16
   MaxDistance: 500
   Pan2D: 0
-  rolloffMode: 0
+  rolloffMode: 1
   BypassEffects: 0
   BypassListenerEffects: 0
   BypassReverbZones: 0
@@ -193,7 +193,8 @@ MonoBehaviour:
   forwardBoost: 2.5
   perPlayerCooldown: 0.28
   padVisual: {fileID: 1149731040253502679}
-  audioSource: {fileID: 0}
+  springAccordionVisual: {fileID: 0}
+  audioSource: {fileID: 2586369746174354133}
 --- !u!1 &3722530429180183961
 GameObject:
   m_ObjectHideFlags: 0

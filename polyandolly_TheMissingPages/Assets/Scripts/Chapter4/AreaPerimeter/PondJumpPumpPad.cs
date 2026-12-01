@@ -143,25 +143,25 @@ namespace Chapter4.AreaPerimeter
             if (!gameObject.activeInHierarchy || (!_pumpingEnabled && !_lockedFeedbackEnabled))
                 return;
 
-            if (_players == null || _players.Length == 0)
-            {
-                _players = UnityEngine.Object.FindObjectsByType<BasePlayerController>();
-                if (_players != null && _players.Length > _wasAirborneOrOff.Length)
-                    _wasAirborneOrOff = new bool[_players.Length];
-                for (int k = 0; k < _wasAirborneOrOff.Length; k++) _wasAirborneOrOff[k] = true;
-            }
-
-            if (_players == null || _players.Length == 0)
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            if (players.Count == 0)
                 return;
+
+            if (_wasAirborneOrOff.Length < players.Count)
+            {
+                int prevLen = _wasAirborneOrOff.Length;
+                System.Array.Resize(ref _wasAirborneOrOff, players.Count);
+                for (int k = prevLen; k < _wasAirborneOrOff.Length; k++) _wasAirborneOrOff[k] = true;
+            }
 
             Vector3 capWorldCenter = topCapTransform != null
                 ? topCapTransform.position
                 : (transform.position + Vector3.up * restHeightOffset);
             float capTopY = transform.position.y + restHeightOffset;
 
-            for (int i = 0; i < _players.Length; i++)
+            for (int i = 0; i < players.Count; i++)
             {
-                BasePlayerController player = _players[i];
+                BasePlayerController player = players[i];
                 if (player == null || !player.gameObject.activeInHierarchy)
                     continue;
 
@@ -235,7 +235,12 @@ namespace Chapter4.AreaPerimeter
                 _jetHideTimer = jetDisplayDuration;
             }
 
-            if (audioSource != null)
+            if (Application.isPlaying && PolyAndOlly.Audio.AudioManager.Library?.ch4PumpBellows != null)
+            {
+                PolyAndOlly.Audio.AudioManager.Library.ch4PumpBellows.PlayAt(transform.position, 0.88f);
+                PolyAndOlly.Audio.AudioManager.Library.ch4PondFishSplash?.PlayAt(transform.position, 0.62f, 1.1f);
+            }
+            else if (audioSource != null)
             {
                 AudioClip pop = Chapter4AudioSynth.GetFencePopClip();
                 if (pop != null)

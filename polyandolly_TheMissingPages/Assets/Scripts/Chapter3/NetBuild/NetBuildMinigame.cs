@@ -424,6 +424,11 @@ namespace Chapter3.NetBuild
             if (session.item != null && session.item.Net != null)
             {
                 session.item.Net.AddFoldProgress(gain);
+                if (Application.isPlaying)
+                {
+                    float creasePitch = Mathf.Lerp(0.92f, 1.18f, Mathf.Clamp01(session.item.Net.FoldProgress / 100f));
+                    PolyAndOlly.Audio.AudioManager.Library?.ch3NetFoldCrease?.PlayAt(session.item.transform.position, 0.80f, creasePitch);
+                }
             }
 
             float currentProgress = session.item != null && session.item.Net != null

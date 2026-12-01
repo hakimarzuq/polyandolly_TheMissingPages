@@ -381,10 +381,13 @@ namespace Chapter3.Conveyor
             }
 
             // Cek pemain kedua di sekitar pendorong
-            var allPlayers = GameObject.FindGameObjectsWithTag("Player");
-            foreach (var p in allPlayers)
+            var allPlayers = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            for (int i = 0; i < allPlayers.Count; i++)
             {
-                if (p != null && p != player && Vector3.Distance(p.transform.position, new Vector3(0f, 1f, 75f)) < 8f)
+                var ctrl = allPlayers[i];
+                if (ctrl == null) continue;
+                var p = ctrl.gameObject;
+                if (p != player && (p.transform.position - new Vector3(0f, 1f, 75f)).sqrMagnitude < 64f)
                 {
                     bool isP2 = p.name.ToLower().Contains("olly") || (p.CompareTag("Player") && p.name.Contains("2"));
                     Vector3 dest = isP2 ? targetP2 : targetP1;

@@ -10,29 +10,75 @@ using PolyAndOlly.Lobby;
 
 namespace PolyAndOlly.UI
 {
+    public enum KontrolSubPage
+    {
+        Main = 0,
+        GamepadGuide = 1,
+        KeyboardGuide = 2
+    }
+
     /// <summary>
-    /// Interactive Two-Tab Settings Panel UI controller (General/Audio + Advanced Graphics).
-    /// Supports simultaneously:
-    /// - Mouse (drag sliders, click arrows, click tabs, hover focus)
-    /// - Gamepad (D-Pad, Left Stick, LB/RB to switch tabs, Button South / A, Button East / B)
-    /// - Keyboard Profile 1 (WASD, Space, Q/E for tabs, Esc to back)
-    /// - Keyboard Profile 2 (Arrows, Enter/Ctrl, Tab for tabs, Backspace)
+    /// Interactive Three-Tab Tearaway Spiral Notebook Settings Panel:
+    /// - Tab 0: Kontrol (Camera Sens, Mouse Sens, Invert Y, Vibration + Read-Only Gamepad & Keyboard Visual Guides)
+    /// - Tab 1: Suara (Master, Music, SFX Volume)
+    /// - Tab 2: Grafis (10 Advanced Graphics Options + Quality Preset + Reset Default)
+    /// Supports Mouse, Gamepad (D-Pad/Stick/A/B/LB/RB), and Keyboard (WASD/Arrows/Q/E/Tab/Enter/Esc).
     /// </summary>
     public class SettingsPanel : MonoBehaviour
     {
-        [Header("Tab Headers")]
-        [SerializeField] private Button tabGeneralButton;
-        [SerializeField] private Button tabAdvancedButton;
+        [Header("Notebook Header & Tabs")]
+        [SerializeField] private TMP_Text pageTitleText;
+        [SerializeField] private Button tabKontrolButton;
+        [SerializeField] private Button tabGeneralButton;  // Tab 1: Suara
+        [SerializeField] private Button tabAdvancedButton; // Tab 2: Grafis
+        [SerializeField] private Image tabKontrolBg;
         [SerializeField] private Image tabGeneralBg;
         [SerializeField] private Image tabAdvancedBg;
+        [SerializeField] private TMP_Text tabKontrolText;
         [SerializeField] private TMP_Text tabGeneralText;
         [SerializeField] private TMP_Text tabAdvancedText;
 
-        [Header("Tab Containers")]
-        [SerializeField] private GameObject generalContainer;
-        [SerializeField] private GameObject advancedContainer;
+        [Header("Tab Sprite States")]
+        [SerializeField] private Sprite tabActiveSprite;
+        [SerializeField] private Sprite tabInactiveSprite;
 
-        [Header("Tab 0: General Rows")]
+        [Header("Tab Containers")]
+        [SerializeField] private GameObject kontrolContainer;
+        [SerializeField] private GameObject generalContainer;   // Suara
+        [SerializeField] private GameObject advancedContainer;  // Grafis
+
+        [Header("Tab 0: Kontrol Main & Read-Only Guides")]
+        [SerializeField] private GameObject kontrolMainView;
+        [SerializeField] private GameObject gamepadGuideView;
+        [SerializeField] private GameObject keyboardGuideView;
+        [SerializeField] private List<Image> kontrolRowBackgrounds = new List<Image>();
+
+        [SerializeField] private Slider camSensSlider;
+        [SerializeField] private TMP_Text camSensValueText;
+        [SerializeField] private Button camSensPrevButton;
+        [SerializeField] private Button camSensNextButton;
+
+        [SerializeField] private Slider mouseSensSlider;
+        [SerializeField] private TMP_Text mouseSensValueText;
+        [SerializeField] private Button mouseSensPrevButton;
+        [SerializeField] private Button mouseSensNextButton;
+
+        [SerializeField] private TMP_Text invertYValueText;
+        [SerializeField] private Button invertYPrevButton;
+        [SerializeField] private Button invertYNextButton;
+
+        [SerializeField] private TMP_Text vibrationValueText;
+        [SerializeField] private Button vibrationPrevButton;
+        [SerializeField] private Button vibrationNextButton;
+
+        [SerializeField] private Button openGamepadGuideButton;
+        [SerializeField] private Button openKeyboardGuideButton;
+        [SerializeField] private Button resetKontrolButton;
+        [SerializeField] private Button kontrolBackButton;
+        [SerializeField] private Button gamepadGuideBackButton;
+        [SerializeField] private Button keyboardGuideBackButton;
+
+        [Header("Tab 1: Suara Rows")]
         [SerializeField] private List<Image> generalRowBackgrounds = new List<Image>();
         [SerializeField] private Slider masterSlider;
         [SerializeField] private TMP_Text masterValueText;
@@ -49,18 +95,9 @@ namespace PolyAndOlly.UI
         [SerializeField] private Button sfxPrevButton;
         [SerializeField] private Button sfxNextButton;
 
-        [SerializeField] private Slider camSensSlider;
-        [SerializeField] private TMP_Text camSensValueText;
-        [SerializeField] private Button camSensPrevButton;
-        [SerializeField] private Button camSensNextButton;
-
-        [SerializeField] private TMP_Text qualityValueText;
-        [SerializeField] private Button qualityPrevButton;
-        [SerializeField] private Button qualityNextButton;
-
         [SerializeField] private Button generalBackButton;
 
-        [Header("Tab 1: Advanced Graphics Rows")]
+        [Header("Tab 2: Grafis Rows")]
         [SerializeField] private List<Image> advancedRowBackgrounds = new List<Image>();
 
         [SerializeField] private TMP_Text resolutionValueText;
@@ -103,16 +140,24 @@ namespace PolyAndOlly.UI
         [SerializeField] private Button fpsLimitPrevButton;
         [SerializeField] private Button fpsLimitNextButton;
 
+        [SerializeField] private TMP_Text qualityValueText;
+        [SerializeField] private Button qualityPrevButton;
+        [SerializeField] private Button qualityNextButton;
+
         [SerializeField] private Button resetDefaultsButton;
         [SerializeField] private Button advancedBackButton;
 
-        [Header("Colors & Styling")]
-        [SerializeField] private Color normalRowColor = new Color(0.12f, 0.16f, 0.22f, 0.65f);
-        [SerializeField] private Color highlightedRowColor = new Color(0.20f, 0.45f, 0.85f, 0.90f);
-        [SerializeField] private Color activeTabColor = new Color(0.25f, 0.50f, 0.90f, 1.0f);
-        [SerializeField] private Color inactiveTabColor = new Color(0.10f, 0.14f, 0.20f, 0.80f);
+        [Header("Footer Hints")]
+        [SerializeField] private TMP_Text footerHintText;
 
-        public int ActiveTab { get; private set; } = 0; // 0: General, 1: Advanced
+        [Header("Colors & Styling (Tearaway Notebook)")]
+        [SerializeField] private Color normalRowColor = new Color(1.00f, 1.00f, 1.00f, 0.96f);
+        [SerializeField] private Color highlightedRowColor = new Color(1.00f, 0.92f, 0.62f, 1.00f);
+        [SerializeField] private Color activeTabColor = Color.white;
+        [SerializeField] private Color inactiveTabColor = new Color(0.95f, 0.90f, 0.80f, 0.92f);
+
+        public int ActiveTab { get; private set; } = 0; // 0: Kontrol, 1: Suara, 2: Grafis
+        public KontrolSubPage CurrentKontrolSubPage { get; private set; } = KontrolSubPage.Main;
         public int FocusedRowIndex { get; private set; } = 0;
         public const int TotalRows = 6;
 
@@ -123,7 +168,7 @@ namespace PolyAndOlly.UI
         private float _stickVerticalRepeatTimer = 0f;
         private bool _stickHorizontalEngaged = false;
         private float _stickHorizontalRepeatTimer = 0f;
-        private bool _tabSwitchEngaged = false;
+        private InputPromptMode? _lastRenderedPromptMode = null;
 
         private const float StickEngageThreshold = 0.55f;
         private const float StickNeutralThreshold = 0.20f;
@@ -132,11 +177,50 @@ namespace PolyAndOlly.UI
 
         private void Awake()
         {
-            // Tab Header buttons
-            if (tabGeneralButton != null) tabGeneralButton.onClick.AddListener(() => SetActiveTab(0));
-            if (tabAdvancedButton != null) tabAdvancedButton.onClick.AddListener(() => SetActiveTab(1));
+            if (tabActiveSprite == null) tabActiveSprite = TearawayHudThemeHelper.LoadSprite("Settings/settings_tab_active");
+            if (tabInactiveSprite == null) tabInactiveSprite = TearawayHudThemeHelper.LoadSprite("Settings/settings_tab_inactive");
 
-            // Tab 0: Sliders
+            // Tab Header buttons
+            if (tabKontrolButton != null) tabKontrolButton.onClick.AddListener(() => SetActiveTab(0));
+            if (tabGeneralButton != null) tabGeneralButton.onClick.AddListener(() => SetActiveTab(1));
+            if (tabAdvancedButton != null) tabAdvancedButton.onClick.AddListener(() => SetActiveTab(2));
+
+            // Tab 0: Kontrol
+            if (camSensSlider != null)
+            {
+                camSensSlider.onValueChanged.AddListener(val =>
+                {
+                    if (_suppressSliderCallbacks) return;
+                    SettingsService.SetCameraSensitivity(val);
+                    UpdateCamSensDisplay();
+                });
+            }
+            if (mouseSensSlider != null)
+            {
+                mouseSensSlider.onValueChanged.AddListener(val =>
+                {
+                    if (_suppressSliderCallbacks) return;
+                    SettingsService.SetMouseSensitivity(val);
+                    UpdateMouseSensDisplay();
+                });
+            }
+            if (camSensPrevButton != null) camSensPrevButton.onClick.AddListener(() => AdjustCamSens(-0.1f));
+            if (camSensNextButton != null) camSensNextButton.onClick.AddListener(() => AdjustCamSens(0.1f));
+            if (mouseSensPrevButton != null) mouseSensPrevButton.onClick.AddListener(() => AdjustMouseSens(-0.1f));
+            if (mouseSensNextButton != null) mouseSensNextButton.onClick.AddListener(() => AdjustMouseSens(0.1f));
+            if (invertYPrevButton != null) invertYPrevButton.onClick.AddListener(ToggleInvertY);
+            if (invertYNextButton != null) invertYNextButton.onClick.AddListener(ToggleInvertY);
+            if (vibrationPrevButton != null) vibrationPrevButton.onClick.AddListener(ToggleVibration);
+            if (vibrationNextButton != null) vibrationNextButton.onClick.AddListener(ToggleVibration);
+
+            if (openGamepadGuideButton != null) openGamepadGuideButton.onClick.AddListener(() => SetKontrolSubPage(KontrolSubPage.GamepadGuide));
+            if (openKeyboardGuideButton != null) openKeyboardGuideButton.onClick.AddListener(() => SetKontrolSubPage(KontrolSubPage.KeyboardGuide));
+            if (resetKontrolButton != null) resetKontrolButton.onClick.AddListener(HandleResetKontrol);
+            if (kontrolBackButton != null) kontrolBackButton.onClick.AddListener(HandleBack);
+            if (gamepadGuideBackButton != null) gamepadGuideBackButton.onClick.AddListener(() => SetKontrolSubPage(KontrolSubPage.Main));
+            if (keyboardGuideBackButton != null) keyboardGuideBackButton.onClick.AddListener(() => SetKontrolSubPage(KontrolSubPage.Main));
+
+            // Tab 1: Suara
             if (masterSlider != null)
             {
                 masterSlider.onValueChanged.AddListener(val =>
@@ -164,67 +248,48 @@ namespace PolyAndOlly.UI
                     UpdateSfxDisplay();
                 });
             }
-            if (camSensSlider != null)
-            {
-                camSensSlider.onValueChanged.AddListener(val =>
-                {
-                    if (_suppressSliderCallbacks) return;
-                    SettingsService.SetCameraSensitivity(val);
-                    UpdateCamSensDisplay();
-                });
-            }
 
-            // Tab 0: Buttons
             if (masterPrevButton != null) masterPrevButton.onClick.AddListener(() => AdjustMasterVolume(-0.05f));
             if (masterNextButton != null) masterNextButton.onClick.AddListener(() => AdjustMasterVolume(0.05f));
             if (musicPrevButton != null) musicPrevButton.onClick.AddListener(() => AdjustMusicVolume(-0.05f));
             if (musicNextButton != null) musicNextButton.onClick.AddListener(() => AdjustMusicVolume(0.05f));
             if (sfxPrevButton != null) sfxPrevButton.onClick.AddListener(() => AdjustSfxVolume(-0.05f));
             if (sfxNextButton != null) sfxNextButton.onClick.AddListener(() => AdjustSfxVolume(0.05f));
-            if (camSensPrevButton != null) camSensPrevButton.onClick.AddListener(() => AdjustCamSens(-0.1f));
-            if (camSensNextButton != null) camSensNextButton.onClick.AddListener(() => AdjustCamSens(0.1f));
-
-            if (qualityPrevButton != null) qualityPrevButton.onClick.AddListener(() => AdjustQuality(-1));
-            if (qualityNextButton != null) qualityNextButton.onClick.AddListener(() => AdjustQuality(1));
-
             if (generalBackButton != null) generalBackButton.onClick.AddListener(HandleBack);
 
-            // Tab 1: Advanced Graphics Buttons
+            // Tab 2: Grafis
             if (resolutionPrevButton != null) resolutionPrevButton.onClick.AddListener(() => AdjustResolution(-1));
             if (resolutionNextButton != null) resolutionNextButton.onClick.AddListener(() => AdjustResolution(1));
-
             if (displayModePrevButton != null) displayModePrevButton.onClick.AddListener(() => AdjustDisplayMode(-1));
             if (displayModeNextButton != null) displayModeNextButton.onClick.AddListener(() => AdjustDisplayMode(1));
-
-            if (vsyncPrevButton != null) vsyncPrevButton.onClick.AddListener(() => ToggleVsync());
-            if (vsyncNextButton != null) vsyncNextButton.onClick.AddListener(() => ToggleVsync());
-
+            if (vsyncPrevButton != null) vsyncPrevButton.onClick.AddListener(ToggleVsync);
+            if (vsyncNextButton != null) vsyncNextButton.onClick.AddListener(ToggleVsync);
             if (antiAliasingPrevButton != null) antiAliasingPrevButton.onClick.AddListener(() => AdjustAntiAliasing(-1));
             if (antiAliasingNextButton != null) antiAliasingNextButton.onClick.AddListener(() => AdjustAntiAliasing(1));
-
             if (msaaPrevButton != null) msaaPrevButton.onClick.AddListener(() => AdjustMsaa(-1));
             if (msaaNextButton != null) msaaNextButton.onClick.AddListener(() => AdjustMsaa(1));
-
             if (renderScalePrevButton != null) renderScalePrevButton.onClick.AddListener(() => AdjustRenderScale(-1));
             if (renderScaleNextButton != null) renderScaleNextButton.onClick.AddListener(() => AdjustRenderScale(1));
-
             if (shadowQualityPrevButton != null) shadowQualityPrevButton.onClick.AddListener(() => AdjustShadowQuality(-1));
             if (shadowQualityNextButton != null) shadowQualityNextButton.onClick.AddListener(() => AdjustShadowQuality(1));
-
-            if (bloomPrevButton != null) bloomPrevButton.onClick.AddListener(() => ToggleBloom());
-            if (bloomNextButton != null) bloomNextButton.onClick.AddListener(() => ToggleBloom());
-
-            if (ssaoPrevButton != null) ssaoPrevButton.onClick.AddListener(() => ToggleSSAO());
-            if (ssaoNextButton != null) ssaoNextButton.onClick.AddListener(() => ToggleSSAO());
-
+            if (bloomPrevButton != null) bloomPrevButton.onClick.AddListener(ToggleBloom);
+            if (bloomNextButton != null) bloomNextButton.onClick.AddListener(ToggleBloom);
+            if (ssaoPrevButton != null) ssaoPrevButton.onClick.AddListener(ToggleSSAO);
+            if (ssaoNextButton != null) ssaoNextButton.onClick.AddListener(ToggleSSAO);
             if (fpsLimitPrevButton != null) fpsLimitPrevButton.onClick.AddListener(() => AdjustFpsLimit(-1));
             if (fpsLimitNextButton != null) fpsLimitNextButton.onClick.AddListener(() => AdjustFpsLimit(1));
+            if (qualityPrevButton != null) qualityPrevButton.onClick.AddListener(() => AdjustQuality(-1));
+            if (qualityNextButton != null) qualityNextButton.onClick.AddListener(() => AdjustQuality(1));
 
             if (resetDefaultsButton != null) resetDefaultsButton.onClick.AddListener(HandleResetDefaults);
             if (advancedBackButton != null) advancedBackButton.onClick.AddListener(HandleBack);
 
             AttachRowHoverTriggers();
             DisableSelectableNavigations();
+            if (footerHintText == null)
+            {
+                footerHintText = transform.Find("HintText")?.GetComponent<TMP_Text>();
+            }
         }
 
         private void DisableSelectableNavigations()
@@ -243,9 +308,11 @@ namespace PolyAndOlly.UI
 
         private void OnEnable()
         {
+            CurrentKontrolSubPage = KontrolSubPage.Main;
             RefreshAllUI();
             SetActiveTab(ActiveTab);
             SetFocusedRow(0);
+            UpdateFooterHint(true);
         }
 
         private void OnDisable()
@@ -257,41 +324,146 @@ namespace PolyAndOlly.UI
 
         private void Update()
         {
+            UpdateFooterHint(false);
             PollInputs();
+        }
+
+        public void UpdateFooterHint(bool force = false)
+        {
+            if (footerHintText == null)
+            {
+                footerHintText = transform.Find("HintText")?.GetComponent<TMP_Text>();
+                if (footerHintText == null) return;
+            }
+
+            InputPromptMode mode = ActiveInputDeviceTracker.GetSharedMenuMode();
+            if (!force && _lastRenderedPromptMode.HasValue && _lastRenderedPromptMode.Value == mode)
+            {
+                return;
+            }
+            _lastRenderedPromptMode = mode;
+
+            bool isGuide = ActiveTab == 0 && CurrentKontrolSubPage != KontrolSubPage.Main;
+            if (isGuide)
+            {
+                footerHintText.text = mode == InputPromptMode.GamepadOnly
+                    ? "<color=#FFE066>[A / B]</color> Kembali ke Pengaturan Kontrol"
+                    : "<color=#FFE066>[Enter / Esc]</color> Kembali ke Pengaturan Kontrol";
+                return;
+            }
+
+            if (mode == InputPromptMode.GamepadOnly)
+            {
+                footerHintText.text = "<color=#FFE066>[LB / RB]</color> Ganti Tab   |   <color=#FFE066>[D-Pad / L-Stick]</color> Navigasi   |   <color=#FFE066>[D-Pad ◄►]</color> Ubah Nilai   |   <color=#FFE066>[A]</color> Pilih   |   <color=#FFE066>[B]</color> Kembali";
+            }
+            else
+            {
+                footerHintText.text = "<color=#FFE066>[Q / E]</color> Ganti Tab   |   <color=#FFE066>[WASD / Panah]</color> Navigasi   |   <color=#FFE066>[A/D / ◄►]</color> Ubah Nilai   |   <color=#FFE066>[Enter]</color> Pilih   |   <color=#FFE066>[Esc]</color> Kembali";
+            }
         }
 
         public void SetActiveTab(int tabIndex)
         {
-            ActiveTab = Mathf.Clamp(tabIndex, 0, 1);
-            if (generalContainer != null) generalContainer.SetActive(ActiveTab == 0);
-            if (advancedContainer != null) advancedContainer.SetActive(ActiveTab == 1);
+            ActiveTab = Mathf.Clamp(tabIndex, 0, 2);
+            if (ActiveTab != 0) CurrentKontrolSubPage = KontrolSubPage.Main;
 
-            if (tabGeneralBg != null) tabGeneralBg.color = (ActiveTab == 0) ? activeTabColor : inactiveTabColor;
-            if (tabAdvancedBg != null) tabAdvancedBg.color = (ActiveTab == 1) ? activeTabColor : inactiveTabColor;
+            if (kontrolContainer != null) kontrolContainer.SetActive(ActiveTab == 0);
+            if (generalContainer != null) generalContainer.SetActive(ActiveTab == 1);
+            if (advancedContainer != null) advancedContainer.SetActive(ActiveTab == 2);
 
+            ApplyTabVisual(tabKontrolBg, ActiveTab == 0);
+            ApplyTabVisual(tabGeneralBg, ActiveTab == 1);
+            ApplyTabVisual(tabAdvancedBg, ActiveTab == 2);
+
+            ApplyKontrolSubPageVisuals();
+            UpdateHeaderTitle();
             SetFocusedRow(0);
             RefreshAllUI();
+            UpdateFooterHint(true);
+        }
+
+        public void SetKontrolSubPage(KontrolSubPage subPage)
+        {
+            if (ActiveTab != 0) SetActiveTab(0);
+            CurrentKontrolSubPage = subPage;
+            ApplyKontrolSubPageVisuals();
+            UpdateHeaderTitle();
+            if (subPage == KontrolSubPage.Main)
+            {
+                UpdateRowVisuals();
+            }
+            UpdateFooterHint(true);
+        }
+
+        private void ApplyKontrolSubPageVisuals()
+        {
+            if (kontrolMainView != null) kontrolMainView.SetActive(CurrentKontrolSubPage == KontrolSubPage.Main);
+            if (gamepadGuideView != null) gamepadGuideView.SetActive(CurrentKontrolSubPage == KontrolSubPage.GamepadGuide);
+            if (keyboardGuideView != null) keyboardGuideView.SetActive(CurrentKontrolSubPage == KontrolSubPage.KeyboardGuide);
+        }
+
+        private void UpdateHeaderTitle()
+        {
+            if (pageTitleText == null) return;
+            switch (ActiveTab)
+            {
+                case 0:
+                    if (CurrentKontrolSubPage == KontrolSubPage.GamepadGuide)
+                        pageTitleText.text = "Kontrol  ›  Panduan Gamepad";
+                    else if (CurrentKontrolSubPage == KontrolSubPage.KeyboardGuide)
+                        pageTitleText.text = "Kontrol  ›  Panduan Keyboard";
+                    else
+                        pageTitleText.text = "Kontrol";
+                    break;
+                case 1:
+                    pageTitleText.text = "Suara";
+                    break;
+                case 2:
+                    pageTitleText.text = "Grafis";
+                    break;
+            }
+        }
+
+        private void ApplyTabVisual(Image tabBg, bool active)
+        {
+            if (tabBg == null) return;
+            if (tabActiveSprite != null && tabInactiveSprite != null)
+            {
+                tabBg.sprite = active ? tabActiveSprite : tabInactiveSprite;
+            }
+            tabBg.color = active ? activeTabColor : inactiveTabColor;
+
+            RectTransform rt = tabBg.rectTransform;
+            if (rt != null)
+            {
+                Vector2 sz = rt.sizeDelta;
+                rt.sizeDelta = new Vector2(sz.x, active ? 96f : 80f);
+            }
         }
 
         public void RefreshAllUI()
         {
             _suppressSliderCallbacks = true;
 
-            // Tab 0
+            if (camSensSlider != null) { camSensSlider.minValue = SettingsService.MinCamSens; camSensSlider.maxValue = SettingsService.MaxCamSens; camSensSlider.value = SettingsService.CameraSensitivity; }
+            if (mouseSensSlider != null) { mouseSensSlider.minValue = SettingsService.MinMouseSens; mouseSensSlider.maxValue = SettingsService.MaxMouseSens; mouseSensSlider.value = SettingsService.MouseSensitivity; }
+
             if (masterSlider != null) { masterSlider.minValue = 0f; masterSlider.maxValue = 1f; masterSlider.value = SettingsService.MasterVolume; }
             if (musicSlider != null) { musicSlider.minValue = 0f; musicSlider.maxValue = 1f; musicSlider.value = SettingsService.MusicVolume; }
             if (sfxSlider != null) { sfxSlider.minValue = 0f; sfxSlider.maxValue = 1f; sfxSlider.value = SettingsService.SfxVolume; }
-            if (camSensSlider != null) { camSensSlider.minValue = SettingsService.MinCamSens; camSensSlider.maxValue = SettingsService.MaxCamSens; camSensSlider.value = SettingsService.CameraSensitivity; }
 
             _suppressSliderCallbacks = false;
+
+            UpdateCamSensDisplay();
+            UpdateMouseSensDisplay();
+            UpdateInvertYDisplay();
+            UpdateVibrationDisplay();
 
             UpdateMasterDisplay();
             UpdateMusicDisplay();
             UpdateSfxDisplay();
-            UpdateCamSensDisplay();
-            UpdateQualityDisplay();
 
-            // Tab 1
+            UpdateQualityDisplay();
             UpdateResolutionDisplay();
             UpdateDisplayModeDisplay();
             UpdateVsyncDisplay();
@@ -307,10 +479,15 @@ namespace PolyAndOlly.UI
         }
 
         // Display updates
+        private void UpdateCamSensDisplay() { if (camSensValueText != null) camSensValueText.text = $"{SettingsService.CameraSensitivity:0.0}x"; }
+        private void UpdateMouseSensDisplay() { if (mouseSensValueText != null) mouseSensValueText.text = $"{SettingsService.MouseSensitivity:0.0}x"; }
+        private void UpdateInvertYDisplay() { if (invertYValueText != null) invertYValueText.text = SettingsService.InvertY ? "AKTIF" : "NONAKTIF"; }
+        private void UpdateVibrationDisplay() { if (vibrationValueText != null) vibrationValueText.text = SettingsService.ControllerVibration ? "AKTIF" : "NONAKTIF"; }
+
         private void UpdateMasterDisplay() { if (masterValueText != null) masterValueText.text = $"{Mathf.RoundToInt(SettingsService.MasterVolume * 100f)}%"; }
         private void UpdateMusicDisplay() { if (musicValueText != null) musicValueText.text = $"{Mathf.RoundToInt(SettingsService.MusicVolume * 100f)}%"; }
         private void UpdateSfxDisplay() { if (sfxValueText != null) sfxValueText.text = $"{Mathf.RoundToInt(SettingsService.SfxVolume * 100f)}%"; }
-        private void UpdateCamSensDisplay() { if (camSensValueText != null) camSensValueText.text = $"{SettingsService.CameraSensitivity:0.0}x"; }
+
         private void UpdateQualityDisplay()
         {
             if (qualityValueText != null)
@@ -387,10 +564,14 @@ namespace PolyAndOlly.UI
         }
 
         // Adjusters
+        public void AdjustCamSens(float delta) { SettingsService.SetCameraSensitivity(SettingsService.CameraSensitivity + delta); if (camSensSlider != null) camSensSlider.value = SettingsService.CameraSensitivity; UpdateCamSensDisplay(); }
+        public void AdjustMouseSens(float delta) { SettingsService.SetMouseSensitivity(SettingsService.MouseSensitivity + delta); if (mouseSensSlider != null) mouseSensSlider.value = SettingsService.MouseSensitivity; UpdateMouseSensDisplay(); }
+        public void ToggleInvertY() { SettingsService.SetInvertY(!SettingsService.InvertY); UpdateInvertYDisplay(); }
+        public void ToggleVibration() { SettingsService.SetControllerVibration(!SettingsService.ControllerVibration); UpdateVibrationDisplay(); }
+
         public void AdjustMasterVolume(float delta) { SettingsService.SetMasterVolume(SettingsService.MasterVolume + delta); if (masterSlider != null) masterSlider.value = SettingsService.MasterVolume; UpdateMasterDisplay(); }
         public void AdjustMusicVolume(float delta) { SettingsService.SetMusicVolume(SettingsService.MusicVolume + delta); if (musicSlider != null) musicSlider.value = SettingsService.MusicVolume; UpdateMusicDisplay(); }
         public void AdjustSfxVolume(float delta) { SettingsService.SetSfxVolume(SettingsService.SfxVolume + delta); if (sfxSlider != null) sfxSlider.value = SettingsService.SfxVolume; UpdateSfxDisplay(); }
-        public void AdjustCamSens(float delta) { SettingsService.SetCameraSensitivity(SettingsService.CameraSensitivity + delta); if (camSensSlider != null) camSensSlider.value = SettingsService.CameraSensitivity; UpdateCamSensDisplay(); }
 
         private void AdjustQuality(int dir)
         {
@@ -491,6 +672,12 @@ namespace PolyAndOlly.UI
             UpdateFpsLimitDisplay();
         }
 
+        private void HandleResetKontrol()
+        {
+            SettingsService.ResetControlsToDefaults();
+            RefreshAllUI();
+        }
+
         private void HandleResetDefaults()
         {
             SettingsService.ResetToDefaults();
@@ -499,14 +686,30 @@ namespace PolyAndOlly.UI
 
         public void HandleBack()
         {
+            // If currently viewing a read-only Kontrol visual guide, return to Kontrol tab first!
+            if (ActiveTab == 0 && CurrentKontrolSubPage != KontrolSubPage.Main)
+            {
+                SetKontrolSubPage(KontrolSubPage.Main);
+                return;
+            }
+
             SettingsService.Save();
             gameObject.SetActive(false);
             OnBackClicked?.Invoke();
         }
 
         // Navigation
-        private List<Image> CurrentRowBackgrounds => (ActiveTab == 0) ? generalRowBackgrounds : advancedRowBackgrounds;
-        public int TotalRowsInCurrentTab => CurrentRowBackgrounds.Count;
+        private List<Image> CurrentRowBackgrounds
+        {
+            get
+            {
+                if (ActiveTab == 0) return kontrolRowBackgrounds;
+                if (ActiveTab == 1) return generalRowBackgrounds;
+                return advancedRowBackgrounds;
+            }
+        }
+
+        public int TotalRowsInCurrentTab => CurrentRowBackgrounds != null ? CurrentRowBackgrounds.Count : 0;
 
         public void SetFocusedRow(int index)
         {
@@ -517,6 +720,7 @@ namespace PolyAndOlly.UI
         private void UpdateRowVisuals()
         {
             var rows = CurrentRowBackgrounds;
+            if (rows == null) return;
             for (int i = 0; i < rows.Count; i++)
             {
                 var img = rows[i];
@@ -529,12 +733,14 @@ namespace PolyAndOlly.UI
 
         private void AttachRowHoverTriggers()
         {
-            AttachTriggersForList(generalRowBackgrounds, 0);
-            AttachTriggersForList(advancedRowBackgrounds, 1);
+            AttachTriggersForList(kontrolRowBackgrounds, 0);
+            AttachTriggersForList(generalRowBackgrounds, 1);
+            AttachTriggersForList(advancedRowBackgrounds, 2);
         }
 
         private void AttachTriggersForList(List<Image> list, int tabIdx)
         {
+            if (list == null) return;
             for (int i = 0; i < list.Count; i++)
             {
                 int rowIdx = i;
@@ -547,7 +753,8 @@ namespace PolyAndOlly.UI
                 var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
                 entry.callback.AddListener(_ =>
                 {
-                    if (ActiveTab == tabIdx) SetFocusedRow(rowIdx);
+                    if (ActiveTab == tabIdx && (tabIdx != 0 || CurrentKontrolSubPage == KontrolSubPage.Main))
+                        SetFocusedRow(rowIdx);
                 });
                 trigger.triggers.Add(entry);
             }
@@ -557,7 +764,28 @@ namespace PolyAndOlly.UI
         {
             float now = Time.unscaledTime;
 
-            // 1. Tab Switching (Q / E, LB / RB, or Tab)
+            // Back (B / Esc / Backspace) — checked first so guide sub-pages close cleanly
+            bool back = PlayerActionMapping.IsMenuBackPressed(InputSourceType.KeyboardProfile1) ||
+                        PlayerActionMapping.IsMenuBackPressed(InputSourceType.KeyboardProfile2);
+            if (!back)
+            {
+                for (int i = 0; i < Gamepad.all.Count; i++)
+                {
+                    if (PlayerActionMapping.IsMenuBackPressed(InputSourceType.GamepadDevice, Gamepad.all[i]))
+                    {
+                        back = true;
+                        break;
+                    }
+                }
+            }
+
+            if (back)
+            {
+                HandleBack();
+                return;
+            }
+
+            // Tab Switching (Q / E, LB / RB, or Tab)
             bool tabLeft = false;
             bool tabRight = false;
 
@@ -576,10 +804,43 @@ namespace PolyAndOlly.UI
                 if (pad.rightShoulder.wasPressedThisFrame) tabRight = true;
             }
 
-            if (tabLeft && ActiveTab != 0) SetActiveTab(0);
-            else if (tabRight && ActiveTab != 1) SetActiveTab(1);
+            if (tabLeft)
+            {
+                int nextTab = (ActiveTab + 2) % 3;
+                SetActiveTab(nextTab);
+                return;
+            }
+            if (tabRight)
+            {
+                int nextTab = (ActiveTab + 1) % 3;
+                SetActiveTab(nextTab);
+                return;
+            }
 
-            // 2. Vertical Navigation (Up / Down)
+            // Read-only guide sub-pages: Confirm / A also returns to Kontrol main
+            if (ActiveTab == 0 && CurrentKontrolSubPage != KontrolSubPage.Main)
+            {
+                bool guideConfirm = PlayerActionMapping.IsMenuConfirmPressed(InputSourceType.KeyboardProfile1) ||
+                                    PlayerActionMapping.IsMenuConfirmPressed(InputSourceType.KeyboardProfile2);
+                if (!guideConfirm)
+                {
+                    for (int i = 0; i < Gamepad.all.Count; i++)
+                    {
+                        if (PlayerActionMapping.IsMenuConfirmPressed(InputSourceType.GamepadDevice, Gamepad.all[i]))
+                        {
+                            guideConfirm = true;
+                            break;
+                        }
+                    }
+                }
+                if (guideConfirm)
+                {
+                    SetKontrolSubPage(KontrolSubPage.Main);
+                }
+                return;
+            }
+
+            // Vertical Navigation (Up / Down)
             int vDir = 0;
             int kb1Y = PlayerActionMapping.ReadMenuVerticalDiscrete(InputSourceType.KeyboardProfile1);
             int kb2Y = PlayerActionMapping.ReadMenuVerticalDiscrete(InputSourceType.KeyboardProfile2);
@@ -637,7 +898,7 @@ namespace PolyAndOlly.UI
                 SetFocusedRow(newRow);
             }
 
-            // 3. Horizontal Adjustment (Left / Right)
+            // Horizontal Adjustment (Left / Right)
             int hDir = 0;
             int kb1X = PlayerActionMapping.ReadMenuHorizontalDiscrete(InputSourceType.KeyboardProfile1);
             int kb2X = PlayerActionMapping.ReadMenuHorizontalDiscrete(InputSourceType.KeyboardProfile2);
@@ -692,7 +953,7 @@ namespace PolyAndOlly.UI
                 HandleHorizontalStep(hDir);
             }
 
-            // 4. Confirm (A / Enter / Space)
+            // Confirm (A / Enter / Space)
             bool confirm = PlayerActionMapping.IsMenuConfirmPressed(InputSourceType.KeyboardProfile1) ||
                            PlayerActionMapping.IsMenuConfirmPressed(InputSourceType.KeyboardProfile2);
             if (!confirm)
@@ -711,42 +972,30 @@ namespace PolyAndOlly.UI
             {
                 HandleConfirm();
             }
-
-            // 5. Back (B / Esc / Backspace)
-            bool back = PlayerActionMapping.IsMenuBackPressed(InputSourceType.KeyboardProfile1) ||
-                        PlayerActionMapping.IsMenuBackPressed(InputSourceType.KeyboardProfile2);
-            if (!back)
-            {
-                for (int i = 0; i < Gamepad.all.Count; i++)
-                {
-                    if (PlayerActionMapping.IsMenuBackPressed(InputSourceType.GamepadDevice, Gamepad.all[i]))
-                    {
-                        back = true;
-                        break;
-                    }
-                }
-            }
-
-            if (back)
-            {
-                HandleBack();
-            }
         }
 
         private void HandleHorizontalStep(int dir)
         {
-            if (ActiveTab == 0)
+            if (ActiveTab == 0) // Kontrol
+            {
+                switch (FocusedRowIndex)
+                {
+                    case 0: AdjustCamSens(dir * 0.10f); break;
+                    case 1: AdjustMouseSens(dir * 0.10f); break;
+                    case 2: ToggleInvertY(); break;
+                    case 3: ToggleVibration(); break;
+                }
+            }
+            else if (ActiveTab == 1) // Suara
             {
                 switch (FocusedRowIndex)
                 {
                     case 0: AdjustMasterVolume(dir * 0.05f); break;
                     case 1: AdjustMusicVolume(dir * 0.05f); break;
                     case 2: AdjustSfxVolume(dir * 0.05f); break;
-                    case 3: AdjustCamSens(dir * 0.10f); break;
-                    case 4: AdjustQuality(dir); break;
                 }
             }
-            else // Tab 1: Advanced Graphics
+            else // Tab 2: Grafis
             {
                 switch (FocusedRowIndex)
                 {
@@ -760,26 +1009,39 @@ namespace PolyAndOlly.UI
                     case 7: ToggleBloom(); break;
                     case 8: ToggleSSAO(); break;
                     case 9: AdjustFpsLimit(dir); break;
+                    case 10: AdjustQuality(dir); break;
                 }
             }
         }
 
         private void HandleConfirm()
         {
-            if (ActiveTab == 0)
+            if (ActiveTab == 0) // Kontrol
             {
-                if (FocusedRowIndex == 4) AdjustQuality(1);
-                else if (FocusedRowIndex == 5) HandleBack(); // Kembali button
+                switch (FocusedRowIndex)
+                {
+                    case 2: ToggleInvertY(); break;
+                    case 3: ToggleVibration(); break;
+                    case 4: SetKontrolSubPage(KontrolSubPage.GamepadGuide); break;
+                    case 5: SetKontrolSubPage(KontrolSubPage.KeyboardGuide); break;
+                    case 6: HandleResetKontrol(); break;
+                    case 7: HandleBack(); break;
+                }
             }
-            else
+            else if (ActiveTab == 1) // Suara
+            {
+                if (FocusedRowIndex == 3) HandleBack();
+            }
+            else // Tab 2: Grafis
             {
                 switch (FocusedRowIndex)
                 {
                     case 2: ToggleVsync(); break;
                     case 7: ToggleBloom(); break;
                     case 8: ToggleSSAO(); break;
-                    case 10: HandleResetDefaults(); break;
-                    case 11: HandleBack(); break;
+                    case 10: AdjustQuality(1); break;
+                    case 11: HandleResetDefaults(); break;
+                    case 12: HandleBack(); break;
                 }
             }
         }

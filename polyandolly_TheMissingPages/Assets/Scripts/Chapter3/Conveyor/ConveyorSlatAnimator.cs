@@ -62,7 +62,23 @@ namespace Chapter3.Conveyor
             // Bersihkan driveRollers agar tidak ada drum luar yang berputar salah sumbu
             if (driveRollers != null) driveRollers.Clear();
 
+            if (beltSurfaceRenderer != null && Application.isPlaying)
+            {
+                _beltRuntimeMat = beltSurfaceRenderer.material;
+            }
+
             CollectExistingSlats();
+        }
+
+        private Material _beltRuntimeMat;
+
+        private void OnDestroy()
+        {
+            if (_beltRuntimeMat != null)
+            {
+                Destroy(_beltRuntimeMat);
+                _beltRuntimeMat = null;
+            }
         }
 
         /// <summary>
@@ -136,10 +152,10 @@ namespace Chapter3.Conveyor
             }
 
             // 3. Scrolling Offset UV Tekstur Lantai Conveyor
-            if (beltSurfaceRenderer != null && beltSurfaceRenderer.material != null)
+            if (_beltRuntimeMat != null)
             {
                 _currentUvOffset += uvScrollAxis * (currentSpeed * uvScale * Time.deltaTime);
-                beltSurfaceRenderer.material.mainTextureOffset = _currentUvOffset;
+                _beltRuntimeMat.mainTextureOffset = _currentUvOffset;
             }
         }
     }

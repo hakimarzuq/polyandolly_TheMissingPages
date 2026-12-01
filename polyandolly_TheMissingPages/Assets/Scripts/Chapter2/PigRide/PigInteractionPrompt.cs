@@ -57,7 +57,7 @@ namespace Chapter2.PigRide
             {
                 _interactUI.TargetPlayer = PromptTargetPlayer.Anyone;
                 _interactUI.MaxDistance = interactionRadius;
-                _interactUI.PromptOffset = new Vector3(0f, 1.8f, 0f);
+                _interactUI.PromptOffset = new Vector3(0f, 0.55f, 0f);
             }
 
             EnsurePromptVisual();

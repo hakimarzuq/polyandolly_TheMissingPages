@@ -32,6 +32,7 @@ namespace PolyAndOlly.Lobby
         [SerializeField] private Image polyCardBackground;
         [SerializeField] private RawImage polyPortraitImage;
         [SerializeField] private TMP_Text polyNameText;
+        [SerializeField] private Image polyStatusBadgeBg;
         [SerializeField] private TMP_Text polyStatusText;
         [SerializeField] private GameObject polyEmptyPrompt;
 
@@ -39,8 +40,16 @@ namespace PolyAndOlly.Lobby
         [SerializeField] private Image ollyCardBackground;
         [SerializeField] private RawImage ollyPortraitImage;
         [SerializeField] private TMP_Text ollyNameText;
+        [SerializeField] private Image ollyStatusBadgeBg;
         [SerializeField] private TMP_Text ollyStatusText;
         [SerializeField] private GameObject ollyEmptyPrompt;
+
+        [Header("3D Idle Character Stage")]
+        [SerializeField] private CoopCharacter3DStage character3DStage;
+
+        [Header("Tearaway Badge Sprites")]
+        [SerializeField] private Sprite badgeReadySprite;
+        [SerializeField] private Sprite badgeWaitingSprite;
 
         [Header("Header & Instruction Texts")]
         [SerializeField] private TMP_Text titleText;
@@ -62,6 +71,8 @@ namespace PolyAndOlly.Lobby
 
         private readonly Dictionary<string, DeviceChipView> _chipViews = new Dictionary<string, DeviceChipView>();
         private readonly List<DeviceChipView> _ghostViews = new List<DeviceChipView>();
+        private JoinManagerMode _currentMode = JoinManagerMode.NewGame;
+        private PolyAndOlly.UI.InputPromptMode? _lastBackPromptMode;
 
         public RectTransform PolySlotAnchor => polySlotAnchor;
         public RectTransform CenterPoolContainer => centerPoolContainer;
@@ -93,6 +104,18 @@ namespace PolyAndOlly.Lobby
                 chipViewTemplate.SetActive(false);
             }
 
+            if (gamepadSprite == null)
+                gamepadSprite = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite("CoopJoin/coop_icon_gamepad");
+            if (keyboardSprite == null)
+                keyboardSprite = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite("CoopJoin/coop_icon_keyboard");
+            if (badgeReadySprite == null)
+                badgeReadySprite = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite("CoopJoin/coop_badge_green");
+            if (badgeWaitingSprite == null)
+                badgeWaitingSprite = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite("CoopJoin/coop_badge_yellow");
+
+            if (character3DStage == null)
+                character3DStage = GetComponent<CoopCharacter3DStage>();
+
             EnsureCenterRows();
         }
 
@@ -119,10 +142,29 @@ namespace PolyAndOlly.Lobby
                 startButtonText.text = (mode == JoinManagerMode.Reassign) ? "TERAPKAN" : "MULAI PERMAINAN";
             }
 
-            if (backButtonText != null)
+            _currentMode = mode;
+            UpdateDynamicBackButtonLabel(true);
+        }
+
+        private void Update()
+        {
+            UpdateDynamicBackButtonLabel(false);
+        }
+
+        private void UpdateDynamicBackButtonLabel(bool force = false)
+        {
+            if (backButtonText == null) return;
+            PolyAndOlly.UI.InputPromptMode promptMode = PolyAndOlly.UI.ActiveInputDeviceTracker.GetSharedMenuMode();
+            if (!force && _lastBackPromptMode.HasValue && _lastBackPromptMode.Value == promptMode)
             {
-                backButtonText.text = (mode == JoinManagerMode.Reassign) ? "KEMBALI KE PAUSE" : "KEMBALI";
+                return;
             }
+            _lastBackPromptMode = promptMode;
+
+            string keyTag = (promptMode == PolyAndOlly.UI.InputPromptMode.GamepadOnly) ? "[B]" : "[Esc]";
+            backButtonText.text = (_currentMode == JoinManagerMode.Reassign)
+                ? $"{keyTag} KEMBALI KE PAUSE"
+                : $"{keyTag} KEMBALI";
         }
 
         public void SetLoadingFeedback(string message)
@@ -255,42 +297,62 @@ namespace PolyAndOlly.Lobby
 
             // 1. UPDATE POLY CARD
             bool hasPoly = (assignment.PolyChip != null);
+            bool polyReady = hasPoly && assignment.PolyChip.IsReady;
             if (polyEmptyPrompt != null) polyEmptyPrompt.SetActive(!hasPoly);
+            if (polyStatusBadgeBg != null)
+            {
+                if (badgeReadySprite != null && badgeWaitingSprite != null)
+                    polyStatusBadgeBg.sprite = polyReady ? badgeReadySprite : badgeWaitingSprite;
+                polyStatusBadgeBg.color = hasPoly ? Color.white : new Color(0.92f, 0.88f, 0.80f, 0.85f);
+            }
             if (polyStatusText != null)
             {
                 if (!hasPoly)
                 {
-                    polyStatusText.text = "<color=#AAAAAA>KOSONG\n(Geser ke Kiri)</color>";
+                    polyStatusText.text = "<color=#493627>MENUNGGU...</color>";
                 }
-                else if (assignment.PolyChip.IsReady)
+                else if (polyReady)
                 {
-                    polyStatusText.text = "<color=#39FF14><b>READY!</b></color>";
+                    polyStatusText.text = "<color=#FFFBF0><b>SIAP!</b></color>";
                 }
                 else
                 {
                     string prompt = DeviceChipView.GetDynamicReadyPrompt(assignment.PolyChip);
-                    polyStatusText.text = $"<color=#FFD700>{prompt}</color>";
+                    polyStatusText.text = $"<color=#241912><b>{prompt}</b></color>";
                 }
             }
 
             // 2. UPDATE OLLY CARD
             bool hasOlly = (assignment.OllyChip != null);
+            bool ollyReady = hasOlly && assignment.OllyChip.IsReady;
             if (ollyEmptyPrompt != null) ollyEmptyPrompt.SetActive(!hasOlly);
+            if (ollyStatusBadgeBg != null)
+            {
+                if (badgeReadySprite != null && badgeWaitingSprite != null)
+                    ollyStatusBadgeBg.sprite = ollyReady ? badgeReadySprite : badgeWaitingSprite;
+                ollyStatusBadgeBg.color = hasOlly ? Color.white : new Color(0.92f, 0.88f, 0.80f, 0.85f);
+            }
             if (ollyStatusText != null)
             {
                 if (!hasOlly)
                 {
-                    ollyStatusText.text = "<color=#AAAAAA>KOSONG\n(Geser ke Kanan)</color>";
+                    ollyStatusText.text = "<color=#493627>MENUNGGU...</color>";
                 }
-                else if (assignment.OllyChip.IsReady)
+                else if (ollyReady)
                 {
-                    ollyStatusText.text = "<color=#39FF14><b>READY!</b></color>";
+                    ollyStatusText.text = "<color=#FFFBF0><b>SIAP!</b></color>";
                 }
                 else
                 {
                     string prompt = DeviceChipView.GetDynamicReadyPrompt(assignment.OllyChip);
-                    ollyStatusText.text = $"<color=#FFD700>{prompt}</color>";
+                    ollyStatusText.text = $"<color=#241912><b>{prompt}</b></color>";
                 }
+            }
+
+            // Update 3D Idle Character Stage ready animation state
+            if (character3DStage != null)
+            {
+                character3DStage.SetReadyStates(polyReady, ollyReady);
             }
 
             // 3. MAP DEVICES INTO 4 FIXED ROWS
@@ -379,17 +441,17 @@ namespace PolyAndOlly.Lobby
             {
                 if (canStart)
                 {
-                    bottomStatusText.text = "<color=#39FF14><b>KEDUA PLAYER SIAP! Klik [MULAI PERMAINAN] atau tekan Ready lagi</b></color>";
+                    bottomStatusText.text = "<color=#B8FF9E><b>KEDUA PLAYER SIAP! Klik [MULAI] atau tekan Ready lagi</b></color>";
                 }
                 else if (hasPoly && hasOlly)
                 {
                     string p1Btn = GetButtonPromptShort(assignment.PolyChip);
                     string p2Btn = GetButtonPromptShort(assignment.OllyChip);
-                    bottomStatusText.text = $"<color=#FFD700>Poly: Tekan [{p1Btn}]  |  Olly: Tekan [{p2Btn}] untuk READY!</color>";
+                    bottomStatusText.text = $"<color=#FFE680>Poly: Tekan [{p1Btn}]  |  Olly: Tekan [{p2Btn}] untuk READY!</color>";
                 }
                 else
                 {
-                    bottomStatusText.text = "<color=#CCCCCC>Geser perangkat untuk mengisi slot Poly dan Olly (Kedua karakter wajib terisi)</color>";
+                    bottomStatusText.text = "<color=#FAF4E6>Geser perangkat ke kiri (Poly) atau kanan (Olly) — kedua karakter wajib terisi</color>";
                 }
             }
         }

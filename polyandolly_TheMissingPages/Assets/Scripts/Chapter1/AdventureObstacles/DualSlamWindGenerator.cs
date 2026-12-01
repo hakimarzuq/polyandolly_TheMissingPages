@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using PolyAndOlly.Player;
 using PolyAndOlly.Puzzle;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.AdventureObstacles
 {
@@ -18,6 +19,7 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private List<Transform> canyonSideFanRotors = new List<Transform>();
         [SerializeField] private BoxCollider updraftTrigger;
         [SerializeField] private ParticleSystem updraftParticles;
+        [SerializeField] private WindFanRibbonVisual ribbonVisual;
         [SerializeField] private TextMeshPro statusText;
         [SerializeField] private float syncWindowSeconds = 1.8f;
         [SerializeField] private float updraftRiseSpeed = 14.5f;
@@ -28,8 +30,14 @@ namespace Chapter1.AdventureObstacles
         private float _rightSlamTime = -100f;
         private bool _isActive = false;
         private float _currentSpinSpeed = 75f;
+        private AudioSource _updraftLoopSource;
         private Vector3 _innerRotorBaseLocalPos;
         private bool _hasInnerRotorBasePos;
+        private readonly Collider[] _overlapBuffer = new Collider[32];
+        private readonly HashSet<BasePlayerController> _processedPlayers = new HashSet<BasePlayerController>();
+        private string _cachedIdleText;
+        private float _cachedIdleSyncWindow = -1f;
+        private bool _isShowingIdleText = false;
 
         public bool IsActive => _isActive;
 
@@ -57,14 +65,40 @@ namespace Chapter1.AdventureObstacles
             if (carryDir.HasValue) forwardCarryOffset = carryDir.Value;
 
             if (updraftTrigger != null) updraftTrigger.isTrigger = true;
+            RefreshStylizedUpdraftVisuals();
+        }
+
+        public void RefreshStylizedUpdraftVisuals(Material windRibbonMat = null, Material paperMeshMat = null, Mesh paperMesh = null)
+        {
+            if (updraftParticles == null) return;
+            StylizedWindVfxHelper.ConfigureVerticalUpdraft(
+                updraftParticles,
+                updraftTrigger,
+                windRibbonMat,
+                paperMeshMat,
+                paperMesh);
         }
 
         private void Awake()
         {
             if (updraftTrigger != null) updraftTrigger.isTrigger = true;
-            if (!_isActive && updraftParticles != null && updraftParticles.isPlaying)
+            if (ribbonVisual == null) ribbonVisual = GetComponentInChildren<WindFanRibbonVisual>(true);
+            if (ribbonVisual != null)
             {
-                updraftParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                ribbonVisual.ApplyImmediatePose(_isActive ? 1f : 0f);
+                if (updraftParticles != null)
+                {
+                    updraftParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    updraftParticles.gameObject.SetActive(false);
+                }
+            }
+            else
+            {
+                RefreshStylizedUpdraftVisuals();
+                if (!_isActive && updraftParticles != null && updraftParticles.isPlaying)
+                {
+                    updraftParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
             }
             if (innerCounterRotor == null && fanBlades != null)
             {
@@ -113,18 +147,43 @@ namespace Chapter1.AdventureObstacles
             }
             else if (statusText != null)
             {
+                if (Application.isPlaying)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.sharedCircleZoneStep?.PlayAt(transform.position, 0.72f, leftTriggeredLast ? 1.1f : 0.92f);
+                }
                 string whoWait = leftTriggeredLast ? "POLY SIAP! OLLY SLAM SEKARANG!" : "OLLY SIAP! POLY SLAM SEKARANG!";
                 statusText.text = $"<color=#FFD54F>{whoWait}</color>\n<size=65%>Batas sinkron: {syncWindowSeconds:0.0} detik (tombol otomatis naik jika telat)</size>";
+                _isShowingIdleText = false;
             }
         }
 
         private void ActivateGenerator()
         {
             _isActive = true;
+            _isShowingIdleText = false;
             if (leftButton != null) leftButton.LockPressed();
             if (rightButton != null) rightButton.LockPressed();
-            if (updraftParticles != null && !updraftParticles.isPlaying) updraftParticles.Play();
+            if (ribbonVisual != null)
+            {
+                ribbonVisual.SetTargetWindStrength(1.0f);
+            }
+            else if (updraftParticles != null && !updraftParticles.isPlaying)
+            {
+                updraftParticles.Play(true);
+            }
             if (statusText != null) statusText.text = "<color=#7CFF6B>KIPAS AKTIF! Naik ke tengah kipas & terbang ke Stage 4!</color>";
+
+            if (Application.isPlaying)
+            {
+                var lib = PolyAndOlly.Audio.AudioManager.Library;
+                GameObject emitterHost = fanBlades != null ? fanBlades.gameObject : (updraftTrigger != null ? updraftTrigger.gameObject : gameObject);
+                lib?.ch1WindGeneratorSpinUp?.PlayAt(emitterHost.transform.position, 0.72f);
+                if (_updraftLoopSource == null && lib != null && lib.ch1WindGeneratorLoop != null)
+                {
+                    _updraftLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(emitterHost, lib.ch1WindGeneratorLoop, 0.48f, 7f, 30f, 1.0f);
+                }
+                if (_updraftLoopSource != null && !_updraftLoopSource.isPlaying) _updraftLoopSource.Play();
+            }
         }
 
         private void Update()
@@ -132,6 +191,11 @@ namespace Chapter1.AdventureObstacles
             bool leftWaiting = !_isActive && (Time.time - _leftSlamTime) <= syncWindowSeconds;
             bool rightWaiting = !_isActive && (Time.time - _rightSlamTime) <= syncWindowSeconds;
             bool halfCharged = leftWaiting || rightWaiting;
+
+            if (ribbonVisual != null)
+            {
+                ribbonVisual.SetTargetWindStrength(_isActive ? 1.0f : (halfCharged ? 0.34f : 0.0f));
+            }
 
             if (fanBlades != null)
             {
@@ -171,8 +235,17 @@ namespace Chapter1.AdventureObstacles
             {
                 if (!leftWaiting && !rightWaiting)
                 {
-                    string idleText = $"<b>KIPAS RAKSASA (PILAR TERPISAH)</b>\n<size=65%>Hitung 1-2-3 & <b>GROUND SLAM BERSAMAAN ({syncWindowSeconds:0.0}s)</b>!</size>";
-                    if (statusText.text != idleText) statusText.text = idleText;
+                    if (!Mathf.Approximately(_cachedIdleSyncWindow, syncWindowSeconds) || _cachedIdleText == null)
+                    {
+                        _cachedIdleSyncWindow = syncWindowSeconds;
+                        _cachedIdleText = $"<b>KIPAS RAKSASA (PILAR TERPISAH)</b>\n<size=65%>Hitung 1-2-3 & <b>GROUND SLAM BERSAMAAN ({syncWindowSeconds:0.0}s)</b>!</size>";
+                        _isShowingIdleText = false;
+                    }
+                    if (!_isShowingIdleText)
+                    {
+                        _isShowingIdleText = true;
+                        statusText.text = _cachedIdleText;
+                    }
                 }
             }
         }
@@ -184,16 +257,18 @@ namespace Chapter1.AdventureObstacles
             Vector3 center = updraftTrigger.transform.TransformPoint(updraftTrigger.center);
             Vector3 half = Vector3.Scale(updraftTrigger.size * 0.5f, updraftTrigger.transform.lossyScale);
 
-            Collider[] hits = Physics.OverlapBox(center, half, updraftTrigger.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
-            var processed = new HashSet<BasePlayerController>();
+            int hitCount = Physics.OverlapBoxNonAlloc(center, half, _overlapBuffer, updraftTrigger.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            _processedPlayers.Clear();
 
             Vector3 worldCarryDir = updraftTrigger.transform.TransformDirection(forwardCarryOffset);
             Vector3 fullCarry = new Vector3(worldCarryDir.x, 0f, worldCarryDir.z);
 
-            for (int i = 0; i < hits.Length; i++)
+            for (int i = 0; i < hitCount; i++)
             {
-                var p = hits[i].GetComponent<BasePlayerController>() ?? hits[i].GetComponentInParent<BasePlayerController>();
-                if (p == null || !processed.Add(p)) continue;
+                var hit = _overlapBuffer[i];
+                if (hit == null) continue;
+                var p = hit.GetComponent<BasePlayerController>() ?? hit.GetComponentInParent<BasePlayerController>();
+                if (p == null || !_processedPlayers.Add(p)) continue;
 
                 Rigidbody rb = p.RigidbodyComponent ?? p.GetComponent<Rigidbody>();
                 if (rb == null) continue;

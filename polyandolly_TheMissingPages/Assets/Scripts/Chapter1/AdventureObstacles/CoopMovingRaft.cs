@@ -26,6 +26,7 @@ namespace Chapter1.AdventureObstacles
         private float _waitTimer = 0f;
         private bool _journeyActive = false;
         private readonly HashSet<Rigidbody> _riders = new HashSet<Rigidbody>();
+        private AudioSource _waterLoopSource;
 
         public void Configure(Vector3 offset, float moveSpeed, TextMeshPro label)
         {
@@ -62,15 +63,27 @@ namespace Chapter1.AdventureObstacles
                 if (hasPoly && hasOlly)
                 {
                     _journeyActive = true;
+                    if (Application.isPlaying)
+                    {
+                        var lib = PolyAndOlly.Audio.AudioManager.Library;
+                        lib?.sharedCircleZoneLock?.PlayAt(transform.position, 0.78f);
+                        if (_waterLoopSource == null && lib != null && lib.ch1RaftWaterLoop != null)
+                        {
+                            _waterLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch1RaftWaterLoop, 0.55f, 3f, 20f, 0.88f);
+                        }
+                        if (_waterLoopSource != null && !_waterLoopSource.isPlaying) _waterLoopSource.Play();
+                    }
                 }
                 else
                 {
+                    if (_waterLoopSource != null && _waterLoopSource.isPlaying) _waterLoopSource.Stop();
                     return;
                 }
             }
 
             if (_isWaitingAtEnd)
             {
+                if (_waterLoopSource != null && _waterLoopSource.isPlaying) _waterLoopSource.Stop();
                 _waitTimer += Time.fixedDeltaTime;
                 if (_waitTimer >= endPauseSeconds)
                 {
@@ -80,6 +93,10 @@ namespace Chapter1.AdventureObstacles
                     if (_targetPos == _endPos)
                     {
                         _journeyActive = false;
+                    }
+                    else if (_waterLoopSource != null && !_waterLoopSource.isPlaying)
+                    {
+                        _waterLoopSource.Play();
                     }
                 }
                 return;
@@ -108,14 +125,18 @@ namespace Chapter1.AdventureObstacles
             }
         }
 
+        private readonly Collider[] _overlapBuffer = new Collider[16];
+
         private void DetectRiders()
         {
             _riders.Clear();
             Vector3 half = new Vector3(3.2f, 1.2f, 3.2f);
-            Collider[] hits = Physics.OverlapBox(transform.position + Vector3.up * 0.8f, half, transform.rotation);
-            for (int i = 0; i < hits.Length; i++)
+            int hitCount = Physics.OverlapBoxNonAlloc(transform.position + Vector3.up * 0.8f, half, _overlapBuffer, transform.rotation);
+            for (int i = 0; i < hitCount; i++)
             {
-                var p = hits[i].GetComponent<BasePlayerController>() ?? hits[i].GetComponentInParent<BasePlayerController>();
+                var hit = _overlapBuffer[i];
+                if (hit == null) continue;
+                var p = hit.GetComponent<BasePlayerController>() ?? hit.GetComponentInParent<BasePlayerController>();
                 if (p != null)
                 {
                     Rigidbody rb = p.RigidbodyComponent ?? p.GetComponent<Rigidbody>();

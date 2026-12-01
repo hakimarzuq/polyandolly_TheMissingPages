@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
+using PolyAndOlly.VFX;
 
 namespace PolyAndOlly.Puzzle
 {
@@ -162,6 +163,8 @@ namespace PolyAndOlly.Puzzle
             {
                 pressParticles.Play();
             }
+            VFXManager.Play(VFXId.ButtonPressWave, transform.position + Vector3.up * 0.08f, Vector3.up, 1.0f);
+            GameFeelManager.TriggerRumble(null, 0.22f, 0.35f, 0.09f);
 
             if (buttonRenderer != null && pressedMaterial != null)
             {

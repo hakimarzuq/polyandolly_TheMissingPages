@@ -20,6 +20,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Export open .blend scene cleanly to Unity FBX without modifying the .blend file.")
     parser.add_argument("--output", required=True, help="Destination FBX path")
     parser.add_argument("--root", default="", help="Optional top-level object name to select with its hierarchy")
+    parser.add_argument("--collection", default="", help="Optional collection name whose objects should be exported exclusively")
     parser.add_argument("--dry-run", action="store_true", help="Inspect scene & selection without writing FBX")
     return parser.parse_args(argv)
 
@@ -58,6 +59,16 @@ def main():
             child.select_set(True)
             selected.append(child.name)
         bpy.context.view_layer.objects.active = root_obj
+    elif args.collection:
+        col = bpy.data.collections.get(args.collection)
+        if col is None:
+            raise RuntimeError(f"Collection '{args.collection}' not found in '{bpy.data.filepath}'.")
+        for obj in col.all_objects:
+            if obj.type in ("MESH", "EMPTY", "ARMATURE"):
+                obj.select_set(True)
+                selected.append(obj.name)
+        if selected:
+            bpy.context.view_layer.objects.active = bpy.data.objects.get(selected[0])
     else:
         for obj in bpy.context.scene.objects:
             if obj.type in ("MESH", "EMPTY", "ARMATURE"):

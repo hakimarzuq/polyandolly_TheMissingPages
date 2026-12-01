@@ -386,6 +386,10 @@ namespace Chapter3.CapsuleRide
             }
 
             currentPhase = CapsuleTripPhase.Trip2_Player2;
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.ch2StationBell?.Play(0.88f);
+            }
 
             // Seluruh gerbang tertutup untuk Trip 2
             if (useRandomizedGateRows)
@@ -445,6 +449,10 @@ namespace Chapter3.CapsuleRide
         public void OnPod2Arrived()
         {
             currentPhase = CapsuleTripPhase.Completed;
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.sharedPhaseFanfare?.Play(0.95f);
+            }
 
             if (pod1 != null) pod1.SetLocked(true, "Fase Selesai");
             if (pod2 != null) pod2.SetLocked(true, "Fase Selesai");

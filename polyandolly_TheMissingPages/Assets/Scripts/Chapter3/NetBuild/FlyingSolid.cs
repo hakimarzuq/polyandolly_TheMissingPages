@@ -22,10 +22,18 @@ namespace Chapter3.NetBuild
 
             if (slot != null && builder != null)
             {
+                if (Application.isPlaying)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.ch3SolidFlyWhoosh?.PlayAt(startPos, 0.88f);
+                }
                 flyer.StartCoroutine(flyer.FlyToSlotRoutine(solid, slot, builder, startPos, onComplete));
             }
             else
             {
+                if (Application.isPlaying)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.sharedError?.PlayAt(startPos, 0.88f);
+                }
                 flyer.StartCoroutine(flyer.RejectSolidRoutine(solid, startPos, onComplete));
             }
         }

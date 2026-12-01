@@ -366,12 +366,14 @@ namespace Chapter2.PigRide
             }
         }
 
+        private readonly Collider[] _obstacleOverlapBuffer = new Collider[16];
+
         private void CheckObstaclesAndFinish()
         {
-            Collider[] hits = Physics.OverlapSphere(transform.position + Vector3.up * 0.7f, 1.2f);
-            for (int i = 0; i < hits.Length; i++)
+            int hitCount = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.7f, 1.2f, _obstacleOverlapBuffer);
+            for (int i = 0; i < hitCount; i++)
             {
-                var col = hits[i];
+                var col = _obstacleOverlapBuffer[i];
                 if (col == null || col == _controller || col.transform.IsChildOf(transform)) continue;
 
                 var finish = col.GetComponent<PigFinishLine>() ?? col.GetComponentInParent<PigFinishLine>();

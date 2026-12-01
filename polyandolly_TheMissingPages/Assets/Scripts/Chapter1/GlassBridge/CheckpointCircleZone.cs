@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
+using PolyAndOlly.Audio;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.GlassBridge
 {
@@ -192,6 +194,11 @@ namespace Chapter1.GlassBridge
                 if (!_isLockedGreen)
                 {
                     ApplyVisualState(_currentOccupant != null);
+                    if (Application.isPlaying && _currentOccupant != null)
+                    {
+                        float pitch = _currentOccupant.Type == PlayerType.Poly ? 1.12f : 0.92f;
+                        PolyAndOlly.Audio.AudioManager.Library?.sharedCircleZoneStep?.PlayAt(transform.position, 0.78f, pitch);
+                    }
                 }
             }
         }
@@ -200,6 +207,13 @@ namespace Chapter1.GlassBridge
         // Mengunci warna circle pad tetap hijau permanen setelah kedua player membaca materi (kebal saat mati/respawn/injak ulang).
         public void LockGreen()
         {
+            if (!_isLockedGreen && Application.isPlaying)
+            {
+                AudioManager.Library?.sharedCircleZoneLock?.PlayAt(transform.position, 0.85f);
+                AudioManager.Library?.vfxConfettiPopper?.PlayAt(transform.position, 0.80f);
+                VFXManager.Play(VFXId.CheckpointConfetti, transform.position + Vector3.up * 0.3f, Vector3.up, 0.9f);
+                GameFeelManager.TriggerRumble(null, 0.20f, 0.32f, 0.11f);
+            }
             _isLockedGreen = true;
             ApplyVisualState(true);
         }

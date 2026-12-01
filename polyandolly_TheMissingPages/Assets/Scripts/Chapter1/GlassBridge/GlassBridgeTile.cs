@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using Chapter1.Common;
 using PolyAndOlly.Player;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.GlassBridge
 {
@@ -79,6 +80,7 @@ namespace Chapter1.GlassBridge
 
             initialLocalPos = transform.localPosition;
             initialLocalRot = transform.localRotation;
+            if (!isHintTile || !_isPlayerStanding) enabled = false;
         }
 
         public void SetInitialMaterial(Material mat)
@@ -135,6 +137,7 @@ namespace Chapter1.GlassBridge
             }
 
             if (shatterPiecesRoot != null) shatterPiecesRoot.SetActive(false);
+            enabled = false;
         }
 
         /// <summary>
@@ -241,7 +244,11 @@ namespace Chapter1.GlassBridge
 
         private void Update()
         {
-            if (isShattered || !isHintTile || !_isPlayerStanding) return;
+            if (isShattered || !isHintTile || !_isPlayerStanding)
+            {
+                enabled = false;
+                return;
+            }
 
             // Safety timeout: jika tidak ada kontak fisika lebih dari 0.3s, pemain sudah melompat pergi
             if (Time.time - _lastContactTime > 0.3f)
@@ -254,6 +261,7 @@ namespace Chapter1.GlassBridge
                     hintTileText.color = _cachedHintColor;
                     hintTileText.transform.localScale = Vector3.one;
                 }
+                enabled = false;
                 return;
             }
 
@@ -279,7 +287,9 @@ namespace Chapter1.GlassBridge
 
         private void OnCollisionEnter(Collision collision)
         {
+#if UNITY_EDITOR
             Debug.Log($"<color=cyan>[TileContact]</color> OnCollisionEnter on {name} from {collision.gameObject.name}");
+#endif
             HandlePlayerContact(collision.collider);
         }
 
@@ -295,7 +305,9 @@ namespace Chapter1.GlassBridge
 
         private void OnTriggerEnter(Collider other)
         {
+#if UNITY_EDITOR
             Debug.Log($"<color=cyan>[TileContact]</color> OnTriggerEnter on {name} from {other.gameObject.name}");
+#endif
             HandlePlayerContact(other);
         }
 
@@ -322,6 +334,7 @@ namespace Chapter1.GlassBridge
                     hintTileText.color = _cachedHintColor;
                     hintTileText.transform.localScale = Vector3.one;
                 }
+                enabled = false;
             }
         }
 
@@ -344,6 +357,7 @@ namespace Chapter1.GlassBridge
             _lastContactTime = Time.time;
             _isPlayerStanding = true;
             _lastContactPlayer = player;
+            if (isHintTile && !enabled) enabled = true;
 
             if (bridgeManager == null) bridgeManager = Object.FindAnyObjectByType<GlassBridgeManager>();
 
@@ -358,6 +372,7 @@ namespace Chapter1.GlassBridge
         /// </summary>
         public void ConfirmSafe()
         {
+            if (isSafeLanded) return;
             isSafeLanded = true;
             if (shapeVisual != null)
             {
@@ -380,8 +395,12 @@ namespace Chapter1.GlassBridge
                 }
             }
 
-            // Putar nada sukses
-            PlayChimeSound();
+            // Putar nada sukses dan VFX sekali saat ubin benar diinjak pertama kali
+            if (Application.isPlaying)
+            {
+                PlayChimeSound();
+                VFXManager.Play(VFXId.CoinCollect, transform.position + Vector3.up * 0.18f, Vector3.up, 0.85f, new Color(0.35f, 1.0f, 0.65f, 1f));
+            }
         }
 
         /// <summary>
@@ -394,6 +413,7 @@ namespace Chapter1.GlassBridge
             isShattered = true;
             _isPlayerStanding = false;
             _currentStandTimer = 0f;
+            enabled = false;
 
             // Matikan semua collider pada ubin seketika agar pemain jatuh bebas
             foreach (var col in GetComponents<Collider>())
@@ -416,6 +436,9 @@ namespace Chapter1.GlassBridge
             PlayShatterSound();
             if (Application.isPlaying)
             {
+                VFXManager.Play(VFXId.GlassShatter, transform.position + Vector3.up * 0.1f, Vector3.up, 1.15f);
+                GameFeelManager.AddCameraTrauma(0.32f, transform.position, 24f, null);
+                GameFeelManager.TriggerRumble(null, 0.42f, 0.60f, 0.14f);
                 StartCoroutine(ShatterRoutine());
             }
         }
@@ -477,16 +500,40 @@ namespace Chapter1.GlassBridge
 
         private void PlayChimeSound()
         {
-            if (audioSource == null) return;
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch1GlassChime != null && lib.ch1GlassChime.CanPlayNow())
+            {
+                lib.ch1GlassChime.PlayAt(transform.position, 0.85f);
+                return;
+            }
             AudioClip clip = GenerateChimeClip();
-            audioSource.PlayOneShot(clip, 0.85f);
+            if (audioSource != null)
+            {
+                audioSource.PlayOneShot(clip, 0.85f);
+            }
+            else if (Application.isPlaying)
+            {
+                AudioSource.PlayClipAtPoint(clip, transform.position, 0.85f);
+            }
         }
 
         private void PlayShatterSound()
         {
-            if (audioSource == null) return;
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch1GlassShatter != null && lib.ch1GlassShatter.CanPlayNow())
+            {
+                lib.ch1GlassShatter.PlayAt(transform.position, 1.0f);
+                return;
+            }
             AudioClip clip = GenerateShatterClip();
-            audioSource.PlayOneShot(clip, 1.0f);
+            if (audioSource != null)
+            {
+                audioSource.PlayOneShot(clip, 1.0f);
+            }
+            else if (Application.isPlaying)
+            {
+                AudioSource.PlayClipAtPoint(clip, transform.position, 1.0f);
+            }
         }
 
         private static AudioClip _cachedChimeClip;

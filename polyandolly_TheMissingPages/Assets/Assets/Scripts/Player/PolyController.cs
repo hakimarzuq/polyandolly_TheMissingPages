@@ -118,8 +118,17 @@ namespace PolyAndOlly.Player
             sizeShiftPostLockDuration = 0.12f;
         }
 
-        protected virtual void OnDisable()
+        protected override void OnEnable()
         {
+            base.OnEnable();
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
+        }
+
+        protected override void OnDisable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
+            base.OnDisable();
+
             if (sizeShiftCoroutine != null)
             {
                 StopCoroutine(sizeShiftCoroutine);
@@ -223,8 +232,8 @@ namespace PolyAndOlly.Player
 
         private bool IsFacingInteractiveTutorialNpc()
         {
-            var npcs = FindObjectsByType<PolyAndOlly.UI.TutorialNpc>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            for (int i = 0; i < npcs.Length; i++)
+            var npcs = PolyAndOlly.Core.RuntimeEntityRegistry.GetTutorialNpcs();
+            for (int i = 0; i < npcs.Count; i++)
             {
                 var npc = npcs[i];
                 if (npc == null || !npc.gameObject.activeInHierarchy) continue;

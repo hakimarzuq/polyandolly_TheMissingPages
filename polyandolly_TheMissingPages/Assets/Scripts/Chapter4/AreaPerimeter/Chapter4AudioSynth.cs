@@ -1,11 +1,12 @@
 using System;
 using UnityEngine;
+using PolyAndOlly.Audio;
 
 namespace Chapter4.AreaPerimeter
 {
     /// <summary>
-    /// Generator audio prosedural ringan untuk SFX Chapter 4 Revisi
-    /// (pensil melingkari angka, bel papan tulis benar/salah, pagar muncul satu per satu, dan siraman tanaman).
+    /// Generator audio prosedural ringan untuk SFX Chapter 4 & 5 Revisi.
+    /// Otomatis memprioritaskan aset WAV berkualitas tinggi dari AudioLibrary jika tersedia.
     /// </summary>
     public static class Chapter4AudioSynth
     {
@@ -22,6 +23,8 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetPencilSelectClip()
         {
+            AudioClip libClip = AudioManager.Library?.ch4PencilSelect?.GetFirstValidClip();
+            if (libClip != null) return libClip;
             if (_pencilSelectClip == null)
             {
                 _pencilSelectClip = CreateClip("SFX_Ch4_PencilSelect", 0.09f, (t, dur) =>
@@ -37,6 +40,8 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetChalkSuccessClip()
         {
+            AudioClip libClip = AudioManager.Library?.sharedSuccess?.GetFirstValidClip();
+            if (libClip != null) return libClip;
             if (_chalkSuccessClip == null)
             {
                 _chalkSuccessClip = CreateClip("SFX_Ch4_ChalkSuccess", 0.48f, (t, dur) =>
@@ -55,6 +60,8 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetChalkWrongClip()
         {
+            AudioClip libClip = AudioManager.Library?.sharedError?.GetFirstValidClip();
+            if (libClip != null) return libClip;
             if (_chalkWrongClip == null)
             {
                 _chalkWrongClip = CreateClip("SFX_Ch4_ChalkWrong", 0.30f, (t, dur) =>
@@ -70,6 +77,8 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetFencePopClip()
         {
+            AudioClip libClip = AudioManager.Library?.ch4FencePop?.GetFirstValidClip();
+            if (libClip != null) return libClip;
             if (_fencePopClip == null)
             {
                 _fencePopClip = CreateClip("SFX_Ch4_FencePop", 0.12f, (t, dur) =>
@@ -85,6 +94,8 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetWaterGrowClip()
         {
+            AudioClip libClip = AudioManager.Library?.ch4WaterGrow?.GetFirstValidClip();
+            if (libClip != null) return libClip;
             if (_waterGrowClip == null)
             {
                 _waterGrowClip = CreateClip("SFX_Ch4_WaterGrow", 0.17f, (t, dur) =>
@@ -102,6 +113,8 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetPhaseCompleteClip()
         {
+            AudioClip libClip = AudioManager.Library?.sharedPhaseFanfare?.GetFirstValidClip();
+            if (libClip != null) return libClip;
             if (_phaseCompleteClip == null)
             {
                 float[] notes = { 523.25f, 659.25f, 783.99f, 1046.50f };
@@ -124,6 +137,8 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetStonePlaceClip()
         {
+            AudioClip libClip = AudioManager.Library?.ch4StonePlace?.GetFirstValidClip();
+            if (libClip != null) return libClip;
             if (_stonePlaceClip == null)
             {
                 _stonePlaceClip = CreateClip("SFX_Ch4_StonePlace", 0.13f, (t, dur) =>
@@ -139,6 +154,8 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetBackspaceClip()
         {
+            AudioClip libClip = AudioManager.Library?.ch4Backspace?.GetFirstValidClip();
+            if (libClip != null) return libClip;
             if (_backspaceClip == null)
             {
                 _backspaceClip = CreateClip("SFX_Ch4_Backspace", 0.08f, (t, dur) =>

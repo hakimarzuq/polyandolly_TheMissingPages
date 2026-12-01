@@ -1079,6 +1079,10 @@ namespace Chapter5.SurfaceVolume
                 }
 
                 // 2. Munculkan merpati pos origami di dalam sarang & atap, lalu terbangkan berkeliling & pulang kembali ke sarang secara siklis
+                if (Application.isPlaying)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.ch5PigeonFlapCoo?.PlayAt(transform.position, 0.88f);
+                }
                 SetTransformListActive(nestingPigeons, true);
                 SetTransformListActive(roofPigeons, true);
                 ResetFlyingPigeons(active: true);
@@ -1096,6 +1100,10 @@ namespace Chapter5.SurfaceVolume
             if (useTentPrismPapercraft)
             {
                 // Tahap 1 (Volume): Hilangkan wireframe, rakit alas & kerangka A-frame tenda, lalu isi perbekalan di dalamnya
+                if (Application.isPlaying)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.ch5TentUnfold?.PlayAt(transform.position, 0.88f);
+                }
                 if (wireframeRoot != null) wireframeRoot.SetActive(false);
                 if (tentFloorDeck != null) tentFloorDeck.gameObject.SetActive(true);
 
@@ -1201,6 +1209,15 @@ namespace Chapter5.SurfaceVolume
                 if (millStage2ActivatedRoot != null)
                 {
                     millStage2ActivatedRoot.SetActive(true);
+                    if (Application.isPlaying)
+                    {
+                        var lib = PolyAndOlly.Audio.AudioManager.Library;
+                        if (lib != null && lib.ch5WindmillLoop != null && millStage2ActivatedRoot.GetComponent<AudioSource>() == null)
+                        {
+                            var wmLoop = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(millStage2ActivatedRoot, lib.ch5WindmillLoop, 0.44f, 6f, 28f, 1.0f);
+                            wmLoop?.Play();
+                        }
+                    }
                 }
 
                 _isLidTranslucent = false;

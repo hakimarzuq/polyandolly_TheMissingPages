@@ -137,7 +137,8 @@ namespace Chapter1.GlassBridge
             if (_isGateOpened || _isMaterialShowing) return;
             _isMaterialShowing = true;
 
-            if (activationSound != null && audioSource != null)
+            // Hanya mainkan activationSound jika gate tidak langsung membuka Pop-Up StudyBook (hindari tabrakan chime!)
+            if (activationSound != null && audioSource != null && (materiFase == null || !materiFase.HasMaterial))
             {
                 audioSource.PlayOneShot(activationSound);
             }

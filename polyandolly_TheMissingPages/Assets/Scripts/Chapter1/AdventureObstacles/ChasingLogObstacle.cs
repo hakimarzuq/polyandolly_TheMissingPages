@@ -43,6 +43,7 @@ namespace Chapter1.AdventureObstacles
         private bool _chaseCompleted = false;
         private bool _isResetting = false;
         private float _lastResetTime = -10f;
+        private AudioSource _rollLoopSource;
 
         public void Configure(
             Transform body,
@@ -94,6 +95,25 @@ namespace Chapter1.AdventureObstacles
         private void OnDisable()
         {
             PlayerRespawnSystem.OnPlayerRespawned -= HandlePlayerRespawned;
+            StopRollAudio();
+        }
+
+        private void StartRollAudio()
+        {
+            if (!Application.isPlaying) return;
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            lib?.ch1ChasingLogStart?.PlayAt(logBody != null ? logBody.position : transform.position, 0.95f);
+            if (_rollLoopSource == null && lib != null && lib.ch1ChasingLogRollLoop != null)
+            {
+                GameObject host = logBody != null ? logBody.gameObject : gameObject;
+                _rollLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(host, lib.ch1ChasingLogRollLoop, 0.82f, 4f, 36f, 0.85f);
+            }
+            if (_rollLoopSource != null && !_rollLoopSource.isPlaying) _rollLoopSource.Play();
+        }
+
+        private void StopRollAudio()
+        {
+            if (_rollLoopSource != null && _rollLoopSource.isPlaying) _rollLoopSource.Stop();
         }
 
         private void HandlePlayerRespawned(GameObject playerObj)
@@ -109,15 +129,15 @@ namespace Chapter1.AdventureObstacles
         {
             if (logBody == null || _chaseCompleted || _isResetting) return;
 
-            var players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-            if (players.Length == 0) return;
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            if (players.Count == 0) return;
 
             if (!_chaseStarted)
             {
                 // Mulailah kejaran setelah pemain menapaki lintasan datar di depan hub
                 if (Time.time - _lastResetTime < 0.8f) return;
 
-                for (int i = 0; i < players.Length; i++)
+                for (int i = 0; i < players.Count; i++)
                 {
                     var p = players[i];
                     if (p == null) continue;
@@ -125,6 +145,7 @@ namespace Chapter1.AdventureObstacles
                     if (pos.z >= startTriggerZ && pos.z < finishSafeZ && Mathf.Abs(pos.y - trackSurfaceY) < 4.5f)
                     {
                         _chaseStarted = true;
+                        StartRollAudio();
                         UpdateBanner("<color=#FF7043><b>LARI! LOG RAKSASA MENGEJAR!</b></color>\n<size=65%>Bekerja sama lewati kolong, dinding 1.5x, telekinesis & tombol gerbang!</size>");
                         break;
                     }
@@ -152,7 +173,7 @@ namespace Chapter1.AdventureObstacles
 
             // Cek apakah seluruh pemain sudah melewati pilar aman
             bool allSafe = true;
-            for (int i = 0; i < players.Length; i++)
+            for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
                 if (p == null) continue;
@@ -171,6 +192,7 @@ namespace Chapter1.AdventureObstacles
                     bool hitY = pos.y >= (trackSurfaceY - 1.0f) && pos.y <= (trackSurfaceY + logRadius * 2.2f);
                     if (hitZ && hitX && hitY)
                     {
+                        PolyAndOlly.Audio.AudioManager.Library?.ch1ChasingLogHit?.PlayAt(pos, 0.98f);
                         TriggerFailAndResetChase(teleportPlayers: true);
                         return;
                     }
@@ -186,6 +208,11 @@ namespace Chapter1.AdventureObstacles
         private void CompleteChase()
         {
             _chaseCompleted = true;
+            StopRollAudio();
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.sharedPhaseFanfare?.Play(0.9f);
+            }
             UpdateBanner("<color=#7CFF6B><b>AMAN! LOG TERTAHAN PILAR BATU!</b></color>\n<size=65%>Terus maju menuju Podium Finish Chapter 1!</size>");
         }
 
@@ -202,8 +229,8 @@ namespace Chapter1.AdventureObstacles
 
             if (teleportPlayers && hubCheckpoint != null)
             {
-                var players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-                for (int i = 0; i < players.Length; i++)
+                var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+                for (int i = 0; i < players.Count; i++)
                 {
                     var p = players[i];
                     if (p == null) continue;
@@ -232,6 +259,7 @@ namespace Chapter1.AdventureObstacles
         {
             _chaseStarted = false;
             _chaseCompleted = false;
+            StopRollAudio();
 
             if (logBody != null) logBody.position = _initialLogPosition;
             if (logVisualSpin != null) logVisualSpin.localRotation = _initialVisualRotation;

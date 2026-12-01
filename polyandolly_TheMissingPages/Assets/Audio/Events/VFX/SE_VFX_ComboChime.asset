@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d51df3d678855c648abd6c1b40300799, type: 3}
+  m_Name: SE_VFX_ComboChime
+  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Audio.SoundEventSO
+  clips:
+  - {fileID: 8300000, guid: ae2f01462d8402042b02a09a7bb0bf3d, type: 3}
+  - {fileID: 8300000, guid: b69f7e170e4122b46a4d53cfe30eda8e, type: 3}
+  - {fileID: 8300000, guid: 9f052652ee09a1246ad22a2ef94bf21f, type: 3}
+  avoidRepeatLast: 1
+  mixerGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  ignoreListenerPause: 0
+  volume: 0.92
+  volumeJitter: {x: 0.93, y: 1}
+  pitchRange: {x: 0.96, y: 1.04}
+  cooldownSeconds: 0.04
+  spatialBlend: 0.35
+  minDistance: 16
+  maxDistance: 65
+  useLocalizedCustomRolloff: 0

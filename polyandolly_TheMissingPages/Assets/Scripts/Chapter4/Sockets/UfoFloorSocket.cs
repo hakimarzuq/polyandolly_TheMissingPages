@@ -66,6 +66,16 @@ namespace Chapter4.Sockets
             }
         }
 
+        private void OnEnable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
+        }
+
         private void Start()
         {
             EnsureSnapPromptCreated();
@@ -179,33 +189,35 @@ namespace Chapter4.Sockets
 
         private void UpdateSnapPromptState()
         {
-            var ollys = UnityEngine.Object.FindObjectsByType<OllyController>(FindObjectsSortMode.None);
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
             OllyController closestOlly = null;
             OllyTelekinesis activeTk = null;
-            float minDist = 999f;
+            float minDistSqr = float.MaxValue;
             Vector3 pos = transform.position;
 
-            foreach (var o in ollys)
+            for (int i = 0; i < players.Count; i++)
             {
-                if (o == null) continue;
-                var tk = o.GetComponent<OllyTelekinesis>();
-                if (tk != null && tk.IsHoldingObject)
+                if (players[i] is OllyController o && o != null)
                 {
-                    closestOlly = o;
-                    activeTk = tk;
-                    break;
-                }
-                float d = Vector3.Distance(pos, o.transform.position);
-                if (d < minDist)
-                {
-                    minDist = d;
-                    closestOlly = o;
-                    activeTk = tk;
+                    var tk = o.TelekinesisModule ?? o.GetComponent<OllyTelekinesis>();
+                    if (tk != null && tk.IsHoldingObject)
+                    {
+                        closestOlly = o;
+                        activeTk = tk;
+                        break;
+                    }
+                    float dSqr = (pos - o.transform.position).sqrMagnitude;
+                    if (dSqr < minDistSqr)
+                    {
+                        minDistSqr = dSqr;
+                        closestOlly = o;
+                        activeTk = tk;
+                    }
                 }
             }
 
-            var olly = closestOlly;
-            var ollyTk = (activeTk != null) ? activeTk : ((olly != null) ? olly.GetComponent<OllyTelekinesis>() : OllyTelekinesis.Instance);
+            var olly = closestOlly ?? PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
+            var ollyTk = activeTk ?? ((olly != null) ? (olly.TelekinesisModule ?? olly.GetComponent<OllyTelekinesis>()) : PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis());
 
             bool canSnap = false;
 
@@ -214,9 +226,9 @@ namespace Chapter4.Sockets
                 var heldTile = ollyTk.HeldRigidbody.GetComponent<UfoFloorTile>() ?? ollyTk.HeldRigidbody.GetComponentInParent<UfoFloorTile>();
                 if (heldTile != null && !heldTile.IsSnapped && heldTile.ShapeType == requiredShape)
                 {
-                    float distTile = Vector3.Distance(transform.position, ollyTk.HeldRigidbody.position);
-                    float distOlly = (olly != null) ? Vector3.Distance(transform.position, olly.transform.position) : 999f;
-                    if (distTile < 3.5f || distOlly < 3.5f)
+                    float distTileSqr = (pos - ollyTk.HeldRigidbody.position).sqrMagnitude;
+                    float distOllySqr = (olly != null) ? (pos - olly.transform.position).sqrMagnitude : float.MaxValue;
+                    if (distTileSqr < 3.5f * 3.5f || distOllySqr < 3.5f * 3.5f)
                     {
                         canSnap = true;
                     }

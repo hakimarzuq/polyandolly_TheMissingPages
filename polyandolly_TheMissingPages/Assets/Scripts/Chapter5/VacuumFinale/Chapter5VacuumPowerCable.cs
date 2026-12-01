@@ -113,7 +113,11 @@ namespace Chapter5.VacuumFinale
             _isSurging = true;
             Debug.Log("<color=yellow>[Chapter5VacuumPowerCable]</color> Energi dari Menara Kincir mulai mengalir melalui kabel menuju Mesin Vacuum!");
 
-            if (_audioSource != null)
+            if (Application.isPlaying && PolyAndOlly.Audio.AudioManager.Library?.ch5CablePowerSurge != null)
+            {
+                PolyAndOlly.Audio.AudioManager.Library.ch5CablePowerSurge.PlayAt(transform.position, 0.92f);
+            }
+            else if (_audioSource != null)
             {
                 AudioClip clip = Chapter4AudioSynth.GetChalkSuccessClip();
                 if (clip != null) _audioSource.PlayOneShot(clip, 0.7f);

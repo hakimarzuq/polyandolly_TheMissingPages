@@ -24,9 +24,9 @@ namespace PolyAndOlly.Lobby
 
     {
 
-        KeyboardProfile1, // Poly-style / Left side (WASD, Space, E, Q, F, R/C)
+        KeyboardProfile1, // Poly-style / Left side (WASD, L-Shift, Space, E, Q, R/C, F + IJKL/OU when Olly)
 
-        KeyboardProfile2, // Olly-style / Right side (Arrow Keys, Right Ctrl/Numpad Enter, F/Numpad 0, Numpad 1/L, IJKL/Numpad 8246, O/U/Numpad 93)
+        KeyboardProfile2, // Olly-style / Right side (Arrow Keys, R-Shift, Enter/R-Ctrl, Slash/Num0 Interact, Period/Num1 Slam, F TK, IJKL/Num8246 TK XY, O/U/Num97 TK Z)
 
         GamepadDevice     // Dedicated Gamepad identified by deviceId
 
@@ -206,11 +206,11 @@ namespace PolyAndOlly.Lobby
 
                 case InputSourceType.KeyboardProfile1:
 
-                    return "Move: WASD | Jump: Space | Interact: E | Slam: Q | TK Grab: F | TK XY: WASD | TK Z: R/C";
+                    return "Move: WASD | Sprint: L-Shift | Jump: Space | Interact: E | Slam: Q | Grow/Shrink: R/C | TK Grab: F | TK XY: IJKL | TK Z: O/U";
 
                 case InputSourceType.KeyboardProfile2:
 
-                    return "Move: Arrows | Jump: R-Ctrl/NumEnter | Interact: F/Num0 | Slam: Num1/L | TK Grab: F/Num0 | TK XY: IJKL/Num8246 | TK Z: O/U/Num93";
+                    return "Move: Arrows | Sprint: R-Shift | Jump: Enter/R-Ctrl | Interact: / atau Num0 | Slam: . atau Num1 | TK Grab: F | TK XY: IJKL/Num8246 | TK Z: O/U/Num97";
 
                 case InputSourceType.GamepadDevice:
 
@@ -332,9 +332,9 @@ namespace PolyAndOlly.Lobby
 
                         case ActionPromptType.TelekinesisGrab: return "F";
 
-                        case ActionPromptType.Interact: return "F";
+                        case ActionPromptType.Interact: return "/";
 
-                        case ActionPromptType.GroundSlam: return "L";
+                        case ActionPromptType.GroundSlam: return ".";
 
                         case ActionPromptType.Jump: return "ENTER";
 
@@ -855,119 +855,72 @@ namespace PolyAndOlly.Lobby
         public static bool IsInteractPressed(InputSourceType type, Gamepad pad = null)
         {
             Keyboard kb = Keyboard.current;
-            Gamepad activePad = pad != null ? pad : Gamepad.current;
 
             switch (type)
             {
                 case InputSourceType.KeyboardProfile1:
-                    // Interact: E
+                    // Interact: E (100% terpisah dari Profile 2 & Telekinesis F)
                     return (kb != null && kb.eKey.wasPressedThisFrame);
 
                 case InputSourceType.KeyboardProfile2:
-                    // Interact: F or Numpad 0
-                    return (kb != null && (kb.fKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
+                    // Interact: Slash (/) atau Numpad 0 (terpisah dari F Telekinesis & Right Shift Sprint)
+                    return (kb != null && (kb.slashKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
 
                 case InputSourceType.GamepadDevice:
-                    if (activePad == null) return false;
+                    if (pad == null) return false;
                     // Interact: Strictly Button West (X / Square). Button South (A / Cross) is reserved for Jump.
-                    return activePad.buttonWest.wasPressedThisFrame;
+                    return pad.buttonWest.wasPressedThisFrame;
 
                 default:
-                    bool kbAny = (kb != null && (kb.eKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
-                    bool padAny = (activePad != null && activePad.buttonWest.wasPressedThisFrame);
+                    bool kbAny = (kb != null && (kb.eKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
+                    bool padAny = (pad != null && pad.buttonWest.wasPressedThisFrame);
                     return kbAny || padAny;
             }
         }
 
         public static bool IsSlamPressed(InputSourceType type, Gamepad pad = null)
-
         {
-
             Keyboard kb = Keyboard.current;
 
-            Gamepad activePad = pad != null ? pad : Gamepad.current;
-
-
-
             switch (type)
-
             {
-
                 case InputSourceType.KeyboardProfile1:
-
                     // Slam: Q
-
-                    bool q = (kb != null && kb.qKey.wasPressedThisFrame);
-
-                    return q;
-
-
+                    return (kb != null && kb.qKey.wasPressedThisFrame);
 
                 case InputSourceType.KeyboardProfile2:
-
-                    // Slam: Numpad 1 or L
-
-                    bool l = (kb != null && (kb.numpad1Key.wasPressedThisFrame || kb.lKey.wasPressedThisFrame));
-
-                    return l;
-
-
+                    // Slam: Period (.) atau Numpad 1 (terpisah dari L Telekinesis Kanan & Numpad 0 Interact)
+                    return (kb != null && (kb.periodKey.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame));
 
                 case InputSourceType.GamepadDevice:
-
-                    if (activePad == null) return false;
-
+                    if (pad == null) return false;
                     // Slam: Button East (B / Circle)
-
-                    return activePad.buttonEast.wasPressedThisFrame;
-
-
+                    return pad.buttonEast.wasPressedThisFrame;
 
                 default:
-
-                    if (activePad != null && activePad.buttonEast.wasPressedThisFrame) return true;
-
-                    return false;
-
+                    return pad != null && pad.buttonEast.wasPressedThisFrame;
             }
-
         }
-
-
 
         #endregion
 
-
-
         #region Telekinesis Actions (Toggle, XY, Z)
-
-
 
         public static bool IsTelekinesisGrabPressed(InputSourceType type, Gamepad pad = null)
         {
             Keyboard kb = Keyboard.current;
-            Gamepad activePad = pad != null ? pad : Gamepad.current;
-
-            // Direct Gamepad Handler: Tombol X (buttonWest) untuk Telekinesis Pick Up
-            if (activePad != null && activePad.buttonWest.wasPressedThisFrame)
-            {
-                return true;
-            }
 
             switch (type)
             {
                 case InputSourceType.KeyboardProfile1:
-                    // Telekinesis Grab / Toggle: F
+                case InputSourceType.KeyboardProfile2:
+                    // Telekinesis Pick Up / Toggle khusus tombol [F] (tidak memakai Right Shift / Numpad 0 agar tidak bentrok Sprint / Interact)
                     return (kb != null && kb.fKey.wasPressedThisFrame);
 
-                case InputSourceType.KeyboardProfile2:
-                    // Telekinesis Grab / Toggle: F, Numpad 0, or Right Shift
-                    return (kb != null && (kb.fKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame));
-
                 case InputSourceType.GamepadDevice:
-                    if (activePad == null) return false;
-                    // Telekinesis Pick Up: Button West (X / Square)
-                    return activePad.buttonWest.wasPressedThisFrame;
+                    if (pad == null) return false;
+                    // Telekinesis Pick Up: Button West (X / Square) — ketat per gamepad agar tidak bocor ke Keyboard
+                    return pad.buttonWest.wasPressedThisFrame;
 
                 default:
                     return false;
@@ -977,28 +930,18 @@ namespace PolyAndOlly.Lobby
         public static bool IsTelekinesisDropPressed(InputSourceType type, Gamepad pad = null)
         {
             Keyboard kb = Keyboard.current;
-            Gamepad activePad = pad != null ? pad : Gamepad.current;
-
-            // Direct Gamepad Handler: Tombol Y (buttonNorth) untuk Telekinesis Drop
-            if (activePad != null && activePad.buttonNorth.wasPressedThisFrame)
-            {
-                return true;
-            }
 
             switch (type)
             {
                 case InputSourceType.KeyboardProfile1:
-                    // Telekinesis Drop / Toggle di Keyboard: F
+                case InputSourceType.KeyboardProfile2:
+                    // Telekinesis Drop / Snap khusus tombol [F] (terpisah dari Right Shift / Numpad 0)
                     return (kb != null && kb.fKey.wasPressedThisFrame);
 
-                case InputSourceType.KeyboardProfile2:
-                    // Telekinesis Drop / Toggle di Keyboard: F, Numpad 0, or Right Shift
-                    return (kb != null && (kb.fKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame));
-
                 case InputSourceType.GamepadDevice:
-                    if (activePad == null) return false;
-                    // Telekinesis Drop: Button North (Y / Triangle)
-                    return activePad.buttonNorth.wasPressedThisFrame;
+                    if (pad == null) return false;
+                    // Telekinesis Drop: Button North (Y / Triangle) — ketat per gamepad agar tidak bocor ke Keyboard
+                    return pad.buttonNorth.wasPressedThisFrame;
 
                 default:
                     return false;
@@ -1010,246 +953,112 @@ namespace PolyAndOlly.Lobby
             return IsTelekinesisGrabPressed(type, pad) || IsTelekinesisDropPressed(type, pad);
         }
 
-
-
         public static Vector2 ReadTelekinesisXY(InputSourceType type, Gamepad pad = null)
-
         {
-
             Keyboard kb = Keyboard.current;
-
-            Gamepad activePad = pad != null ? pad : Gamepad.current;
-
-
-
-            // Direct Gamepad D-pad handler
-
-            if (activePad != null)
-
-            {
-
-                Vector2 dpadVal = activePad.dpad.ReadValue();
-
-                if (dpadVal.sqrMagnitude > 0.01f) return Vector2.ClampMagnitude(dpadVal, 1f);
-
-            }
-
-
-
             Vector2 xy = Vector2.zero;
 
-
-
             switch (type)
-
             {
-
                 case InputSourceType.KeyboardProfile1:
-
-                    // Telekinesis XY: I, K, J, L or WASD (when telekinesis active)
-
+                    // Telekinesis XY: MURNI I, K, J, L (WASD dipreservasi 100% untuk berjalan saat memegang objek)
                     if (kb != null)
-
                     {
-
-                        if (kb.iKey.isPressed || kb.wKey.isPressed) xy.y += 1f;
-
-                        if (kb.kKey.isPressed || kb.sKey.isPressed) xy.y -= 1f;
-
-                        if (kb.jKey.isPressed || kb.aKey.isPressed) xy.x -= 1f;
-
-                        if (kb.lKey.isPressed || kb.dKey.isPressed) xy.x += 1f;
-
+                        if (kb.iKey.isPressed) xy.y += 1f;
+                        if (kb.kKey.isPressed) xy.y -= 1f;
+                        if (kb.jKey.isPressed) xy.x -= 1f;
+                        if (kb.lKey.isPressed) xy.x += 1f;
                     }
-
                     return Vector2.ClampMagnitude(xy, 1f);
-
-
 
                 case InputSourceType.KeyboardProfile2:
-
-                    // Telekinesis XY: Numpad 8, 5/2, 4, 6 or I, K, J, L
-
+                    // Telekinesis XY: Numpad 8/5/2/4/6 atau I, K, J, L (Arrow keys tetap bebas untuk berjalan)
                     if (kb != null)
-
                     {
-
                         if (kb.numpad8Key.isPressed || kb.iKey.isPressed) xy.y += 1f;
-
                         if (kb.numpad5Key.isPressed || kb.numpad2Key.isPressed || kb.kKey.isPressed) xy.y -= 1f;
-
                         if (kb.numpad4Key.isPressed || kb.jKey.isPressed) xy.x -= 1f;
-
                         if (kb.numpad6Key.isPressed || kb.lKey.isPressed) xy.x += 1f;
-
                     }
-
                     return Vector2.ClampMagnitude(xy, 1f);
 
-
-
                 case InputSourceType.GamepadDevice:
-
-                    if (activePad == null) return Vector2.zero;
-
-                    // Telekinesis XY: MURNI HANYA D-Pad (Left/Right = Samping, Up/Down = Vertikal).
-
-                    // Joystick Kanan (Right Stick) dipreservasi 100% untuk Kontrol Kamera (Look / Orbit Camera).
-
-                    Vector2 dpad = activePad.dpad.ReadValue();
-
-                    if (dpad.sqrMagnitude > 0.01f) return Vector2.ClampMagnitude(dpad, 1f);
-
-                    return Vector2.zero;
-
-
+                    if (pad == null) return Vector2.zero;
+                    // Telekinesis XY: MURNI HANYA D-Pad pada gamepad milik karakter ini.
+                    Vector2 dpad = pad.dpad.ReadValue();
+                    return (dpad.sqrMagnitude > 0.01f) ? Vector2.ClampMagnitude(dpad, 1f) : Vector2.zero;
 
                 default:
-
                     return Vector2.zero;
-
             }
-
         }
-
-
 
         public static float ReadTelekinesisZ(InputSourceType type, Gamepad pad = null)
-
         {
-
             Keyboard kb = Keyboard.current;
-
-            Gamepad activePad = pad != null ? pad : Gamepad.current;
-
-
-
-            // Direct Gamepad Triggers handler
-
-            if (activePad != null)
-
-            {
-
-                float rt = activePad.rightTrigger != null ? activePad.rightTrigger.ReadValue() : 0f;
-
-                float lt = activePad.leftTrigger != null ? activePad.leftTrigger.ReadValue() : 0f;
-
-                float diff = rt - lt;
-
-                if (Mathf.Abs(diff) > 0.05f) return Mathf.Clamp(diff, -1f, 1f);
-
-            }
-
-
-
             float z = 0f;
 
-
-
             switch (type)
-
             {
-
                 case InputSourceType.KeyboardProfile1:
-
-                    // Telekinesis Z: O / R (Forward +) and U / C (Backward -) or Mouse Scroll
-
+                    // Telekinesis Z: O (Forward +) dan U (Backward -) atau Mouse Scroll (terpisah dari R/C Poly Grow/Shrink)
                     if (kb != null)
-
                     {
-
-                        if (kb.oKey.isPressed || kb.rKey.isPressed) z += 1f;
-
-                        if (kb.uKey.isPressed || kb.cKey.isPressed) z -= 1f;
-
+                        if (kb.oKey.isPressed) z += 1f;
+                        if (kb.uKey.isPressed) z -= 1f;
                     }
-
                     if (Mouse.current != null)
-
                     {
-
                         float scroll = Mouse.current.scroll.ReadValue().y;
-
                         if (Mathf.Abs(scroll) > 0.01f) z += Mathf.Sign(scroll);
-
                     }
-
                     return Mathf.Clamp(z, -1f, 1f);
-
-
 
                 case InputSourceType.KeyboardProfile2:
-
-                    // Telekinesis Z: Numpad 9 / O (Forward +) and Numpad 7 / 3 / U (Backward -)
-
+                    // Telekinesis Z: Numpad 9 / + / O (Forward +) dan Numpad 7 / 3 / - / U (Backward -)
                     if (kb != null)
-
                     {
-
                         if (kb.numpad9Key.isPressed || kb.numpadPlusKey.isPressed || kb.oKey.isPressed) z += 1f;
-
                         if (kb.numpad7Key.isPressed || kb.numpad3Key.isPressed || kb.numpadMinusKey.isPressed || kb.uKey.isPressed) z -= 1f;
-
                     }
-
                     return Mathf.Clamp(z, -1f, 1f);
 
-
-
                 case InputSourceType.GamepadDevice:
-
-                    if (activePad == null) return 0f;
-
-                    // Telekinesis Z: Right Trigger RT (+) and Left Trigger LT (-)
-
-                    float rtVal = activePad.rightTrigger.ReadValue();
-
-                    float ltVal = activePad.leftTrigger.ReadValue();
-
-                    return Mathf.Clamp(rtVal - ltVal, -1f, 1f);
-
-
+                    if (pad == null) return 0f;
+                    // Telekinesis Z: Right Trigger RT (+) and Left Trigger LT (-) pada gamepad milik karakter ini
+                    float rtVal = pad.rightTrigger != null ? pad.rightTrigger.ReadValue() : 0f;
+                    float ltVal = pad.leftTrigger != null ? pad.leftTrigger.ReadValue() : 0f;
+                    float diff = rtVal - ltVal;
+                    return Mathf.Abs(diff) > 0.05f ? Mathf.Clamp(diff, -1f, 1f) : 0f;
 
                 default:
-
                     return 0f;
-
             }
-
         }
 
-
-
         #endregion
-
-
 
         #region Poly Size Shifting Actions (Grow / Cycle / Shrink)
 
         /// <summary>
         /// Checks whether the Size Grow button was pressed this frame for Poly.
-        /// Uses Y (buttonNorth) on Gamepad, F / R on Keyboard Profile 1, and Numpad 0 / O / Numpad 9 on Profile 2.
+        /// Uses Y (buttonNorth) on Gamepad, R on Keyboard Profile 1 (tidak memakai F agar bebas bentrok dengan Telekinesis Olly),
+        /// and ] / Numpad 9 on Profile 2.
         /// </summary>
         public static bool IsSizeGrowOrCyclePressed(InputSourceType type, Gamepad pad = null)
         {
             Keyboard kb = Keyboard.current;
-            Gamepad activePad = pad != null ? pad : Gamepad.current;
-
-            if (activePad != null && activePad.buttonNorth.wasPressedThisFrame)
-            {
-                return true;
-            }
 
             switch (type)
             {
                 case InputSourceType.KeyboardProfile1:
-                    return kb != null && (kb.fKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame);
+                    return kb != null && kb.rKey.wasPressedThisFrame;
 
                 case InputSourceType.KeyboardProfile2:
-                    return kb != null && (kb.numpad0Key.wasPressedThisFrame || kb.oKey.wasPressedThisFrame || kb.numpad9Key.wasPressedThisFrame);
+                    return kb != null && (kb.rightBracketKey.wasPressedThisFrame || kb.numpad9Key.wasPressedThisFrame);
 
                 case InputSourceType.GamepadDevice:
-                    return activePad != null && activePad.buttonNorth.wasPressedThisFrame;
+                    return pad != null && pad.buttonNorth.wasPressedThisFrame;
 
                 default:
                     return false;
@@ -1258,17 +1067,11 @@ namespace PolyAndOlly.Lobby
 
         /// <summary>
         /// Checks whether the Size Shrink button was pressed this frame for Poly.
-        /// Uses X (buttonWest) on Gamepad, C on Keyboard Profile 1, and U / Numpad 7 on Profile 2.
+        /// Uses X (buttonWest) on Gamepad, C on Keyboard Profile 1, and [ / Numpad 7 on Profile 2.
         /// </summary>
         public static bool IsSizeShrinkPressed(InputSourceType type, Gamepad pad = null)
         {
             Keyboard kb = Keyboard.current;
-            Gamepad activePad = pad != null ? pad : Gamepad.current;
-
-            if (activePad != null && activePad.buttonWest.wasPressedThisFrame)
-            {
-                return true;
-            }
 
             switch (type)
             {
@@ -1276,10 +1079,10 @@ namespace PolyAndOlly.Lobby
                     return kb != null && kb.cKey.wasPressedThisFrame;
 
                 case InputSourceType.KeyboardProfile2:
-                    return kb != null && (kb.uKey.wasPressedThisFrame || kb.numpad7Key.wasPressedThisFrame);
+                    return kb != null && (kb.leftBracketKey.wasPressedThisFrame || kb.numpad7Key.wasPressedThisFrame);
 
                 case InputSourceType.GamepadDevice:
-                    return activePad != null && activePad.buttonWest.wasPressedThisFrame;
+                    return pad != null && pad.buttonWest.wasPressedThisFrame;
 
                 default:
                     return false;

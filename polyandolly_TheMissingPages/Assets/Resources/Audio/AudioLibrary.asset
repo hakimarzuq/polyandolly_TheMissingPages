@@ -1,0 +1,190 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5aa54dc5f0d15db499b546d632a26f52, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Audio.AudioLibrarySO
+  masterMixer: {fileID: 24100000, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  masterGroup: {fileID: 24300002, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  musicDuckGroup: {fileID: -4747551918872776991, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  musicGroup: {fileID: 1037211809231509621, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  sfxGroup: {fileID: -1602906305824725713, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  sfxPlayerGroup: {fileID: 4053660433754288511, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  sfxWorldGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  sfxAmbienceGroup: {fileID: -6130733297724677443, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  uiGroup: {fileID: -8005900698807371160, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  fanfareGroup: {fileID: 4732329682918502154, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  gameplaySnapshot: {fileID: 24500006, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  pausedSnapshot: {fileID: -8335590408155520769, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  uiHover: {fileID: 11400000, guid: 7b66a2f3935086d4db7d11ab08c4c407, type: 2}
+  uiClick: {fileID: 11400000, guid: 0f1f98804f641d843bae7250a8036e93, type: 2}
+  uiStampConfirm: {fileID: 11400000, guid: 6cee97d116b41034f83a16225b2bb4ee, type: 2}
+  uiBack: {fileID: 11400000, guid: bcefaddcf4af9f145b7c16f1e5f68d64, type: 2}
+  uiPageTurn: {fileID: 11400000, guid: 7b5c7217ef42885408fc021f135a3c54, type: 2}
+  uiTabFlip: {fileID: 11400000, guid: 1eb5b166ff98a4241a96d99ff2ff57a8, type: 2}
+  uiSliderTick: {fileID: 11400000, guid: 223bbd78ae06b2844a5176b26b742240, type: 2}
+  uiDialogOpen: {fileID: 11400000, guid: 1eeb2bd20a0dfd2468f657d54f4c64e1, type: 2}
+  uiDialogClose: {fileID: 11400000, guid: f9e6d91fe7cfa1e4aad357b31e6f605a, type: 2}
+  uiJournalOpen: {fileID: 11400000, guid: 4c536653290a93746a390a873a4f5873, type: 2}
+  uiJournalClose: {fileID: 11400000, guid: cd1990830fd48304e8a5a9946f65644c, type: 2}
+  uiLobbyChipMove: {fileID: 11400000, guid: 5fee97927afacfa47aefd95bc97aca73, type: 2}
+  uiLobbyChipBlocked: {fileID: 11400000, guid: 5750d39bdb4475d4fa3843e323c67486, type: 2}
+  uiLobbyReadyPoly: {fileID: 11400000, guid: b39ed930c55c22440984bb73bb700e11, type: 2}
+  uiLobbyReadyOlly: {fileID: 11400000, guid: 3f30c8d01f9ca074c8afca016cb279ae, type: 2}
+  uiLobbyAllReadyStart: {fileID: 11400000, guid: 85abc57edf865e34dbec45ccc6f09b76, type: 2}
+  footstepCardboard: {fileID: 11400000, guid: d304fc32a2bf4284691559b7385e0972, type: 2}
+  footstepGrass: {fileID: 11400000, guid: bc4fe3a72b07efe4bbb1419c1a57b525, type: 2}
+  footstepWood: {fileID: 11400000, guid: 8d0b315a54a488a4eb0b47260fbad63e, type: 2}
+  footstepStone: {fileID: 11400000, guid: 9e42549309240d34bbf0181aad5ddc28, type: 2}
+  footstepMetal: {fileID: 11400000, guid: c7296dcf91aee7a4086455298c7fb6c5, type: 2}
+  footstepWater: {fileID: 11400000, guid: 1044fb25a18317c45b1ed05e0897bda2, type: 2}
+  polyJump: {fileID: 11400000, guid: 1a705e73e68a6074d87f7f136b94503b, type: 2}
+  polyDoubleJump: {fileID: 11400000, guid: 258cddeb0dd262d4b9f0e414d9824e0e, type: 2}
+  ollyJump: {fileID: 11400000, guid: e277cf84c5174dd40addf12b4e177e10, type: 2}
+  landSoft: {fileID: 11400000, guid: 11dc3b2779d072943ae52dce4ab6a736, type: 2}
+  landHeavy: {fileID: 11400000, guid: a1a4b2cc36e200a409981bb94d23ad0b, type: 2}
+  slamHang: {fileID: 11400000, guid: 56c368a7c0c1b194aa491e87a6b4a926, type: 2}
+  slamDescent: {fileID: 11400000, guid: fc4da6c74e3576444bbe88c873588886, type: 2}
+  slamImpact: {fileID: 11400000, guid: 7179eecdf2e5b63409c28ae253802be4, type: 2}
+  polyGrow: {fileID: 11400000, guid: 098226593378ebc428e79d4e3167ff39, type: 2}
+  polyShrink: {fileID: 11400000, guid: e47bf180e1137a94ab3f403446c8f01d, type: 2}
+  ollyTkGrab: {fileID: 11400000, guid: c4b3cb0b68458574ca38a621df69a114, type: 2}
+  ollyTkRelease: {fileID: 11400000, guid: 1b6f5e3ea37c1d841ab2a34a84419edf, type: 2}
+  ollyTkHoldLoop: {fileID: 8300000, guid: 037d542ccd5f4114d963c8186da154cd, type: 3}
+  polyChirpHappy: {fileID: 11400000, guid: bc9f100b3ff245e439f1cadfa74cb707, type: 2}
+  polyChirpEffort: {fileID: 11400000, guid: 651aeaafe14eaef4a965210967f89fd6, type: 2}
+  ollyChirpHappy: {fileID: 11400000, guid: 4be427c82067d874ebf0a1adba642ea0, type: 2}
+  ollyChirpEffort: {fileID: 11400000, guid: 586bd48dc04268a4da65ded0ea240ed9, type: 2}
+  npcPopInSparkle: {fileID: 11400000, guid: 480f9f3d40d6a1b4995cc981522c28f4, type: 2}
+  sharedSlamButtonPress: {fileID: 11400000, guid: dbc50c50b131cdc4b9832dde527248a9, type: 2}
+  sharedSlamButtonReset: {fileID: 11400000, guid: 6b6bdb6c66d7fda4da28036fb4fc272d, type: 2}
+  sharedPressurePress: {fileID: 11400000, guid: 50e37f2f3cb773a4eb217de63aca9d53, type: 2}
+  sharedPressureRelease: {fileID: 11400000, guid: 8caf143253dcc1443a7e14c53dd5beed, type: 2}
+  sharedSocketSnap: {fileID: 11400000, guid: b83cfd8b16a235048a90269f3e65ba6d, type: 2}
+  sharedCheckpoint: {fileID: 11400000, guid: b9f4b40c12a7d90409dd745829b5ad6b, type: 2}
+  sharedBreadcrumb: {fileID: 11400000, guid: efde97e99400e654d88544e8ed62d8eb, type: 2}
+  sharedBouncyPad: {fileID: 11400000, guid: ab2c04b9d8b7b124eb82ca47115123c1, type: 2}
+  sharedWaterSplash: {fileID: 11400000, guid: ae2e928a972d5f149bd86918c6023817, type: 2}
+  sharedGateOpen: {fileID: 11400000, guid: 81494fd5cbc443f47a278d2184b7f4e2, type: 2}
+  sharedSuccess: {fileID: 11400000, guid: 203220ff33bcc0b4aa506d95aa1335fe, type: 2}
+  sharedError: {fileID: 11400000, guid: bc824117c67f72a428c1ed4617463d30, type: 2}
+  sharedPhaseFanfare: {fileID: 11400000, guid: 04bc18dca156f894b9b162dc19cfb3f9, type: 2}
+  sharedTransition: {fileID: 11400000, guid: d687aaf006832a342a1b69028ff070a3, type: 2}
+  ch4PencilSelect: {fileID: 11400000, guid: 670e57d0777914c499a85fb3f9c790bb, type: 2}
+  ch4Backspace: {fileID: 11400000, guid: fe625400e954c1544a1e6e5d762ebe97, type: 2}
+  ch4FencePop: {fileID: 11400000, guid: 34d4047a76b2fa14e9958244f0aa050b, type: 2}
+  ch4WaterGrow: {fileID: 11400000, guid: 11d2859988ff1e242a927c99a8910ccb, type: 2}
+  ch4StonePlace: {fileID: 11400000, guid: c66678a35f86d614ba82dc39e5fe0974, type: 2}
+  ch1GlassChime: {fileID: 11400000, guid: 6d1bed82d8b6ab44392fa79d33eb4cf6, type: 2}
+  ch1GlassShatter: {fileID: 11400000, guid: b08282c0671f4b144a4c12d205e102c8, type: 2}
+  ch5GrandVictory: {fileID: 11400000, guid: f268e106f89d3d344a71d658834164ea, type: 2}
+  sharedCheckpointGentle: {fileID: 11400000, guid: c2ab32ad0bff7e348af15f4516feda8d, type: 2}
+  sharedRespawnPop: {fileID: 11400000, guid: 24ad07e42a0c0b34f9fd20e2917bffda, type: 2}
+  sharedCircleZoneStep: {fileID: 11400000, guid: f4606ce5c89e68540a2cb3cc23f1c253, type: 2}
+  sharedCircleZoneLock: {fileID: 11400000, guid: 2dd2bf30ae2f5124e828106d454fa416, type: 2}
+  sharedStudyBookOpen: {fileID: 11400000, guid: 06236ef98d05e26409a70956200aad71, type: 2}
+  sharedStudyBookClose: {fileID: 11400000, guid: aa9d84186fa6c7d43afc49048de1473b, type: 2}
+  ch1DropPodFallLoop: {fileID: 8300000, guid: feb6339413def4a44a1453f874dd5f71, type: 3}
+  ch1DropPodLand: {fileID: 11400000, guid: 7d23e7e3d218a174b9a52f564eccb197, type: 2}
+  ch1ChasingLogStart: {fileID: 11400000, guid: 3c0e012c1b19b3d43b7beff012116b0a, type: 2}
+  ch1ChasingLogRollLoop: {fileID: 8300000, guid: 52a7dcfef3e0241469cd347be393b8a6, type: 3}
+  ch1ChasingLogHit: {fileID: 11400000, guid: edefc3ba3fc07ac4e8f4c1b4f931c53c, type: 2}
+  ch1PendulumWhoosh: {fileID: 11400000, guid: 889ad358f48344144928f517c2e12c05, type: 2}
+  ch1PendulumBonk: {fileID: 11400000, guid: 677513afb329c1e48b068060d97ecc91, type: 2}
+  ch1RotatingLogLoop: {fileID: 8300000, guid: dc483e764911a064ea99f5e243ded4f6, type: 3}
+  ch1WindZoneLoop: {fileID: 8300000, guid: 680447216cc2b0645af95466af51add1, type: 3}
+  ch1WindGeneratorSpinUp: {fileID: 11400000, guid: d674405e68259524798d039bf6d42f9c, type: 2}
+  ch1WindGeneratorLoop: {fileID: 8300000, guid: 4dc14e982653e8b44ac584581a8baa06, type: 3}
+  ch1SlidingBarrierMove: {fileID: 11400000, guid: 2f91a7eaa346a23458162f3077dd58c7, type: 2}
+  ch1BreakPot: {fileID: 11400000, guid: b71cc1443033d1b46adf9f6d6ae460fb, type: 2}
+  ch1BreakOrigami: {fileID: 11400000, guid: edbacc6326aa85e4c8afbb2218d7a7a6, type: 2}
+  ch1TimingTileTick: {fileID: 11400000, guid: f1de60b7b20658741a1bae544f8dc066, type: 2}
+  ch1TimingTileFlip: {fileID: 11400000, guid: 3d02c9a643fbfa541a343fc9588c9d5a, type: 2}
+  ch1BridgeCreak: {fileID: 11400000, guid: 1413b2ec81ded3843aa663d08ecaf23c, type: 2}
+  ch1RaftWaterLoop: {fileID: 8300000, guid: aa7fe8836ece9c04cb3156aa176e49c3, type: 3}
+  ch1GateStoneGrindLoop: {fileID: 8300000, guid: 083a25e777d5b39419da2e66996bad5f, type: 3}
+  ch1SeesawWeak: {fileID: 11400000, guid: ab476328130f1de44be921614ae625c8, type: 2}
+  ch1SeesawLaunch: {fileID: 11400000, guid: 0e7e1a3685c9c4f4884339a032cb04bc, type: 2}
+  ch1SymbolPlateNote: {fileID: 11400000, guid: 1db8c269b2ff863438ff3344b13c3cc1, type: 2}
+  ch1ReunionGateOpen: {fileID: 11400000, guid: e7cf1e6fa70996e4caa3d5f82f1b198f, type: 2}
+  ch1GlassTurnSwitch: {fileID: 11400000, guid: 839cacad2bb03214086df7789e08350c, type: 2}
+  ch2CapsuleLaneSwitch: {fileID: 11400000, guid: f63ad8abaab845d4893f2b53efda029c, type: 2}
+  ch2CapsuleBrake: {fileID: 11400000, guid: 1ee25199dd71d174eb35a06a1604f7f7, type: 2}
+  ch2StationBell: {fileID: 11400000, guid: f5597f7d3a449b343b302ce8f4954d2b, type: 2}
+  ch3NetFoldCrease: {fileID: 11400000, guid: ef56e1a8dce450243aed4fe652da25fa, type: 2}
+  ch3SolidFlyWhoosh: {fileID: 11400000, guid: 31a3d908eb033294da57d53470de0524, type: 2}
+  ch3NetRespawnPop: {fileID: 11400000, guid: f39e1259d660018448b11b0cc85d6143, type: 2}
+  ch3PortalVortexLoop: {fileID: 8300000, guid: 2d97a1d635efca44e8b7db2fecee51b3, type: 3}
+  ch4PumpBellows: {fileID: 11400000, guid: b02489f12b70a37408097f2cb393ee55, type: 2}
+  ch4PondFishSplash: {fileID: 11400000, guid: b56e1488945227b4aa0c3205fdf7b15d, type: 2}
+  ch4GardenBloom: {fileID: 11400000, guid: 41b6a4551320efc43923bc055030b2b2, type: 2}
+  ch5PigeonFlapCoo: {fileID: 11400000, guid: 21fcc23bfa945de4abcfd82e5624a174, type: 2}
+  ch5TentUnfold: {fileID: 11400000, guid: 4ee88c8e93bc464419fdc01b100fa068, type: 2}
+  ch5WindmillLoop: {fileID: 8300000, guid: df424e62f2ff0124f800e83c02f32980, type: 3}
+  ch5DrawbridgeCreakThud: {fileID: 11400000, guid: 5c57462338322b14e9ba5a7646af3aac, type: 2}
+  ch5CablePowerSurge: {fileID: 11400000, guid: 30b561125ccec344fbdeac75b26cfddf, type: 2}
+  ch5VacuumStart: {fileID: 11400000, guid: fb7be238634c6f64d99c63bbfba24365, type: 2}
+  ch5VacuumStop: {fileID: 11400000, guid: 3a7ff7e7b217faa4e9258bc72eef4170, type: 2}
+  ch5VacuumHumLoop: {fileID: 8300000, guid: 1402e04305160c445abcaa4399284bed, type: 3}
+  ch5VacuumSliderMove: {fileID: 11400000, guid: e22509860212ded458190a32543d7d90, type: 2}
+  ch5VacuumSuckLeaf: {fileID: 11400000, guid: 83827f2af452e854ba4a834de5157396, type: 2}
+  ch5VacuumEjectPaper: {fileID: 11400000, guid: 1357668543c657341a93938aaa2e0873, type: 2}
+  ch5LeafRustleSuck: {fileID: 11400000, guid: c65d59c3de3126e4ead9ec99c6f53442, type: 2}
+  ch5PageDriftSparkle: {fileID: 11400000, guid: 4dd103aa43707bd408d91ee68fdb0f58, type: 2}
+  playerSkidPaper: {fileID: 11400000, guid: 4b974d7d4fc1c4f41b997a1313d8c445, type: 2}
+  playerAirWhooshBounce: {fileID: 11400000, guid: f826fde613c941f45a97b2b66ebb9927, type: 2}
+  vfxConfettiPopper: {fileID: 11400000, guid: 82e9cef8282a4b048a70d53342e4a947, type: 2}
+  vfxSlamSubImpact: {fileID: 11400000, guid: 09e8f13d021939f48b138b84c20b813f, type: 2}
+  vfxTkTargetLock: {fileID: 11400000, guid: 9b36e79c8a5a86b49b40e074aeb354a4, type: 2}
+  vfxComboChime: {fileID: 11400000, guid: d654a127a914edc4aae77366f33510cf, type: 2}
+  sceneMusic:
+  - sceneKey: MainMenu
+    baseStem: {fileID: 8300000, guid: e3294cd033683684d9ce52f25e980e86, type: 3}
+    actionStem: {fileID: 8300000, guid: 25ddf16baa6b73d41b3f0d1328727ae4, type: 3}
+    bpm: 106
+    beatsPerBar: 4
+    ambienceLoop: {fileID: 0}
+    ambienceVolume: 0
+  - sceneKey: Chapter1
+    baseStem: {fileID: 8300000, guid: cd565a16e3d1ac74e91d2e99e668fa01, type: 3}
+    actionStem: {fileID: 8300000, guid: 8eef2f9ce51ac3844a860da8ed52ada2, type: 3}
+    bpm: 116
+    beatsPerBar: 4
+    ambienceLoop: {fileID: 8300000, guid: da1d3e1e4da7e1d4ea059e50b2ed9b2a, type: 3}
+    ambienceVolume: 0.42
+  - sceneKey: Chapter2
+    baseStem: {fileID: 8300000, guid: 6f1c2ee2f7aad644a87c697270b73673, type: 3}
+    actionStem: {fileID: 8300000, guid: eab41391570c3f64cb617e1f7f26001b, type: 3}
+    bpm: 122
+    beatsPerBar: 4
+    ambienceLoop: {fileID: 8300000, guid: 683dc7ab70966e94283c2ebdda8d21ef, type: 3}
+    ambienceVolume: 0.4
+  - sceneKey: Chapter3
+    baseStem: {fileID: 8300000, guid: 5a6f64bae27309e429b4c6a52a95ad75, type: 3}
+    actionStem: {fileID: 8300000, guid: c06026eaa9403a843af511bdfb1b7875, type: 3}
+    bpm: 124
+    beatsPerBar: 4
+    ambienceLoop: {fileID: 8300000, guid: 697736d91d742d94484afe763e723401, type: 3}
+    ambienceVolume: 0.36
+  - sceneKey: Chapter4
+    baseStem: {fileID: 8300000, guid: 769ff5d057a58fd46946d907e2570193, type: 3}
+    actionStem: {fileID: 8300000, guid: d8ad038b5d4c6e742bf077dc553356e9, type: 3}
+    bpm: 118
+    beatsPerBar: 4
+    ambienceLoop: {fileID: 8300000, guid: 7414bedf39bf76b4bb718a04386006bb, type: 3}
+    ambienceVolume: 0.38
+  - sceneKey: Chapter5
+    baseStem: {fileID: 8300000, guid: 5821f6c58b5b12942b9c801f1e49eef2, type: 3}
+    actionStem: {fileID: 8300000, guid: b5eef0f622db5e643a77b19a2b0f7e25, type: 3}
+    bpm: 132
+    beatsPerBar: 4
+    ambienceLoop: {fileID: 8300000, guid: e368b64536a534e409821fa1599fc197, type: 3}
+    ambienceVolume: 0.44

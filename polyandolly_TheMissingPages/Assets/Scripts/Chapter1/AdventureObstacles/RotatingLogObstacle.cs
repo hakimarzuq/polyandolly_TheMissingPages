@@ -19,6 +19,7 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private float tangentialDriftSpeed = 2.0f;
 
         private readonly HashSet<BasePlayerController> _riders = new HashSet<BasePlayerController>();
+        private AudioSource _creakLoopSource;
 
         public float AngularSpeedDeg { get => angularSpeedDeg; set => angularSpeedDeg = value; }
         public float TangentialDriftSpeed { get => tangentialDriftSpeed; set => tangentialDriftSpeed = value; }
@@ -33,12 +34,29 @@ namespace Chapter1.AdventureObstacles
             if (logVisual == null) logVisual = transform.Find("LogCylinder") ?? transform;
         }
 
+        private void Start()
+        {
+            if (!Application.isPlaying) return;
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch1RotatingLogLoop != null)
+            {
+                _creakLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch1RotatingLogLoop, 0.40f, 2.5f, 16f, 0.95f);
+                _creakLoopSource?.Play();
+            }
+        }
+
         private void FixedUpdate()
         {
             if (logVisual != null)
             {
                 // LogCylinder dirotasi 90 deg X, sehingga sumbu memanjangnya adalah sumbu Y lokal
                 logVisual.Rotate(0f, angularSpeedDeg * Time.fixedDeltaTime, 0f, Space.Self);
+            }
+
+            if (_creakLoopSource != null)
+            {
+                float targetVol = _riders.Count > 0 ? 0.68f : 0.36f;
+                _creakLoopSource.volume = Mathf.MoveTowards(_creakLoopSource.volume, targetVol, Time.fixedDeltaTime * 2f);
             }
 
             if (_riders.Count == 0) return;

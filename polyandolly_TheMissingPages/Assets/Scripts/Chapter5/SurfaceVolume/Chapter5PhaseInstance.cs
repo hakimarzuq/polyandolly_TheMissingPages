@@ -898,8 +898,8 @@ namespace Chapter5.SurfaceVolume
 
                 case Chapter5SolidType.TriangularPrism:
                     return stageIdx == 0
-                        ? "V = (½ × a × t△) × tp\nKerangka & Isi Tenda\nJawaban: {0} m³"
-                        : "Lp = (2 × L alas) + (K alas × tp)\nL alas = ½×a×t△ | K alas = a+s+s\nJawaban: {0} m²";
+                        ? "V = (½ × a × ta) × tp\nKerangka & Isi Tenda\nJawaban: {0} m³"
+                        : "Lp = (2 × L alas) + (K alas × tp)\nL alas = ½×a×ta | K alas = a+s+s\nJawaban: {0} m²";
 
                 case Chapter5SolidType.CylinderSilo:
                 default:

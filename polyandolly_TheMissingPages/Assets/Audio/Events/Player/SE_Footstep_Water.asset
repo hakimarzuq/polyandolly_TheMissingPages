@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d51df3d678855c648abd6c1b40300799, type: 3}
+  m_Name: SE_Footstep_Water
+  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Audio.SoundEventSO
+  clips:
+  - {fileID: 8300000, guid: 833661b2ca38c0a4abbd7495b22491ff, type: 3}
+  - {fileID: 8300000, guid: 9230677a8217f9d468a00142df8c647c, type: 3}
+  - {fileID: 8300000, guid: 21e5472bfe8ba8a4fb5082eab0c3e445, type: 3}
+  - {fileID: 8300000, guid: d3a8c5eb57e276e4c88bf778b58fde5b, type: 3}
+  avoidRepeatLast: 1
+  mixerGroup: {fileID: 4053660433754288511, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  ignoreListenerPause: 0
+  volume: 0.82
+  volumeJitter: {x: 0.93, y: 1}
+  pitchRange: {x: 0.94, y: 1.07}
+  cooldownSeconds: 0.06
+  spatialBlend: 0.55
+  minDistance: 16
+  maxDistance: 65
+  useLocalizedCustomRolloff: 0

@@ -51,6 +51,7 @@ namespace PolyAndOlly.Player
         [Tooltip("Buffer window in seconds to preserve jump input pressed just before landing.")]
         [SerializeField] protected float jumpBufferTime = 0.2f;
         protected float jumpBufferTimer = 0f;
+        private readonly Collider[] _groundOverlapBuffer = new Collider[16];
 
         [Header("Input System")]
         [Tooltip("Optional PlayerInput component reference. If attached on this GameObject, it will be automatically fetched.")]
@@ -388,14 +389,11 @@ namespace PolyAndOlly.Player
                 Collider ownCollider = GetComponent<Collider>();
                 if (ownCollider != null)
                 {
-#if UNITY_6000_0_OR_NEWER
-                    BasePlayerController[] allPlayers = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Include);
-#else
-                    BasePlayerController[] allPlayers = Object.FindObjectsOfType<BasePlayerController>(true);
-#endif
-                    foreach (var otherPlayer in allPlayers)
+                    var allPlayers = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+                    for (int i = 0; i < allPlayers.Count; i++)
                     {
-                        if (otherPlayer != this)
+                        var otherPlayer = allPlayers[i];
+                        if (otherPlayer != null && otherPlayer != this)
                         {
                             Collider otherCollider = otherPlayer.GetComponent<Collider>();
                             if (otherCollider != null)
@@ -434,6 +432,7 @@ namespace PolyAndOlly.Player
 
         protected virtual void OnEnable()
         {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
             BindInputActions();
 
             if (moveActionReference != null && moveActionReference.action != null)
@@ -454,6 +453,8 @@ namespace PolyAndOlly.Player
 
         protected virtual void OnDisable()
         {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
+
             if (moveActionReference != null && moveActionReference.action != null)
             {
                 moveActionReference.action.Disable();
@@ -534,12 +535,13 @@ namespace PolyAndOlly.Player
             }
             else
             {
-                // Verify that the hit collider is not the character's own body
-                Collider[] hits = Physics.OverlapSphere(checkPos, groundDistance, mask, QueryTriggerInteraction.Ignore);
+                // Verify that the hit collider is not the character's own body (zero-alloc)
+                int hitCount = Physics.OverlapSphereNonAlloc(checkPos, groundDistance, _groundOverlapBuffer, mask, QueryTriggerInteraction.Ignore);
                 bool hitOther = false;
-                for (int i = 0; i < hits.Length; i++)
+                for (int i = 0; i < hitCount; i++)
                 {
-                    if (hits[i].transform != transform && !hits[i].transform.IsChildOf(transform))
+                    Collider col = _groundOverlapBuffer[i];
+                    if (col != null && col.transform != transform && !col.transform.IsChildOf(transform))
                     {
                         hitOther = true;
                         break;

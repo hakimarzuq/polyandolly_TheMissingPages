@@ -38,6 +38,7 @@ namespace Chapter1.Common
         private float _fadeAlpha = 0f;
         private string _bannerText = "";
         private Texture2D _fadeTexture;
+        private GUIStyle _bannerLabelStyle;
         private readonly HashSet<GameObject> _playersInTrigger = new HashSet<GameObject>();
 
         public string TargetSceneName
@@ -84,6 +85,7 @@ namespace Chapter1.Common
 
         private void Awake()
         {
+            useGUILayout = false;
             var col = GetComponent<Collider>();
             if (col != null)
             {
@@ -205,9 +207,18 @@ namespace Chapter1.Common
             return "BABAK SELESAI!\nMENUJU CHAPTER BERIKUTNYA...";
         }
 
+        private void OnDestroy()
+        {
+            if (_fadeTexture != null)
+            {
+                Destroy(_fadeTexture);
+                _fadeTexture = null;
+            }
+        }
+
         private void OnGUI()
         {
-            if (_fadeAlpha > 0f)
+            if (_fadeAlpha <= 0f) return;
             {
                 if (_fadeTexture == null)
                 {
@@ -224,14 +235,17 @@ namespace Chapter1.Common
 
                 if (_fadeAlpha > 0.25f && !string.IsNullOrEmpty(_bannerText))
                 {
-                    var labelStyle = new GUIStyle(GUI.skin.label)
+                    if (_bannerLabelStyle == null)
                     {
-                        alignment = TextAnchor.MiddleCenter,
-                        fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.045f), 22, 42),
-                        fontStyle = FontStyle.Bold
-                    };
-                    labelStyle.normal.textColor = new Color(0.2f, 1f, 0.85f, Mathf.Clamp01((_fadeAlpha - 0.25f) / 0.75f));
-                    GUI.Label(new Rect(0, 0, Screen.width, Screen.height), _bannerText, labelStyle);
+                        _bannerLabelStyle = new GUIStyle(GUI.skin.label)
+                        {
+                            alignment = TextAnchor.MiddleCenter,
+                            fontStyle = FontStyle.Bold
+                        };
+                    }
+                    _bannerLabelStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.045f), 22, 42);
+                    _bannerLabelStyle.normal.textColor = new Color(0.2f, 1f, 0.85f, Mathf.Clamp01((_fadeAlpha - 0.25f) / 0.75f));
+                    GUI.Label(new Rect(0, 0, Screen.width, Screen.height), _bannerText, _bannerLabelStyle);
                 }
             }
         }

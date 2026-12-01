@@ -70,9 +70,17 @@ namespace Chapter1.AdventureObstacles
 
             GameObject polyPod = null;
             GameObject ollyPod = null;
+            AudioSource fallLoopSrc = null;
 
             try
             {
+                var lib = PolyAndOlly.Audio.AudioManager.Library;
+                if (Application.isPlaying && lib != null && lib.ch1DropPodFallLoop != null)
+                {
+                    fallLoopSrc = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch1DropPodFallLoop, 0.55f, 5f, 60f, 0f);
+                    fallLoopSrc?.Play();
+                }
+
                 polyPod = poly != null
                     ? CreateBipedStyleDropPod("DropPod_Poly", new Color(0.15f, 0.88f, 1.0f))
                     : null;
@@ -126,6 +134,7 @@ namespace Chapter1.AdventureObstacles
 
                 if (poly != null) SpawnLandingPuff(polyLandPos, new Color(0.45f, 0.92f, 0.55f));
                 if (olly != null) SpawnLandingPuff(ollyLandPos, new Color(1.0f, 0.88f, 0.45f));
+                if (fallLoopSrc != null) fallLoopSrc.Stop();
                 PlayLandingChime();
 
                 // Terbangkan kapsul drop-pod kembali ke langit agar jalur terbuka bersih
@@ -160,6 +169,7 @@ namespace Chapter1.AdventureObstacles
                 // Jaminan keamanan agar karakter tidak pernah terkunci bila intro dihentikan paksa
                 LockCharacterForDrop(poly, false);
                 LockCharacterForDrop(olly, false);
+                if (fallLoopSrc != null) Destroy(fallLoopSrc);
                 if (polyPod != null) Destroy(polyPod);
                 if (ollyPod != null) Destroy(ollyPod);
             }
@@ -297,6 +307,12 @@ namespace Chapter1.AdventureObstacles
 
         private void PlayLandingChime()
         {
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch1DropPodLand != null && lib.ch1DropPodLand.CanPlayNow())
+            {
+                lib.ch1DropPodLand.Play(0.92f);
+                return;
+            }
             // Jangan pakai operator ?? pada UnityEngine.Object (fake null proxy di Unity)
             AudioSource src = GetComponent<AudioSource>();
             if (src == null) src = gameObject.AddComponent<AudioSource>();

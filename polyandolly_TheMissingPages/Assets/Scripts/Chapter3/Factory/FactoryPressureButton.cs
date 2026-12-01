@@ -69,7 +69,7 @@ namespace Chapter3.Factory
 
         [Header("InteractableUI Standard")]
         [Tooltip("Offset vertikal badge InteractableUI di atas tombol.")]
-        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 1.85f, 0f);
+        [SerializeField] private Vector3 promptOffset = new Vector3(0f, 0.55f, 0f);
 
         [Tooltip("Jarak deteksi interaksi maksimum.")]
         [SerializeField] private float maxPromptDistance = 4.5f;

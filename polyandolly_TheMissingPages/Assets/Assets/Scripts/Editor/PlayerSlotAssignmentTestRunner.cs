@@ -5872,6 +5872,267 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 UnityEngine.Object.DestroyImmediate(testStudyIsland);
             });
 
+            Run("R85: KeyboardProfile1 & KeyboardProfile2 key glyphs and strict Gamepad->Keyboard isolation", () =>
+            {
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.Interact, InputSourceType.KeyboardProfile1) == "E", "KB1 Interact is E");
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.GroundSlam, InputSourceType.KeyboardProfile1) == "Q", "KB1 Slam is Q");
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.Interact, InputSourceType.KeyboardProfile2) == "/", "KB2 Interact is /");
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.GroundSlam, InputSourceType.KeyboardProfile2) == ".", "KB2 Slam is .");
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, InputSourceType.KeyboardProfile2) == "F", "KB2 TK Grab is F");
+                Check(PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, InputSourceType.GamepadDevice) == "X", "Gamepad TK Grab is X");
+
+                // Even if GamepadDevice is evaluated with null pad, it must return false/zero instead of leaking another player's gamepad
+                Check(!PlayerActionMapping.IsTelekinesisGrabPressed(InputSourceType.GamepadDevice, null), "Gamepad TK Grab with null pad is false");
+                Check(!PlayerActionMapping.IsTelekinesisDropPressed(InputSourceType.GamepadDevice, null), "Gamepad TK Drop with null pad is false");
+                Check(PlayerActionMapping.ReadTelekinesisXY(InputSourceType.GamepadDevice, null) == Vector2.zero, "Gamepad TK XY with null pad is zero");
+                Check(Mathf.Approximately(PlayerActionMapping.ReadTelekinesisZ(InputSourceType.GamepadDevice, null), 0f), "Gamepad TK Z with null pad is zero");
+                Check(!PlayerActionMapping.IsSizeGrowOrCyclePressed(InputSourceType.GamepadDevice, null), "Gamepad Grow with null pad is false");
+                Check(!PlayerActionMapping.IsSizeShrinkPressed(InputSourceType.GamepadDevice, null), "Gamepad Shrink with null pad is false");
+            });
+
+            Run("R86: OllyTelekinesis lifts flush floor object smoothly, skips snapped anchors, and ignores child self-colliders", () =>
+            {
+                var floorGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                floorGo.name = "__TestTkFloor__";
+                floorGo.transform.position = new Vector3(0f, -0.5f, 0f);
+                floorGo.transform.localScale = new Vector3(20f, 1f, 20f);
+
+                var ollyGo = new GameObject("__TestOllyR86__", typeof(CharacterController), typeof(OllyController), typeof(OllyTelekinesis));
+                ollyGo.transform.position = new Vector3(0f, 0f, -2.0f);
+
+                var blockGo = new GameObject("__TestBlockR86__", typeof(BoxCollider), typeof(Rigidbody));
+                blockGo.tag = "Telekinesable";
+                blockGo.transform.position = new Vector3(0f, 0.5f, 0.5f); // flush on floor y=0
+
+                // Add a child collider belonging to the same Rigidbody
+                var childColGo = new GameObject("ChildRim", typeof(BoxCollider));
+                childColGo.transform.SetParent(blockGo.transform, false);
+                childColGo.transform.localPosition = new Vector3(0.2f, 0f, 0f);
+
+                var snappedRelicGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                snappedRelicGo.name = "__TestSnappedRelicR86__";
+                snappedRelicGo.tag = "Telekinesable";
+                snappedRelicGo.transform.position = new Vector3(0.5f, 0.5f, 0.5f);
+                var anchor = snappedRelicGo.AddComponent<Chapter1.AdventureObstacles.TelekinesisAnchorItem>();
+                var dockGo = new GameObject("__TestDockR86__");
+                dockGo.transform.position = snappedRelicGo.transform.position;
+                anchor.Configure(dockGo.transform, 2f, false, true, false);
+                anchor.SnapIntoTarget();
+
+                try
+                {
+                    Physics.SyncTransforms();
+                    var tk = ollyGo.GetComponent<OllyTelekinesis>();
+                    tk.TryGrabObject();
+
+                    Check(tk.IsHoldingObject, "Olly grabs loose block instead of snapped anchor");
+                    Check(tk.HeldRigidbody == blockGo.GetComponent<Rigidbody>(), "Snapped TelekinesisAnchorItem skipped cleanly");
+
+                    float startY = blockGo.transform.position.y;
+                    var smoothMethod = tk.GetType().GetMethod("SmoothMoveObject", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    for (int i = 0; i < 10; i++)
+                    {
+                        smoothMethod.Invoke(tk, null);
+                    }
+
+                    Check(blockGo.transform.position.y > startY + 0.1f, $"Flush floor block lifted cleanly (startY={startY:F2}, nowY={blockGo.transform.position.y:F2})");
+                    tk.ReleaseObject();
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(dockGo);
+                    UnityEngine.Object.DestroyImmediate(snappedRelicGo);
+                    UnityEngine.Object.DestroyImmediate(blockGo);
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                    UnityEngine.Object.DestroyImmediate(floorGo);
+                }
+            });
+
+            Run("R101: RuntimeEntityRegistry register/unregister, deduplication & camera buffer reuse", () =>
+            {
+                RuntimeEntityRegistry.ResetAll();
+                var polyGo = new GameObject("__TestPolyReg__");
+                var ollyGo = new GameObject("__TestOllyReg__");
+                var socketGo = new GameObject("__TestSocketReg__");
+                try
+                {
+                    var poly = polyGo.AddComponent<PolyController>();
+                    var olly = ollyGo.AddComponent<OllyController>();
+                    var sock = socketGo.AddComponent<BridgeSocket>();
+
+                    RuntimeEntityRegistry.Register(poly);
+                    RuntimeEntityRegistry.Register(poly);
+                    RuntimeEntityRegistry.Register(olly);
+                    RuntimeEntityRegistry.Register(sock);
+                    RuntimeEntityRegistry.Register(sock);
+
+                    Check(RuntimeEntityRegistry.GetPoly() == poly, "GetPoly returns registered Poly");
+                    Check(RuntimeEntityRegistry.GetOlly() == olly, "GetOlly returns registered Olly");
+                    Check(RuntimeEntityRegistry.GetBridgeSockets().Count >= 1, "GetBridgeSockets returns registered socket");
+
+                    RuntimeEntityRegistry.Unregister(sock);
+                    RuntimeEntityRegistry.Unregister(poly);
+                    RuntimeEntityRegistry.Unregister(olly);
+
+                    Camera[] camBuf = null;
+                    int camCount1 = RuntimeEntityRegistry.GetActiveCameras(ref camBuf);
+                    Camera[] firstRef = camBuf;
+                    int camCount2 = RuntimeEntityRegistry.GetActiveCameras(ref camBuf);
+                    Check(camCount1 == camCount2 && camBuf == firstRef, "GetActiveCameras reuses caller buffer");
+                }
+                finally
+                {
+                    RuntimeEntityRegistry.ResetAll();
+                    UnityEngine.Object.DestroyImmediate(polyGo);
+                    UnityEngine.Object.DestroyImmediate(ollyGo);
+                    UnityEngine.Object.DestroyImmediate(socketGo);
+                }
+            });
+
+            Run("R102: ParticleDistanceCuller hysteresis prevents boundary thrashing", () =>
+            {
+                const float cullD = 65f;
+                const float resD = 58f;
+                Check(!PolyAndOlly.VFX.ParticleDistanceCuller.EvaluateHysteresis(64f * 64f, false, cullD, resD), "Below cullDistance remains active");
+                Check(PolyAndOlly.VFX.ParticleDistanceCuller.EvaluateHysteresis(66f * 66f, false, cullD, resD), "Beyond cullDistance becomes culled");
+                Check(PolyAndOlly.VFX.ParticleDistanceCuller.EvaluateHysteresis(60f * 60f, true, cullD, resD), "Inside hysteresis band remains culled");
+                Check(!PolyAndOlly.VFX.ParticleDistanceCuller.EvaluateHysteresis(57f * 57f, true, cullD, resD), "Inside resumeDistance resumes active");
+
+                var psGo = new GameObject("__TestParticleCuller__");
+                try
+                {
+                    psGo.AddComponent<ParticleSystem>();
+                    var culler = psGo.AddComponent<PolyAndOlly.VFX.ParticleDistanceCuller>();
+                    culler.CullDistance = 65f;
+                    culler.ResumeDistance = 58f;
+                    Check(culler != null && !culler.IsCulled, "ParticleDistanceCuller attaches cleanly and defaults active");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(psGo);
+                }
+            });
+
+            Run("R103: Chapter 4 Fase 3 Pond ConcreteFloor awal aktif & Luas Lantai Kayu (L_luar - L_dalam)", () =>
+            {
+                var root = new GameObject("__TestPondPhase3R103__");
+                try
+                {
+                    var concGo = new GameObject("Pond_Siku_ConcreteFloor");
+                    var deckGo = new GameObject("Pond_Siku_WoodenDeck");
+                    var emb0 = new GameObject("Pond_Siku_EmbEdge_0");
+                    var outerStakesGo = new GameObject("Stakes_Siku_Outer");
+                    var innerStakesGo = new GameObject("Stakes_Siku");
+                    concGo.transform.SetParent(root.transform, false);
+                    deckGo.transform.SetParent(root.transform, false);
+                    emb0.transform.SetParent(root.transform, false);
+                    outerStakesGo.transform.SetParent(root.transform, false);
+                    innerStakesGo.transform.SetParent(root.transform, false);
+
+                    var sikuRoot = new GameObject("Pond_Siku");
+                    sikuRoot.transform.SetParent(root.transform, false);
+                    var plot = root.AddComponent<Chapter4.AreaPerimeter.AnimatedPondPlot>();
+                    var vRefs = new Chapter4.AreaPerimeter.AnimatedPondPlot.VariantRefs
+                    {
+                        variantRoot = sikuRoot.transform,
+                        embankmentEdges = new[] { emb0.transform },
+                        concreteFloor = concGo.transform,
+                        woodenDeck = deckGo.transform,
+                    };
+                    plot.ConfigureReferences(
+                        vRefs,
+                        new Chapter4.AreaPerimeter.AnimatedPondPlot.VariantRefs(),
+                        innerStakesGo,
+                        null,
+                        null, null, null,
+                        null, null, null, null,
+                        null, null,
+                        outerStakesGo, null, null);
+
+                    // 1. EditMode & Dry Initial state: ConcreteFloor MUST start active; WoodenDeck & Embankment start hidden
+                    Check(concGo.activeSelf, "ConcreteFloor sudah aktif sejak awal (EditModePreview)");
+                    Check(!deckGo.activeSelf, "WoodenDeck tersembunyi di awal");
+                    Check(!emb0.activeSelf, "StoneEmbankment tersembunyi di awal");
+
+                    var phaseGo = new GameObject("Phase3");
+                    phaseGo.transform.SetParent(root.transform, false);
+                    var phase = phaseGo.AddComponent<Chapter4.AreaPerimeter.Chapter4PhaseInstance>();
+                    phase.ConfigurePhase(
+                        2, "FASE 3 : KOLAM IKAN SEGITIGA", "Pak Tani Eko",
+                        Chapter4.AreaPerimeter.PhaseShapeType.TrianglePond,
+                        12, 9, 36, 16, 12, 42,
+                        false, 0, 0, "L = L_luar - L_dalam", "", null, null, null, null);
+                    phase.ConfigurePondAssets(plot, null, null, null, null);
+
+                    // 2. Preset determinism: sweep seeds to confirm both Set A (42) and Set B (80)
+                    bool sawSetA = false;
+                    bool sawSetB = false;
+                    for (int seed = 0; seed < 30; seed++)
+                    {
+                        phase.SetRandomSeed(seed, true);
+                        if (phase.CurrentPondPresetIndex == 0)
+                        {
+                            sawSetA = true;
+                            Check(phase.ExpectedPerimeterMeters == 36, "Set A K=36");
+                            Check(phase.CurrentPondOuterArea == 96 && phase.CurrentPondInnerArea == 54, "Set A L_luar=96 & L_dalam=54");
+                            Check(phase.ExpectedAreaUnits == 42, "Set A Luas Kayu = 96 - 54 = 42");
+                        }
+                        else if (phase.CurrentPondPresetIndex == 1)
+                        {
+                            sawSetB = true;
+                            Check(phase.ExpectedPerimeterMeters == 40, "Set B K=40");
+                            Check(phase.CurrentPondOuterArea == 140 && phase.CurrentPondInnerArea == 60, "Set B L_luar=140 & L_dalam=60");
+                            Check(phase.ExpectedAreaUnits == 80, "Set B Luas Kayu = 140 - 60 = 80");
+                        }
+                    }
+                    Check(sawSetA && sawSetB, "Both Set A and Set B presets rolled");
+
+                    // 3. Flow check on Set A
+                    phase.SetRandomSeed(0, true);
+                    for (int s = 0; phase.CurrentPondPresetIndex != 0 && s < 20; s++) phase.SetRandomSeed(s, true);
+                    Check(concGo.activeSelf && !deckGo.activeSelf, "Dry initial keeps ConcreteFloor active and WoodenDeck hidden");
+                    phase.UnlockPhaseByNpc();
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.PerimeterStep, "State is PerimeterStep after NPC unlock");
+                    Check(!outerStakesGo.activeSelf, "Outer stakes remain hidden during PerimeterStep");
+
+                    // Submit K = 36
+                    phase.SimulateKeypadInputForTest(3);
+                    phase.SimulateKeypadInputForTest(6);
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AreaStep || phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingFence,
+                        "Correct perimeter advances from PerimeterStep");
+
+                    // Force complete embankment if not instant in EditMode
+                    if (phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingFence)
+                    {
+                        var mComplete = typeof(Chapter4.AreaPerimeter.Chapter4PhaseInstance).GetMethod(
+                            "HandlePondEmbankmentComplete",
+                            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                        mComplete.Invoke(phase, null);
+                    }
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AreaStep, "Entered AreaStep after embankment");
+                    Check(outerStakesGo.activeSelf, "Outer stakes reveal upon entering AreaStep");
+
+                    // Distractor answers (96 or 54) must be rejected and remain in AreaStep
+                    phase.SimulateKeypadInputForTest(9);
+                    phase.SimulateKeypadInputForTest(6);
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AreaStep, "Outer triangle area alone (96) rejected in AreaStep");
+
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.BackspaceKeyCode);
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.BackspaceKeyCode);
+                    phase.SimulateKeypadInputForTest(4);
+                    phase.SimulateKeypadInputForTest(2);
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingWater || phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.PumpingWater,
+                        "Correct subtraction answer (42) triggers WoodenDeck build");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(root);
+                }
+            });
+
             _sb.AppendLine($"<b>HASIL: {_passed} PASSED, {_failed} FAILED</b>");
 
             if (_failed == 0) Debug.Log(_sb.ToString()); else Debug.LogError(_sb.ToString());

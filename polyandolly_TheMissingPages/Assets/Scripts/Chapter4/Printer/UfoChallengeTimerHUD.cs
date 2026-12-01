@@ -107,14 +107,26 @@ namespace Chapter4.Printer
             }
             else
             {
-                rootGo = new GameObject("Timer_Container", typeof(RectTransform));
+                rootGo = new GameObject("Timer_Container", typeof(RectTransform), typeof(Image));
                 rootGo.transform.SetParent(hudCanvas.transform, false);
                 var rt = rootGo.GetComponent<RectTransform>();
                 rt.anchorMin = new Vector2(0.5f, 1f);
                 rt.anchorMax = new Vector2(0.5f, 1f);
                 rt.pivot = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -25f);
-                rt.sizeDelta = new Vector2(500f, 120f);
+                rt.anchoredPosition = new Vector2(0f, -20f);
+                rt.sizeDelta = new Vector2(520f, 128f);
+                var bgImg = rootGo.GetComponent<Image>();
+                Sprite timerPaper = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite("InGameHUD/hud_paper_kraft");
+                if (timerPaper != null)
+                {
+                    bgImg.sprite = timerPaper;
+                    bgImg.color = Color.white;
+                }
+                else
+                {
+                    bgImg.color = new Color(0.22f, 0.15f, 0.10f, 0.92f);
+                }
+                bgImg.raycastTarget = false;
             }
 
             // Teks Timer

@@ -1754,6 +1754,8 @@ namespace PolyAndOlly.EditorTools
                 shape.angle = 45f;
                 shape.radius = 0.6f;
 
+                PolyAndOlly.VFX.StylizedWindVfxHelper.ConfigureSparkleParticles(ps);
+
                 // 3. Ensure Colliders
                 var rootCol = btnGo.GetComponent<BoxCollider>();
                 if (rootCol == null) rootCol = btnGo.AddComponent<BoxCollider>();

@@ -187,7 +187,7 @@ namespace Chapter3.NetFolding
             if (station.interactUI != null)
             {
                 station.interactUI.TargetPlayer = PromptTargetPlayer.Anyone;
-                station.interactUI.PromptOffset = new Vector3(0f, 1.4f, 0f);
+                station.interactUI.PromptOffset = new Vector3(0f, 0.55f, 0f);
                 station.interactUI.enabled = _isMinigameActive && !station.isCompleted;
             }
         }
@@ -337,13 +337,22 @@ namespace Chapter3.NetFolding
                 hudGo.AddComponent<NetFoldingSplitScreenHUD>();
             }
 
+            string playerInteractKey = PlayerActionMapping.GetActionKeyName(ActionPromptType.Interact, player.GetEffectiveInputSource(), player.GetEffectiveGamepad());
+            if (string.IsNullOrEmpty(playerInteractKey))
+            {
+                playerInteractKey = player.GetEffectiveInputSource() == InputSourceType.GamepadDevice
+                    ? "X"
+                    : (player.GetEffectiveInputSource() == InputSourceType.KeyboardProfile2 ? "F" : "E");
+            }
+
             NetFoldingSplitScreenHUD.Instance.ShowHUD(
                 player.Type,
                 station.stationName,
                 station.currentStep,
                 greenHitsRequired,
                 greenZoneTolerance,
-                orangeZoneTolerance
+                orangeZoneTolerance,
+                playerInteractKey
             );
 
             if (station.netTarget != null)

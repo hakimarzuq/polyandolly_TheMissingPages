@@ -14,11 +14,23 @@ namespace Chapter3.NetBuild
 
         private Vector3 _baseScale;
         private bool _initialized;
+        private AudioSource _vortexLoopSource;
 
         private void Awake()
         {
             _baseScale = transform.localScale;
             _initialized = true;
+        }
+
+        private void Start()
+        {
+            if (!Application.isPlaying) return;
+            var lib = PolyAndOlly.Audio.AudioManager.Library;
+            if (lib != null && lib.ch3PortalVortexLoop != null)
+            {
+                _vortexLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch3PortalVortexLoop, 0.55f, 3.5f, 22f, 0.90f);
+                _vortexLoopSource?.Play();
+            }
         }
 
         private void Update()

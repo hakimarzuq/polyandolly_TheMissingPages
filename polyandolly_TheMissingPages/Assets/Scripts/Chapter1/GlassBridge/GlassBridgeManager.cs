@@ -876,12 +876,17 @@ namespace Chapter1.GlassBridge
 
         private void AdvanceStep()
         {
+            int prevJumper = currentJumperBridgeId;
             currentGlobalStep++;
 
             // Cek apakah menyelesaikan satu fase (8 langkah)
             if (currentGlobalStep % StepsPerPhase == 0)
             {
                 int completedPhase = (currentGlobalStep / StepsPerPhase) - 1;
+                if (Application.isPlaying)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.sharedPhaseFanfare?.Play(0.92f);
+                }
                 OnPhaseCompleted?.Invoke(completedPhase);
 
                 int nextPhase = completedPhase + 1;
@@ -920,6 +925,10 @@ namespace Chapter1.GlassBridge
             else
             {
                 UpdateActiveStepState();
+                if (Application.isPlaying && currentJumperBridgeId != prevJumper)
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.ch1GlassTurnSwitch?.Play(0.76f);
+                }
             }
         }
 

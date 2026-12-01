@@ -8,8 +8,10 @@ namespace Chapter4.AreaPerimeter
 {
     /// <summary>
     /// Mengelola animasi 3D Kolam Ikan Segitiga (Fase 3):
+    /// 0) Kondisi Awal: Pondasi dasar beton (ConcreteFloor) sudah ada sejak awal di dalam cekungan kolam.
     /// 1) Tahap Keliling: Membangun tanggul batu bertahap di 3 sisi kolam (2 pompa sudah ada namun terkunci).
-    /// 2) Tahap Luas: Mengecor lantai dasar beton (ConcreteFloor) lalu membuka kunci 2 pompa papercraft & selang.
+    /// 2) Tahap Luas: Membangun lantai kayu berbentuk bingkai segitiga berlubang (WoodenDeck) di sekeliling kolam,
+    ///    lalu membuka kunci 2 pompa papercraft & selang.
     /// 3) Tahap Pompa Co-op (0% -> 100%): Kedua pemain melompat-lompat di atas 2 pompa hingga air liquid penuh 100%,
     ///    barulah 5 ikan papercraft muncul berenang menghadap ke depan.
     /// </summary>
@@ -23,6 +25,7 @@ namespace Chapter4.AreaPerimeter
             public Transform heightMarkersGroup;
             public Transform[] embankmentEdges;
             public Transform concreteFloor;
+            public Transform woodenDeck;
             public Transform pumpGroupRoot;
             public PondJumpPumpPad[] pumpPads;
             public Transform waterVolume;
@@ -40,6 +43,9 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private TextMeshPro[] sikuStakeATexts;
         [SerializeField] private TextMeshPro[] sikuStakeTTexts;
         [SerializeField] private TextMeshPro[] sikuStakeCTexts;
+        [SerializeField] private GameObject sikuOuterStakesRoot;
+        [SerializeField] private TextMeshPro[] sikuOuterStakeATexts;
+        [SerializeField] private TextMeshPro[] sikuOuterStakeTTexts;
         [SerializeField] private TextMeshPro[] samaKakiStakeATexts;
         [SerializeField] private TextMeshPro[] samaKakiStakeTTexts;
         [SerializeField] private TextMeshPro[] samaKakiStakeLeftSTexts;
@@ -51,7 +57,7 @@ namespace Chapter4.AreaPerimeter
 
         [Header("Timing & Pumping")]
         [SerializeField] private float embankmentEdgeDuration = 0.28f;
-        [SerializeField] private float concreteCastDuration = 0.55f;
+        [SerializeField] private float deckBuildDuration = 0.55f;
         [SerializeField] private float waterRiseDistance = 0.72f;
         [SerializeField] private float waterSmoothSpeed = 3.8f;
         [SerializeField] private float fillPerJumpFraction = 0.10f; // 10% per pump jump -> 10 jumps to reach 100%
@@ -194,7 +200,10 @@ namespace Chapter4.AreaPerimeter
             TextMeshPro[] samaLeftSTexts,
             TextMeshPro[] samaRightSTexts,
             GameObject progressSignRoot,
-            TextMeshPro progressSignLabel)
+            TextMeshPro progressSignLabel,
+            GameObject outerStakesParent = null,
+            TextMeshPro[] outerATexts = null,
+            TextMeshPro[] outerTTexts = null)
         {
             UnbindPumpEvents(sikuRefs);
             UnbindPumpEvents(samaKakiRefs);
@@ -206,6 +215,9 @@ namespace Chapter4.AreaPerimeter
             sikuStakeATexts = sikuATexts;
             sikuStakeTTexts = sikuTTexts;
             sikuStakeCTexts = sikuCTexts;
+            sikuOuterStakesRoot = outerStakesParent;
+            sikuOuterStakeATexts = outerATexts;
+            sikuOuterStakeTTexts = outerTTexts;
             samaKakiStakeATexts = samaATexts;
             samaKakiStakeTTexts = samaTTexts;
             samaKakiStakeLeftSTexts = samaLeftSTexts;
@@ -231,11 +243,14 @@ namespace Chapter4.AreaPerimeter
             SetVariantEditPreview(samaKakiRefs, !isRightTriangle, fullCompletePreview);
 
             if (sikuStakesRoot != null) sikuStakesRoot.SetActive(isRightTriangle);
+            if (sikuOuterStakesRoot != null) sikuOuterStakesRoot.SetActive(isRightTriangle);
             if (samaKakiStakesRoot != null) samaKakiStakesRoot.SetActive(!isRightTriangle);
 
-            ApplyStakeLabel(sikuStakeATexts, "Alas (a)\n<size=140%>12 m</size>");
-            ApplyStakeLabel(sikuStakeTTexts, "Tinggi (t)\n<size=140%>9 m</size>");
-            ApplyStakeLabel(sikuStakeCTexts, "Sisi Miring (c)\n<size=140%>15 m</size>");
+            ApplyStakeLabel(sikuStakeATexts, "Alas Dalam (a<sub>1</sub>)\n<size=140%>12 m</size>");
+            ApplyStakeLabel(sikuStakeTTexts, "Tinggi Dalam (t<sub>1</sub>)\n<size=140%>9 m</size>");
+            ApplyStakeLabel(sikuStakeCTexts, "Sisi Miring (c<sub>1</sub>)\n<size=140%>15 m</size>");
+            ApplyStakeLabel(sikuOuterStakeATexts, "Alas Luar (a<sub>2</sub>)\n<size=140%>16 m</size>");
+            ApplyStakeLabel(sikuOuterStakeTTexts, "Tinggi Luar (t<sub>2</sub>)\n<size=140%>12 m</size>");
 
             ApplyStakeLabel(samaKakiStakeATexts, "Alas (a)\n<size=140%>12 m</size>");
             ApplyStakeLabel(samaKakiStakeTTexts, "Tinggi Tengah (t)\n<size=135%>8 m</size>");
@@ -258,7 +273,8 @@ namespace Chapter4.AreaPerimeter
                     if (edge != null) edge.gameObject.SetActive(fullCompletePreview);
             }
 
-            if (v.concreteFloor != null) v.concreteFloor.gameObject.SetActive(fullCompletePreview);
+            if (v.concreteFloor != null) v.concreteFloor.gameObject.SetActive(true);
+            if (v.woodenDeck != null) v.woodenDeck.gameObject.SetActive(fullCompletePreview);
             if (v.pumpGroupRoot != null) v.pumpGroupRoot.gameObject.SetActive(true);
             SetVariantPumpsEnabled(v, false, false);
             if (v.waterVolume != null) v.waterVolume.gameObject.SetActive(fullCompletePreview);
@@ -305,6 +321,11 @@ namespace Chapter4.AreaPerimeter
             if (!_isPumpingActive || _waterFullTriggered) return;
 
             _targetWaterFraction = Mathf.Clamp01(_targetWaterFraction + fillPerJumpFraction);
+            if (Application.isPlaying)
+            {
+                float splashPitch = Mathf.Lerp(0.92f, 1.24f, _targetWaterFraction);
+                PolyAndOlly.Audio.AudioManager.Library?.ch4PondFishSplash?.PlayAt(transform.position, 0.78f, splashPitch);
+            }
             RefreshPumpProgressText();
             OnWaterProgressChanged?.Invoke(_targetWaterFraction);
         }
@@ -330,7 +351,7 @@ namespace Chapter4.AreaPerimeter
             }
         }
 
-        public void SetPresetVisual(bool isRightTriangle, int sideA, int sideT, int sideHypOrLeg)
+        public void SetPresetVisual(bool isRightTriangle, int sideA, int sideT, int sideHypOrLeg, int outerA = 16, int outerT = 12)
         {
             _isRightTriangle = isRightTriangle;
             EnsureDefaultSwimPaths();
@@ -349,9 +370,11 @@ namespace Chapter4.AreaPerimeter
 
             if (isRightTriangle)
             {
-                ApplyStakeLabel(sikuStakeATexts, $"Alas (a)\n<size=140%>{sideA} m</size>");
-                ApplyStakeLabel(sikuStakeTTexts, $"Tinggi (t)\n<size=140%>{sideT} m</size>");
-                ApplyStakeLabel(sikuStakeCTexts, $"Sisi Miring (c)\n<size=140%>{sideHypOrLeg} m</size>");
+                ApplyStakeLabel(sikuStakeATexts, $"Alas Dalam (a<sub>1</sub>)\n<size=140%>{sideA} m</size>");
+                ApplyStakeLabel(sikuStakeTTexts, $"Tinggi Dalam (t<sub>1</sub>)\n<size=140%>{sideT} m</size>");
+                ApplyStakeLabel(sikuStakeCTexts, $"Sisi Miring (c<sub>1</sub>)\n<size=140%>{sideHypOrLeg} m</size>");
+                ApplyStakeLabel(sikuOuterStakeATexts, $"Alas Luar (a<sub>2</sub>)\n<size=140%>{outerA} m</size>");
+                ApplyStakeLabel(sikuOuterStakeTTexts, $"Tinggi Luar (t<sub>2</sub>)\n<size=140%>{outerT} m</size>");
             }
             else
             {
@@ -361,7 +384,16 @@ namespace Chapter4.AreaPerimeter
                 ApplyStakeLabel(samaKakiStakeRightSTexts, $"Sisi Miring (s)\n<size=140%>{sideHypOrLeg} m</size>");
             }
 
+            SetOuterStakesVisible(false);
             ResetToDryInitialState();
+        }
+
+        public void SetOuterStakesVisible(bool visible)
+        {
+            if (sikuOuterStakesRoot != null)
+            {
+                sikuOuterStakesRoot.SetActive(visible && _isRightTriangle);
+            }
         }
 
         public void ResetToDryInitialState()
@@ -389,12 +421,14 @@ namespace Chapter4.AreaPerimeter
             _stageRoutine = StartCoroutine(EmbankmentSequenceRoutine(_activeVariant, onComplete));
         }
 
-        public void PlayConcreteCastAndSpawnPumpsAnimation(Action onComplete = null)
+        public void PlayWoodenDeckBuildAnimation(Action onComplete = null)
         {
             if (_activeVariant == null) { onComplete?.Invoke(); return; }
             if (_stageRoutine != null) StopCoroutine(_stageRoutine);
-            _stageRoutine = StartCoroutine(ConcreteAndPumpsRoutine(_activeVariant, onComplete));
+            _stageRoutine = StartCoroutine(WoodenDeckAndPumpsRoutine(_activeVariant, onComplete));
         }
+
+        public void PlayConcreteCastAndSpawnPumpsAnimation(Action onComplete = null) => PlayWoodenDeckBuildAnimation(onComplete);
 
         public void PulsePondError()
         {
@@ -423,7 +457,14 @@ namespace Chapter4.AreaPerimeter
             {
                 v.concreteFloor.localPosition = GetRestPos(v.concreteFloor);
                 v.concreteFloor.localScale = GetRestScale(v.concreteFloor);
-                v.concreteFloor.gameObject.SetActive(false);
+                v.concreteFloor.gameObject.SetActive(true);
+            }
+
+            if (v.woodenDeck != null)
+            {
+                v.woodenDeck.localPosition = GetRestPos(v.woodenDeck);
+                v.woodenDeck.localScale = GetRestScale(v.woodenDeck);
+                v.woodenDeck.gameObject.SetActive(false);
             }
 
             if (v.pumpGroupRoot != null)
@@ -481,7 +522,7 @@ namespace Chapter4.AreaPerimeter
             if (isComplete || pct >= 100)
                 pumpProgressLabel.text = "<color=#7CFF7C>AIR KOLAM: 100%!</color>\nIkan Muncul & Gerbang Terbuka!";
             else if (!pumpingActive)
-                pumpProgressLabel.text = "<color=#FFBE55>POMPA TERKUNCI!</color>\nCor Dasar Kolam (Luas) Dulu!";
+                pumpProgressLabel.text = "<color=#FFBE55>POMPA TERKUNCI!</color>\nBuat Lantai Kayu (Luas) Dulu!";
             else
                 pumpProgressLabel.text = $"<color=#66E8FF>POMPA AIR: {pct}% / 100%</color>\nLompat di Atas 2 Pompa Biru!";
         }
@@ -507,7 +548,7 @@ namespace Chapter4.AreaPerimeter
             onComplete?.Invoke();
         }
 
-        private IEnumerator ConcreteAndPumpsRoutine(VariantRefs v, Action onComplete)
+        private IEnumerator WoodenDeckAndPumpsRoutine(VariantRefs v, Action onComplete)
         {
             if (v.embankmentEdges != null)
             {
@@ -522,11 +563,18 @@ namespace Chapter4.AreaPerimeter
                 }
             }
 
-            // 1. Cast poured concrete slab across bottom of dry pit
-            if (v.concreteFloor != null)
+            if (v.concreteFloor != null && !v.concreteFloor.gameObject.activeSelf)
             {
-                PlayAudioClip(Chapter4AudioSynth.GetStonePlaceClip(), 0.80f);
-                yield return StartCoroutine(PopTransformRoutine(v.concreteFloor, concreteCastDuration, 0.16f));
+                v.concreteFloor.gameObject.SetActive(true);
+                v.concreteFloor.localPosition = GetRestPos(v.concreteFloor);
+                v.concreteFloor.localScale = GetRestScale(v.concreteFloor);
+            }
+
+            // 1. Bangun lantai kayu berbentuk cincin segitiga berlubang di sekeliling kolam
+            if (v.woodenDeck != null)
+            {
+                PlayAudioClip(Chapter4AudioSynth.GetFencePopClip(), 0.82f);
+                yield return StartCoroutine(PopTransformRoutine(v.woodenDeck, deckBuildDuration, 0.16f));
             }
 
             // 2. Unlock the 2 already-placed cardboard jump-pumps & hoses + water gauge sign
@@ -641,6 +689,7 @@ namespace Chapter4.AreaPerimeter
         {
             if (v == null) return;
             CacheTransform(v.concreteFloor);
+            CacheTransform(v.woodenDeck);
             CacheTransform(v.pumpGroupRoot);
             CacheTransform(v.waterVolume);
 

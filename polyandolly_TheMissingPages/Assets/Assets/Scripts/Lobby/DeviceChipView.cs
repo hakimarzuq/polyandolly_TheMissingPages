@@ -29,6 +29,9 @@ namespace PolyAndOlly.Lobby
         [Header("Device Icon Sprites")]
         [SerializeField] private Sprite gamepadSprite;
         [SerializeField] private Sprite keyboardSprite;
+        [SerializeField] private Sprite centerChipBgSprite;
+        [SerializeField] private Sprite attachedReadyBgSprite;
+        [SerializeField] private Sprite attachedWaitingBgSprite;
 
         [Header("Mouse Action Buttons")]
         [SerializeField] private Button moveLeftButton;
@@ -36,14 +39,14 @@ namespace PolyAndOlly.Lobby
         [SerializeField] private Button readyButton;
         [SerializeField] private TMP_Text readyButtonText;
 
-        [Header("Colors")]
-        [SerializeField] private Color centerColor = new Color(0.14f, 0.17f, 0.22f, 0.95f);
-        [SerializeField] private Color polyColor = new Color(0.10f, 0.45f, 0.90f, 0.98f);
-        [SerializeField] private Color ollyColor = new Color(0.22f, 0.65f, 0.18f, 0.98f);
-        [SerializeField] private Color ghostColor = new Color(0.08f, 0.10f, 0.14f, 0.55f);
-        [SerializeField] private Color disconnectedColor = new Color(0.08f, 0.09f, 0.12f, 0.45f);
-        [SerializeField] private Color readyGlowColor = new Color(0.20f, 1.0f, 0.40f, 1.0f);
-        [SerializeField] private Color blockedFlashColor = new Color(0.95f, 0.25f, 0.20f, 1.0f);
+        [Header("Colors (Tearaway Papercraft)")]
+        [SerializeField] private Color centerColor = new Color(1.00f, 1.00f, 1.00f, 1.00f);
+        [SerializeField] private Color polyColor = new Color(1.00f, 1.00f, 1.00f, 1.00f);
+        [SerializeField] private Color ollyColor = new Color(1.00f, 1.00f, 1.00f, 1.00f);
+        [SerializeField] private Color ghostColor = new Color(0.92f, 0.87f, 0.78f, 0.65f);
+        [SerializeField] private Color disconnectedColor = new Color(0.86f, 0.81f, 0.73f, 0.55f);
+        [SerializeField] private Color readyGlowColor = new Color(0.24f, 0.69f, 0.35f, 1.0f);
+        [SerializeField] private Color blockedFlashColor = new Color(0.85f, 0.24f, 0.20f, 1.0f);
 
         public DeviceChip ChipData { get; private set; }
         public string ChipId => ChipData != null ? ChipData.Id : string.Empty;
@@ -141,26 +144,37 @@ namespace PolyAndOlly.Lobby
 
         public void UpdateDisplay()
         {
+            if (centerChipBgSprite == null)
+                centerChipBgSprite = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite("CoopJoin/coop_device_chip_bg");
+            if (attachedReadyBgSprite == null)
+                attachedReadyBgSprite = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite("CoopJoin/coop_attached_green");
+            if (attachedWaitingBgSprite == null)
+                attachedWaitingBgSprite = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite("CoopJoin/coop_attached_yellow");
+
             // 1. DISCONNECTED STATE (e.g. Gamepad 2 unplugged)
             if (_isDisconnected)
             {
-                if (backgroundImage != null) backgroundImage.color = disconnectedColor;
-                if (outlineImage != null) outlineImage.color = new Color(0.4f, 0.4f, 0.5f, 0.15f);
+                if (backgroundImage != null)
+                {
+                    if (centerChipBgSprite != null) backgroundImage.sprite = centerChipBgSprite;
+                    backgroundImage.color = disconnectedColor;
+                }
+                if (outlineImage != null) outlineImage.color = new Color(0.45f, 0.36f, 0.28f, 0.12f);
 
                 if (nameText != null)
-                    nameText.text = $"<color=#777777>{_disconnectedName}</color>";
+                    nameText.text = $"<color=#6E5B4B>{_disconnectedName}</color>";
 
                 if (statusBadgeText != null)
-                    statusBadgeText.text = "<color=#666666>[TIDAK TERHUBUNG]</color>";
+                    statusBadgeText.text = "<color=#8B7562>[TIDAK TERHUBUNG]</color>";
 
                 if (controlsHintText != null)
-                    controlsHintText.text = "<color=#555555>Sambungkan controller untuk mengaktifkan slot</color>";
+                    controlsHintText.text = "<color=#7A6857>Sambungkan controller untuk mengaktifkan slot</color>";
 
                 if (deviceIconImage != null)
                 {
                     deviceIconImage.gameObject.SetActive(true);
                     if (gamepadSprite != null) deviceIconImage.sprite = gamepadSprite;
-                    deviceIconImage.color = new Color(0.4f, 0.4f, 0.5f, 0.35f);
+                    deviceIconImage.color = new Color(0.55f, 0.48f, 0.40f, 0.45f);
                 }
 
                 if (moveLeftButton != null) moveLeftButton.gameObject.SetActive(false);
@@ -173,27 +187,30 @@ namespace PolyAndOlly.Lobby
             // 2. GHOST STATE (Device moved to Poly or Olly, placeholder in center)
             if (_isGhost)
             {
-                if (backgroundImage != null) backgroundImage.color = ghostColor;
-                if (outlineImage != null) outlineImage.color = new Color(0.3f, 0.6f, 1f, 0.25f);
+                if (backgroundImage != null)
+                {
+                    if (centerChipBgSprite != null) backgroundImage.sprite = centerChipBgSprite;
+                    backgroundImage.color = ghostColor;
+                }
+                if (outlineImage != null) outlineImage.color = new Color(0.20f, 0.48f, 0.78f, 0.18f);
 
                 if (nameText != null && ChipData != null)
-                    nameText.text = $"<color=#88AACC>{ChipData.DisplayName}</color>";
+                    nameText.text = $"<color=#493627>{ChipData.DisplayName}</color>";
 
                 string charLabel = string.IsNullOrEmpty(_ghostAssignee) ? "KARAKTER" : _ghostAssignee.ToUpperInvariant();
-                Color assignCol = (charLabel == "POLY") ? new Color(0.3f, 0.7f, 1f) : new Color(0.4f, 0.9f, 0.3f);
-                string colHex = ColorUtility.ToHtmlStringRGB(assignCol);
+                string colHex = (charLabel == "POLY") ? "1A5699" : "A63446";
 
                 if (statusBadgeText != null)
                     statusBadgeText.text = $"<color=#{colHex}><b>[ DIPAKAI OLEH {charLabel} ]</b></color>";
 
                 if (controlsHintText != null)
-                    controlsHintText.text = "<color=#778899>Perangkat sedang aktif di slot karakter</color>";
+                    controlsHintText.text = "<color=#5A4535>Perangkat sedang aktif di slot karakter</color>";
 
                 if (deviceIconImage != null)
                 {
                     deviceIconImage.gameObject.SetActive(true);
                     deviceIconImage.sprite = (ChipData != null && ChipData.IsGamepad) ? gamepadSprite : keyboardSprite;
-                    deviceIconImage.color = new Color(0.6f, 0.75f, 0.9f, 0.45f);
+                    deviceIconImage.color = new Color(0.65f, 0.58f, 0.50f, 0.65f);
                 }
 
                 if (moveLeftButton != null) moveLeftButton.gameObject.SetActive(false);
@@ -206,10 +223,30 @@ namespace PolyAndOlly.Lobby
             // 3. NORMAL ACTIVE CHIP STATE
             if (ChipData == null) return;
 
-            // Name
+            bool isReady = ChipData.IsReady;
+            bool inCharacterSlot = (ChipData.Location != ChipLocation.Center);
+
+            // Background sprite & tint
+            if (backgroundImage != null)
+            {
+                if (inCharacterSlot)
+                {
+                    Sprite targetSprite = isReady ? attachedReadyBgSprite : attachedWaitingBgSprite;
+                    if (targetSprite != null) backgroundImage.sprite = targetSprite;
+                    backgroundImage.color = Color.white;
+                }
+                else
+                {
+                    if (centerChipBgSprite != null) backgroundImage.sprite = centerChipBgSprite;
+                    backgroundImage.color = centerColor;
+                }
+            }
+
+            // Name (white on green ready card, dark sepia on cream/yellow paper)
+            string titleHex = (inCharacterSlot && isReady) ? "FFFDF7" : "241912";
             if (nameText != null)
             {
-                nameText.text = ChipData.DisplayName;
+                nameText.text = $"<color=#{titleHex}>{ChipData.DisplayName}</color>";
             }
 
             // Icon Image
@@ -226,43 +263,21 @@ namespace PolyAndOlly.Lobby
                 controlsHintText.text = GetDynamicControlsHint(ChipData);
             }
 
-            // Color tint based on column location
-            Color baseColor = centerColor;
-            switch (ChipData.Location)
-            {
-                case ChipLocation.Poly:
-                    baseColor = polyColor;
-                    break;
-                case ChipLocation.Olly:
-                    baseColor = ollyColor;
-                    break;
-                case ChipLocation.Center:
-                default:
-                    baseColor = centerColor;
-                    break;
-            }
-
-            if (backgroundImage != null)
-            {
-                backgroundImage.color = baseColor;
-            }
-
             // Ready status
-            bool isReady = ChipData.IsReady;
             if (statusBadgeText != null)
             {
-                if (ChipData.Location == ChipLocation.Center)
+                if (!inCharacterSlot)
                 {
-                    statusBadgeText.text = "<color=#B0BEC5>PILIH KARAKTER (GESER KIRI / KANAN)</color>";
+                    statusBadgeText.text = "<color=#6D4E35>GESER KIRI (POLY) / KANAN (OLLY)</color>";
                 }
                 else if (isReady)
                 {
-                    statusBadgeText.text = "<color=#FFFFFF><b>READY!</b></color>";
+                    statusBadgeText.text = "<color=#FFFDF7><b>SIAP BERMAIN!</b></color>";
                 }
                 else
                 {
                     string prompt = GetDynamicReadyPrompt(ChipData);
-                    statusBadgeText.text = $"<color=#FFD700>{prompt}</color>";
+                    statusBadgeText.text = $"<color=#6B3800><b>{prompt}</b></color>";
                 }
             }
 
@@ -273,18 +288,18 @@ namespace PolyAndOlly.Lobby
 
             if (outlineImage != null)
             {
-                outlineImage.color = isReady ? readyGlowColor : new Color(1f, 1f, 1f, 0.25f);
+                outlineImage.color = isReady ? readyGlowColor : new Color(0.55f, 0.42f, 0.30f, 0.0f);
             }
 
             // Ready button state (active when in Poly or Olly slot)
             if (readyButton != null)
             {
-                bool canReady = (ChipData.Location != ChipLocation.Center);
+                bool canReady = inCharacterSlot;
                 readyButton.gameObject.SetActive(canReady);
                 readyButton.interactable = canReady;
                 if (readyButtonText != null)
                 {
-                    readyButtonText.text = isReady ? "BATAL" : "READY";
+                    readyButtonText.text = isReady ? "BATAL" : "SIAP";
                 }
             }
 
@@ -308,11 +323,11 @@ namespace PolyAndOlly.Lobby
                 switch (chip.SourceType)
                 {
                     case InputSourceType.GamepadDevice:
-                        return "<color=#FFE066>[D-Pad / Stick <]</color> Poly  |  <color=#FFE066>[>]</color> Olly";
+                        return "<color=#1A5699><b>[D-Pad / Stick <]</b></color> <color=#493627>Poly  |</color>  <color=#A63446><b>[>]</b></color> <color=#493627>Olly</color>";
                     case InputSourceType.KeyboardProfile1:
-                        return "<color=#FFE066>[A]</color> Poly  |  <color=#FFE066>[D]</color> Olly";
+                        return "<color=#1A5699><b>[A]</b></color> <color=#493627>Poly  |</color>  <color=#A63446><b>[D]</b></color> <color=#493627>Olly</color>";
                     case InputSourceType.KeyboardProfile2:
-                        return "<color=#FFE066>[Panah <]</color> Poly  |  <color=#FFE066>[>]</color> Olly";
+                        return "<color=#1A5699><b>[Panah <]</b></color> <color=#493627>Poly  |</color>  <color=#A63446><b>[>]</b></color> <color=#493627>Olly</color>";
                 }
             }
             else // In Poly or Olly slot
@@ -322,11 +337,11 @@ namespace PolyAndOlly.Lobby
                     switch (chip.SourceType)
                     {
                         case InputSourceType.GamepadDevice:
-                            return "<b>SIAP!</b> Tekan <color=#FFE066>[B]</color> atau <color=#FFE066>[A]</color> Batal";
+                            return "<color=#F0FFF0>Tekan <b>[B]</b> atau <b>[A]</b> untuk Batal</color>";
                         case InputSourceType.KeyboardProfile1:
-                            return "<b>SIAP!</b> Tekan <color=#FFE066>[Q]</color> atau <color=#FFE066>[Space]</color> Batal";
+                            return "<color=#F0FFF0>Tekan <b>[Q]</b> atau <b>[Space]</b> untuk Batal</color>";
                         case InputSourceType.KeyboardProfile2:
-                            return "<b>SIAP!</b> Tekan <color=#FFE066>[Backspace]</color> Batal";
+                            return "<color=#F0FFF0>Tekan <b>[Backspace]</b> untuk Batal</color>";
                     }
                 }
                 else
@@ -334,11 +349,11 @@ namespace PolyAndOlly.Lobby
                     switch (chip.SourceType)
                     {
                         case InputSourceType.GamepadDevice:
-                            return "Tekan <color=#FFE066>[A]</color> Ready  |  <color=#FF8888>[B]</color> Batal / Geser";
+                            return "<color=#241912><b>[A]</b> Siap  |  <color=#A62424><b>[B]</b></color> Batal / Geser</color>";
                         case InputSourceType.KeyboardProfile1:
-                            return "Tekan <color=#FFE066>[Space]</color> Ready  |  <color=#FF8888>[Q]</color> Batal / Geser";
+                            return "<color=#241912><b>[Space]</b> Siap  |  <color=#A62424><b>[Q]</b></color> Batal / Geser</color>";
                         case InputSourceType.KeyboardProfile2:
-                            return "Tekan <color=#FFE066>[Enter]</color> Ready  |  <color=#FF8888>[Backspace]</color> Batal / Geser";
+                            return "<color=#241912><b>[Enter]</b> Siap  |  <color=#A62424><b>[Backspace]</b></color> Batal / Geser</color>";
                     }
                 }
             }

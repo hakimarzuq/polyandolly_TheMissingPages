@@ -103,8 +103,8 @@ namespace Chapter4.AreaPerimeter
 
         private void Start()
         {
-            _poly = FindFirstObjectByType<PolyController>();
-            _olly = FindFirstObjectByType<OllyController>();
+            _poly = PolyAndOlly.Core.RuntimeEntityRegistry.GetPoly();
+            _olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             RefreshDisplay();
         }
 
@@ -128,8 +128,8 @@ namespace Chapter4.AreaPerimeter
         {
             if (!_isUnlocked || _isDiscovered) return;
 
-            if (_poly == null) _poly = FindFirstObjectByType<PolyController>();
-            if (_olly == null) _olly = FindFirstObjectByType<OllyController>();
+            if (_poly == null) _poly = PolyAndOlly.Core.RuntimeEntityRegistry.GetPoly();
+            if (_olly == null) _olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
 
             bool crateCleared = true;
             if (telekinesisCrate != null)

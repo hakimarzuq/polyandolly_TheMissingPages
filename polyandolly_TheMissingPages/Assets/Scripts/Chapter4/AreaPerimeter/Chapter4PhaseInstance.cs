@@ -82,6 +82,8 @@ namespace Chapter4.AreaPerimeter
             public int a;
             public int t;
             public int cOrS;
+            public int outerA;
+            public int outerT;
         }
 
         private const string KeypadInputHintLine =
@@ -91,8 +93,8 @@ namespace Chapter4.AreaPerimeter
 
         private static readonly PondPresetSpec[] s_PondPresets =
         {
-            new PondPresetSpec { isRightTriangle = true, a = 12, t = 9,  cOrS = 15 }, // Set A: K=36, L=54
-            new PondPresetSpec { isRightTriangle = true, a = 8,  t = 15, cOrS = 17 }, // Set B: K=40, L=60
+            new PondPresetSpec { isRightTriangle = true, a = 12, t = 9,  cOrS = 15, outerA = 16, outerT = 12 }, // Set A: K=36, L_luar=96, L_dalam=54 -> L_kayu=42
+            new PondPresetSpec { isRightTriangle = true, a = 8,  t = 15, cOrS = 17, outerA = 14, outerT = 20 }, // Set B: K=40, L_luar=140, L_dalam=60 -> L_kayu=80
         };
 
         private PhaseProgressState _state = PhaseProgressState.LockedByNpc;
@@ -108,6 +110,8 @@ namespace Chapter4.AreaPerimeter
         private int _pondSideA = 12;
         private int _pondSideT = 9;
         private int _pondSideCOrS = 15;
+        private int _pondOuterA = 16;
+        private int _pondOuterT = 12;
 
         public int PhaseIndex => phaseIndex;
         public string PhaseTitle => phaseTitle;
@@ -131,6 +135,10 @@ namespace Chapter4.AreaPerimeter
         public int CurrentPondSideA => _pondSideA;
         public int CurrentPondSideT => _pondSideT;
         public int CurrentPondSideHypOrLeg => _pondSideCOrS;
+        public int CurrentPondOuterA => _pondOuterA;
+        public int CurrentPondOuterT => _pondOuterT;
+        public int CurrentPondInnerArea => (_pondSideA * _pondSideT) / 2;
+        public int CurrentPondOuterArea => (_pondOuterA * _pondOuterT) / 2;
 
         public event Action<Chapter4PhaseInstance> OnPhaseStateChanged;
         public event Action<Chapter4PhaseInstance> OnPhaseCompleted;
@@ -302,6 +310,8 @@ namespace Chapter4.AreaPerimeter
             _pondSideA = spec.a;
             _pondSideT = spec.t;
             _pondSideCOrS = spec.cOrS;
+            _pondOuterA = spec.outerA;
+            _pondOuterT = spec.outerT;
 
             perimeterNumA = _pondSideA;
             perimeterNumB = _pondIsRightTriangle ? _pondSideT : _pondSideCOrS;
@@ -309,9 +319,11 @@ namespace Chapter4.AreaPerimeter
                 ? (_pondSideA + _pondSideT + _pondSideCOrS)
                 : (_pondSideA + 2 * _pondSideCOrS);
 
-            areaNumA = _pondSideA;
-            areaNumB = _pondSideT;
-            expectedAreaUnits = (_pondSideA * _pondSideT) / 2;
+            areaNumA = _pondOuterA;
+            areaNumB = _pondOuterT;
+            int outerArea = (_pondOuterA * _pondOuterT) / 2;
+            int innerArea = (_pondSideA * _pondSideT) / 2;
+            expectedAreaUnits = outerArea - innerArea;
         }
 
         /// <summary>
@@ -373,12 +385,18 @@ namespace Chapter4.AreaPerimeter
                     chalkboard.SetBlueprintLockedDisplay(phaseTitle, npcDisplayName);
                 }
                 if (pondPlot != null)
-                    pondPlot.SetPresetVisual(_pondIsRightTriangle, _pondSideA, _pondSideT, _pondSideCOrS);
+                    pondPlot.SetPresetVisual(_pondIsRightTriangle, _pondSideA, _pondSideT, _pondSideCOrS, _pondOuterA, _pondOuterT);
             }
             else if (shapeType == PhaseShapeType.RandomSquareThenRectangle)
             {
                 RollRandomSquareAndRectangle();
-                if (chalkboard != null) chalkboard.SetLockedDisplay(phaseTitle, npcDisplayName);
+                if (chalkboard != null)
+                {
+                    if (chalkboard.HasBlueprintMode)
+                        chalkboard.SetBlueprintLockedDisplay(phaseTitle, npcDisplayName);
+                    else
+                        chalkboard.SetLockedDisplay(phaseTitle, npcDisplayName);
+                }
                 if (gardenPlot != null)
                 {
                     gardenPlot.ResetToInitialState();
@@ -521,6 +539,8 @@ namespace Chapter4.AreaPerimeter
             }
         }
 
+        public void SimulateKeypadInputForTest(int keyCode) => HandleKeypadKeyPressed(keyCode);
+
         private void RefreshActiveKeypadChalkboard(string customHint = null)
         {
             if (shapeType == PhaseShapeType.CircleWell) RefreshLiveWellChalkboard(customHint);
@@ -532,20 +552,25 @@ namespace Chapter4.AreaPerimeter
         {
             if (chalkboard == null) return;
 
-            string typedDisplay = string.IsNullOrEmpty(_typedInput) ? "..." : _typedInput;
+            string typedDisplay = string.IsNullOrEmpty(_typedInput) ? "..." : $"<b>{_typedInput}</b>";
+            string hint = customHint ?? KeypadInputHintLine;
             if (_state == PhaseProgressState.PerimeterStep)
             {
                 string header = "Hitung keliling kebun!";
-                string formula = $"K = 4 × s\ns : sisi\nJawaban: <color=#FFD84D>{typedDisplay}</color> m";
-                string hint = customHint ?? KeypadInputHintLine;
-                chalkboard.SetPromptDisplay(header, formula, hint);
+                string formula = $"Persegi: s = {perimeterNumA} m\nK = 4 x s\nJawaban: <color=#0D3B7A>{typedDisplay}</color> m";
+                if (chalkboard.HasBlueprintMode)
+                    chalkboard.SetBlueprintPromptDisplay(0, header, _typedInput, hint, formula);
+                else
+                    chalkboard.SetPromptDisplay(header, formula, hint);
             }
             else if (_state == PhaseProgressState.AreaStep)
             {
                 string header = "Hitung luas kebun!";
-                string formula = $"L = p × l\np : panjang\nl : lebar\nJawaban: <color=#FFD84D>{typedDisplay}</color> m²";
-                string hint = customHint ?? KeypadInputHintLine;
-                chalkboard.SetPromptDisplay(header, formula, hint);
+                string formula = $"Persegi Panjang:\np = {areaNumA} m | l = {areaNumB} m\nL = p x l\nJawaban: <color=#0D3B7A>{typedDisplay}</color> m²";
+                if (chalkboard.HasBlueprintMode)
+                    chalkboard.SetBlueprintPromptDisplay(1, header, _typedInput, hint, formula);
+                else
+                    chalkboard.SetPromptDisplay(header, formula, hint);
             }
         }
 
@@ -570,10 +595,11 @@ namespace Chapter4.AreaPerimeter
                     _state = PhaseProgressState.AnimatingFence;
                     if (paperGrid != null) paperGrid.SetLocked(true);
 
-                    chalkboard?.ShowCorrect(
-                        $"K = 4 × s = <color=#7CFF7C>{typedVal} m</color>",
-                        "Benar! Pagar kebun akan segera dipasang!"
-                    );
+                    string okFormula = $"K = 4 x s = <color=#126B2C><b>{typedVal} m</b></color>";
+                    if (chalkboard != null && chalkboard.HasBlueprintMode)
+                        chalkboard.ShowBlueprintCorrect(0, _typedInput, "Benar! Pagar kebun akan segera dipasang!", okFormula);
+                    else
+                        chalkboard?.ShowCorrect(okFormula, "Benar! Pagar kebun akan segera dipasang!");
                     OnPhaseStateChanged?.Invoke(this);
 
                     if (gardenPlot != null) gardenPlot.PlayFenceBuildSequence(HandleSquareFenceComplete);
@@ -581,7 +607,11 @@ namespace Chapter4.AreaPerimeter
                 }
                 else
                 {
-                    chalkboard?.ShowWrong($"Jawabanmu: <color=#FF7777>{typedVal} m</color>", WrongAnswerFeedbackLine);
+                    string wrongFormula = $"Jawabanmu: <color=#B81D24><b>{typedVal} m</b></color>";
+                    if (chalkboard != null && chalkboard.HasBlueprintMode)
+                        chalkboard.ShowBlueprintWrong(0, _typedInput, WrongAnswerFeedbackLine, wrongFormula);
+                    else
+                        chalkboard?.ShowWrong(wrongFormula, WrongAnswerFeedbackLine);
                     gardenPlot?.PulsePerimeterError();
                 }
             }
@@ -592,10 +622,11 @@ namespace Chapter4.AreaPerimeter
                     _state = PhaseProgressState.AnimatingWater;
                     if (paperGrid != null) paperGrid.SetLocked(true);
 
-                    chalkboard?.ShowCorrect(
-                        $"L = p × l = <color=#7CFF7C>{typedVal} m²</color>",
-                        areaSolvedPraise
-                    );
+                    string okFormula = $"L = p x l = <color=#126B2C><b>{typedVal} m²</b></color>";
+                    if (chalkboard != null && chalkboard.HasBlueprintMode)
+                        chalkboard.ShowBlueprintCorrect(1, _typedInput, areaSolvedPraise, okFormula);
+                    else
+                        chalkboard?.ShowCorrect(okFormula, areaSolvedPraise);
                     OnPhaseStateChanged?.Invoke(this);
 
                     if (gardenPlot != null) gardenPlot.PlayWaterAndGrowSequence(HandleWaterAnimationComplete);
@@ -603,7 +634,11 @@ namespace Chapter4.AreaPerimeter
                 }
                 else
                 {
-                    chalkboard?.ShowWrong($"Jawabanmu: <color=#FF7777>{typedVal} m²</color>", WrongAnswerFeedbackLine);
+                    string wrongFormula = $"Jawabanmu: <color=#B81D24><b>{typedVal} m²</b></color>";
+                    if (chalkboard != null && chalkboard.HasBlueprintMode)
+                        chalkboard.ShowBlueprintWrong(1, _typedInput, WrongAnswerFeedbackLine, wrongFormula);
+                    else
+                        chalkboard?.ShowWrong(wrongFormula, WrongAnswerFeedbackLine);
                     gardenPlot?.PulsePerimeterError();
                 }
             }
@@ -640,10 +675,10 @@ namespace Chapter4.AreaPerimeter
             string header = stageIdx == 0
                 ? "Hitung keliling sumur!"
                 : "Hitung luas penutup sumur!";
-            string typedDisp = string.IsNullOrEmpty(_typedInput) ? "..." : $"<b>{_typedInput}</b>";
+            string typedDisp = string.IsNullOrEmpty(_typedInput) ? "..." : $"<color=#0D3B7A><b>{_typedInput}</b></color>";
             string formulaLine = stageIdx == 0
-                ? $"K = 2 × π × r\nπ = 3,14 atau\n{StackedPiFraction}\nJawaban: {typedDisp} cm"
-                : $"L = π × r²\nπ = 3,14 atau\n{StackedPiFraction}\nJawaban: {typedDisp} cm²";
+                ? $"r = {areaNumA} cm | d = {areaNumA * 2} cm\nπ = 3,14 atau\n{StackedPiFraction}\nJawaban: {typedDisp} cm"
+                : $"r = {areaNumA} cm | d = {areaNumA * 2} cm\nπ = 3,14 atau\n{StackedPiFraction}\nJawaban: {typedDisp} cm²";
 
             chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, customHint ?? KeypadInputHintLine, formulaLine);
         }
@@ -756,11 +791,18 @@ namespace Chapter4.AreaPerimeter
             int stageIdx = _state == PhaseProgressState.AreaStep ? 1 : 0;
             string header = stageIdx == 0
                 ? "Hitung keliling kolam ikan!"
-                : "Hitung luas dasar kolam ikan!";
-            string typedDisp = string.IsNullOrEmpty(_typedInput) ? "..." : $"<b>{_typedInput}</b>";
+                : "Hitung luas lantai kayu kolam!";
+            string typedDisp = string.IsNullOrEmpty(_typedInput) ? "..." : $"<color=#0D3B7A><b>{_typedInput}</b></color>";
+            string perimVars = _pondIsRightTriangle
+                ? $"a<sub>1</sub> = {_pondSideA} m | t<sub>1</sub> = {_pondSideT} m\nc<sub>1</sub> = {_pondSideCOrS} m\nK = a<sub>1</sub> + t<sub>1</sub> + c<sub>1</sub>"
+                : $"a = {_pondSideA} m | s = {_pondSideCOrS} m\nt = {_pondSideT} m\nK = a + s + s";
+            string areaGuide =
+                $"Luar: a<sub>2</sub>={_pondOuterA} m, t<sub>2</sub>={_pondOuterT} m (½×a<sub>2</sub>×t<sub>2</sub>)\n" +
+                $"Dalam: a<sub>1</sub>={_pondSideA} m, t<sub>1</sub>={_pondSideT} m (½×a<sub>1</sub>×t<sub>1</sub>)\n" +
+                "Luas Kayu = L_luar - L_dalam";
             string formulaLine = stageIdx == 0
-                ? $"K = a + t + c\nJawaban: {typedDisp} m"
-                : $"L = ½ × a × t\na = alas\nt = tinggi\nJawaban: {typedDisp} m²";
+                ? $"{perimVars}\nJawaban: {typedDisp} m"
+                : $"{areaGuide}\nJawaban: {typedDisp} m²";
 
             chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, customHint ?? KeypadInputHintLine, formulaLine);
         }
@@ -815,12 +857,12 @@ namespace Chapter4.AreaPerimeter
                     chalkboard?.ShowBlueprintCorrect(
                         1,
                         _typedInput,
-                        "Benar! Dasar kolam akan segera dibangun!",
+                        "Benar! Lantai kayu keliling kolam dibangun!",
                         $"Benar!\n<b>{_typedInput} m²</b>");
                     OnPhaseStateChanged?.Invoke(this);
 
-                    if (pondPlot != null) pondPlot.PlayConcreteCastAndSpawnPumpsAnimation(HandlePondConcreteComplete);
-                    else HandlePondConcreteComplete();
+                    if (pondPlot != null) pondPlot.PlayWoodenDeckBuildAnimation(HandlePondDeckComplete);
+                    else HandlePondDeckComplete();
                 }
                 else
                 {
@@ -832,7 +874,7 @@ namespace Chapter4.AreaPerimeter
 
         private void HandleLockedPondPumpAttempted()
         {
-            // Pompa tetap terkunci sebelum Luas dijawab benar tanpa menampilkan teks peringatan tambahan di papan tulis
+            // Pompa tetap terkunci sebelum Luas Lantai Kayu dijawab benar
         }
 
         private void HandlePondEmbankmentComplete()
@@ -840,6 +882,8 @@ namespace Chapter4.AreaPerimeter
             _typedInput = string.Empty;
             _areaSubStep = 0;
             _state = PhaseProgressState.AreaStep;
+
+            if (pondPlot != null) pondPlot.SetOuterStakesVisible(true);
 
             if (paperGrid != null)
             {
@@ -851,7 +895,7 @@ namespace Chapter4.AreaPerimeter
             OnPhaseStateChanged?.Invoke(this);
         }
 
-        private void HandlePondConcreteComplete()
+        private void HandlePondDeckComplete()
         {
             _state = PhaseProgressState.PumpingWater;
             if (paperGrid != null) paperGrid.SetLocked(true);

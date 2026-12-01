@@ -20,7 +20,7 @@ namespace Chapter3.Editor
         private const string ScenePath = "Assets/Scenes/SC_Chapter3-Revisi.unity";
         private const string PrefabDir = "Assets/Assets/Prefabs/NetBuild";
         private const string StudyGuideCanvasPrefabPath = "Assets/Assets/Prefabs/StudyMonument/StudyGuideCanvas.prefab";
-        private const string MateriCh3Dir = "Assets/Assets/Prefabs/materi/ch_3";
+        private const string MateriCh3Dir = "Assets/Assets/UI/TearawayMateri/Ch3";
 
         [MenuItem("Tools/Chapter3/Build All Chapter 3 Revisi (Prefabs + Scene)")]
         public static void BuildAll()
@@ -1365,7 +1365,7 @@ namespace Chapter3.Editor
 
             // NPC 1: Start / Fase 1
             npc1 = SetupSingleNPC("NPC_Tutorial_Ch3_Fase1", new Vector3(3.5f, 0.0f, 0f), npcPrefab,
-                "🤖 Pemandu Bengkel Geometri",
+                "Pemandu Bengkel Geometri",
                 new string[]
                 {
                     "Selamat datang di Bengkel Geometri Chapter 3!\n\nDi bab ini, kalian akan merangkai jaring-jaring 2D menjadi bangun ruang 3D yang megah!",
@@ -1373,13 +1373,13 @@ namespace Chapter3.Editor
                     "CARA MERANGKAI:\n\n1. Amati bentuk jaring di cekungan platform. Hanya ada 2 jaring yang benar dan sisanya adalah pengecoh!\n2. Dekati jaring lalu tekan tombol [X] (Gamepad) atau [E]/[F] (Keyboard).\n3. Zona hijau dapat berpindah acak di kiri, tengah, atau kanan. Tekan tepat di zona hijau 3x hingga 100%!"
                 },
                 "Ch3_Materi_Fase1",
-                "MATERI FASE 1: JARING-JARING BALOK",
+                "MATERI FASE 1: BAHAN TANGGA",
                 0,
-                $"{MateriCh3Dir}/f1.jpg");
+                $"{MateriCh3Dir}/Ch3_01_Fase1_JaringBalok.png");
 
             // NPC 2: Fase 2
             npc2 = SetupSingleNPC("NPC_Tutorial_Ch3_Fase2", new Vector3(3.5f, 4.2f, 48f), npcPrefab,
-                "🤖 Pemandu Jembatan Pilar",
+                "Pemandu Jembatan Pilar",
                 new string[]
                 {
                     "Hebat! Kalian berhasil menyelesaikan tangga dan mencapai Fase 2!\n\nDi depan membentang sungai beracun yang harus diseberangi.",
@@ -1387,13 +1387,13 @@ namespace Chapter3.Editor
                     "KERJASAMA TIM:\n\nDari 6 platform, hanya 2 jaring yang benar dan 4 lainnya pengecoh! Daftar target (Tabung 0/6 & Balok 0/6) akan tampil di kiri atas.\n\nPoly dan Olly dapat merangkai bersamaan di platform berbeda!"
                 },
                 "Ch3_Materi_Fase2",
-                "MATERI FASE 2: JEMBATAN TABUNG & BALOK",
+                "MATERI FASE 2: BAHAN JEMBATAN",
                 1,
-                $"{MateriCh3Dir}/f2.jpg");
+                $"{MateriCh3Dir}/Ch3_02_Fase2_JembatanTabungBalok.png");
 
             // NPC 3: Fase 3
             npc3 = SetupSingleNPC("NPC_Tutorial_Ch3_Fase3", new Vector3(3.5f, 4.2f, 118f), npcPrefab,
-                "🤖 Pemandu Istana Kerajaan",
+                "Pemandu Istana Kerajaan",
                 new string[]
                 {
                     "Luar biasa! Jembatan telah rampung dan kalian tiba di dataran istana!\n\nIni adalah tantangan pamungkas: Membangun Istana Kerajaan ala Disney!",
@@ -1401,9 +1401,9 @@ namespace Chapter3.Editor
                     "PORTAL FINAL:\n\nHati-hati, di Fase 3 terdapat 6 jaring pengecoh (Kubus & Limas)! Begitu seluruh istana berdiri megah, Portal menuju Chapter 4 Revisi akan terbuka!"
                 },
                 "Ch3_Materi_Fase3",
-                "MATERI FASE 3: ISTANA KERAJAAN",
+                "MATERI FASE 3: BAHAN ISTANA KERAJAAN",
                 2,
-                $"{MateriCh3Dir}/f3.jpg");
+                $"{MateriCh3Dir}/Ch3_03_Fase3_BlueprintIstanaKerajaan.png");
         }
 
         public static void EnsureStudyGuideCanvas()
@@ -1659,7 +1659,7 @@ namespace Chapter3.Editor
                     spMat.FindPropertyRelative("idMateri").stringValue = idMateri;
                     spMat.FindPropertyRelative("judulMateri").stringValue = judulMateri;
                     spMat.FindPropertyRelative("jumlahHalaman").intValue = 1;
-                    spMat.FindPropertyRelative("tombolGeserKiriKanan").boolValue = true;
+                    spMat.FindPropertyRelative("tombolGeserKiriKanan").boolValue = false;
                     spMat.FindPropertyRelative("masukKeJurnal").boolValue = true;
                     SerializedProperty pagesArr = spMat.FindPropertyRelative("gambarHalaman");
                     pagesArr.arraySize = 1;

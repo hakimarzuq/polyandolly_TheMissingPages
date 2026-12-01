@@ -128,8 +128,12 @@ namespace Chapter5.VacuumFinale
         private float _squashTimer = 0f;
         private float _squashStrength = 0f;
         private AudioSource _audioSource;
+        private AudioSource _vacuumHumLoopSource;
+        private float _lastSliderAudioPitchNorm = -1f;
         private float _suctionHumTimer = 0f;
         private int _suckedLeafCount = 0;
+        private readonly List<BasePlayerController> _touchingBuffer = new List<BasePlayerController>(4);
+        private readonly Collider[] _knobOverlapBuffer = new Collider[16];
 
         public VacuumClimaxState State => _state;
         public float PitchNormalized => _currentPitchNorm;
@@ -537,7 +541,7 @@ namespace Chapter5.VacuumFinale
             if (_p2InteractUI != null)
             {
                 _p2InteractUI.TargetPlayer = PromptTargetPlayer.Anyone;
-                _p2InteractUI.PromptOffset = new Vector3(0f, 1.55f, 0f);
+                _p2InteractUI.PromptOffset = new Vector3(0f, 1.25f, 0f);
             }
         }
 
@@ -578,7 +582,12 @@ namespace Chapter5.VacuumFinale
             {
                 _state = VacuumClimaxState.ActiveSuction;
                 TriggerBodySquash(0.22f);
-                PlaySynthClip(Chapter4AudioSynth.GetChalkSuccessClip(), 0.78f);
+                var lib = PolyAndOlly.Audio.AudioManager.Library;
+                if (lib != null && lib.ch5VacuumStart != null)
+                    lib.ch5VacuumStart.PlayAt(transform.position, 0.92f);
+                else
+                    PlaySynthClip(Chapter4AudioSynth.GetChalkSuccessClip(), 0.78f);
+                StartVacuumHumLoop();
                 if (suctionWindCone != null) suctionWindCone.gameObject.SetActive(true);
                 if (aimReticleRing != null) aimReticleRing.gameObject.SetActive(true);
                 Debug.Log("<color=green>[Chapter5VacuumController]</color> VACUUM MENYALA (ON)! Gunakan Slider P1 (Naik/Turun) & Selang P2 (Kiri/Kanan) untuk menyedot daun & Kertas Ajaib!");
@@ -587,7 +596,12 @@ namespace Chapter5.VacuumFinale
             {
                 _state = VacuumClimaxState.PoweredOff;
                 TriggerBodySquash(0.16f);
-                PlaySynthClip(Chapter4AudioSynth.GetPencilSelectClip(), 0.70f);
+                var lib = PolyAndOlly.Audio.AudioManager.Library;
+                if (lib != null && lib.ch5VacuumStop != null)
+                    lib.ch5VacuumStop.PlayAt(transform.position, 0.88f);
+                else
+                    PlaySynthClip(Chapter4AudioSynth.GetPencilSelectClip(), 0.70f);
+                StopVacuumHumLoop();
                 if (suctionWindCone != null) suctionWindCone.gameObject.SetActive(false);
                 if (aimReticleRing != null) aimReticleRing.gameObject.SetActive(false);
                 Debug.Log("<color=yellow>[Chapter5VacuumController]</color> VACUUM DIMATIKAN (OFF).");
@@ -697,6 +711,16 @@ namespace Chapter5.VacuumFinale
                 : (-_currentYawNorm) * maxTotalYawLeftDeg;
 
             // Weighted distribution across flexible front bones (indices 6..15 = 10 bones)
+            if (Application.isPlaying)
+            {
+                if (_lastSliderAudioPitchNorm < 0f) _lastSliderAudioPitchNorm = _currentPitchNorm;
+                else if (Mathf.Abs(_currentPitchNorm - _lastSliderAudioPitchNorm) >= 0.08f)
+                {
+                    _lastSliderAudioPitchNorm = _currentPitchNorm;
+                    float slPitch = Mathf.Lerp(0.88f, 1.22f, _currentPitchNorm);
+                    PolyAndOlly.Audio.AudioManager.Library?.ch5VacuumSliderMove?.PlayAt(transform.position, 0.72f, slPitch);
+                }
+            }
             const int firstFlexBone = 6;
             int flexCount = Mathf.Max(1, bCount - firstFlexBone);
             float weightSumPitch = 0f;
@@ -877,7 +901,10 @@ namespace Chapter5.VacuumFinale
                         {
                             _suckedLeafCount++;
                             TriggerBodySquash(0.10f);
-                            PlaySynthClip(Chapter4AudioSynth.GetPencilSelectClip(), 0.55f);
+                            if (PolyAndOlly.Audio.AudioManager.Library?.ch5VacuumSuckLeaf != null)
+                                PolyAndOlly.Audio.AudioManager.Library.ch5VacuumSuckLeaf.PlayAt(nozzlePos, 0.86f);
+                            else
+                                PlaySynthClip(Chapter4AudioSynth.GetPencilSelectClip(), 0.55f);
                             Debug.Log($"<color=lime>[Chapter5VacuumController]</color> Cluster daun '{cluster.name}' tersedot! ({_suckedLeafCount}/{treeLeafClusters.Count})");
                         }
                     }
@@ -917,14 +944,19 @@ namespace Chapter5.VacuumFinale
                 }
             }
 
-            // Subtle audio suction rhythm while actively pulling foliage
+            // Dynamic pitch boost on vacuum hum loop while actively pulling foliage/paper
+            if (_vacuumHumLoopSource != null && _vacuumHumLoopSource.isPlaying)
+            {
+                float targetPitch = hittingAnything ? 1.18f : 0.96f;
+                _vacuumHumLoopSource.pitch = Mathf.Lerp(_vacuumHumLoopSource.pitch, targetPitch, Time.deltaTime * 6f);
+            }
             if (hittingAnything)
             {
                 _suctionHumTimer -= Time.deltaTime;
                 if (_suctionHumTimer <= 0f)
                 {
-                    _suctionHumTimer = 0.28f;
-                    PlaySynthClip(Chapter4AudioSynth.GetPencilSelectClip(), 0.22f);
+                    _suctionHumTimer = 0.42f;
+                    PolyAndOlly.Audio.AudioManager.Library?.ch5LeafRustleSuck?.PlayAt(nozzlePos, 0.45f, 1.08f);
                 }
             }
         }
@@ -952,7 +984,10 @@ namespace Chapter5.VacuumFinale
         private IEnumerator SuckPaperIntoNozzleRoutine()
         {
             Debug.Log("<color=yellow>[Chapter5VacuumController]</color> KERTAS AJAIB TERLEPAS DARI POHON & TERSEDOT MASUK KE SELANG VACUUM!");
-            PlaySynthClip(Chapter4AudioSynth.GetChalkSuccessClip(), 0.85f);
+            if (PolyAndOlly.Audio.AudioManager.Library?.ch5VacuumSuckLeaf != null)
+                PolyAndOlly.Audio.AudioManager.Library.ch5VacuumSuckLeaf.PlayAt(transform.position, 0.95f, 1.15f);
+            else
+                PlaySynthClip(Chapter4AudioSynth.GetChalkSuccessClip(), 0.85f);
 
             // Burst 8 festive petals/leaves around the freed paper
             for (int i = 0; i < 8; i++)
@@ -980,8 +1015,12 @@ namespace Chapter5.VacuumFinale
             // Paper is now captured inside the Vacuum box!
             magicPaperItem.gameObject.SetActive(false);
             _state = VacuumClimaxState.PaperCapturedInside;
+            StopVacuumHumLoop();
             TriggerBodySquash(0.28f);
-            PlaySynthClip(Chapter4AudioSynth.GetPhaseCompleteClip(), 0.85f);
+            if (PolyAndOlly.Audio.AudioManager.Library?.sharedPhaseFanfare != null)
+                PolyAndOlly.Audio.AudioManager.Library.sharedPhaseFanfare.Play(0.90f);
+            else
+                PlaySynthClip(Chapter4AudioSynth.GetPhaseCompleteClip(), 0.85f);
             PulseAllCameras(0.32f);
 
             if (suctionWindCone != null) suctionWindCone.gameObject.SetActive(false);
@@ -995,9 +1034,13 @@ namespace Chapter5.VacuumFinale
         private IEnumerator EjectPaperFromSnoutRoutine()
         {
             _isEjectingPaper = true;
+            StopVacuumHumLoop();
             TriggerBodySquash(0.30f);
             PulseAllCameras(0.30f);
-            PlaySynthClip(Chapter4AudioSynth.GetChalkSuccessClip(), 0.90f);
+            if (PolyAndOlly.Audio.AudioManager.Library?.ch5VacuumEjectPaper != null)
+                PolyAndOlly.Audio.AudioManager.Library.ch5VacuumEjectPaper.PlayAt(transform.position, 0.96f);
+            else
+                PlaySynthClip(Chapter4AudioSynth.GetChalkSuccessClip(), 0.90f);
 
             Vector3 startPos = frontSnoutEjectPoint != null
                 ? frontSnoutEjectPoint.position
@@ -1122,7 +1165,8 @@ namespace Chapter5.VacuumFinale
             if (p1SliderKnob == null || _state == VacuumClimaxState.PaperEjectedReady || _state == VacuumClimaxState.Completed)
                 return;
 
-            var touching = new List<BasePlayerController>();
+            var touching = _touchingBuffer;
+            touching.Clear();
 
             if (p1SliderContact != null)
             {
@@ -1136,16 +1180,18 @@ namespace Chapter5.VacuumFinale
             }
 
             // Tambahan overlap box rapat tepat di sekitar Vacuum_P1_SliderKnob agar kontak fisik selalu responsif dari depan/samping
-            Collider[] hits = Physics.OverlapBox(
+            int hitCount = Physics.OverlapBoxNonAlloc(
                 p1SliderKnob.position,
                 new Vector3(0.95f, 1.15f, 1.15f),
+                _knobOverlapBuffer,
                 transform.rotation,
                 ~0,
                 QueryTriggerInteraction.Collide);
-            for (int i = 0; i < hits.Length; i++)
+            for (int i = 0; i < hitCount; i++)
             {
-                if (hits[i] == null) continue;
-                BasePlayerController p = hits[i].GetComponentInParent<BasePlayerController>();
+                Collider hit = _knobOverlapBuffer[i];
+                if (hit == null) continue;
+                BasePlayerController p = hit.GetComponentInParent<BasePlayerController>();
                 if (IsEligibleSliderContactPlayer(p) && !touching.Contains(p))
                     touching.Add(p);
             }
@@ -1287,7 +1333,10 @@ namespace Chapter5.VacuumFinale
                 _p2OverriddenCamera.SetExternalCameraOverride(_p2CamAnchor, _p2CamLookTarget, 7.5f);
             }
 
-            PlaySynthClip(Chapter4AudioSynth.GetPencilSelectClip(), 0.72f);
+            if (PolyAndOlly.Audio.AudioManager.Library?.sharedBouncyPad != null)
+                PolyAndOlly.Audio.AudioManager.Library.sharedBouncyPad.PlayAt(player.transform.position, 0.80f, 1.12f);
+            else
+                PlaySynthClip(Chapter4AudioSynth.GetPencilSelectClip(), 0.72f);
             Debug.Log($"<color=magenta>[Chapter5VacuumController]</color> {player.name} NAIK ke Selang Vacuum (P2 — Belok Kiri/Kanan)!");
         }
 
@@ -1422,7 +1471,7 @@ namespace Chapter5.VacuumFinale
             {
                 if (src == InputSourceType.KeyboardProfile1 && (kb.eKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame))
                     return true;
-                if (src == InputSourceType.KeyboardProfile2 && (kb.fKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame))
+                if (src == InputSourceType.KeyboardProfile2 && (kb.slashKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame))
                     return true;
             }
             if (pad != null && pad.buttonWest.wasPressedThisFrame)
@@ -1451,7 +1500,7 @@ namespace Chapter5.VacuumFinale
                     return true;
                 if (src == InputSourceType.KeyboardProfile2 &&
                     (kb.enterKey.wasPressedThisFrame || kb.rightCtrlKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame ||
-                     kb.lKey.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame))
+                     kb.periodKey.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame))
                     return true;
             }
             if (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame))
@@ -1518,7 +1567,36 @@ namespace Chapter5.VacuumFinale
         private void PlaySynthClip(AudioClip clip, float volume)
         {
             if (_audioSource != null && clip != null)
+            {
+                PolyAndOlly.Audio.AudioManager.RouteSourceToWorldMixer(_audioSource, 0.6f);
                 _audioSource.PlayOneShot(clip, volume);
+            }
+        }
+
+        private void StartVacuumHumLoop()
+        {
+            if (!Application.isPlaying) return;
+            if (_vacuumHumLoopSource == null)
+            {
+                var lib = PolyAndOlly.Audio.AudioManager.Library;
+                if (lib != null && lib.ch5VacuumHumLoop != null)
+                {
+                    _vacuumHumLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch5VacuumHumLoop, 0.48f, 7f, 32f, 1.0f);
+                }
+            }
+            if (_vacuumHumLoopSource != null && !_vacuumHumLoopSource.isPlaying)
+            {
+                _vacuumHumLoopSource.pitch = 0.96f;
+                _vacuumHumLoopSource.Play();
+            }
+        }
+
+        private void StopVacuumHumLoop()
+        {
+            if (_vacuumHumLoopSource != null && _vacuumHumLoopSource.isPlaying)
+            {
+                _vacuumHumLoopSource.Stop();
+            }
         }
 
         private void PulseAllCameras(float trauma)

@@ -4,8 +4,10 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using Chapter1.Common;
+using PolyAndOlly.Audio;
 using PolyAndOlly.Player;
 using PolyAndOlly.Lobby;
+using PolyAndOlly.VFX;
 
 namespace Chapter1.BridgePatching
 {
@@ -74,6 +76,16 @@ namespace Chapter1.BridgePatching
             CreateWorldPromptBadge();
         }
 
+        private void OnEnable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
+        }
+
         private void CreateWorldPromptBadge()
         {
             Transform existing = transform.Find("Prompt_Snap_RB");
@@ -108,7 +120,7 @@ namespace Chapter1.BridgePatching
             }
 
             // 1. Deteksi Proximity dengan Objek Geometri yang Sedang Dipegang Olly
-            var telekinesis = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
+            var telekinesis = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             GeometricStone candidateStone = null;
 
             if (telekinesis != null && telekinesis.IsHoldingObject && telekinesis.HeldRigidbody != null)
@@ -171,9 +183,9 @@ namespace Chapter1.BridgePatching
 
         private string GetPromptKeyName()
         {
-            var olly = Object.FindAnyObjectByType<OllyController>();
+            var olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.TelekinesisGrab, olly);
-            return string.IsNullOrEmpty(key) ? "RB" : key;
+            return string.IsNullOrEmpty(key) ? "X" : key;
         }
 
         private void SetReadyState(bool ready, GeometricStone candidate)
@@ -197,7 +209,7 @@ namespace Chapter1.BridgePatching
 
         private bool CheckSnapInputPressed()
         {
-            var olly = Object.FindAnyObjectByType<OllyController>();
+            var olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             Gamepad activePad = olly != null ? olly.GetEffectiveGamepad() : (Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current);
 
             // 1. Gamepad: Telekinesis Drop [ButtonNorth / Y] or Pick Up / Interact [ButtonWest / X]
@@ -285,7 +297,7 @@ namespace Chapter1.BridgePatching
             }
 
             // Lepaskan dari telekinesis Olly dengan notifikasi snap khusus (cooldown agar tidak langsung terangkat lagi)
-            var telekinesis = OllyTelekinesis.Instance ?? FindAnyObjectByType<OllyTelekinesis>();
+            var telekinesis = PolyAndOlly.Core.RuntimeEntityRegistry.GetTelekinesis();
             if (telekinesis != null)
             {
                 telekinesis.NotifyObjectSnapped(stoneToSnap.GetComponent<Rigidbody>());
@@ -295,6 +307,10 @@ namespace Chapter1.BridgePatching
             stoneToSnap.SnapToSocket(SnapPoint, () =>
             {
                 PlaySnapSound();
+                Vector3 fxPos = SnapPoint != null ? SnapPoint.position : transform.position;
+                VFXManager.Play(VFXId.SocketSnap, fxPos, Vector3.up, 1.05f);
+                AudioManager.Library?.vfxComboChime?.PlayAt(fxPos, 0.80f);
+                GameFeelManager.TriggerRumble(PlayerType.Olly, 0.24f, 0.42f, 0.12f);
                 OnSocketFilled?.Invoke(this);
             });
         }
@@ -338,13 +354,7 @@ namespace Chapter1.BridgePatching
         #region Camera Prompt Helper
         private Camera GetActiveCameraForPrompt()
         {
-            GameObject ollyCam = GameObject.Find("Olly Camera");
-            if (ollyCam != null)
-            {
-                var c = ollyCam.GetComponent<Camera>();
-                if (c != null && c.isActiveAndEnabled) return c;
-            }
-            return Camera.main;
+            return PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayerCamera(true);
         }
         #endregion
     }

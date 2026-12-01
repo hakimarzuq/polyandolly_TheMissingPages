@@ -1,9 +1,15 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.SceneManagement;
+using TMPro;
+using PolyAndOlly.Audio;
 using PolyAndOlly.Cameras;
 using PolyAndOlly.Player;
+using PolyAndOlly.UI;
+using PolyAndOlly.VFX;
 using Chapter1.Common;
 using Chapter4.AreaPerimeter;
 
@@ -62,6 +68,13 @@ namespace Chapter5.Ending
         private bool _showVictoryPanel = false;
         private float _endingTimer = 0f;
         private string _cutsceneCaption = "";
+
+        // Tearaway uGUI Ending & Victory Canvas
+        private Canvas _victoryCanvas;
+        private GameObject _cutsceneOverlay;
+        private TMP_Text _cutsceneCaptionText;
+        private GameObject _victoryOverlay;
+        private MenuNavigator _victoryNavigator;
 
         public bool IsGameCompleted => _isGameCompleted;
         public bool IsCutscenePlaying => _isCutscenePlaying;
@@ -144,6 +157,9 @@ namespace Chapter5.Ending
                 }
                 if (victorySpotlight != null) victorySpotlight.enabled = true;
                 if (victoryFireworksParticles != null) victoryFireworksParticles.Play();
+            Vector3 fwPos = giantStorybookObj != null ? giantStorybookObj.transform.position + Vector3.up * 2f : Vector3.up * 2f;
+            VFXManager.Play(VFXId.VictoryFireworks, fwPos, Vector3.up, 1.5f);
+            AudioManager.Library?.vfxConfettiPopper?.PlayAt(fwPos, 0.95f);
                 _showVictoryPanel = true;
             }
         }
@@ -196,6 +212,9 @@ namespace Chapter5.Ending
 
             if (victorySpotlight != null) victorySpotlight.enabled = true;
             if (victoryFireworksParticles != null) victoryFireworksParticles.Play();
+            Vector3 fwPos = giantStorybookObj != null ? giantStorybookObj.transform.position + Vector3.up * 2f : Vector3.up * 2f;
+            VFXManager.Play(VFXId.VictoryFireworks, fwPos, Vector3.up, 1.5f);
+            AudioManager.Library?.vfxConfettiPopper?.PlayAt(fwPos, 0.95f);
 
             float beat1 = 1.05f;
             float t1 = 0f;
@@ -231,6 +250,9 @@ namespace Chapter5.Ending
                 if (cameras[i] != null) cameras[i].AddShakeTrauma(0.32f);
             }
             if (victoryFireworksParticles != null) victoryFireworksParticles.Play();
+            fwPos = giantStorybookObj != null ? giantStorybookObj.transform.position + Vector3.up * 2f : Vector3.up * 2f;
+            VFXManager.Play(VFXId.VictoryFireworks, fwPos, Vector3.up, 1.5f);
+            AudioManager.Library?.vfxConfettiPopper?.PlayAt(fwPos, 0.95f);
             if (audioSource != null)
             {
                 AudioClip chime = Chapter4AudioSynth.GetChalkSuccessClip();
@@ -283,82 +305,229 @@ namespace Chapter5.Ending
                 {
                     giantStorybookObj.transform.Rotate(0f, 12f * Time.deltaTime, 0f, Space.Self);
                 }
+
+                SyncTearawayVictoryUI();
             }
         }
 
-        private void OnGUI()
+        private void SyncTearawayVictoryUI()
         {
-            if (!_isGameCompleted) return;
+            EnsureTearawayVictoryCanvas();
+            if (_victoryCanvas == null) return;
 
-            if (_isCutscenePlaying && !_showVictoryPanel)
+            bool showCutscene = _isCutscenePlaying && !_showVictoryPanel;
+            if (_cutsceneOverlay != null)
             {
-                // Letterbox sinematik lembut & subtitle narasi ending
-                float barH = 54f;
-                GUI.color = new Color(0.05f, 0.06f, 0.10f, 0.88f);
-                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, barH), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(0f, Screen.height - barH - 28f, Screen.width, barH + 28f), Texture2D.whiteTexture);
+                if (_cutsceneOverlay.activeSelf != showCutscene) _cutsceneOverlay.SetActive(showCutscene);
+                if (showCutscene && _cutsceneCaptionText != null) _cutsceneCaptionText.text = _cutsceneCaption;
+            }
 
-                GUI.color = new Color(1f, 0.92f, 0.48f, 1f);
-                GUIStyle capStyle = new GUIStyle(GUI.skin.label)
+            if (_victoryOverlay != null)
+            {
+                if (_victoryOverlay.activeSelf != _showVictoryPanel)
                 {
-                    alignment = TextAnchor.MiddleCenter,
-                    fontSize = 18,
-                    fontStyle = FontStyle.Bold
-                };
-                GUI.Label(new Rect(24f, Screen.height - barH - 22f, Screen.width - 48f, 44f), _cutsceneCaption, capStyle);
-                GUI.color = Color.white;
-                return;
+                    _victoryOverlay.SetActive(_showVictoryPanel);
+                    if (_showVictoryPanel)
+                    {
+                        Cursor.lockState = CursorLockMode.None;
+                        Cursor.visible = true;
+                        if (_victoryNavigator != null) _victoryNavigator.SelectFirstValidButton(0);
+                    }
+                }
             }
+        }
 
-            if (!_showVictoryPanel) return;
+        public void ShowVictoryPreviewImmediate()
+        {
+            _isGameCompleted = true;
+            _isCutscenePlaying = false;
+            _showVictoryPanel = true;
+            SyncTearawayVictoryUI();
+        }
 
-            float w = 590f;
-            float h = 445f;
-            float x = (Screen.width - w) * 0.5f;
-            float y = (Screen.height - h) * 0.5f;
+        private void EnsureTearawayVictoryCanvas()
+        {
+            if (_victoryCanvas != null) return;
 
-            GUI.Box(new Rect(x, y, w, h), "");
-            GUI.Box(new Rect(x + 6f, y + 6f, w - 12f, h - 12f), string.IsNullOrEmpty(victoryWindowTitle) ? "POLY & OLLY — THE MISSING PAGES (TAMAT)" : victoryWindowTitle);
+            GameObject canvasGo = new GameObject("TearawayVictoryCanvas", typeof(RectTransform));
+            canvasGo.transform.SetParent(transform, false);
+            _victoryCanvas = canvasGo.AddComponent<Canvas>();
+            _victoryCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _victoryCanvas.sortingOrder = 150;
 
-            GUI.color = new Color(1f, 0.9f, 0.35f);
-            GUI.Label(new Rect(x + 28f, y + 52f, w - 56f, 34f), string.IsNullOrEmpty(victoryHeadline) ? "SELAMAT! KERTAS AJAIB TERAKHIR TELAH MENYATU KEMBALI!" : victoryHeadline, GUI.skin.box);
-            GUI.color = Color.white;
+            CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
 
-            string recap = string.IsNullOrEmpty(victoryRecapBody)
-                ? "• Chapter 1: Jembatan Kaca & Pengenalan Bangun Datar\n" +
-                  "• Chapter 2: Wahana Kapsul & Sifat-Sifat Bangun Datar\n" +
-                  "• Chapter 3: Jaring-Jaring Bangun Ruang & Pabrik Konstruksi\n" +
-                  "• Chapter 4: Keliling dan Luas Kebun, Sumur, & Kolam Ikan Desa\n" +
-                  "• Chapter 5: Luas Permukaan & Volume + Klimaks Vacuum Co-op Pohon Raksasa"
-                : victoryRecapBody;
+            Sprite spHeaderRibbon = TearawayHudThemeHelper.LoadSprite("Victory/victory_header_ribbon");
+            Sprite spCardBg = TearawayHudThemeHelper.LoadSprite("Victory/victory_card_bg");
+            Sprite spBtnGreen = TearawayHudThemeHelper.LoadSprite("Victory/victory_btn_green");
+            Sprite spBtnBlue = TearawayHudThemeHelper.LoadSprite("Victory/victory_btn_blue");
+            Sprite spBtnRed = TearawayHudThemeHelper.LoadSprite("Victory/victory_btn_red");
+            Sprite spSubRibbon = TearawayHudThemeHelper.LoadSprite("Victory/victory_subtitle_ribbon");
 
-            GUI.Label(new Rect(x + 28f, y + 96f, w - 56f, 114f), recap);
+            // 1. Cutscene Subtitle Overlay (during cinematic book assembly)
+            _cutsceneOverlay = new GameObject("CutsceneSubtitleOverlay", typeof(RectTransform));
+            _cutsceneOverlay.transform.SetParent(canvasGo.transform, false);
+            SetStretch(_cutsceneOverlay.GetComponent<RectTransform>());
 
-            GUI.color = new Color(0.55f, 0.95f, 1f);
-            GUI.Label(
-                new Rect(x + 28f, y + 218f, w - 56f, 52f),
-                string.IsNullOrEmpty(victoryClosingBox)
-                    ? "Buku The Missing Pages kini telah utuh kembali berkat kerja sama\nPoly dan Olly menghitung bangun ruang & mengoperasikan Mesin Vacuum!"
-                    : victoryClosingBox,
-                GUI.skin.box);
-            GUI.color = Color.white;
+            GameObject subRibbonObj = new GameObject("SubtitleRibbon", typeof(RectTransform));
+            subRibbonObj.transform.SetParent(_cutsceneOverlay.transform, false);
+            SetCenter(subRibbonObj.GetComponent<RectTransform>(), 0f, -430f, 1420f, 134f);
+            Image subRibbonImg = subRibbonObj.AddComponent<Image>();
+            if (spSubRibbon != null) { subRibbonImg.sprite = spSubRibbon; subRibbonImg.color = Color.white; subRibbonImg.preserveAspect = true; }
+            else subRibbonImg.color = new Color(0.14f, 0.10f, 0.07f, 0.92f);
 
-            GUI.color = new Color(0.45f, 0.95f, 0.55f);
-            if (GUI.Button(new Rect(x + 75f, y + 286f, w - 150f, 42f), string.IsNullOrEmpty(btnReplayFromChapter1) ? "Main Lagi dari Chapter 1" : btnReplayFromChapter1))
+            _cutsceneCaptionText = CreateTmp("CutsceneCaptionText", subRibbonObj.transform, 24f, FontStyles.Bold, TearawayHudThemeHelper.PaperCream, TextAlignmentOptions.Center);
+            SetStretch(_cutsceneCaptionText.GetComponent<RectTransform>(), 48f, 16f);
+            _cutsceneOverlay.SetActive(false);
+
+            // 2. Tearaway Grand Victory Celebration Screen (11_Ch5_Victory_Ending_Screen)
+            _victoryOverlay = new GameObject("VictoryCelebrationOverlay", typeof(RectTransform));
+            _victoryOverlay.transform.SetParent(canvasGo.transform, false);
+            SetStretch(_victoryOverlay.GetComponent<RectTransform>());
+            Image scrim = _victoryOverlay.AddComponent<Image>();
+            scrim.color = new Color(0.08f, 0.05f, 0.03f, 0.68f);
+
+            // Top Celebration Ribbon
+            GameObject headerObj = new GameObject("VictoryHeaderRibbon", typeof(RectTransform));
+            headerObj.transform.SetParent(_victoryOverlay.transform, false);
+            SetCenter(headerObj.GetComponent<RectTransform>(), 0f, 434f, 1340f, 128f);
+            Image headerImg = headerObj.AddComponent<Image>();
+            if (spHeaderRibbon != null) { headerImg.sprite = spHeaderRibbon; headerImg.color = Color.white; headerImg.preserveAspect = true; }
+            else headerImg.color = TearawayHudThemeHelper.CrimsonRibbon;
+
+            TMP_Text headerTxt = CreateTmp("HeaderTitle", headerObj.transform, 33f, FontStyles.Bold, TearawayHudThemeHelper.PaperCream, TextAlignmentOptions.Center);
+            SetStretch(headerTxt.GetComponent<RectTransform>(), 40f, 12f);
+            headerTxt.text = string.IsNullOrEmpty(victoryWindowTitle) ? "POLY & OLLY — THE MISSING PAGES (TAMAT)" : victoryWindowTitle;
+
+            // Center Storybook Card (1554x778)
+            GameObject cardObj = new GameObject("VictoryCard", typeof(RectTransform));
+            cardObj.transform.SetParent(_victoryOverlay.transform, false);
+            SetCenter(cardObj.GetComponent<RectTransform>(), 0f, -38f, 1520f, 760f);
+            Image cardImg = cardObj.AddComponent<Image>();
+            if (spCardBg != null) { cardImg.sprite = spCardBg; cardImg.color = Color.white; cardImg.preserveAspect = true; }
+            else cardImg.color = TearawayHudThemeHelper.PaperCream;
+
+            // Left Blue Torn Card Header & 5 Chapter Recap Rows
+            TMP_Text recapHead = CreateTmp("RecapHeader", cardObj.transform, 19f, FontStyles.Bold, TearawayHudThemeHelper.PaperCream, TextAlignmentOptions.Center);
+            SetCenter(recapHead.GetComponent<RectTransform>(), -260f, 198f, 320f, 40f);
+            recapHead.text = "REKAP PETUALANGAN";
+
+            string[] chapterLines = string.IsNullOrEmpty(victoryRecapBody)
+                ? new[]
+                {
+                    "Jembatan Kaca & Pengenalan Bangun Datar",
+                    "Wahana Kapsul & Sifat-Sifat Bangun Datar",
+                    "Jaring-Jaring Bangun Ruang & Pabrik Konstruksi",
+                    "Keliling dan Luas Kebun, Sumur, & Kolam Desa",
+                    "Luas Permukaan, Volume & Klimaks Vacuum Co-op"
+                }
+                : victoryRecapBody.Split('\n');
+
+            float[] rowYs = { 130f, 65f, 0f, -65f, -130f };
+            for (int i = 0; i < 5; i++)
             {
-                SceneManager.LoadScene(SceneTransitionTrigger.ResolveNextSceneName("SC_Chapter1-Revisi"));
+                string badgeTxt = $"Ch {i + 1}";
+                TMP_Text chBadge = CreateTmp($"ChBadge_{i + 1}", cardObj.transform, 17f, FontStyles.Bold, TearawayHudThemeHelper.InkSepia, TextAlignmentOptions.Center);
+                SetCenter(chBadge.GetComponent<RectTransform>(), -574f, rowYs[i], 122f, 42f);
+                chBadge.text = badgeTxt;
+
+                string desc = i < chapterLines.Length ? chapterLines[i].Replace("•", "").Trim() : "";
+                if (desc.StartsWith($"Chapter {i + 1}:", StringComparison.OrdinalIgnoreCase))
+                    desc = desc.Substring($"Chapter {i + 1}:".Length).Trim();
+
+                TMP_Text chDesc = CreateTmp($"ChDesc_{i + 1}", cardObj.transform, 18.5f, FontStyles.Bold, TearawayHudThemeHelper.InkSepia, TextAlignmentOptions.Left);
+                SetCenter(chDesc.GetComponent<RectTransform>(), -182f, rowYs[i], 620f, 44f);
+                chDesc.text = desc;
             }
 
-            GUI.color = Color.white;
-            if (GUI.Button(new Rect(x + 115f, y + 338f, w - 230f, 34f), string.IsNullOrEmpty(btnReplayChapter5) ? "Ulangi Chapter 5" : btnReplayChapter5))
-            {
-                SceneManager.LoadScene(SceneTransitionTrigger.ResolveNextSceneName("SC_Chapter5-Revisi"));
-            }
+            // Right Yellow Torn Card Header & Closing Message
+            TMP_Text closeHead = CreateTmp("ClosingHeader", cardObj.transform, 19f, FontStyles.Bold, TearawayHudThemeHelper.PaperCream, TextAlignmentOptions.Center);
+            SetCenter(closeHead.GetComponent<RectTransform>(), 434f, 198f, 300f, 40f);
+            closeHead.text = "SELAMAT! TAMAT!";
 
-            if (GUI.Button(new Rect(x + 115f, y + 380f, w - 230f, 32f), string.IsNullOrEmpty(btnBackToMainMenu) ? "Kembali ke Menu Utama" : btnBackToMainMenu))
-            {
-                SceneManager.LoadScene("SC_MainMenu");
-            }
+            TMP_Text closeTxt = CreateTmp("ClosingMessage", cardObj.transform, 20f, FontStyles.Bold, TearawayHudThemeHelper.InkSepia, TextAlignmentOptions.Center);
+            SetCenter(closeTxt.GetComponent<RectTransform>(), 434f, -44f, 420f, 220f);
+            closeTxt.text = (string.IsNullOrEmpty(victoryHeadline) ? "SELAMAT!" : victoryHeadline) + "\n\n" +
+                            (string.IsNullOrEmpty(victoryClosingBox)
+                                ? "Buku The Missing Pages kini telah utuh kembali berkat kerja sama Poly dan Olly!"
+                                : victoryClosingBox);
+
+            // Bottom 3 Craft Action Buttons
+            Button bCh1 = CreateVictoryButton("Btn_ReplayCh1", cardObj.transform, spBtnGreen,
+                string.IsNullOrEmpty(btnReplayFromChapter1) ? "Main Lagi dari Chapter 1" : btnReplayFromChapter1,
+                -452f, -268f, 425f, 104f, () => SceneManager.LoadScene(SceneTransitionTrigger.ResolveNextSceneName("SC_Chapter1-Revisi")));
+
+            Button bCh5 = CreateVictoryButton("Btn_ReplayCh5", cardObj.transform, spBtnBlue,
+                string.IsNullOrEmpty(btnReplayChapter5) ? "Ulangi Chapter 5" : btnReplayChapter5,
+                0f, -268f, 425f, 104f, () => SceneManager.LoadScene(SceneTransitionTrigger.ResolveNextSceneName("SC_Chapter5-Revisi")));
+
+            Button bMenu = CreateVictoryButton("Btn_MainMenu", cardObj.transform, spBtnRed,
+                string.IsNullOrEmpty(btnBackToMainMenu) ? "Kembali ke Menu Utama" : btnBackToMainMenu,
+                452f, -268f, 425f, 104f, () => SceneManager.LoadScene("SC_MainMenu"));
+
+            _victoryNavigator = _victoryOverlay.AddComponent<MenuNavigator>();
+            var field = typeof(MenuNavigator).GetField("menuButtons", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (field != null) field.SetValue(_victoryNavigator, new List<Button> { bCh1, bCh5, bMenu });
+            var scaleField = typeof(MenuNavigator).GetField("useScaleHighlight", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (scaleField != null) scaleField.SetValue(_victoryNavigator, true);
+            var colorField = typeof(MenuNavigator).GetField("useColorHighlight", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (colorField != null) colorField.SetValue(_victoryNavigator, false);
+
+            _victoryOverlay.SetActive(false);
+        }
+
+        private Button CreateVictoryButton(string name, Transform parent, Sprite sprite, string label, float x, float y, float w, float h, Action onClick)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            SetCenter(go.GetComponent<RectTransform>(), x, y, w, h);
+            Image img = go.AddComponent<Image>();
+            if (sprite != null) { img.sprite = sprite; img.color = Color.white; img.preserveAspect = true; }
+            else img.color = TearawayHudThemeHelper.LeafGreen;
+
+            Button btn = go.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(() => onClick?.Invoke());
+
+            TMP_Text txt = CreateTmp("Label", go.transform, 21f, FontStyles.Bold, TearawayHudThemeHelper.PaperCream, TextAlignmentOptions.Center);
+            SetStretch(txt.GetComponent<RectTransform>(), 16f, 8f);
+            txt.text = label;
+            return btn;
+        }
+
+        private static TMP_Text CreateTmp(string name, Transform parent, float size, FontStyles style, Color color, TextAlignmentOptions align)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            TMP_Text tmp = go.AddComponent<TextMeshProUGUI>();
+            tmp.fontSize = size;
+            tmp.fontStyle = style;
+            tmp.color = color;
+            tmp.alignment = align;
+            tmp.extraPadding = true;
+            return tmp;
+        }
+
+        private static void SetCenter(RectTransform rt, float x, float y, float w, float h)
+        {
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        private static void SetStretch(RectTransform rt, float padX = 0f, float padY = 0f)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = new Vector2(padX, padY);
+            rt.offsetMax = new Vector2(-padX, -padY);
         }
     }
 }

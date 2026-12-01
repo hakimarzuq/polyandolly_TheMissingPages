@@ -21,6 +21,7 @@ namespace PolyAndOlly.Player
 
         private Rigidbody targetedObject;
         private bool isHoldingObject;
+        private readonly Collider[] _legacyOverlapBuffer = new Collider[32];
 
         [Header("Telekinesis Movement & Animation Settings")]
         [Tooltip("Multiplier kecepatan jalan saat Telekinesis aktif (0.75 = melambat sedikit sebesar 25%).")]
@@ -59,6 +60,18 @@ namespace PolyAndOlly.Player
             doubleJumpForce = 3.2f;
             groundDistance = 0.2f;
             telekinesisWalkSpeedMultiplier = 0.75f;
+        }
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            PolyAndOlly.Core.RuntimeEntityRegistry.Register(this);
+        }
+
+        protected override void OnDisable()
+        {
+            PolyAndOlly.Core.RuntimeEntityRegistry.Unregister(this);
+            base.OnDisable();
         }
 
         protected override void Awake()
@@ -307,13 +320,10 @@ namespace PolyAndOlly.Player
             Collider[] heldColliders = heldRb.GetComponentsInChildren<Collider>();
             if (heldColliders == null || heldColliders.Length == 0) return;
 
-#if UNITY_6000_0_OR_NEWER
-            BasePlayerController[] players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Include);
-#else
-            BasePlayerController[] players = Object.FindObjectsOfType<BasePlayerController>(true);
-#endif
-            foreach (var player in players)
+            var players = PolyAndOlly.Core.RuntimeEntityRegistry.GetPlayers();
+            for (int pIdx = 0; pIdx < players.Count; pIdx++)
             {
+                var player = players[pIdx];
                 if (player == null) continue;
                 Collider[] playerColliders = player.GetComponentsInChildren<Collider>();
                 foreach (var hCol in heldColliders)
@@ -418,9 +428,10 @@ namespace PolyAndOlly.Player
 
         private void TryGrabObject()
         {
-            Collider[] hits = Physics.OverlapSphere(transform.position, telekinesisRange, telekinesisLayer);
-            foreach (var hit in hits)
+            int hitCount = Physics.OverlapSphereNonAlloc(transform.position, telekinesisRange, _legacyOverlapBuffer, telekinesisLayer);
+            for (int i = 0; i < hitCount; i++)
             {
+                var hit = _legacyOverlapBuffer[i];
                 if (hit == null) continue;
                 if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
 

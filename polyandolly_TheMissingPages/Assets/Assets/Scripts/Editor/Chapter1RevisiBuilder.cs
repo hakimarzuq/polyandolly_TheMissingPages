@@ -437,6 +437,8 @@ namespace PolyAndOlly.EditorTools
             plaqueTmp.color = Color.white;
 
             var monumentComp = monument.AddComponent<GeometryStudyMonument>();
+            int missingMonumentSprites = 0;
+            TearawayMateriUnityIntegrator.ApplyChapter1MonumentMaterial(monumentComp, ref missingMonumentSprites);
 
             // 4. Tombol Slam Seukuran Karakter (Diameter Cap 0.65m, Rim 0.85m)
             GameObject slamBtnGO = new GameObject("SlamButton_StudyMonument");
@@ -488,6 +490,24 @@ namespace PolyAndOlly.EditorTools
             if (existing != null)
             {
                 UnityEngine.Object.DestroyImmediate(existing);
+            }
+
+            // Gunakan prefab StudyGuideCanvas Tearaway bila tersedia agar tidak kembali ke UI biru tua lama
+            GameObject tearawayPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Assets/Prefabs/StudyMonument/StudyGuideCanvas.prefab");
+            if (tearawayPrefab != null)
+            {
+                GameObject instance = PrefabUtility.InstantiatePrefab(tearawayPrefab) as GameObject;
+                if (instance != null)
+                {
+                    instance.name = "StudyGuideCanvas";
+                    Canvas prefabCanvas = instance.GetComponent<Canvas>();
+                    if (prefabCanvas != null && prefabCanvas.sortingOrder < 95)
+                    {
+                        prefabCanvas.sortingOrder = 95;
+                    }
+                    EditorUtility.SetDirty(instance);
+                    return;
+                }
             }
 
             GameObject canvasGO = new GameObject("StudyGuideCanvas");
@@ -1406,6 +1426,8 @@ namespace PolyAndOlly.EditorTools
             // Controller
             PhaseCheckpointGateController controller = gateSystemGO.AddComponent<PhaseCheckpointGateController>();
             controller.SetupController(phaseIndex, doorGO.transform, doorCol, leftPad, rightPad);
+            int missingGateSprites = 0;
+            TearawayMateriUnityIntegrator.ApplyChapter1GateMaterial(controller, ref missingGateSprites);
 
             return controller;
         }
