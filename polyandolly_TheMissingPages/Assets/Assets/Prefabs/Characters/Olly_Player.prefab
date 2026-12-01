@@ -3232,8 +3232,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   isGrounded: 0
-  jumpForce: 8
-  maxJumps: 1
+  jumpForce: 4.5
+  maxJumps: 2
   jumpCount: 0
   jumpBufferTime: 0.2
   playerInput: {fileID: 0}
@@ -3259,7 +3259,7 @@ MonoBehaviour:
   activePlatformVelocity: {x: 0, y: 0, z: 0}
   hasExplicitInputProfile: 0
   assignedInputSource: 0
-  doubleJumpForce: 8.5
+  doubleJumpForce: 3.2
   telekinesis: {fileID: 0}
   telekinesisRange: 8
   telekinesisLayer:

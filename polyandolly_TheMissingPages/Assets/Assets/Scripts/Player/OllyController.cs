@@ -7,7 +7,7 @@ namespace PolyAndOlly.Player
     {
         [Header("Olly Ability - Double Jump")]
         [Tooltip("Force applied on the second (mid-air) jump. If <= 0, jumpForce is used.")]
-        [SerializeField] private float doubleJumpForce = 8.5f;
+        [SerializeField] private float doubleJumpForce = 3.2f;
 
         [Header("Olly Special Ability - Telekinesis Module")]
         [Tooltip("Dedicated telekinesis controller. If unassigned, automatically queries GetComponent<OllyTelekinesis>().")]
@@ -48,15 +48,15 @@ namespace PolyAndOlly.Player
         public OllyController()
         {
             playerType = PlayerType.Olly;
-            maxJumps = 1;
+            maxJumps = 2;
         }
 
         private void Reset()
         {
             playerType = PlayerType.Olly;
-            maxJumps = 1;
-            jumpForce = 8.0f;
-            doubleJumpForce = 8.5f;
+            maxJumps = 2;
+            jumpForce = 4.5f;
+            doubleJumpForce = 3.2f;
             groundDistance = 0.2f;
             telekinesisWalkSpeedMultiplier = 0.75f;
         }
@@ -65,7 +65,7 @@ namespace PolyAndOlly.Player
         {
             Instance = this;
             playerType = PlayerType.Olly;
-            maxJumps = 1; // Olly strictly performs Single Jump only
+            maxJumps = 2; // Olly can perform up to 2 jumps (Ground + Double Jump)
             base.Awake();
 
             if (telekinesis == null)
@@ -180,8 +180,7 @@ namespace PolyAndOlly.Player
         }
 
         /// <summary>
-        /// Olly override: strictly Single Jump only when grounded and not using Telekinesis.
-        /// Mid-air Double Jump is disabled for Olly.
+        /// Olly override: supports Ground Jump and mid-air Double Jump when not using Telekinesis.
         /// </summary>
         public override bool CanJump()
         {
@@ -189,7 +188,12 @@ namespace PolyAndOlly.Player
 
             if (Time.time - lastJumpTime < minJumpInterval) return false;
 
-            return isGrounded && jumpCount == 0;
+            if (isGrounded)
+            {
+                return maxJumps > 0;
+            }
+
+            return jumpCount >= 1 && jumpCount < maxJumps;
         }
 
         public override void TryJump()
@@ -215,30 +219,51 @@ namespace PolyAndOlly.Player
         }
 
         /// <summary>
-        /// Executes Olly's single ground jump.
+        /// Executes Olly's ground jump or mid-air double jump.
         /// </summary>
         public override void ExecuteJump()
         {
-            if (IsTelekinesisActive || !isGrounded || jumpCount > 0) return;
+            bool isDoubleJump = (!isGrounded || jumpCount > 0);
+            if (IsTelekinesisActive) return;
+            if (!isDoubleJump && (!isGrounded || jumpCount > 0)) return;
+            if (isDoubleJump && (jumpCount < 1 || jumpCount >= maxJumps)) return;
 
             lastJumpTime = Time.time;
 
+            float force = (isDoubleJump && DoubleJumpForce > 0f) ? DoubleJumpForce : jumpForce;
             Vector3 currentVel = GetLinearVelocity();
-            SetLinearVelocity(new Vector3(currentVel.x, jumpForce, currentVel.z));
+            SetLinearVelocity(new Vector3(currentVel.x, force, currentVel.z));
 
-            jumpCount = 1;
+            jumpCount++;
             isGrounded = false;
             jumpBufferTimer = 0f;
 
-            if (animator != null && hasJumpTriggerParam)
+            if (animator != null)
             {
-                animator.ResetTrigger(jumpTriggerParam);
-                animator.SetTrigger(jumpTriggerParam);
+                if (hasJumpTriggerParam) animator.ResetTrigger(jumpTriggerHash);
+                if (hasDoubleJumpTriggerParam) animator.ResetTrigger(doubleJumpTriggerHash);
+
+                if (isDoubleJump)
+                {
+                    if (hasDoubleJumpTriggerParam)
+                    {
+                        animator.SetTrigger(doubleJumpTriggerHash);
+                    }
+                    else if (hasJumpTriggerParam)
+                    {
+                        animator.SetTrigger(jumpTriggerHash);
+                    }
+                }
+                else if (hasJumpTriggerParam)
+                {
+                    animator.SetTrigger(jumpTriggerHash);
+                }
             }
 
             if (showDebugInput)
             {
-                Debug.Log($"<color=cyan>[Olly] Ground Jump executed! jumpCount: {jumpCount}, isGrounded: {isGrounded}, force: {jumpForce}</color>");
+                string kind = isDoubleJump ? "Double Jump" : "Ground Jump";
+                Debug.Log($"<color=cyan>[Olly] {kind} executed! jumpCount: {jumpCount}, isGrounded: {isGrounded}, force: {force}</color>");
             }
         }
 
