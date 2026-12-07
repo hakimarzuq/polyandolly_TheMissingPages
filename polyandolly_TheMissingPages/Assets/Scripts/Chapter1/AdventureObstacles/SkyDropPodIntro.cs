@@ -20,12 +20,40 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private float podAscendHeight = 24.0f;
         [SerializeField] private SimpleCheckpoint expectedStartCheckpoint;
 
+        [Header("Modular Swappable Vehicle (Glider / Any Prefab)")]
+        [Tooltip("Opsional: Drag prefab kendaraan apa saja (mis. Glider, Kereta Luncur, Perahu) untuk menggantikan Drop Pod bawaan.")]
+        [SerializeField] private GameObject customVehiclePrefab;
+        [Tooltip("Opsional: Jika diisi objek di Scene Hierarchy, animasi akan menerbangkan objek Scene tersebut langsung lalu memarkirkannya di posisinya.")]
+        [SerializeField] private Transform sceneVehicleAnchor;
+        [SerializeField] private bool sharedSingleVehicleMode = false;
+        [SerializeField] private bool keepVehicleAfterLanding = false;
+        [SerializeField] private Vector3 approachOffset = new Vector3(-16f, 24f, -38f);
+        [SerializeField] private Vector3 polySeatLocalOffset = new Vector3(-0.62f, 0.92f, 0.45f);
+        [SerializeField] private Vector3 ollySeatLocalOffset = new Vector3(0.62f, 0.92f, -0.35f);
+        [SerializeField] private Vector3 landedRotationEuler = new Vector3(6f, 12f, -4f);
+        [SerializeField] private Color landingPuffColor = new Color(0.90f, 0.96f, 1.0f);
+
         private bool _hasPlayed = false;
 
         public void Configure(SimpleCheckpoint startCheckpoint, float height = 22.0f, float duration = 2.4f)
         {
             expectedStartCheckpoint = startCheckpoint;
             dropHeight = height;
+            dropDuration = duration;
+        }
+
+        public void ConfigureSharedVehicle(
+            SimpleCheckpoint startCheckpoint,
+            GameObject vehiclePrefab,
+            Transform sceneAnchor,
+            bool stayLanded = true,
+            float duration = 2.8f)
+        {
+            expectedStartCheckpoint = startCheckpoint;
+            customVehiclePrefab = vehiclePrefab;
+            sceneVehicleAnchor = sceneAnchor;
+            sharedSingleVehicleMode = true;
+            keepVehicleAfterLanding = stayLanded;
             dropDuration = duration;
         }
 
@@ -53,7 +81,210 @@ namespace Chapter1.AdventureObstacles
             if (poly == null && olly == null) yield break;
 
             _hasPlayed = true;
-            yield return StartCoroutine(PlayDualDropRoutine(poly, olly));
+            if (sharedSingleVehicleMode || sceneVehicleAnchor != null)
+            {
+                yield return StartCoroutine(PlaySharedVehicleGlideRoutine(poly, olly));
+            }
+            else
+            {
+                yield return StartCoroutine(PlayDualDropRoutine(poly, olly));
+            }
+        }
+
+        private IEnumerator PlaySharedVehicleGlideRoutine(PolyController poly, OllyController olly)
+        {
+            bool ownsSpawnedVehicle = false;
+            GameObject vehicleObj = null;
+            Quaternion targetLandRot = Quaternion.Euler(landedRotationEuler);
+            Vector3 polyStart = poly != null ? poly.transform.position : Vector3.zero;
+            Vector3 ollyStart = olly != null ? olly.transform.position : Vector3.zero;
+            Vector3 midpoint = (poly != null && olly != null)
+                ? (polyStart + ollyStart) * 0.5f
+                : (poly != null ? polyStart : ollyStart);
+            Vector3 vehicleLandPos = midpoint - Vector3.forward * 4.5f;
+
+            if (sceneVehicleAnchor != null)
+            {
+                vehicleObj = sceneVehicleAnchor.gameObject;
+                vehicleLandPos = sceneVehicleAnchor.position;
+                targetLandRot = sceneVehicleAnchor.rotation;
+            }
+            else
+            {
+                if (customVehiclePrefab != null)
+                {
+                    vehicleObj = Instantiate(customVehiclePrefab, vehicleLandPos, targetLandRot, transform);
+                    vehicleObj.name = customVehiclePrefab.name + "_Runtime";
+                }
+                else
+                {
+                    vehicleObj = CreateBipedStyleDropPod("SharedDropVehicle", landingPuffColor);
+                }
+                ownsSpawnedVehicle = true;
+            }
+
+            // Matikan collider kendaraan dulu SEBELUM raycast ground agar tidak mendeteksi sayap/atapnya sendiri!
+            var temporarilyDisabledCols = new System.Collections.Generic.List<Collider>();
+            if (vehicleObj != null)
+            {
+                foreach (var c in vehicleObj.GetComponentsInChildren<Collider>(true))
+                {
+                    if (c != null && c.enabled)
+                    {
+                        c.enabled = false;
+                        temporarilyDisabledCols.Add(c);
+                    }
+                }
+            }
+
+            Vector3 polyLandPos = polyStart;
+            Vector3 ollyLandPos = ollyStart;
+            polyLandPos.y = ResolveGroundY(polyLandPos, 0.1f);
+            ollyLandPos.y = ResolveGroundY(ollyLandPos, 0.1f);
+            vehicleLandPos.y = ResolveGroundY(vehicleLandPos, 0.0f);
+
+            LockCharacterForDrop(poly, true);
+            LockCharacterForDrop(olly, true);
+
+            AudioSource fallLoopSrc = null;
+            try
+            {
+                var lib = PolyAndOlly.Audio.AudioManager.Library;
+                if (Application.isPlaying && lib != null && lib.ch1DropPodFallLoop != null)
+                {
+                    fallLoopSrc = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch1DropPodFallLoop, 0.55f, 5f, 60f, 0f);
+                    fallLoopSrc?.Play();
+                }
+
+                Vector3 startPos = vehicleLandPos + approachOffset;
+                Vector3 approachDir = (vehicleLandPos - startPos);
+                approachDir.y = 0f;
+                Quaternion flightBaseRot = approachDir.sqrMagnitude > 0.01f
+                    ? Quaternion.LookRotation(approachDir.normalized, Vector3.up)
+                    : targetLandRot;
+
+                float dur = Mathf.Max(0.9f, dropDuration);
+                float elapsed = 0f;
+                while (elapsed < dur)
+                {
+                    elapsed += Time.deltaTime;
+                    float u = Mathf.Clamp01(elapsed / dur);
+                    float glideHorizontal = 1f - Mathf.Pow(1f - u, 1.85f);
+                    float glideVertical = 1f - Mathf.Pow(1f - u, 2.35f);
+
+                    Vector3 curPos = new Vector3(
+                        Mathf.Lerp(startPos.x, vehicleLandPos.x, glideHorizontal),
+                        Mathf.Lerp(startPos.y, vehicleLandPos.y, glideVertical),
+                        Mathf.Lerp(startPos.z, vehicleLandPos.z, glideHorizontal)
+                    );
+
+                    float bankRoll = Mathf.Sin(u * Mathf.PI * 2.2f) * (1f - u) * 14f;
+                    float pitchAngle = Mathf.Lerp(-12f, 4f, u) * (1f - u * 0.5f);
+                    Quaternion flightRot = flightBaseRot * Quaternion.Euler(pitchAngle, 0f, bankRoll);
+                    Quaternion curRot = Quaternion.Slerp(flightRot, targetLandRot, Mathf.SmoothStep(0.68f, 1f, u));
+
+                    if (vehicleObj != null)
+                    {
+                        vehicleObj.transform.SetPositionAndRotation(curPos, curRot);
+                    }
+
+                    if (poly != null)
+                    {
+                        Vector3 seatWorld = vehicleObj != null ? vehicleObj.transform.TransformPoint(polySeatLocalOffset) : curPos + polySeatLocalOffset;
+                        poly.transform.SetPositionAndRotation(seatWorld, curRot);
+                    }
+                    if (olly != null)
+                    {
+                        Vector3 seatWorld = vehicleObj != null ? vehicleObj.transform.TransformPoint(ollySeatLocalOffset) : curPos + ollySeatLocalOffset;
+                        olly.transform.SetPositionAndRotation(seatWorld, curRot);
+                    }
+
+                    yield return null;
+                }
+
+                if (vehicleObj != null)
+                {
+                    vehicleObj.transform.SetPositionAndRotation(vehicleLandPos, targetLandRot);
+                }
+
+                foreach (var c in temporarilyDisabledCols)
+                {
+                    if (c != null) c.enabled = true;
+                }
+                temporarilyDisabledCols.Clear();
+
+                SpawnLandingPuff(vehicleLandPos + Vector3.forward * 1.2f, landingPuffColor);
+                if (fallLoopSrc != null) fallLoopSrc.Stop();
+                PlayLandingChime();
+
+                // Lompat ringan turun dari glider ke posisi spawn berdampingan di salju
+                Vector3 polyHopStart = poly != null ? poly.transform.position : polyLandPos;
+                Vector3 ollyHopStart = olly != null ? olly.transform.position : ollyLandPos;
+                float hopDur = 0.36f;
+                float hopElapsed = 0f;
+                while (hopElapsed < hopDur)
+                {
+                    hopElapsed += Time.deltaTime;
+                    float h = Mathf.Clamp01(hopElapsed / hopDur);
+                    float arc = Mathf.Sin(h * Mathf.PI) * 0.85f;
+                    if (poly != null)
+                    {
+                        poly.transform.position = Vector3.Lerp(polyHopStart, polyLandPos, h) + Vector3.up * arc;
+                        poly.transform.rotation = Quaternion.Slerp(poly.transform.rotation, Quaternion.identity, h);
+                    }
+                    if (olly != null)
+                    {
+                        olly.transform.position = Vector3.Lerp(ollyHopStart, ollyLandPos, h) + Vector3.up * arc;
+                        olly.transform.rotation = Quaternion.Slerp(olly.transform.rotation, Quaternion.identity, h);
+                    }
+                    yield return null;
+                }
+
+                if (poly != null)
+                {
+                    poly.transform.SetPositionAndRotation(polyLandPos, Quaternion.identity);
+                    SpawnLandingPuff(polyLandPos, landingPuffColor);
+                }
+                if (olly != null)
+                {
+                    olly.transform.SetPositionAndRotation(ollyLandPos, Quaternion.identity);
+                    SpawnLandingPuff(ollyLandPos, landingPuffColor);
+                }
+
+                LockCharacterForDrop(poly, false);
+                LockCharacterForDrop(olly, false);
+
+                if (!keepVehicleAfterLanding && vehicleObj != null)
+                {
+                    float ascendElapsed = 0f;
+                    float ascendDur = Mathf.Max(0.5f, podFloatAwayDuration);
+                    Vector3 vStart = vehicleObj.transform.position;
+                    Vector3 baseScale = vehicleObj.transform.localScale;
+                    while (ascendElapsed < ascendDur)
+                    {
+                        ascendElapsed += Time.deltaTime;
+                        float u = Mathf.Clamp01(ascendElapsed / ascendDur);
+                        float easeIn = u * u;
+                        vehicleObj.transform.position = vStart + Vector3.up * (podAscendHeight * easeIn);
+                        vehicleObj.transform.localScale = baseScale * Mathf.Lerp(1f, 0.15f, easeIn);
+                        yield return null;
+                    }
+                }
+            }
+            finally
+            {
+                LockCharacterForDrop(poly, false);
+                LockCharacterForDrop(olly, false);
+                foreach (var c in temporarilyDisabledCols)
+                {
+                    if (c != null) c.enabled = true;
+                }
+                if (fallLoopSrc != null) Destroy(fallLoopSrc);
+                if (!keepVehicleAfterLanding && ownsSpawnedVehicle && vehicleObj != null)
+                {
+                    Destroy(vehicleObj);
+                }
+            }
         }
 
         private IEnumerator PlayDualDropRoutine(PolyController poly, OllyController olly)

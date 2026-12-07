@@ -69,7 +69,19 @@ namespace Chapter3.CapsuleRide
         private void OnValidate()
         {
             BakePath();
-            EnsureVisualTrackLines();
+#if UNITY_EDITOR
+            if (transform.Find("TrackLine_Lane0_Left") != null)
+            {
+                EnsureVisualTrackLines();
+            }
+            else
+            {
+                UnityEditor.EditorApplication.delayCall += () =>
+                {
+                    if (this != null) EnsureVisualTrackLines();
+                };
+            }
+#endif
         }
 
         private void Update()
@@ -118,7 +130,7 @@ namespace Chapter3.CapsuleRide
             };
 
             string[] laneNames = { "TrackLine_Lane0_Left", "TrackLine_Lane1_Center", "TrackLine_Lane2_Right" };
-            int sampleCount = 81;
+            int sampleCount = 161;
 
             Shader lineShader = Shader.Find("Universal Render Pipeline/Unlit")
                 ?? Shader.Find("Sprites/Default")
@@ -143,8 +155,8 @@ namespace Chapter3.CapsuleRide
                 if (lr == null) lr = lineGo.AddComponent<LineRenderer>();
 
                 lr.useWorldSpace = true;
-                lr.alignment = LineAlignment.TransformZ;
-                lineGo.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                lr.alignment = LineAlignment.View;
+                lineGo.transform.rotation = Quaternion.identity;
                 lr.startWidth = 0.28f;
                 lr.endWidth = 0.28f;
                 lr.numCornerVertices = 4;
@@ -174,7 +186,7 @@ namespace Chapter3.CapsuleRide
                 {
                     float t = s / (float)(sampleCount - 1);
                     Vector3 pt = GetPointOnTrack(t, (float)l, out _);
-                    pt.y = 0.06f; // Sedikit di atas lantai rel agar tidak Z-fighting
+                    pt.y += 0.06f; // Mengikuti kontur 3D roller-coaster di atas permukaan rel
                     lr.SetPosition(s, pt);
                 }
             }
@@ -323,8 +335,9 @@ namespace Chapter3.CapsuleRide
             forwardDir = (nextPos - prevPos).normalized;
             if (forwardDir == Vector3.zero) forwardDir = Vector3.forward;
 
-            // Hitung vektor kanan (normal)
-            Vector3 rightDir = Vector3.Cross(Vector3.up, forwardDir).normalized;
+            // Hitung vektor kanan (normal) secara stabil saat track menanjak atau menukik
+            Vector3 rightDir = Vector3.Cross(Vector3.up, forwardDir);
+            rightDir = rightDir.sqrMagnitude > 1e-6f ? rightDir.normalized : Vector3.right;
 
             // Offset jalur kontinu: 0 = Kiri (-1), 1 = Tengah (0), 2 = Kanan (+1)
             float laneFactor = lane - 1f;

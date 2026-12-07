@@ -902,6 +902,8 @@ namespace Chapter3.CapsuleRide
                 if (gate.OnLane == lane)
                 {
                     Vector3 diff = gate.transform.position - podPos;
+                    // Hindari false crash lintas ketinggian pada lintasan roller-coaster 3D
+                    if (Mathf.Abs(diff.y) > 2.6f) continue;
                     diff.y = 0f;
                     if (diff.sqrMagnitude < 3.24f) // Radius 1.8m
                     {
