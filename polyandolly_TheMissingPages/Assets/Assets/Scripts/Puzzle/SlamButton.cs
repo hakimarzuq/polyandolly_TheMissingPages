@@ -40,9 +40,9 @@ namespace PolyAndOlly.Puzzle
 
         [Header("Events")]
         [Tooltip("Invoked when the button is successfully slammed. Connect doors, bridges, or mechanics here!")]
-        [SerializeField] private UnityEvent onButtonPressed;
+        [SerializeField] private UnityEvent onButtonPressed = new UnityEvent();
         [Tooltip("Invoked when the button pops back up to its original state (if autoReset is enabled).")]
-        [SerializeField] private UnityEvent onButtonReset;
+        [SerializeField] private UnityEvent onButtonReset = new UnityEvent();
 
         [Header("Feedback (Audio, Visual, Particles)")]
         [SerializeField] private AudioSource audioSource;

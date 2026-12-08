@@ -15,15 +15,15 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.36, g: 0.22, b: 0.38, a: 1}
+  m_FogColor: {r: 0.46, g: 0.3, b: 0.48, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0.00095
+  m_FogDensity: 0.0009
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.24, g: 0.28, b: 0.62, a: 1}
-  m_AmbientEquatorColor: {r: 0.44, g: 0.24, b: 0.44, a: 1}
-  m_AmbientGroundColor: {r: 0.11, g: 0.09, b: 0.22, a: 1}
-  m_AmbientIntensity: 0.44
+  m_AmbientSkyColor: {r: 0.48, g: 0.54, b: 0.88, a: 1}
+  m_AmbientEquatorColor: {r: 0.74, g: 0.5, b: 0.68, a: 1}
+  m_AmbientGroundColor: {r: 0.36, g: 0.3, b: 0.52, a: 1}
+  m_AmbientIntensity: 0.95
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 2100000, guid: ab3840ef270c9924f8a30eeb3c57b9ca, type: 2}
@@ -254,8 +254,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -6878,8 +6878,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -15198,8 +15198,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -17408,8 +17408,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -48496,8 +48496,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -64519,8 +64519,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.85, b: 0.62, a: 1}
-  m_Intensity: 4.2
-  m_Range: 24
+  m_Intensity: 7.5
+  m_Range: 34
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -67766,7 +67766,7 @@ ReflectionProbe:
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 0
-  m_IntensityMultiplier: 0.55
+  m_IntensityMultiplier: 0.82
   m_BlendDistance: 1
   m_HDR: 1
   m_BoxProjection: 0
@@ -122463,8 +122463,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.85, b: 0.62, a: 1}
-  m_Intensity: 4.2
-  m_Range: 24
+  m_Intensity: 7.5
+  m_Range: 34
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -132484,8 +132484,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -152740,8 +152740,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -158324,8 +158324,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -160408,7 +160408,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 0.8, b: 0.52, a: 1}
+  m_Color: {r: 1, g: 0.84, b: 0.6, a: 1}
   m_Intensity: 1.5
   m_Range: 10
   m_SpotAngle: 30
@@ -160418,9 +160418,9 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 0.64
-    m_Bias: 0.02
-    m_NormalBias: 0.18
+    m_Strength: 1
+    m_Bias: 0.025
+    m_NormalBias: 0.22
     m_NearPlane: 0.1
     m_CullingMatrixOverride:
       e00: 1
@@ -160471,7 +160471,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1025972860}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.043903157, y: 0.93688214, z: -0.12750405, w: -0.32259434}
+  m_LocalRotation: {x: -0.04699659, y: 0.94386935, z: -0.15371889, w: -0.28856987}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -164607,8 +164607,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -180674,8 +180674,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -213384,8 +213384,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -238024,8 +238024,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -252522,8 +252522,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 0.55, g: 0.92, b: 1, a: 1}
-  m_Intensity: 4.2
-  m_Range: 24
+  m_Intensity: 7.5
+  m_Range: 34
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -254047,8 +254047,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.8, b: 0.46, a: 1}
-  m_Intensity: 3.4
-  m_Range: 11.5
+  m_Intensity: 4.6
+  m_Range: 14
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -304499,8 +304499,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 0.55, g: 0.92, b: 1, a: 1}
-  m_Intensity: 4.2
-  m_Range: 24
+  m_Intensity: 7.5
+  m_Range: 34
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -320791,8 +320791,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 0.55, g: 0.92, b: 1, a: 1}
-  m_Intensity: 4.2
-  m_Range: 24
+  m_Intensity: 7.5
+  m_Range: 34
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -332446,8 +332446,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.85, b: 0.62, a: 1}
-  m_Intensity: 4.2
-  m_Range: 24
+  m_Intensity: 7.5
+  m_Range: 34
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -341705,7 +341705,7 @@ MonoBehaviour:
   canyonSideFanRotors: []
   updraftTrigger: {fileID: 1486966322}
   updraftParticles: {fileID: 2101736094}
-  ribbonVisual: {fileID: 1101556347}
+  ribbonVisual: {fileID: 0}
   statusText: {fileID: 0}
   syncWindowSeconds: 1.8
   updraftRiseSpeed: 14.5

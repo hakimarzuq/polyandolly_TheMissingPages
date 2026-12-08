@@ -86,6 +86,8 @@ namespace Chapter2.CapsuleRide
         [SerializeField] private AudioClip chapterCompleteFanfare;
 
         [Header("Chapter Transition")]
+        [Tooltip("Jika true, langsung transisi ke chapter berikutnya saat kedua kapsul tiba. Nonaktifkan jika masih ada Adventure Zone setelah Fase 3.")]
+        [SerializeField] private bool autoTransitionOnArrival = true;
         [SerializeField] private string nextSceneName = "SC_Chapter3-Revisi";
         [SerializeField] private float transitionDelay = 2.0f;
         [SerializeField] private float fadeDuration = 1.2f;
@@ -356,13 +358,21 @@ namespace Chapter2.CapsuleRide
                         AudioSource.PlayClipAtPoint(chapterCompleteFanfare, transform.position, 1.0f);
                 }
 
-                TriggerChapterCompletion();
+                if (autoTransitionOnArrival)
+                {
+                    TriggerChapterCompletion();
+                }
+                else
+                {
+                    _isCompleted = true;
+                    Debug.Log("<color=cyan>[Fase2QACoopManager]</color> Kedua pemain tiba di Stasiun D! Melanjutkan ke Adventure Zone akhir sebelum Gerbang Chapter 3.");
+                }
             }
         }
 
         private void OnStationCCheckpointActivated()
         {
-            if (!_isTransitioning)
+            if (autoTransitionOnArrival && !_isTransitioning)
             {
                 TriggerChapterCompletion();
             }
