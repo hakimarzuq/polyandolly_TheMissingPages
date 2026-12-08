@@ -547,6 +547,73 @@ def diag_lingkaran(bp, d, w, h, fill_area=False):
     draw_label_pill(d, cx, cy + 230, "Diameter (d = 2r)", f)
 
 
+def diag_selimut_tabung_sumur(bp, d, w, h):
+    """3D cylinder lateral wall unrolling into a 2*pi*r x t rectangle (symbols r, t only)."""
+    cy = h // 2 + 16
+    # Left: 3D cylinder well wall (lateral surface highlighted, caps translucent)
+    lcx = 390
+    rx, ry = 205, 72
+    cyl_h = 440
+    top_y = cy - cyl_h // 2
+    bot_y = cy + cyl_h // 2
+
+    # Warm sandstone lateral body + curved front bottom arc
+    d.rectangle((lcx - rx, top_y, lcx + rx, bot_y), fill=(236, 152, 64, 232))
+    d.ellipse((lcx - rx, bot_y - ry, lcx + rx, bot_y + ry), fill=(236, 152, 64, 235))
+    d.rectangle((lcx - rx + 42, top_y, lcx - rx + 118, bot_y), fill=(252, 206, 130, 120))
+    for frac in (0.25, 0.50, 0.75):
+        my = int(top_y + cyl_h * frac)
+        d.arc((lcx - rx, my - ry // 2, lcx + rx, my + ry // 2), start=0, end=180, fill=(255, 255, 255, 85), width=6)
+
+    d.arc((lcx - rx, bot_y - ry, lcx + rx, bot_y + ry), start=180, end=360, fill=(255, 255, 255, 95), width=5)
+    d.arc((lcx - rx, bot_y - ry, lcx + rx, bot_y + ry), start=0, end=180, fill=(255, 255, 255, 255), width=12)
+    d.line([(lcx - rx, top_y), (lcx - rx, bot_y)], fill=(255, 255, 255, 255), width=12)
+    d.line([(lcx + rx, top_y), (lcx + rx, bot_y)], fill=(255, 255, 255, 255), width=12)
+
+    # Top open ring translucent so focus stays on lateral wall
+    d.ellipse((lcx - rx, top_y - ry, lcx + rx, top_y + ry), fill=(40, 120, 210, 115), outline=(255, 255, 255, 255), width=12)
+    d.line([(lcx, top_y), (lcx + rx, top_y)], fill=(245, 206, 70, 255), width=12)
+    d.ellipse((lcx - 13, top_y - 13, lcx + 13, top_y + 13), fill=(255, 255, 255, 255))
+
+    # Height gauge bar beside cylinder
+    hx = lcx + rx + 34
+    d.line([(hx, top_y), (hx, bot_y)], fill=(245, 206, 70, 255), width=10)
+    d.line([(hx - 14, top_y), (hx + 14, top_y)], fill=(245, 206, 70, 255), width=8)
+    d.line([(hx - 14, bot_y), (hx + 14, bot_y)], fill=(245, 206, 70, 255), width=8)
+
+    # Unroll arrow
+    ax0, ax1 = 720, 845
+    d.line([(ax0, cy), (ax1 - 24, cy)], fill=(255, 255, 255, 255), width=14)
+    d.polygon([(ax1, cy), (ax1 - 44, cy - 26), (ax1 - 44, cy + 26)], fill=(245, 206, 70, 255), outline=(255, 255, 255, 255))
+
+    # Right: Unrolled rectangular sheet (2*pi*r x t) with blueprint hatch
+    x0, x1 = 910, 1580
+    ry0, ry1 = top_y, bot_y
+    d.rectangle((x0, ry0, x1, ry1), fill=(236, 152, 64, 215))
+    hatch = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hatch)
+    rw, rh = x1 - x0, ry1 - ry0
+    for offset in range(-rh, rw + rh, 62):
+        hd.line([(x0 + offset, ry1), (x0 + offset + rh, ry0)], fill=(255, 255, 255, 42), width=6)
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rectangle((x0, ry0, x1, ry1), fill=255)
+    clipped = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    clipped.paste(hatch, (0, 0), mask)
+    bp.alpha_composite(clipped)
+    d.rectangle((x0, ry0, x1, ry1), outline=(255, 255, 255, 255), width=14)
+    draw_right_angle_mark(d, (x0, ry1), 1, -1, size=50)
+
+    f_lbl = load_font(36, bold=True)
+    f_mid = load_font(40, bold=True)
+    f_sm = load_font(34, bold=True)
+    draw_label_pill(d, lcx + 20, top_y - 118, "Jari-jari (r)", f_lbl)
+    draw_label_pill(d, hx + 40, cy, "t", f_mid)
+    draw_label_pill(d, lcx, bot_y + ry + 58, "Tabung Sumur", f_sm)
+    draw_label_pill(d, (x0 + x1) // 2, ry0 - 64, "Keliling Alas = 2 × π × r", f_lbl)
+    draw_label_pill(d, (x0 + x1) // 2, cy, "Selimut Tabung", f_mid)
+    draw_label_pill(d, x1 + 115, cy, "Tinggi (t)", f_sm)
+
+
 def diag_segitiga_siku(bp, d, w, h, fill_area=False):
     cx, cy = w // 2, h // 2
     p_top = (cx - 260, cy - 310)
@@ -561,10 +628,10 @@ def diag_segitiga_siku(bp, d, w, h, fill_area=False):
         d.line([p_top, p_bl], fill=(245, 206, 70, 255), width=12)
         d.line([p_bl, p_br], fill=(245, 206, 70, 255), width=12)
     draw_right_angle_mark(d, p_bl, 1, -1, size=62)
-    f = load_font(40, bold=True)
-    draw_label_pill(d, (p_bl[0] + p_br[0]) // 2, p_bl[1] + 74, "Alas (a)", f)
-    draw_label_pill(d, p_bl[0] - 156, (p_top[1] + p_bl[1]) // 2, "Tinggi (t)", f)
-    draw_label_pill(d, (p_top[0] + p_br[0]) // 2 + 170, (p_top[1] + p_br[1]) // 2 - 40, "Sisi Miring (c)", f)
+    f = load_font(44, bold=True)
+    draw_label_pill(d, (p_bl[0] + p_br[0]) // 2, p_bl[1] + 74, "a₁", f)
+    draw_label_pill(d, p_bl[0] - 110, (p_top[1] + p_bl[1]) // 2, "b₁", f)
+    draw_label_pill(d, (p_top[0] + p_br[0]) // 2 + 125, (p_top[1] + p_br[1]) // 2 - 36, "c₁", f)
 
 
 def diag_segitiga_siku_deck(bp, d, w, h):
@@ -593,15 +660,146 @@ def diag_segitiga_siku_deck(bp, d, w, h):
     draw_right_angle_mark(d, out_bl, 1, -1, size=54)
     draw_right_angle_mark(d, in_bl, 1, -1, size=38)
 
-    f_out = load_font(36, bold=True)
-    f_in = load_font(31, bold=True)
-    # Outer triangle labels cleanly outside border
-    draw_label_pill(d, (out_bl[0] + out_br[0]) // 2, out_bl[1] + 68, "Alas Luar (a₂)", f_out)
-    draw_label_pill(d, out_bl[0] - 195, (out_top[1] + out_bl[1]) // 2, "Tinggi Luar (t₂)", f_out)
+    f_out = load_font(40, bold=True)
+    f_in = load_font(34, bold=True)
+    # Outer triangle labels cleanly outside border (a₂, b₂, c₂)
+    draw_label_pill(d, (out_bl[0] + out_br[0]) // 2, out_bl[1] + 68, "a₂", f_out)
+    draw_label_pill(d, out_bl[0] - 108, (out_top[1] + out_bl[1]) // 2, "b₂", f_out)
+    draw_label_pill(d, (out_top[0] + out_br[0]) // 2 + 122, (out_top[1] + out_br[1]) // 2 - 38, "c₂", f_out)
 
-    # Inner triangle labels clearly contrasting inside/along pond cutout
-    draw_label_pill(d, (in_bl[0] + in_br[0]) // 2 + 25, in_bl[1] - 46, "Alas Dalam (a₁)", f_in)
-    draw_label_pill(d, in_bl[0] + 150, (in_top[1] + in_bl[1]) // 2 - 22, "Tinggi Dalam (t₁)", f_in)
+    # Inner triangle labels clearly contrasting inside pond cutout (a₁, b₁, c₁)
+    draw_label_pill(d, (in_bl[0] + in_br[0]) // 2 + 20, in_bl[1] - 46, "a₁", f_in)
+    draw_label_pill(d, in_bl[0] + 78, (in_top[1] + in_bl[1]) // 2 - 10, "b₁", f_in)
+    draw_label_pill(d, (in_top[0] + in_br[0]) // 2 - 42, (in_top[1] + in_br[1]) // 2 + 28, "c₁", f_in)
+
+
+def diag_balok_bata_kolam(bp, d, w, h):
+    """Isometric single grey/cream stone brick + 2-layer stacked brick wall along perimeter K (symbols p, lapis, K only)."""
+    cy = h // 2 + 12
+
+    # Left: 3D Isometric sample brick block (1 balok bata batu abu-abu / krem)
+    bx, by = 290, cy + 20
+    bw, bh, dx, dy = 260, 120, 115, -72
+    front = [(bx, by), (bx + bw, by), (bx + bw, by + bh), (bx, by + bh)]
+    top = [(bx, by), (bx + dx, by + dy), (bx + bw + dx, by + dy), (bx + bw, by)]
+    side = [(bx + bw, by), (bx + bw + dx, by + dy), (bx + bw + dx, by + bh + dy), (bx + bw, by + bh)]
+
+    d.polygon(front, fill=(176, 184, 196, 242), outline=(255, 255, 255, 255))
+    d.polygon(side, fill=(142, 149, 160, 242), outline=(255, 255, 255, 255))
+    d.polygon(top, fill=(228, 218, 200, 246), outline=(255, 255, 255, 255))
+    for poly in (front, top, side):
+        d.line(poly + [poly[0]], fill=(255, 255, 255, 255), width=9, joint="curve")
+
+    # Gold bracket below sample brick showing Panjang Bata (p)
+    py_dim = by + bh + 34
+    d.line([(bx, py_dim), (bx + bw, py_dim)], fill=(245, 206, 70, 255), width=10)
+    d.line([(bx, py_dim - 14), (bx, py_dim + 14)], fill=(245, 206, 70, 255), width=8)
+    d.line([(bx + bw, py_dim - 14), (bx + bw, py_dim + 14)], fill=(245, 206, 70, 255), width=8)
+
+    # Center arrow ->
+    ax0, ax1 = 720, 845
+    d.line([(ax0, cy), (ax1 - 24, cy)], fill=(255, 255, 255, 255), width=14)
+    d.polygon([(ax1, cy), (ax1 - 44, cy - 26), (ax1 - 44, cy + 26)], fill=(245, 206, 70, 255), outline=(255, 255, 255, 255))
+
+    # Right: Coursed 2-layer stacked brick wall along perimeter K (running bond)
+    wx0, wx1 = 920, 1620
+    row_h = 135
+    gap = 10
+    wy_bot = cy + 145
+    wy_top = wy_bot - 2 * row_h - gap
+
+    cols_grey_cream = [(168, 178, 192, 240), (222, 210, 188, 240), (206, 198, 186, 240)]
+    total_w = wx1 - wx0
+
+    # Layer 1 (Bottom): 4 full bricks
+    n_b = 4
+    step = total_w // n_b
+    for i in range(n_b):
+        rx0 = wx0 + i * step + (gap // 2 if i > 0 else 0)
+        rx1 = wx0 + (i + 1) * step - (gap // 2 if i < n_b - 1 else 0)
+        ry0 = wy_bot - row_h
+        ry1 = wy_bot
+        d.rectangle((rx0, ry0, rx1, ry1), fill=cols_grey_cream[i % 3], outline=(255, 255, 255, 255), width=9)
+
+    # Layer 2 (Top): running bond offset half-brick
+    half = step // 2
+    spans = [(wx0, wx0 + half - gap // 2)]
+    for i in range(n_b - 1):
+        s0 = wx0 + half + i * step + gap // 2
+        s1 = wx0 + half + (i + 1) * step - gap // 2
+        spans.append((s0, s1))
+    spans.append((wx1 - half + gap // 2, wx1))
+    for idx, (rx0, rx1) in enumerate(spans):
+        ry0 = wy_top
+        ry1 = wy_bot - row_h - gap
+        d.rectangle((rx0, ry0, rx1, ry1), fill=cols_grey_cream[(idx + 1) % 3], outline=(255, 255, 255, 255), width=9)
+
+    # Gold height bracket right of wall -> Jumlah Lapis
+    hx = wx1 + 32
+    d.line([(hx, wy_top), (hx, wy_bot)], fill=(245, 206, 70, 255), width=10)
+    d.line([(hx - 14, wy_top), (hx + 14, wy_top)], fill=(245, 206, 70, 255), width=8)
+    d.line([(hx - 14, wy_bot), (hx + 14, wy_bot)], fill=(245, 206, 70, 255), width=8)
+
+    # Gold baseline below wall -> Keliling Kolam (K)
+    ky = wy_bot + 34
+    d.line([(wx0, ky), (wx1, ky)], fill=(245, 206, 70, 255), width=10)
+    d.line([(wx0, ky - 14), (wx0, ky + 14)], fill=(245, 206, 70, 255), width=8)
+    d.line([(wx1, ky - 14), (wx1, ky + 14)], fill=(245, 206, 70, 255), width=8)
+
+    f_lbl = load_font(36, bold=True)
+    f_sm = load_font(33, bold=True)
+    draw_label_pill(d, (bx + bx + bw + dx) // 2, by + dy - 64, "1 Balok Bata", f_lbl)
+    draw_label_pill(d, bx + bw // 2, py_dim + 56, "Panjang Bata (p)", f_sm)
+    draw_label_pill(d, (wx0 + wx1) // 2, wy_top - 64, "Dinding Balok Bata Kolam", f_lbl)
+    draw_label_pill(d, (wx0 + wx1) // 2, ky + 56, "Keliling Kolam (K)", f_lbl)
+    draw_label_pill(d, hx + 86, (wy_top + wy_bot) // 2, "Lapis", f_sm)
+
+
+def diag_balok_cor_lp(bp, d, w, h):
+    """Isometric single precast concrete block (Balok Cor) with p, l, t dimension lines only (no numbers)."""
+    cx, cy = w // 2 - 40, h // 2 + 42
+
+    # Isometric rectangular prism (balok cor beton abu-abu terang)
+    bx, by = cx - 250, cy - 35
+    bw, bh, dx, dy = 380, 165, 165, -108
+    front = [(bx, by), (bx + bw, by), (bx + bw, by + bh), (bx, by + bh)]
+    top = [(bx, by), (bx + dx, by + dy), (bx + bw + dx, by + dy), (bx + bw, by)]
+    side = [(bx + bw, by), (bx + bw + dx, by + dy), (bx + bw + dx, by + bh + dy), (bx + bw, by + bh)]
+
+    d.polygon(front, fill=(176, 186, 198, 244), outline=(255, 255, 255, 255))
+    d.polygon(side, fill=(142, 152, 166, 244), outline=(255, 255, 255, 255))
+    d.polygon(top, fill=(214, 220, 226, 246), outline=(255, 255, 255, 255))
+    for poly in (front, top, side):
+        d.line(poly + [poly[0]], fill=(255, 255, 255, 255), width=10, joint="curve")
+
+    # Subtle concrete speckles
+    for sx, sy, sr in [(bx + 70, by + 50, 7), (bx + 210, by + 95, 6), (bx + 310, by + 40, 8), (bx + 190, by - 48, 6)]:
+        d.ellipse((sx - sr, sy - sr, sx + sr, sy + sr), fill=(120, 130, 142, 145))
+
+    gold = (245, 206, 70, 255)
+    # Panjang (p) bracket below front face
+    py_dim = by + bh + 44
+    d.line([(bx, py_dim), (bx + bw, py_dim)], fill=gold, width=10)
+    d.line([(bx, py_dim - 14), (bx, py_dim + 14)], fill=gold, width=8)
+    d.line([(bx + bw, py_dim - 14), (bx + bw, py_dim + 14)], fill=gold, width=8)
+
+    # Lebar (l) bracket along right slanted edge
+    lx0, ly0 = bx + bw + 32, by + bh + 16
+    lx1, ly1 = bx + bw + dx + 32, by + bh + dy + 16
+    d.line([(lx0, ly0), (lx1, ly1)], fill=gold, width=10)
+    d.line([(lx0 - 12, ly0 - 10), (lx0 + 12, ly0 + 10)], fill=gold, width=8)
+    d.line([(lx1 - 12, ly1 - 10), (lx1 + 12, ly1 + 10)], fill=gold, width=8)
+
+    # Tinggi (t) vertical bracket left of front face
+    tx = bx - 44
+    d.line([(tx, by), (tx, by + bh)], fill=gold, width=10)
+    d.line([(tx - 14, by), (tx + 14, by)], fill=gold, width=8)
+    d.line([(tx - 14, by + bh), (tx + 14, by + bh)], fill=gold, width=8)
+
+    f = load_font(44, bold=True)
+    draw_label_pill(d, bx + bw // 2, py_dim + 54, "p", f)
+    draw_label_pill(d, (lx0 + lx1) // 2 + 64, (ly0 + ly1) // 2 + 28, "l", f)
+    draw_label_pill(d, tx - 56, by + bh // 2, "t", f)
 
 
 def diag_segitiga_kaki(bp, d, w, h, fill_area=False):
@@ -795,6 +993,45 @@ def diag_tabung_v(bp, d, w, h):
     draw_label_pill(d, cx, bot_y + ry + 58, "Luas Alas = π × r²", f)
 
 
+def diag_baling_kincir(bp, d, w, h):
+    cx, cy = w // 2 + 45, h // 2
+    rw, rh = 880, 360
+    x0, y0, x1, y1 = cx - rw // 2, cy - rh // 2, cx + rw // 2, cy + rh // 2
+
+    # Rotor hub indicator at left side to illustrate 1 mounted rectangular blade
+    hub_cx = x0 - 115
+    hub_r = 74
+    d.line([(hub_cx, cy), (x0, cy)], fill=(232, 198, 128, 255), width=28)
+    d.ellipse((hub_cx - hub_r, cy - hub_r, hub_cx + hub_r, cy + hub_r),
+              fill=(214, 174, 118, 235), outline=(255, 255, 255, 255), width=10)
+    d.ellipse((hub_cx - 26, cy - 26, hub_cx + 26, cy + 26),
+              fill=(178, 134, 82, 255), outline=(255, 255, 255, 255), width=6)
+
+    # Rectangular blade sail with diagonal blueprint hatch & papercraft ribs
+    d.rectangle((x0, y0, x1, y1), fill=(236, 178, 92, 210), outline=(255, 255, 255, 255), width=14)
+    hatch = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hatch)
+    for offset in range(-rh, rw + rh, 62):
+        hd.line([(x0 + offset, y1), (x0 + offset + rh, y0)], fill=(255, 255, 255, 38), width=6)
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rectangle((x0, y0, x1, y1), fill=255)
+    clipped = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    clipped.paste(hatch, (0, 0), mask)
+    bp.alpha_composite(clipped)
+
+    # Spine rib + 3 transverse battens matching Blender papercraft blade
+    d.rectangle((x0, cy - 16, x1, cy + 16), fill=(182, 132, 76, 225))
+    for bx in (x0 + 44, (x0 + x1) // 2, x1 - 44):
+        d.rectangle((bx - 12, y0 + 4, bx + 12, y1 - 4), fill=(182, 132, 76, 225))
+    d.rectangle((x0, y0, x1, y1), outline=(255, 255, 255, 255), width=14)
+    draw_right_angle_mark(d, (x0, y1), 1, -1, size=56)
+
+    f = load_font(40, bold=True)
+    draw_label_pill(d, cx, y0 - 66, "Panjang (p)", f)
+    draw_label_pill(d, cx, y1 + 66, "1 Bilah Persegi Panjang", f)
+    draw_label_pill(d, x1 + 150, cy, "Lebar (l)", f)
+
+
 def diag_balok_lp_or_v(bp, d, w, h, is_net=False):
     cx, cy = w // 2, h // 2
     if is_net:
@@ -856,9 +1093,12 @@ def main():
         ("Tex_Ch4_Mat_Persegi_K.png", "PERSEGI", diag_persegi_k, "RUMUS KELILING", "K = 4 × s", True, "m", 401),
         ("Tex_Ch4_Mat_PersegiPanjang_L.png", "PERSEGI PANJANG", diag_persegi_panjang_l, "RUMUS LUAS", "L = p × l", True, "m²", 402),
         ("Tex_Ch4_Mat_Lingkaran_K.png", "LINGKARAN", lambda bp, d, w, h: diag_lingkaran(bp, d, w, h, False), "RUMUS KELILING", "K = 2 × π × r  |  π × d", True, "cm", 403),
+        ("Tex_Ch4_Mat_SelimutTabung.png", "SELIMUT TABUNG (DINDING SUMUR)", diag_selimut_tabung_sumur, "RUMUS SELIMUT", "L = 2 × π × r × t", True, "cm²", 409),
         ("Tex_Ch4_Mat_Lingkaran_L.png", "LINGKARAN", lambda bp, d, w, h: diag_lingkaran(bp, d, w, h, True), "RUMUS LUAS", "L = π × r²", True, "cm²", 404),
-        ("Tex_Ch4_Mat_SegitigaSiku_K.png", "SEGITIGA SIKU-SIKU", lambda bp, d, w, h: diag_segitiga_siku(bp, d, w, h, False), "RUMUS KELILING", "K = a + t + c", True, "m", 405),
-        ("Tex_Ch4_Mat_SegitigaSiku_L.png", "LANTAI KAYU KOLAM", diag_segitiga_siku_deck, "RUMUS LUAS LANTAI", "L = (½×a₂×t₂) − (½×a₁×t₁)", True, "m²", 406),
+        ("Tex_Ch4_Mat_LuasPermukaanBalokCor.png", "LUAS PERMUKAAN BALOK COR", diag_balok_cor_lp, "RUMUS BALOK COR", "Lp = 2 × (p·l + p·t + l·t)", True, "cm²", 411),
+        ("Tex_Ch4_Mat_SegitigaSiku_K.png", "SEGITIGA SIKU-SIKU", lambda bp, d, w, h: diag_segitiga_siku(bp, d, w, h, False), "RUMUS KELILING", "K = a₁ + b₁ + c₁", True, "m", 405),
+        ("Tex_Ch4_Mat_BalokBataKolam.png", "BALOK BATA DINDING KOLAM", diag_balok_bata_kolam, "RUMUS BATA", "Bata = (K ÷ p) × lapis", True, "bata", 410),
+        ("Tex_Ch4_Mat_SegitigaSiku_L.png", "LANTAI KAYU KOLAM", diag_segitiga_siku_deck, "RUMUS LUAS LANTAI", "L = (½×a₂×b₂) − (½×a₁×b₁)", True, "m²", 406),
         ("Tex_Ch4_Mat_SegitigaKaki_K.png", "SEGITIGA SAMA KAKI", lambda bp, d, w, h: diag_segitiga_kaki(bp, d, w, h, False), "RUMUS KELILING", "K = a + s + s", True, "m", 407),
         ("Tex_Ch4_Mat_SegitigaKaki_L.png", "SEGITIGA SAMA KAKI", lambda bp, d, w, h: diag_segitiga_kaki(bp, d, w, h, True), "RUMUS LUAS", "L = ½ × a × t", True, "m²", 408),
     ]
@@ -874,6 +1114,7 @@ def main():
         ("Tex_Ch5_Bp_Prism_2.png", "PRISMA SEGITIGA (JARING)", diag_prisma_lp, "LUAS PERMUKAAN", "Lp = (2×La) + (Ka×tp)", "La = ½ × a × ta\nKa = a + s + s\ntp = Tinggi prisma", 504),
         ("Tex_Ch5_Bp_Cylinder_1.png", "TABUNG (JARING-JARING)", diag_tabung_lp, "LUAS PERMUKAAN", "Lp = 2 × π × r × (r + t)", "r = Jari-jari alas\nt = Tinggi tabung\nπ = 22/7 atau 3,14", 505),
         ("Tex_Ch5_Bp_Cylinder_2.png", "TABUNG (BANGUN 3D)", diag_tabung_v, "RUMUS VOLUME", "V = π × r² × t", "r = Jari-jari alas\nt = Tinggi tabung\nLa = π × r²", 506),
+        ("Tex_Ch5_Bp_Cylinder_3.png", "BALING KINCIR (1 BILAH)", diag_baling_kincir, "LUAS BALING-BALING", "L = p × l", "1 bilah persegi panjang\np = Panjang bilah\nl = Lebar bilah\nPasang 4 bilah identik", 509),
         ("Tex_Ch5_Bp_Cuboid_1.png", "BALOK (JARING-JARING)", lambda bp, d, w, h: diag_balok_lp_or_v(bp, d, w, h, True), "LUAS PERMUKAAN", "Lp = 2×(pl + pt + lt)", "p = Panjang\nl = Lebar\nt = Tinggi", 507),
         ("Tex_Ch5_Bp_Cuboid_2.png", "BALOK (BANGUN 3D)", lambda bp, d, w, h: diag_balok_lp_or_v(bp, d, w, h, False), "RUMUS VOLUME", "V = p × l × t", "p = Panjang\nl = Lebar\nt = Tinggi", 508),
     ]

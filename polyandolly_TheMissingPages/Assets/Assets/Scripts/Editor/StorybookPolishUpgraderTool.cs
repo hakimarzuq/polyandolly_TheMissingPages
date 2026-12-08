@@ -112,7 +112,9 @@ namespace PolyAndOlly.EditorTools
             public Material ch4PersegiPanjang2;
             public Material ch4Sumur1;
             public Material ch4Sumur2;
+            public Material ch4PondBlockLp;
             public Material ch4PondSiku1;
+            public Material ch4PondBrick;
             public Material ch4PondSiku2;
             public Material ch4PondKaki1;
             public Material ch4PondKaki2;
@@ -152,9 +154,11 @@ namespace PolyAndOlly.EditorTools
 
             m.ch4Persegi1 = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_Persegi1.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_Persegi_K.png", false, true));
             m.ch4PersegiPanjang2 = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_PersegiPanjang2.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_PersegiPanjang_L.png", false, true));
-            m.ch4Sumur1 = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_Sumur1.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_Lingkaran_K.png", false, true));
+            m.ch4Sumur1 = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_Sumur1.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_SelimutTabung.png", false, true));
             m.ch4Sumur2 = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_Sumur2.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_Lingkaran_L.png", false, true));
+            m.ch4PondBlockLp = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_BalokCorLp.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_LuasPermukaanBalokCor.png", false, true));
             m.ch4PondSiku1 = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_KolamSiku1.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_SegitigaSiku_K.png", false, true));
+            m.ch4PondBrick = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_BalokBataKolam.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_BalokBataKolam.png", false, true));
             m.ch4PondSiku2 = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_KolamSiku2.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_SegitigaSiku_L.png", false, true));
             m.ch4PondKaki1 = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_KolamSamaKaki1.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_SegitigaKaki_K.png", false, true));
             m.ch4PondKaki2 = EnsureUnlitTransparentMat($"{ch4Dir}/Mat_Ch4_Blueprint_KolamSamaKaki2.mat", LoadTex($"{ch4BoardTex}/Tex_Ch4_Mat_SegitigaKaki_L.png", false, true));
@@ -253,9 +257,10 @@ namespace PolyAndOlly.EditorTools
                 "Chalkboard_Phase3",
                 m.ch4KraftSlate, m.ch4WarmWood, m.ch4DarkWood,
                 m.ch4RightNote, m.ch4BottomStrip,
-                m.ch4PondSiku1, m.ch4PondSiku2,
+                m.ch4PondBlockLp, m.ch4PondSiku1,
                 m.ch4Check, m.ch4Wrong,
-                ensureBlueprintQuadAndAnswer: true);
+                ensureBlueprintQuadAndAnswer: true,
+                bpStage3Mat: m.ch4PondSiku2);
 
             return modified;
         }
@@ -324,7 +329,8 @@ namespace PolyAndOlly.EditorTools
             Material bpStage2Mat,
             Material checkMat,
             Material wrongMat,
-            bool ensureBlueprintQuadAndAnswer)
+            bool ensureBlueprintQuadAndAnswer,
+            Material bpStage3Mat = null)
         {
             GameObject root = GameObject.Find(boardName);
             if (root == null) return false;
@@ -457,6 +463,7 @@ namespace PolyAndOlly.EditorTools
             if (bpRend != null) soCtrl.FindProperty("blueprintQuadRenderer").objectReferenceValue = bpRend;
             if (bpStage1Mat != null) soCtrl.FindProperty("blueprintStage1Material").objectReferenceValue = bpStage1Mat;
             if (bpStage2Mat != null) soCtrl.FindProperty("blueprintStage2Material").objectReferenceValue = bpStage2Mat;
+            if (bpStage3Mat != null) soCtrl.FindProperty("blueprintStage3Material").objectReferenceValue = bpStage3Mat;
             soCtrl.FindProperty("blueprintAnswerText").objectReferenceValue = answerTxt;
             soCtrl.ApplyModifiedProperties();
 

@@ -17,10 +17,11 @@ namespace Chapter4.AreaPerimeter
 
         [Header("Mode & Evaluation Timing")]
         [SerializeField] private bool isKeypadMode = false;
+        [SerializeField] private bool requireGrounded = true;
         [SerializeField] private float settleDelay = 0.60f;
         [SerializeField] private float keypadPressDelay = 0.20f;
-        [SerializeField] private float minPlayerHeight = -0.6f;
-        [SerializeField] private float maxPlayerHeight = 2.6f;
+        [SerializeField] private float minPlayerHeight = -0.35f;
+        [SerializeField] private float maxPlayerHeight = 0.45f;
 
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
@@ -147,8 +148,8 @@ namespace Chapter4.AreaPerimeter
         {
             if (_poly == null || _olly == null) ResolvePlayers();
 
-            int polyKey = (_poly != null) ? DetectTileKey(_poly.transform.position) : PaperNumberTile.NoTileCode;
-            int ollyKey = (_olly != null) ? DetectTileKey(_olly.transform.position) : PaperNumberTile.NoTileCode;
+            int polyKey = DetectTileKey(_poly);
+            int ollyKey = DetectTileKey(_olly);
 
             if (_isLocked)
             {
@@ -253,6 +254,22 @@ namespace Chapter4.AreaPerimeter
                     break;
                 }
             }
+        }
+
+        private int DetectTileKey(PolyAndOlly.Player.BasePlayerController player)
+        {
+            if (player == null)
+            {
+                return PaperNumberTile.NoTileCode;
+            }
+
+            // Jangan lingkari atau proses input sebelum pemain benar-benar napak di atas kertas.
+            if (requireGrounded && !player.IsGrounded)
+            {
+                return PaperNumberTile.NoTileCode;
+            }
+
+            return DetectTileKey(player.transform.position);
         }
 
         private int DetectTileKey(Vector3 worldPos)

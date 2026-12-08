@@ -12,7 +12,9 @@ namespace Chapter5.SurfaceVolume
         AnimatingShell = 2,
         VolumeStep = 3,
         AnimatingFill = 4,
-        Completed = 5
+        Completed = 5,
+        BladeAreaStep = 6,
+        AnimatingBlades = 7
     }
 
     /// <summary>
@@ -48,17 +50,23 @@ namespace Chapter5.SurfaceVolume
         [SerializeField] private int dimB = 4;
         [SerializeField] private int dimC = 4;
         [SerializeField] private int dimH = 4;
+        [SerializeField] private int bladeP = 6;
+        [SerializeField] private int bladeL = 2;
         [SerializeField] private int expectedSurfaceArea = 96;
         [SerializeField] private int expectedVolume = 64;
+        [SerializeField] private int expectedBladeArea = 12;
 
         [Header("Editable Chalkboard Text Overrides (Otomatis Terisi Default & Sinkron dengan TMP)")]
         [SerializeField] private string customLockedFeedback = "";
         [SerializeField] private string customStage1Header = "";
         [SerializeField] private string customStage2Header = "";
+        [SerializeField] private string customStage3Header = "";
         [TextArea(2, 4)]
         [SerializeField] private string customStage1Formula = "";
         [TextArea(2, 4)]
         [SerializeField] private string customStage2Formula = "";
+        [TextArea(2, 4)]
+        [SerializeField] private string customStage3Formula = "";
         [TextArea(2, 3)]
         [SerializeField] private string customKeypadHint = "";
         [TextArea(2, 3)]
@@ -67,6 +75,8 @@ namespace Chapter5.SurfaceVolume
         [SerializeField] private string customSurfaceAreaPraise = "";
         [TextArea(2, 3)]
         [SerializeField] private string customVolumePraise = "";
+        [TextArea(2, 3)]
+        [SerializeField] private string customBladePraise = "";
 
         [HideInInspector] [SerializeField] private int lastPreviewMode = -1;
         [HideInInspector] [SerializeField] private string lastRenderedHeader = "";
@@ -79,8 +89,11 @@ namespace Chapter5.SurfaceVolume
             public int b;
             public int c;
             public int h;
+            public int bladeP;
+            public int bladeL;
             public int expectedLp;
             public int expectedV;
+            public int expectedBladeArea;
         }
 
         // Fase 1 — Kubus (s)
@@ -108,12 +121,12 @@ namespace Chapter5.SurfaceVolume
             new SolidPresetSpec { a = 8, b = 3, c = 5, h = 6, expectedLp = 132, expectedV = 72 }, // Set C: a=8, t△=3, s=5, tp=6
         };
 
-        // Fase 4 — Tabung Silo (r, t) dengan pi = 22/7
+        // Fase 3 — Menara Kincir Tabung (r, t) pi = 22/7 + Tahap 3 Baling-Baling Persegi Panjang (p, l)
         private static readonly SolidPresetSpec[] s_CylinderPresets =
         {
-            new SolidPresetSpec { a = 7, b = 0, c = 0, h = 3,  expectedLp = 440, expectedV = 462  }, // Set A: r=7, t=3
-            new SolidPresetSpec { a = 7, b = 0, c = 0, h = 8,  expectedLp = 660, expectedV = 1232 }, // Set B: r=7, t=8
-            new SolidPresetSpec { a = 7, b = 0, c = 0, h = 10, expectedLp = 748, expectedV = 1540 }, // Set C: r=7, t=10
+            new SolidPresetSpec { a = 7, b = 0, c = 0, h = 3,  bladeP = 6, bladeL = 2, expectedLp = 440, expectedV = 462,  expectedBladeArea = 12 }, // Set A: r=7, t=3, bilah 6x2
+            new SolidPresetSpec { a = 7, b = 0, c = 0, h = 8,  bladeP = 8, bladeL = 3, expectedLp = 660, expectedV = 1232, expectedBladeArea = 24 }, // Set B: r=7, t=8, bilah 8x3
+            new SolidPresetSpec { a = 7, b = 0, c = 0, h = 10, bladeP = 9, bladeL = 4, expectedLp = 748, expectedV = 1540, expectedBladeArea = 36 }, // Set C: r=7, t=10, bilah 9x4
         };
 
         private const string KeypadHintLine =
@@ -132,6 +145,7 @@ namespace Chapter5.SurfaceVolume
         public string NpcDisplayName => npcDisplayName;
         public Chapter5SolidType SolidType => solidType;
         public bool IsVolumeFirstOrder => solidType == Chapter5SolidType.TriangularPrism;
+        public bool HasBladeStep => solidType == Chapter5SolidType.CylinderSilo;
         public Chapter5PhaseState CurrentState => _state;
         public bool IsNpcUnlocked => _npcUnlocked;
         public string TypedKeypadInput => _typedInput;
@@ -140,8 +154,11 @@ namespace Chapter5.SurfaceVolume
         public int DimB => dimB;
         public int DimC => dimC;
         public int DimH => dimH;
+        public int BladeP => bladeP;
+        public int BladeL => bladeL;
         public int ExpectedSurfaceArea => expectedSurfaceArea;
         public int ExpectedVolume => expectedVolume;
+        public int ExpectedBladeArea => expectedBladeArea;
         public TutorialNpc PhaseNpc => phaseNpc;
         public PaperNumberGrid PaperGrid => paperGrid;
         public ChalkboardController Chalkboard => chalkboard;
@@ -244,6 +261,22 @@ namespace Chapter5.SurfaceVolume
             ApplyPresetByIndex(idx);
         }
 
+        /// <summary>
+        /// Berpindah ke preset lain yang berbeda dari <see cref="activePresetIndex"/> (dipakai saat jawaban salah).
+        /// </summary>
+        public void RollDifferentPreset()
+        {
+            SolidPresetSpec[] table = GetPresetTable();
+            if (table == null || table.Length <= 1)
+            {
+                return;
+            }
+
+            int offset = GetOrCreateRng().Next(0, table.Length - 1);
+            int nextIdx = offset >= activePresetIndex ? offset + 1 : offset;
+            ApplyPresetByIndex(nextIdx);
+        }
+
         public void ApplyPresetByIndex(int presetIdx)
         {
             SolidPresetSpec[] table = GetPresetTable();
@@ -254,8 +287,11 @@ namespace Chapter5.SurfaceVolume
             dimB = spec.b;
             dimC = spec.c;
             dimH = spec.h;
+            bladeP = spec.bladeP;
+            bladeL = spec.bladeL;
             expectedSurfaceArea = spec.expectedLp;
             expectedVolume = spec.expectedV;
+            expectedBladeArea = spec.expectedBladeArea;
 
             UpdateFieldStakeLabels();
         }
@@ -362,7 +398,9 @@ namespace Chapter5.SurfaceVolume
         public void HandleKeypadKeyPressed(int keyCode)
         {
             if (!_npcUnlocked) return;
-            if (_state != Chapter5PhaseState.SurfaceAreaStep && _state != Chapter5PhaseState.VolumeStep)
+            if (_state != Chapter5PhaseState.SurfaceAreaStep &&
+                _state != Chapter5PhaseState.VolumeStep &&
+                _state != Chapter5PhaseState.BladeAreaStep)
                 return;
 
             if (keyCode >= 0 && keyCode <= 9)
@@ -425,14 +463,7 @@ namespace Chapter5.SurfaceVolume
                 }
                 else
                 {
-                    // Aturan 2: Saat jawaban salah, kotak jawaban otomatis ter-reset kosong agar pemain menghitung ulang
-                    _typedInput = string.Empty;
-                    chalkboard?.ShowBlueprintWrong(
-                        lpStageIdx,
-                        "...",
-                        GetWrongFeedbackText(),
-                        BuildFormulaStatusLine(lpStageIdx));
-                    solidPlot?.PulsePlotError();
+                    HandleWrongKeypadAnswer(lpStageIdx);
                 }
             }
             else if (_state == Chapter5PhaseState.VolumeStep)
@@ -455,16 +486,46 @@ namespace Chapter5.SurfaceVolume
                 }
                 else
                 {
-                    // Aturan 2: Saat jawaban salah, kotak jawaban otomatis ter-reset kosong agar pemain menghitung ulang
-                    _typedInput = string.Empty;
-                    chalkboard?.ShowBlueprintWrong(
-                        vStageIdx,
-                        "...",
-                        GetWrongFeedbackText(),
-                        BuildFormulaStatusLine(vStageIdx));
-                    solidPlot?.PulsePlotError();
+                    HandleWrongKeypadAnswer(vStageIdx);
                 }
             }
+            else if (_state == Chapter5PhaseState.BladeAreaStep)
+            {
+                if (typedVal == expectedBladeArea)
+                {
+                    string acceptedDigits = _typedInput;
+                    _state = Chapter5PhaseState.AnimatingBlades;
+                    if (paperGrid != null) paperGrid.SetLocked(true);
+
+                    chalkboard?.ShowBlueprintCorrect(
+                        2,
+                        acceptedDigits,
+                        GetBladeSolvedPraise(),
+                        $"Benar!\n<b>{acceptedDigits} {GetAreaUnit()}</b>");
+                    OnPhaseStateChanged?.Invoke(this);
+
+                    if (solidPlot != null) solidPlot.PlayWindmillBladesMountSequence(HandleBladeMountComplete);
+                    else HandleBladeMountComplete();
+                }
+                else
+                {
+                    HandleWrongKeypadAnswer(2);
+                }
+            }
+        }
+
+        private void HandleWrongKeypadAnswer(int stageIdx)
+        {
+            // Reset input, pindah ke preset lain, lalu perbarui patok dan papan tulis agar pemain menghitung preset baru.
+            _typedInput = string.Empty;
+            RollDifferentPreset();
+            chalkboard?.ShowBlueprintWrong(
+                stageIdx,
+                "...",
+                GetWrongFeedbackText(),
+                BuildFormulaStatusLine(stageIdx));
+            solidPlot?.PulsePlotError();
+            OnPhaseStateChanged?.Invoke(this);
         }
 
         private void HandleShellBuildComplete()
@@ -512,6 +573,35 @@ namespace Chapter5.SurfaceVolume
                 return;
             }
 
+            if (HasBladeStep)
+            {
+                _typedInput = string.Empty;
+                _state = Chapter5PhaseState.BladeAreaStep;
+
+                if (paperGrid != null)
+                {
+                    paperGrid.SetLocked(false);
+                    paperGrid.ResetKeypadTrackers(true);
+                }
+
+                RefreshLiveChalkboard();
+                OnPhaseStateChanged?.Invoke(this);
+                return;
+            }
+
+            _state = Chapter5PhaseState.Completed;
+
+            if (exitBridgeOrGate != null)
+            {
+                exitBridgeOrGate.PlayOpenSequence();
+            }
+
+            OnPhaseStateChanged?.Invoke(this);
+            OnPhaseCompleted?.Invoke(this);
+        }
+
+        private void HandleBladeMountComplete()
+        {
             _state = Chapter5PhaseState.Completed;
 
             if (exitBridgeOrGate != null)
@@ -533,6 +623,13 @@ namespace Chapter5.SurfaceVolume
                 stageIdx = (_state == Chapter5PhaseState.SurfaceAreaStep ||
                             _state == Chapter5PhaseState.AnimatingShell ||
                             _state == Chapter5PhaseState.Completed) ? 1 : 0;
+            }
+            else if (HasBladeStep &&
+                     (_state == Chapter5PhaseState.BladeAreaStep ||
+                      _state == Chapter5PhaseState.AnimatingBlades ||
+                      _state == Chapter5PhaseState.Completed))
+            {
+                stageIdx = 2;
             }
             else
             {
@@ -558,12 +655,15 @@ namespace Chapter5.SurfaceVolume
             if (string.IsNullOrWhiteSpace(customLockedFeedback)) { customLockedFeedback = $"Bicara dengan {npcDisplayName} terlebih dulu!"; changed = true; }
             if (string.IsNullOrWhiteSpace(customStage1Header)) { customStage1Header = BuildDefaultHeaderLine(0); changed = true; }
             if (string.IsNullOrWhiteSpace(customStage2Header)) { customStage2Header = BuildDefaultHeaderLine(1); changed = true; }
+            if (HasBladeStep && string.IsNullOrWhiteSpace(customStage3Header)) { customStage3Header = BuildDefaultHeaderLine(2); changed = true; }
             if (string.IsNullOrWhiteSpace(customStage1Formula)) { customStage1Formula = BuildDefaultFormulaTemplate(0); changed = true; }
             if (string.IsNullOrWhiteSpace(customStage2Formula)) { customStage2Formula = BuildDefaultFormulaTemplate(1); changed = true; }
+            if (HasBladeStep && string.IsNullOrWhiteSpace(customStage3Formula)) { customStage3Formula = BuildDefaultFormulaTemplate(2); changed = true; }
             if (string.IsNullOrWhiteSpace(customKeypadHint)) { customKeypadHint = KeypadHintLine; changed = true; }
             if (string.IsNullOrWhiteSpace(customWrongFeedback)) { customWrongFeedback = WrongResetFeedbackLine; changed = true; }
             if (string.IsNullOrWhiteSpace(customSurfaceAreaPraise)) { customSurfaceAreaPraise = GetDefaultSurfaceAreaSolvedPraise(); changed = true; }
             if (string.IsNullOrWhiteSpace(customVolumePraise)) { customVolumePraise = GetDefaultVolumeSolvedPraise(); changed = true; }
+            if (HasBladeStep && string.IsNullOrWhiteSpace(customBladePraise)) { customBladePraise = GetDefaultBladeSolvedPraise(); changed = true; }
             return changed;
         }
 
@@ -573,12 +673,15 @@ namespace Chapter5.SurfaceVolume
             customLockedFeedback = $"Bicara dengan {npcDisplayName} terlebih dulu!";
             customStage1Header = BuildDefaultHeaderLine(0);
             customStage2Header = BuildDefaultHeaderLine(1);
+            customStage3Header = HasBladeStep ? BuildDefaultHeaderLine(2) : string.Empty;
             customStage1Formula = BuildDefaultFormulaTemplate(0);
             customStage2Formula = BuildDefaultFormulaTemplate(1);
+            customStage3Formula = HasBladeStep ? BuildDefaultFormulaTemplate(2) : string.Empty;
             customKeypadHint = KeypadHintLine;
             customWrongFeedback = WrongResetFeedbackLine;
             customSurfaceAreaPraise = GetDefaultSurfaceAreaSolvedPraise();
             customVolumePraise = GetDefaultVolumeSolvedPraise();
+            customBladePraise = HasBladeStep ? GetDefaultBladeSolvedPraise() : string.Empty;
             int mode = lastPreviewMode >= 0 ? lastPreviewMode : 1;
             ApplyEditModeChalkboardPreview(mode, activePresetIndex, syncTmpBeforeApply: false);
         }
@@ -605,8 +708,12 @@ namespace Chapter5.SurfaceVolume
                 }
                 else
                 {
-                    int inferredStage = chalkboard.CurrentHeaderText == BuildDefaultHeaderLine(1) ? 1 : 0;
-                    lastPreviewMode = inferredStage == 1 ? 2 : 1;
+                    int inferredStage = 0;
+                    if (HasBladeStep && chalkboard.CurrentHeaderText == BuildDefaultHeaderLine(2))
+                        inferredStage = 2;
+                    else if (chalkboard.CurrentHeaderText == BuildDefaultHeaderLine(1))
+                        inferredStage = 1;
+                    lastPreviewMode = inferredStage == 2 ? 5 : (inferredStage == 1 ? 2 : 1);
                     lastRenderedHeader = BuildHeaderLine(inferredStage);
                     lastRenderedFormula = BuildFormulaStatusLine(inferredStage, string.Empty);
                     lastRenderedFeedback = GetKeypadHintText();
@@ -693,7 +800,7 @@ namespace Chapter5.SurfaceVolume
                     break;
 
                 case 4: // Jawaban Salah ✗
-                    if (!string.Equals(curHeader, lastRenderedHeader, StringComparison.Ordinal))
+                    if (!string.IsNullOrWhiteSpace(curHeader) && !string.Equals(curHeader, lastRenderedHeader, StringComparison.Ordinal))
                     {
                         customStage1Header = curHeader;
                         lastRenderedHeader = curHeader;
@@ -712,9 +819,56 @@ namespace Chapter5.SurfaceVolume
                         changed = true;
                     }
                     break;
+
+                case 5: // Tahap 3 Aktif (Baling-Baling Kincir)
+                    if (HasBladeStep)
+                    {
+                        if (!string.Equals(curHeader, lastRenderedHeader, StringComparison.Ordinal))
+                        {
+                            customStage3Header = curHeader;
+                            lastRenderedHeader = curHeader;
+                            changed = true;
+                        }
+                        if (!string.Equals(curFormula, lastRenderedFormula, StringComparison.Ordinal))
+                        {
+                            customStage3Formula = ConvertRenderedBladeFormulaToTemplate(curFormula, bladeP, bladeL);
+                            lastRenderedFormula = curFormula;
+                            changed = true;
+                        }
+                        if (!string.Equals(curFeedback, lastRenderedFeedback, StringComparison.Ordinal))
+                        {
+                            customKeypadHint = curFeedback;
+                            lastRenderedFeedback = curFeedback;
+                            changed = true;
+                        }
+                    }
+                    break;
             }
 
             return changed;
+        }
+
+        private static string ConvertRenderedBladeFormulaToTemplate(string rendered, int pVal, int lVal)
+        {
+            string res = ConvertRenderedFormulaToTemplate(rendered);
+            if (string.IsNullOrEmpty(res)) return res;
+            if (!res.Contains("{1}") && pVal > 0)
+            {
+                res = System.Text.RegularExpressions.Regex.Replace(
+                    res,
+                    $@"(p\s*=\s*){pVal}\b",
+                    "$1{1}",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            }
+            if (!res.Contains("{2}") && lVal > 0)
+            {
+                res = System.Text.RegularExpressions.Regex.Replace(
+                    res,
+                    $@"(l\s*=\s*){lVal}\b",
+                    "$1{2}",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            }
+            return res;
         }
 
         private static string ConvertRenderedFormulaToTemplate(string rendered)
@@ -807,6 +961,20 @@ namespace Chapter5.SurfaceVolume
                         showCheckmark: false,
                         showCrossmark: true);
                     break;
+
+                case 5: // Tahap 3 Aktif (khusus Fase 3 Kincir; Fase 1-2 fallback ke Tahap 2)
+                {
+                    int targetStage = HasBladeStep ? 2 : 1;
+                    chalkboard.PreviewBlueprintMarkImmediate(
+                        targetStage,
+                        BuildHeaderLine(targetStage),
+                        "...",
+                        BuildFormulaStatusLine(targetStage, string.Empty),
+                        GetKeypadHintText(),
+                        showCheckmark: false,
+                        showCrossmark: false);
+                    break;
+                }
             }
 
             lastPreviewMode = previewMode;
@@ -836,8 +1004,10 @@ namespace Chapter5.SurfaceVolume
         {
             if (stageIdx == 0 && !string.IsNullOrWhiteSpace(customStage1Header))
                 return customStage1Header;
-            if (stageIdx != 0 && !string.IsNullOrWhiteSpace(customStage2Header))
+            if (stageIdx == 1 && !string.IsNullOrWhiteSpace(customStage2Header))
                 return customStage2Header;
+            if (stageIdx >= 2 && !string.IsNullOrWhiteSpace(customStage3Header))
+                return customStage3Header;
 
             return BuildDefaultHeaderLine(stageIdx);
         }
@@ -860,9 +1030,9 @@ namespace Chapter5.SurfaceVolume
                         : "Hitung luas kain terpal tenda!";
                 case Chapter5SolidType.CylinderSilo:
                 default:
-                    return stageIdx == 0
-                        ? "Hitung luas permukaan menara!"
-                        : "Hitung volume menara kincir!";
+                    if (stageIdx == 0) return "Hitung luas permukaan menara!";
+                    if (stageIdx == 1) return "Hitung volume menara kincir!";
+                    return "Hitung luas 1 bilah baling!";
             }
         }
 
@@ -871,15 +1041,17 @@ namespace Chapter5.SurfaceVolume
             string activeTyped = overrideInput != null ? overrideInput : _typedInput;
             string typedDisp = string.IsNullOrEmpty(activeTyped) ? "..." : $"<b>{activeTyped}</b>";
 
-            string customTemplate = stageIdx == 0 ? customStage1Formula : customStage2Formula;
-            if (!string.IsNullOrWhiteSpace(customTemplate))
-            {
-                return customTemplate.Contains("{0}")
-                    ? customTemplate.Replace("{0}", typedDisp)
-                    : customTemplate;
-            }
+            string customTemplate = stageIdx == 0
+                ? customStage1Formula
+                : (stageIdx == 1 ? customStage2Formula : customStage3Formula);
+            string template = !string.IsNullOrWhiteSpace(customTemplate)
+                ? customTemplate
+                : BuildDefaultFormulaTemplate(stageIdx);
 
-            return BuildDefaultFormulaTemplate(stageIdx).Replace("{0}", typedDisp);
+            return template
+                .Replace("{1}", bladeP.ToString())
+                .Replace("{2}", bladeL.ToString())
+                .Replace("{0}", typedDisp);
         }
 
         private string BuildDefaultFormulaTemplate(int stageIdx)
@@ -903,9 +1075,11 @@ namespace Chapter5.SurfaceVolume
 
                 case Chapter5SolidType.CylinderSilo:
                 default:
-                    return stageIdx == 0
-                        ? $"Lp = 2 × π × r × (r + t)\nπ = {StackedPiFraction}\nJawaban: {{0}} m²"
-                        : $"V = π × r² × t\nπ = {StackedPiFraction}\nJawaban: {{0}} m³";
+                    if (stageIdx == 0)
+                        return $"Lp = 2 × π × r × (r + t)\nπ = {StackedPiFraction}\nJawaban: {{0}} m²";
+                    if (stageIdx == 1)
+                        return $"V = π × r² × t\nπ = {StackedPiFraction}\nJawaban: {{0}} m³";
+                    return "1 Bilah Persegi Panjang:\np = {1} m  |  l = {2} m\nL = p × l\nJawaban: {0} m²";
             }
         }
 
@@ -961,8 +1135,20 @@ namespace Chapter5.SurfaceVolume
                     return "Benar! Kerangka kayu tenda dan seluruh perbekalan di dalamnya segera muncul!";
                 case Chapter5SolidType.CylinderSilo:
                 default:
-                    return "Benar! Mesin roda gigi terakit, baling-baling berputar kencang, dan daya mengalir lewat kabel ke Mesin Vacuum!";
+                    return "Benar! Mesin roda gigi & rumah rotor terakit! Sekarang hitung luas 1 baling-baling untuk memasang ke-4 bilahnya!";
             }
+        }
+
+        private string GetBladeSolvedPraise()
+        {
+            return string.IsNullOrWhiteSpace(customBladePraise)
+                ? GetDefaultBladeSolvedPraise()
+                : customBladePraise;
+        }
+
+        private static string GetDefaultBladeSolvedPraise()
+        {
+            return "Benar! 4 bilah baling-baling terpasang, kincir berputar kencang & mengalirkan daya ke Mesin Vacuum!";
         }
     }
 }

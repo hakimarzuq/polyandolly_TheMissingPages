@@ -22,6 +22,8 @@ namespace PolyAndOlly.UI
         private static bool _hasObservedInput;
         private static int _lastPolledFrame = -1;
         private static InputPromptMode? _testOverride;
+        private static InputSourceType? _lastActiveSource;
+        private static Gamepad _lastActiveGamepad;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -30,6 +32,63 @@ namespace PolyAndOlly.UI
             _hasObservedInput = false;
             _lastPolledFrame = -1;
             _testOverride = null;
+            _lastActiveSource = null;
+            _lastActiveGamepad = null;
+        }
+
+        public static InputSourceType LastActiveSource
+        {
+            get
+            {
+                if (_testOverride.HasValue)
+                {
+                    return _testOverride.Value == InputPromptMode.GamepadOnly
+                        ? InputSourceType.GamepadDevice
+                        : InputSourceType.KeyboardProfile1;
+                }
+                if (_lastActiveSource.HasValue)
+                {
+                    if (_lastActiveSource.Value == InputSourceType.GamepadDevice && !HasConnectedGamepad)
+                    {
+                        return InputSourceType.KeyboardProfile1;
+                    }
+                    return _lastActiveSource.Value;
+                }
+                return PollActiveDevice() ? InputSourceType.GamepadDevice : InputSourceType.KeyboardProfile1;
+            }
+        }
+
+        public static Gamepad LastActiveGamepad
+        {
+            get
+            {
+                if (_lastActiveGamepad != null && _lastActiveGamepad.added) return _lastActiveGamepad;
+                return Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current;
+            }
+        }
+
+        /// <summary>
+        /// Explicitly records the hardware device / input profile that most recently performed an action
+        /// (e.g., whoever pressed Interact first on an NPC or pressed a navigation button).
+        /// </summary>
+        public static void ReportInputSource(InputSourceType source, Gamepad pad = null)
+        {
+            _lastActiveSource = source;
+            if (source == InputSourceType.GamepadDevice)
+            {
+                if (pad != null) _lastActiveGamepad = pad;
+                _lastActiveIsGamepad = HasConnectedGamepad || _testOverride == InputPromptMode.GamepadOnly;
+            }
+            else
+            {
+                _lastActiveGamepad = null;
+                _lastActiveIsGamepad = false;
+            }
+            _hasObservedInput = true;
+            if (Application.isPlaying)
+            {
+                _lastPolledFrame = Time.frameCount;
+            }
         }
 
         public static bool HasConnectedGamepad
@@ -100,11 +159,16 @@ namespace PolyAndOlly.UI
             {
                 _lastActiveIsGamepad = true;
                 _hasObservedInput = true;
+                _lastActiveSource = InputSourceType.GamepadDevice;
             }
             else if (kbPressed)
             {
                 _lastActiveIsGamepad = false;
                 _hasObservedInput = true;
+                if (_lastActiveSource == InputSourceType.GamepadDevice || !_lastActiveSource.HasValue)
+                {
+                    _lastActiveSource = InputSourceType.KeyboardProfile1;
+                }
             }
 
             return _lastActiveIsGamepad;
@@ -120,7 +184,7 @@ namespace PolyAndOlly.UI
                 return _testOverride.Value;
             }
 
-            if (explicitPlayer != null)
+            if (explicitPlayer != null && explicitPlayer.HasExplicitInputProfile)
             {
                 InputSourceType src = explicitPlayer.GetEffectiveInputSource();
                 if (src == InputSourceType.GamepadDevice && (explicitPlayer.GetEffectiveGamepad() != null || HasConnectedGamepad))
@@ -143,17 +207,24 @@ namespace PolyAndOlly.UI
 
         public static InputSourceType ResolveEffectiveSource(BasePlayerController explicitPlayer = null)
         {
+            if (explicitPlayer != null && explicitPlayer.HasExplicitInputProfile)
+            {
+                return explicitPlayer.GetEffectiveInputSource();
+            }
+
+            if (IsGamepadActive(explicitPlayer))
+            {
+                return InputSourceType.GamepadDevice;
+            }
+
             if (explicitPlayer != null)
             {
                 return explicitPlayer.GetEffectiveInputSource();
             }
 
-            if (IsGamepadActive())
-            {
-                return InputSourceType.GamepadDevice;
-            }
-
-            return InputSourceType.KeyboardProfile1;
+            return LastActiveSource == InputSourceType.GamepadDevice
+                ? InputSourceType.KeyboardProfile1
+                : LastActiveSource;
         }
 
         public static string ResolveActionKeyName(ActionPromptType action, BasePlayerController explicitPlayer = null)

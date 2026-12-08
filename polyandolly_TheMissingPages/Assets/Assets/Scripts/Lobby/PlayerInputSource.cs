@@ -405,6 +405,160 @@ namespace PolyAndOlly.Lobby
 
         }
 
+        /// <summary>
+        /// Returns ASCII-safe button labels (guaranteed present in LiberationSans SDF)
+        /// for Left/Right page navigation and closing conversations.
+        /// </summary>
+        public static void GetPageNavigationLabels(InputSourceType sourceType, out string prevKey, out string nextKey, out string closeKey)
+        {
+            switch (sourceType)
+            {
+                case InputSourceType.GamepadDevice:
+                    prevKey = "D-Pad <";
+                    nextKey = "D-Pad >";
+                    closeKey = "B";
+                    break;
+                case InputSourceType.KeyboardProfile2:
+                    prevKey = "<";
+                    nextKey = ">";
+                    closeKey = "Esc";
+                    break;
+                default:
+                    prevKey = "A";
+                    nextKey = "D";
+                    closeKey = "Esc";
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Checks whether the specified player just pressed Interact and reports the exact physical
+        /// hardware device / input profile that fired first.
+        /// </summary>
+        public static bool TryDetectPlayerInteractPress(BasePlayerController player, out InputSourceType actualSource, out Gamepad actualPad)
+        {
+            actualSource = InputSourceType.KeyboardProfile1;
+            actualPad = null;
+            if (player == null) return false;
+
+            InputSourceType configuredSrc = player.GetEffectiveInputSource();
+            Gamepad configuredPad = player.GetEffectiveGamepad();
+
+            if (IsInteractPressed(configuredSrc, configuredPad))
+            {
+                actualSource = configuredSrc;
+                actualPad = (configuredSrc == InputSourceType.GamepadDevice) ? configuredPad : null;
+                return true;
+            }
+
+            // Solo / direct-scene fallback (when player has no explicit Lobby assignment):
+            // Allow either Gamepad X or Keyboard E / '/' so whichever physical device presses first wins.
+            if (!player.HasExplicitInputProfile)
+            {
+                for (int i = 0; i < Gamepad.all.Count; i++)
+                {
+                    Gamepad g = Gamepad.all[i];
+                    if (g != null && g.buttonWest.wasPressedThisFrame)
+                    {
+                        actualSource = InputSourceType.GamepadDevice;
+                        actualPad = g;
+                        return true;
+                    }
+                }
+
+                Keyboard kb = Keyboard.current;
+                if (kb != null)
+                {
+                    if (kb.eKey.wasPressedThisFrame)
+                    {
+                        actualSource = InputSourceType.KeyboardProfile1;
+                        return true;
+                    }
+                    if (kb.slashKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame)
+                    {
+                        actualSource = InputSourceType.KeyboardProfile2;
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Polls horizontal Left (-1) / Right (+1) page navigation across both Keyboard profiles
+        /// (A/D and Left/Right Arrows) and all connected Gamepads (D-Pad + debounced Left Stick).
+        /// Reports the physical source/gamepad that triggered the press for live icon switching.
+        /// </summary>
+        public static int PollHorizontalNavigation(ref bool stickEngaged, ref float stickRepeatTimer, out InputSourceType? detectedSource, out Gamepad detectedPad)
+        {
+            detectedSource = null;
+            detectedPad = null;
+
+            if (ReadMenuHorizontalDiscrete(InputSourceType.KeyboardProfile1) is int kb1 && kb1 != 0)
+            {
+                detectedSource = InputSourceType.KeyboardProfile1;
+                return kb1;
+            }
+
+            if (ReadMenuHorizontalDiscrete(InputSourceType.KeyboardProfile2) is int kb2 && kb2 != 0)
+            {
+                detectedSource = InputSourceType.KeyboardProfile2;
+                return kb2;
+            }
+
+            float now = Time.unscaledTime;
+            bool anyStickHeld = false;
+
+            for (int i = 0; i < Gamepad.all.Count; i++)
+            {
+                Gamepad pad = Gamepad.all[i];
+                if (pad == null) continue;
+
+                int dpadX = ReadMenuHorizontalDiscrete(InputSourceType.GamepadDevice, pad);
+                if (dpadX != 0)
+                {
+                    stickEngaged = false;
+                    stickRepeatTimer = 0f;
+                    detectedSource = InputSourceType.GamepadDevice;
+                    detectedPad = pad;
+                    return dpadX;
+                }
+
+                float sx = pad.leftStick.ReadValue().x;
+                if (Mathf.Abs(sx) >= 0.55f)
+                {
+                    anyStickHeld = true;
+                    detectedSource = InputSourceType.GamepadDevice;
+                    detectedPad = pad;
+
+                    if (!stickEngaged)
+                    {
+                        stickEngaged = true;
+                        stickRepeatTimer = now + 0.45f;
+                        return sx < 0f ? -1 : 1;
+                    }
+                    if (now >= stickRepeatTimer)
+                    {
+                        stickRepeatTimer = now + 0.20f;
+                        return sx < 0f ? -1 : 1;
+                    }
+                }
+                else if (Mathf.Abs(sx) > 0.20f)
+                {
+                    anyStickHeld = true;
+                }
+            }
+
+            if (!anyStickHeld)
+            {
+                stickEngaged = false;
+                stickRepeatTimer = 0f;
+            }
+
+            return 0;
+        }
+
 
 
         #endregion

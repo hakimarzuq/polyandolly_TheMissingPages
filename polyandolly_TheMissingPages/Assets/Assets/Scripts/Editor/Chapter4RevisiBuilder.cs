@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 using TMPro;
+using PolyAndOlly.EditorTools;
 using PolyAndOlly.UI;
 using Chapter1.Common;
 using Chapter1.RiverCrossing;
@@ -25,11 +26,13 @@ namespace Chapter4.Editor
         private const string BottomStripTexPath = "Assets/Resources/UI/TearawayUI/InGameHUD/hud_action_tag_cream.png";
         private const string Persegi1TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_Persegi_K.png";
         private const string PersegiPanjang2TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_PersegiPanjang_L.png";
-        private const string Sumur1TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_Lingkaran_K.png";
+        private const string Sumur1TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_SelimutTabung.png";
         private const string Sumur2TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_Lingkaran_L.png";
         private const string PondTexDir = "Assets/Assets/Textures/Chapter4/Pond";
         private const string PondFbxPath = "Assets/Assets/Models/Chapter4/Pond_Kolam_Parts.fbx";
+        private const string PondBlockLpTexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_LuasPermukaanBalokCor.png";
         private const string PondSiku1TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_SegitigaSiku_K.png";
+        private const string PondBrickTexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_BalokBataKolam.png";
         private const string PondSiku2TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_SegitigaSiku_L.png";
         private const string PondSamaKaki1TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_SegitigaKaki_K.png";
         private const string PondSamaKaki2TexPath = "Assets/Assets/Textures/Chapter4/Chalkboard/Tex_Ch4_Mat_SegitigaKaki_L.png";
@@ -82,7 +85,9 @@ namespace Chapter4.Editor
             public Material blueprintPersegiPanjang2;
             public Material blueprintSumur1;
             public Material blueprintSumur2;
+            public Material blueprintPondBlockLp;
             public Material blueprintPondSiku1;
+            public Material blueprintPondBrick;
             public Material blueprintPondSiku2;
             public Material blueprintPondSamaKaki1;
             public Material blueprintPondSamaKaki2;
@@ -139,7 +144,9 @@ namespace Chapter4.Editor
             ConfigureBlueprintTextureImport(PersegiPanjang2TexPath);
             ConfigureBlueprintTextureImport(Sumur1TexPath);
             ConfigureBlueprintTextureImport(Sumur2TexPath);
+            ConfigureBlueprintTextureImport(PondBlockLpTexPath);
             ConfigureBlueprintTextureImport(PondSiku1TexPath);
+            ConfigureBlueprintTextureImport(PondBrickTexPath);
             ConfigureBlueprintTextureImport(PondSiku2TexPath);
             ConfigureBlueprintTextureImport(PondSamaKaki1TexPath);
             ConfigureBlueprintTextureImport(PondSamaKaki2TexPath);
@@ -263,7 +270,9 @@ namespace Chapter4.Editor
             Texture2D persegiPanjang2Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PersegiPanjang2TexPath);
             Texture2D sumur1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Sumur1TexPath);
             Texture2D sumur2Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Sumur2TexPath);
+            Texture2D pondBlockLpTex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondBlockLpTexPath);
             Texture2D pondSiku1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondSiku1TexPath);
+            Texture2D pondBrickTex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondBrickTexPath);
             Texture2D pondSiku2Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondSiku2TexPath);
             Texture2D pondSamaKaki1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondSamaKaki1TexPath);
             Texture2D pondSamaKaki2Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PondSamaKaki2TexPath);
@@ -323,7 +332,9 @@ namespace Chapter4.Editor
                 blueprintPersegiPanjang2 = EnsureTransparentMat("Mat_Ch4_Blueprint_PersegiPanjang2", persegiPanjang2Tex, Color.white, true),
                 blueprintSumur1 = EnsureTransparentMat("Mat_Ch4_Blueprint_Sumur1", sumur1Tex, Color.white, true),
                 blueprintSumur2 = EnsureTransparentMat("Mat_Ch4_Blueprint_Sumur2", sumur2Tex, Color.white, true),
+                blueprintPondBlockLp = EnsureTransparentMat("Mat_Ch4_Blueprint_BalokCorLp", pondBlockLpTex, Color.white, true),
                 blueprintPondSiku1 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSiku1", pondSiku1Tex, Color.white, true),
+                blueprintPondBrick = EnsureTransparentMat("Mat_Ch4_Blueprint_BalokBataKolam", pondBrickTex, Color.white, true),
                 blueprintPondSiku2 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSiku2", pondSiku2Tex, Color.white, true),
                 blueprintPondSamaKaki1 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSamaKaki1", pondSamaKaki1Tex, Color.white, true),
                 blueprintPondSamaKaki2 = EnsureTransparentMat("Mat_Ch4_Blueprint_KolamSamaKaki2", pondSamaKaki2Tex, Color.white, true),
@@ -409,7 +420,7 @@ namespace Chapter4.Editor
                 new[]
                 {
                     "Halo Poly dan Olly! Di depan sana ada lubang mata air yang masih terbuka.\n\nAyo amankan air desa dengan membangun Dinding Sumur dan Penutup Sumur!",
-                    "Untuk membuat dinding sumur, paman perlu menghitung keliling sumur itu. Coba lihat pada papan tulis, mungkin informasi di sana dapat membantumu!",
+                    "Untuk membuat dinding sumur, paman perlu menghitung luas selimut tabung (dinding sumur) itu. Coba lihat rumus di papan tulis dan cek patok ukuran tinggi (t) serta jari-jari (r) di samping sumur!",
                     "Setelah membuat dinding sumur, paman perlu membuat penutup sumur itu. Bantu paman menghitung luas sumur itu, coba lihat pada papan tulis, mungkin informasi di sana dapat membantumu!"
                 });
 
@@ -417,9 +428,10 @@ namespace Chapter4.Editor
                 "Pak Tani Eko - Fase 3",
                 new[]
                 {
-                    "Halo Poly dan Olly! Di depan sana ada kolam ikan yang pondasi dasarnya sudah siap, tetapi dinding dan lantai kayunya rusak!",
-                    "Pertama, paman perlu membuat dinding batu kolam agar air dapat ditampung. Bantu paman hitung keliling kolam ikan itu!",
-                    "Setelah dinding kolam selesai, bantu paman memasang lantai kayu di sekeliling kolam! Hitung luas segitiga luar dikurangi luas segitiga dalam kolam."
+                    "Halo Poly dan Olly! Di depan sana ada kolam ikan yang pondasi dasarnya sudah siap, tetapi dinding balok cor dan lantai kayunya rusak!",
+                    "Pertama, paman sudah menyiapkan contoh dan tumpukan balok cor di samping kolam. Cek ukuran p, l, t di patoknya lalu hitung luas permukaan 1 balok cor!",
+                    "Setelah itu, bantu paman hitung keliling kolam ikan (a1 + b1 + c1) agar seluruh balok cor dinding kolam otomatis terpasang rapi mengelilingi kolam!",
+                    "Setelah dinding balok cor terpasang, hitung luas lantai kayu di sekeliling kolam (luas segitiga luar dikurangi segitiga dalam), lalu isi air kolam memakai dua pompa air!"
                 });
 
             // Bangun Puzzle Lengkap Fase 1, Fase 2, Fase 3
@@ -440,7 +452,7 @@ namespace Chapter4.Editor
                 areaPraise: "Benar! Seluruh tanaman kebun akan segera disiram!"
             ));
 
-            // --- FASE 2: Membangun Sumur dari Lubang Air (r = 7 cm, d = 14 cm; Keliling = 44 cm -> Dinding Sumur; Luas = 154 cm² -> Penutup Sumur) ---
+            // --- FASE 2: Membangun Sumur dari Lubang Air (r = 7 cm, d = 14 cm, t = 10 cm; Selimut Tabung = 440 cm² -> Dinding Sumur; Luas Penutup = 154 cm² -> Penutup Sumur) ---
             phaseInstances.Add(BuildWellPhaseStage(
                 managersRoot.transform,
                 worldRoot.transform,
@@ -452,7 +464,7 @@ namespace Chapter4.Editor
                 keypadBasePos: new Vector3(-13.0f, 0.03f, 67.2f),
                 chalkboardPos: new Vector3(-13.0f, 0f, 73.8f),
                 wellWorldPos: phase2WellCenter,
-                expPerim: 44,
+                expPerim: 440,
                 expArea: 154,
                 areaPraise: "Benar! Penutup sumur akan segera dipasang!"
             ));
@@ -625,12 +637,13 @@ namespace Chapter4.Editor
             // 1. Kertas Keypad Raksasa (1-9, 0, Hapus, Enter)
             PaperNumberGrid paperGrid = BuildKeypadPaperGrid(stageRoot.transform, $"PaperGrid_Phase{phaseIndex + 1}", keypadBasePos, mats);
 
-            // 2. Papan Tulis Blueprint Kolam (Siku-Siku / Sama Kaki akan di-swap otomatis saat Random Preset terpilih)
+            // 2. Papan Tulis Blueprint Kolam (Stage 1: Lp Balok Cor -> Stage 2: Keliling -> Stage 3: Lantai Kayu)
             ChalkboardController chalkboard = BuildBlueprintChalkboard(
                 stageRoot.transform,
                 $"Chalkboard_Phase{phaseIndex + 1}",
                 chalkboardPos,
                 mats,
+                mats.blueprintPondBlockLp,
                 mats.blueprintPondSiku1,
                 mats.blueprintPondSiku2);
 
@@ -663,37 +676,74 @@ namespace Chapter4.Editor
                 mats.blueprintPondSiku1,
                 mats.blueprintPondSiku2,
                 mats.blueprintPondSamaKaki1,
-                mats.blueprintPondSamaKaki2);
+                mats.blueprintPondSamaKaki2,
+                mats.blueprintPondBrick,
+                mats.blueprintPondBlockLp);
 
             return instance;
         }
 
+        [MenuItem("Tools/Chapter 4/Revisi/Patch PaperGrid Match Chapter 5 (Non-Destructive)")]
+        public static void PatchChapter4PaperGridsMatchChapter5()
+        {
+            string scenePath = "Assets/Scenes/SC_Chapter4-Revisi.unity";
+            bool wasAlreadyLoaded = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == scenePath;
+            UnityEngine.SceneManagement.Scene sc4 = wasAlreadyLoaded
+                ? UnityEngine.SceneManagement.SceneManager.GetActiveScene()
+                : EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+
+            Texture2D pencilTex = EnsurePencilCircleTexture();
+            Texture2D paperTex = EnsureNotebookGridTexture();
+            MaterialPalette mats = BuildMaterials(pencilTex, paperTex);
+
+            int patchedCount = 0;
+            foreach (GameObject sceneRoot in sc4.GetRootGameObjects())
+            {
+                PaperNumberGrid[] grids = sceneRoot.GetComponentsInChildren<PaperNumberGrid>(true);
+                for (int i = 0; i < grids.Length; i++)
+                {
+                    if (grids[i] == null) continue;
+                    GameObject gridGo = grids[i].gameObject;
+                    for (int c = gridGo.transform.childCount - 1; c >= 0; c--)
+                    {
+                        Object.DestroyImmediate(gridGo.transform.GetChild(c).gameObject);
+                    }
+
+                    PopulateKeypadPaperGrid(gridGo, mats);
+                    EditorUtility.SetDirty(gridGo);
+                    patchedCount++;
+                }
+            }
+
+            EditorSceneManager.MarkSceneDirty(sc4);
+            EditorSceneManager.SaveScene(sc4);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Chapter4RevisiBuilder] Non-destructive patch selesai: {patchedCount} PaperGrid di '{scenePath}' disamakan dengan Chapter 5.");
+        }
+
         private static PaperNumberGrid BuildKeypadPaperGrid(Transform parent, string name, Vector3 pos, MaterialPalette mats)
         {
-            const int cols = 3;
-            const int rows = 4;
-            const float tileW = 2.15f;
-            const float tileZ = 1.65f;
-            float totalW = cols * tileW; // 6.45f
-            float totalZ = rows * tileZ; // 6.60f
-
             GameObject root = new GameObject(name);
             root.transform.SetParent(parent, false);
             root.transform.position = pos;
+            return PopulateKeypadPaperGrid(root, mats);
+        }
 
-            GameObject boardBase = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            boardBase.name = "DeskBacking";
-            boardBase.transform.SetParent(root.transform, false);
-            boardBase.transform.localPosition = new Vector3(0f, -0.02f, 0f);
-            boardBase.transform.localScale = new Vector3(totalW + 0.65f, 0.06f, totalZ + 0.60f);
-            boardBase.GetComponent<Renderer>().sharedMaterial = mats.warmWood;
+        private static PaperNumberGrid PopulateKeypadPaperGrid(GameObject root, MaterialPalette mats)
+        {
+            const int cols = 3;
+            const int rows = 4;
+            const float tileW = 2.05f;
+            const float tileZ = 1.65f;
+            float totalW = cols * tileW; // 6.15f
+            float totalZ = rows * tileZ; // 6.60f
 
-            GameObject paperSheet = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            paperSheet.name = "PaperSheetMesh";
-            paperSheet.transform.SetParent(root.transform, false);
-            paperSheet.transform.localPosition = new Vector3(0f, 0.015f, 0f);
-            paperSheet.transform.localScale = new Vector3(totalW + 0.20f, 0.03f, totalZ + 0.16f);
-            paperSheet.GetComponent<Renderer>().sharedMaterial = mats.notebookPaper;
+            GameObject paperBacking = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            paperBacking.name = "PaperSheet_Backing";
+            paperBacking.transform.SetParent(root.transform, false);
+            paperBacking.transform.localPosition = new Vector3(0f, 0.01f, 0f);
+            paperBacking.transform.localScale = new Vector3(totalW + 0.55f, 0.04f, totalZ + 0.55f);
+            paperBacking.GetComponent<Renderer>().sharedMaterial = mats.notebookPaper;
 
             for (int c = 0; c <= cols; c++)
             {
@@ -718,7 +768,7 @@ namespace Chapter4.Editor
                 Object.DestroyImmediate(hLine.GetComponent<Collider>());
             }
 
-            // Susunan Keypad 4x3:
+            // Susunan Keypad 4x3 (identik dengan Chapter 5):
             // Baris 0 (+Z): 1, 2, 3
             // Baris 1     : 4, 5, 6
             // Baris 2     : 7, 8, 9
@@ -748,7 +798,7 @@ namespace Chapter4.Editor
                 tileGo.transform.SetParent(root.transform, false);
                 tileGo.transform.localPosition = new Vector3(x, 0.035f, z);
 
-                TextMeshPro tmp = null;
+                TextMeshPro tmp;
                 if (keyCode >= 0)
                 {
                     GameObject numGo = new GameObject("NumberText");
@@ -774,26 +824,17 @@ namespace Chapter4.Editor
                     badge.GetComponent<Renderer>().sharedMaterial = isEnter ? mats.keyEnterBg : mats.keyBackspaceBg;
                     Object.DestroyImmediate(badge.GetComponent<Collider>());
 
-                    if (isEnter)
-                    {
-                        CreateEnterKeyIcon(tileGo.transform, new Vector3(0f, 0.010f, 0.14f), mats.keyIconWhite);
-                    }
-                    else
-                    {
-                        CreateBackspaceKeyIcon(tileGo.transform, new Vector3(0f, 0.010f, 0.14f), mats.keyIconWhite, mats.keyBackspaceBg);
-                    }
-
                     GameObject labelGo = new GameObject("ActionText");
                     labelGo.transform.SetParent(tileGo.transform, false);
-                    labelGo.transform.localPosition = new Vector3(0f, 0.013f, -0.44f);
+                    labelGo.transform.localPosition = new Vector3(0f, 0.013f, 0f);
                     labelGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                     tmp = labelGo.AddComponent<TextMeshPro>();
                     tmp.text = isEnter ? "ENTER" : "HAPUS";
-                    tmp.fontSize = 3.2f;
+                    tmp.fontSize = 3.8f;
                     tmp.fontStyle = FontStyles.Bold;
                     tmp.color = Color.white;
                     tmp.alignment = TextAlignmentOptions.Center;
-                    tmp.rectTransform.sizeDelta = new Vector2(1.80f, 0.45f);
+                    tmp.rectTransform.sizeDelta = new Vector2(1.80f, 0.80f);
                 }
 
                 Transform polyHolder = CreatePencilCircleOverlay(tileGo.transform, "PencilCircle_Poly", 0.025f, mats.pencilPoly);
@@ -805,55 +846,20 @@ namespace Chapter4.Editor
                 tiles.Add(tile);
             }
 
-            PaperNumberGrid grid = root.AddComponent<PaperNumberGrid>();
+            PaperNumberGrid grid = root.GetComponent<PaperNumberGrid>() ?? root.AddComponent<PaperNumberGrid>();
             grid.SetTiles(tiles);
             grid.SetKeypadMode(true);
+
+            SerializedObject gridSo = new SerializedObject(grid);
+            SerializedProperty reqGroundProp = gridSo.FindProperty("requireGrounded");
+            if (reqGroundProp != null) reqGroundProp.boolValue = true;
+            SerializedProperty minHProp = gridSo.FindProperty("minPlayerHeight");
+            if (minHProp != null) minHProp.floatValue = -0.35f;
+            SerializedProperty maxHProp = gridSo.FindProperty("maxPlayerHeight");
+            if (maxHProp != null) maxHProp.floatValue = 0.45f;
+            gridSo.ApplyModifiedPropertiesWithoutUndo();
+
             return grid;
-        }
-
-        private static void CreateBackspaceKeyIcon(Transform parent, Vector3 localPos, Material iconWhiteMat, Material cutCoralMat)
-        {
-            GameObject root = new GameObject("Icon_Backspace");
-            root.transform.SetParent(parent, false);
-            root.transform.localPosition = localPos;
-
-            // Badan kotak ikon menghadap ke atas (+Y pada kertas horizontal)
-            CreateFlatKeyBar(root.transform, "Body", new Vector3(0.10f, 0f, 0f), new Vector3(0.62f, 0.01f, 0.46f), 0f, iconWhiteMat);
-
-            // Ujung panah menunjuk ke kiri (-X): segitiga dibentuk dari bujur sangkar berotasi 45 deg
-            CreateFlatKeyBar(root.transform, "LeftTip", new Vector3(-0.20f, 0f, 0f), new Vector3(0.325f, 0.01f, 0.325f), 45f, iconWhiteMat);
-
-            // Huruf silang (X) di dalam ikon
-            CreateFlatKeyBar(root.transform, "CrossA", new Vector3(0.12f, 0.004f, 0f), new Vector3(0.30f, 0.01f, 0.08f), 45f, cutCoralMat);
-            CreateFlatKeyBar(root.transform, "CrossB", new Vector3(0.12f, 0.004f, 0f), new Vector3(0.30f, 0.01f, 0.08f), -45f, cutCoralMat);
-        }
-
-        private static void CreateEnterKeyIcon(Transform parent, Vector3 localPos, Material iconWhiteMat)
-        {
-            GameObject root = new GameObject("Icon_Enter");
-            root.transform.SetParent(parent, false);
-            root.transform.localPosition = localPos;
-
-            // Ikon panah Enter (L-return ke bawah lalu ke kiri):
-            // 1. Batang vertikal kanan (dari +Z ke -Z)
-            CreateFlatKeyBar(root.transform, "VertStem", new Vector3(0.28f, 0f, 0.12f), new Vector3(0.12f, 0.01f, 0.36f), 0f, iconWhiteMat);
-            // 2. Batang horizontal bawah menuju ke kiri (-X)
-            CreateFlatKeyBar(root.transform, "HorizShaft", new Vector3(0.06f, 0f, -0.06f), new Vector3(0.56f, 0.01f, 0.12f), 0f, iconWhiteMat);
-            // 3. Kepala panah di kiri (-X) dari dua bilah miring +-45 deg
-            CreateFlatKeyBar(root.transform, "HeadTop", new Vector3(-0.18f, 0f, 0.03f), new Vector3(0.26f, 0.01f, 0.10f), 42f, iconWhiteMat);
-            CreateFlatKeyBar(root.transform, "HeadBot", new Vector3(-0.18f, 0f, -0.15f), new Vector3(0.26f, 0.01f, 0.10f), -42f, iconWhiteMat);
-        }
-
-        private static void CreateFlatKeyBar(Transform parent, string name, Vector3 localPos, Vector3 localScale, float yawDeg, Material mat)
-        {
-            GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            bar.name = name;
-            bar.transform.SetParent(parent, false);
-            bar.transform.localPosition = localPos;
-            bar.transform.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
-            bar.transform.localScale = localScale;
-            bar.GetComponent<Renderer>().sharedMaterial = mat;
-            Object.DestroyImmediate(bar.GetComponent<Collider>());
         }
 
         private static ChalkboardController BuildBlueprintChalkboard(
@@ -862,7 +868,8 @@ namespace Chapter4.Editor
             Vector3 pos,
             MaterialPalette mats,
             Material bpStage1Override = null,
-            Material bpStage2Override = null)
+            Material bpStage2Override = null,
+            Material bpStage3Override = null)
         {
             GameObject root = new GameObject(name);
             root.transform.SetParent(parent, false);
@@ -971,7 +978,13 @@ namespace Chapter4.Editor
 
             var ctrl = root.AddComponent<ChalkboardController>();
             ctrl.ConfigureReferences(headerTxt, formulaTxt, feedbackTxt, checkRoot, wrongRoot);
-            ctrl.ConfigureBlueprintReferences(bpRend, bp1, bp2, answerTxt);
+            if (bpStage3Override != null)
+            {
+                if (bpStage3Override.HasProperty("_QueueOffset")) bpStage3Override.SetFloat("_QueueOffset", -50f);
+                bpStage3Override.renderQueue = 2950;
+                EditorUtility.SetDirty(bpStage3Override);
+            }
+            ctrl.ConfigureBlueprintReferences(bpRend, bp1, bp2, answerTxt, bpStage3Override);
             return ctrl;
         }
 
@@ -1121,7 +1134,10 @@ namespace Chapter4.Editor
             guideRenderers.Add(diamR);
             Object.DestroyImmediate(diamBar.GetComponent<Collider>());
 
-            // Patok penanda dimensi r = 7 cm & d = 14 cm di samping kiri & kanan lubang air agar tidak menghalangi pandangan ke dalam air
+            // Tiang ukur tinggi vertikal (t = 10 cm) di sisi +X dekat patok kanan agar tinggi dinding terlihat jelas
+            BuildWellHeightGuide(guideRoot.transform, mats.guideYellow, guideRenderers);
+
+            // Patok penanda dimensi r = 7 cm, d = 14 cm, & t = 10 cm di samping kiri & kanan lubang air
             StakeSpec[] wellStakes =
             {
                 new StakeSpec
@@ -1135,8 +1151,8 @@ namespace Chapter4.Editor
                 new StakeSpec
                 {
                     coordPos = new Vector2(4.25f, 0.25f),
-                    hiddenText = "Sumur Belum Jadi\nButuh Dinding & Penutup",
-                    revealedText = "Dinding = Keliling (cm)\nPenutup = Luas (cm²)",
+                    hiddenText = "Sumur Belum Jadi\nButuh Selimut & Penutup",
+                    revealedText = "Tinggi (t) = 10 cm\nLuas Selimut (cm²)",
                     startsRevealed = false,
                     yaw = -12f
                 }
@@ -1187,6 +1203,63 @@ namespace Chapter4.Editor
             fbxGo.transform.localPosition = Vector3.zero;
             fbxGo.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
 
+            ApplyPondFbxMaterials(fbxGo, mats);
+
+            AnimatedPondPlot.VariantRefs sikuRefs = ExtractPondVariantRefs(fbxGo.transform, "Pond_Siku");
+            AnimatedPondPlot.VariantRefs samaKakiRefs = ExtractPondVariantRefs(fbxGo.transform, "Pond_SamaKaki");
+
+            // Jaring pengaman dasar kolam jika pemain turun ke cekungan tanah
+            GameObject basinFloor = new GameObject("PondPit_SafetyFloorCollider");
+            basinFloor.transform.SetParent(root.transform, false);
+            basinFloor.transform.localPosition = new Vector3(0f, -0.95f, 0f);
+            var pitBox = basinFloor.AddComponent<BoxCollider>();
+            pitBox.size = new Vector3(13.2f, 0.25f, 11.2f);
+
+            // Patok-patok ukuran Segitiga Dalam (Pond), Balok Bata, & Segitiga Luar (Lantai Kayu)
+            GameObject sikuStakesRoot = new GameObject("Stakes_Siku");
+            sikuStakesRoot.transform.SetParent(root.transform, false);
+            TextMeshPro[] sikuA = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeA", new Vector3(-2.10f, 0f, -3.95f), 0f, mats, scale: 0.72f);
+            TextMeshPro[] sikuT = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeT", new Vector3(-4.95f, 0f, 0.20f), -42f, mats, scale: 0.72f);
+            TextMeshPro[] sikuC = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeC", new Vector3(2.50f, 0f, -1.60f), 42f, mats, scale: 0.72f);
+
+            GameObject sikuBrickStakesRoot = new GameObject("Stakes_Siku_Brick");
+            sikuBrickStakesRoot.transform.SetParent(root.transform, false);
+            TextMeshPro[] sikuBrick = CreateDoubleSidedPondStake(sikuBrickStakesRoot.transform, "Siku_BrickStake", new Vector3(6.55f, 0f, -5.85f), 18f, mats, scale: 0.84f, useWarmWoodPlate: true);
+
+            GameObject sikuOuterStakesRoot = new GameObject("Stakes_Siku_Outer");
+            sikuOuterStakesRoot.transform.SetParent(root.transform, false);
+            TextMeshPro[] sikuOuterA = CreateDoubleSidedPondStake(sikuOuterStakesRoot.transform, "Siku_OuterStakeA", new Vector3(-0.40f, 0f, -5.85f), 0f, mats, scale: 0.84f, useWarmWoodPlate: true);
+            TextMeshPro[] sikuOuterT = CreateDoubleSidedPondStake(sikuOuterStakesRoot.transform, "Siku_OuterStakeT", new Vector3(-6.85f, 0f, 1.05f), -42f, mats, scale: 0.84f, useWarmWoodPlate: true);
+            TextMeshPro[] sikuOuterC = CreateDoubleSidedPondStake(sikuOuterStakesRoot.transform, "Siku_OuterStakeC", new Vector3(2.20f, 0f, 2.50f), 42f, mats, scale: 0.84f, useWarmWoodPlate: true);
+
+            AnimatedPondPlot plot = root.AddComponent<AnimatedPondPlot>();
+            plot.ConfigureReferences(
+                sikuRefs,
+                samaKakiRefs,
+                sikuStakesRoot,
+                null,
+                sikuA,
+                sikuT,
+                sikuC,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                sikuOuterStakesRoot,
+                sikuOuterA,
+                sikuOuterT,
+                sikuBrickStakesRoot,
+                sikuBrick,
+                sikuOuterC);
+            plot.ApplyEditModePreview(true, false);
+            return plot;
+        }
+
+        private static void ApplyPondFbxMaterials(GameObject fbxGo, MaterialPalette mats)
+        {
+            if (fbxGo == null) return;
             var matMap = new Dictionary<string, Material>(System.StringComparer.OrdinalIgnoreCase)
             {
                 { "Mat_Pond_Grass", mats.meadowGrass },
@@ -1220,21 +1293,41 @@ namespace Chapter4.Editor
 
             foreach (Renderer rend in fbxGo.GetComponentsInChildren<Renderer>(true))
             {
-                Material[] shared = rend.sharedMaterials;
-                bool changed = false;
-                for (int m = 0; m < shared.Length; m++)
+                Renderer srcRend = PrefabUtility.GetCorrespondingObjectFromSource(rend);
+                Material[] sourceMats = srcRend != null ? srcRend.sharedMaterials : rend.sharedMaterials;
+                Material[] current = rend.sharedMaterials;
+                Material[] updated = new Material[sourceMats.Length];
+                bool changed = current.Length != sourceMats.Length;
+                for (int m = 0; m < sourceMats.Length; m++)
                 {
-                    if (shared[m] == null) continue;
-                    string key = shared[m].name;
-                    int instIdx = key.IndexOf(" (Instance)", System.StringComparison.Ordinal);
-                    if (instIdx >= 0) key = key.Substring(0, instIdx);
-                    if (matMap.TryGetValue(key, out Material replacement))
+                    Material srcMat = sourceMats[m];
+                    Material fallback = m < current.Length ? current[m] : null;
+                    Material targetMat = fallback != null ? fallback : srcMat;
+                    if (srcMat != null)
                     {
-                        shared[m] = replacement;
+                        string key = srcMat.name;
+                        int instIdx = key.IndexOf(" (Instance)", System.StringComparison.Ordinal);
+                        if (instIdx >= 0) key = key.Substring(0, instIdx);
+                        if (matMap.TryGetValue(key, out Material replacement) && replacement != null)
+                        {
+                            targetMat = replacement;
+                        }
+                    }
+                    updated[m] = targetMat;
+                    if (m >= current.Length || current[m] != targetMat)
+                    {
                         changed = true;
                     }
                 }
-                if (changed) rend.sharedMaterials = shared;
+                if (changed)
+                {
+                    rend.sharedMaterials = updated;
+                    EditorUtility.SetDirty(rend);
+                    if (PrefabUtility.IsPartOfPrefabInstance(rend))
+                    {
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(rend);
+                    }
+                }
 
                 if (rend.name.Contains("WaterVolume") || rend.name.Contains("WaterJet"))
                 {
@@ -1242,49 +1335,6 @@ namespace Chapter4.Editor
                     rend.receiveShadows = false;
                 }
             }
-
-            AnimatedPondPlot.VariantRefs sikuRefs = ExtractPondVariantRefs(fbxGo.transform, "Pond_Siku");
-            AnimatedPondPlot.VariantRefs samaKakiRefs = ExtractPondVariantRefs(fbxGo.transform, "Pond_SamaKaki");
-
-            // Jaring pengaman dasar kolam jika pemain turun ke cekungan tanah
-            GameObject basinFloor = new GameObject("PondPit_SafetyFloorCollider");
-            basinFloor.transform.SetParent(root.transform, false);
-            basinFloor.transform.localPosition = new Vector3(0f, -0.95f, 0f);
-            var pitBox = basinFloor.AddComponent<BoxCollider>();
-            pitBox.size = new Vector3(13.2f, 0.25f, 11.2f);
-
-            // Patok-patok ukuran Segitiga Dalam (Pond) & Segitiga Luar (Lantai Kayu)
-            GameObject sikuStakesRoot = new GameObject("Stakes_Siku");
-            sikuStakesRoot.transform.SetParent(root.transform, false);
-            TextMeshPro[] sikuA = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeA", new Vector3(-2.10f, 0f, -3.95f), 0f, mats, scale: 0.72f);
-            TextMeshPro[] sikuT = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeT", new Vector3(-4.95f, 0f, 0.20f), -42f, mats, scale: 0.72f);
-            TextMeshPro[] sikuC = CreateDoubleSidedPondStake(sikuStakesRoot.transform, "Siku_StakeC", new Vector3(2.50f, 0f, -1.60f), 42f, mats, scale: 0.72f);
-
-            GameObject sikuOuterStakesRoot = new GameObject("Stakes_Siku_Outer");
-            sikuOuterStakesRoot.transform.SetParent(root.transform, false);
-            TextMeshPro[] sikuOuterA = CreateDoubleSidedPondStake(sikuOuterStakesRoot.transform, "Siku_OuterStakeA", new Vector3(-0.40f, 0f, -5.85f), 0f, mats, scale: 0.84f, useWarmWoodPlate: true);
-            TextMeshPro[] sikuOuterT = CreateDoubleSidedPondStake(sikuOuterStakesRoot.transform, "Siku_OuterStakeT", new Vector3(-6.85f, 0f, 1.05f), -42f, mats, scale: 0.84f, useWarmWoodPlate: true);
-
-            AnimatedPondPlot plot = root.AddComponent<AnimatedPondPlot>();
-            plot.ConfigureReferences(
-                sikuRefs,
-                samaKakiRefs,
-                sikuStakesRoot,
-                null,
-                sikuA,
-                sikuT,
-                sikuC,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                sikuOuterStakesRoot,
-                sikuOuterA,
-                sikuOuterT);
-            plot.ApplyEditModePreview(true, false);
-            return plot;
         }
 
         private static AnimatedPondPlot.VariantRefs ExtractPondVariantRefs(Transform fbxRoot, string prefix)
@@ -1337,7 +1387,7 @@ namespace Chapter4.Editor
                 Transform pumpTransform = FindDeepChild(vRoot, pumpPrefix);
                 if (pumpTransform == null) continue;
 
-                BoxCollider barrelCol = pumpTransform.gameObject.AddComponent<BoxCollider>();
+                BoxCollider barrelCol = GetOrAddComponent<BoxCollider>(pumpTransform.gameObject);
                 barrelCol.center = new Vector3(0f, 0f, 0.25f);
                 barrelCol.size = new Vector3(1.18f, 1.18f, 0.50f);
 
@@ -1348,12 +1398,12 @@ namespace Chapter4.Editor
                 BoxCollider capCol = null;
                 if (topCap != null)
                 {
-                    capCol = topCap.gameObject.AddComponent<BoxCollider>();
+                    capCol = GetOrAddComponent<BoxCollider>(topCap.gameObject);
                     capCol.center = new Vector3(0f, 0f, 0.085f);
                     capCol.size = new Vector3(1.42f, 1.42f, 0.17f);
                 }
 
-                PondJumpPumpPad pad = pumpTransform.gameObject.AddComponent<PondJumpPumpPad>();
+                PondJumpPumpPad pad = GetOrAddComponent<PondJumpPumpPad>(pumpTransform.gameObject);
                 pad.ConfigurePump(bellows, topCap, waterJet, barrelCol, capCol);
                 pumpPads[p] = pad;
             }
@@ -1370,6 +1420,7 @@ namespace Chapter4.Editor
                 embankmentEdges = edges,
                 concreteFloor = concreteFloor,
                 woodenDeck = woodenDeck,
+                brickSample = FindDeepChild(vRoot, $"{prefix}_BrickSample"),
                 pumpGroupRoot = FindDeepChild(vRoot, $"{prefix}_PumpGroup"),
                 pumpPads = pumpPads,
                 waterVolume = FindDeepChild(vRoot, $"{prefix}_WaterVolume"),
@@ -2153,12 +2204,17 @@ namespace Chapter4.Editor
                 string pageHead = i == 0
                     ? "Pengenalan Misi"
                     : (i == 1
-                        ? "Tahap 1: Keliling"
-                        : (title.Contains("Fase 3") ? "Tahap 2 & 3: Lantai Kayu & Pompa" : "Tahap 2: Luas"));
+                        ? (title.Contains("Fase 2") ? "Tahap 1: Luas Selimut" : (title.Contains("Fase 3") ? "Tahap 1: Balok Cor" : "Tahap 1: Keliling"))
+                        : (title.Contains("Fase 3")
+                            ? (i == 2 ? "Tahap 2: Keliling" : "Tahap 3 & 4: Lantai Kayu & Pompa")
+                            : "Tahap 2: Luas"));
                 tutPages.Add(new TutorialPage(pageHead, pages[i]));
             }
             var fPages = typeof(TutorialNpc).GetField("pages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             if (fPages != null) fPages.SetValue(tut, tutPages);
+
+            int missingStudySprites = 0;
+            TearawayMateriUnityIntegrator.ApplyChapter4NpcMaterial(tut, ref missingStudySprites);
 
             return tut;
         }
@@ -3431,6 +3487,386 @@ namespace Chapter4.Editor
             mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        /// <summary>
+        /// Membangun tiang ukur tinggi dinding sumur (t) beserta tick ujung bawah & atas secara idempoten.
+        /// </summary>
+        public static void BuildWellHeightGuide(
+            Transform guideRoot,
+            Material guideMat,
+            ICollection<Renderer> outRenderers,
+            float wallHeight = 1.56f)
+        {
+            if (guideRoot == null) return;
+
+            string[] existingNames = { "Guide_HeightBar", "Guide_HeightTickBottom", "Guide_HeightTickTop" };
+            foreach (string childName in existingNames)
+            {
+                Transform existing = guideRoot.Find(childName);
+                if (existing != null) Object.DestroyImmediate(existing.gameObject);
+            }
+
+            CreateHeightBarSegment(guideRoot, "Guide_HeightBar", new Vector3(2.24f, wallHeight * 0.5f, 0f), new Vector3(0.08f, wallHeight, 0.08f), guideMat, outRenderers);
+            CreateHeightBarSegment(guideRoot, "Guide_HeightTickBottom", new Vector3(2.08f, 0.03f, 0f), new Vector3(0.36f, 0.05f, 0.08f), guideMat, outRenderers);
+            CreateHeightBarSegment(guideRoot, "Guide_HeightTickTop", new Vector3(2.08f, wallHeight - 0.01f, 0f), new Vector3(0.36f, 0.05f, 0.08f), guideMat, outRenderers);
+        }
+
+        private static void CreateHeightBarSegment(
+            Transform parent,
+            string objName,
+            Vector3 localPos,
+            Vector3 localScale,
+            Material mat,
+            ICollection<Renderer> outRenderers)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = objName;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = localScale;
+            Renderer rend = go.GetComponent<Renderer>();
+            if (mat != null) rend.sharedMaterial = mat;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            if (outRenderers != null && !outRenderers.Contains(rend)) outRenderers.Add(rend);
+        }
+
+        /// <summary>
+        /// Memperbarui Fase 2 Sumur di SC_Chapter4-Revisi.unity secara non-destruktif
+        /// tanpa membangun ulang atau menimpa Fase 1 dan Fase 3 (Wooden Deck).
+        /// </summary>
+        [MenuItem("Tools/Chapter4/Patch Phase 2 Well Lateral Area (Non-Destructive)")]
+        public static void ApplyPhase2WellLateralAreaPatchToActiveScene()
+        {
+            const string ch4ScenePath = "Assets/Scenes/SC_Chapter4-Revisi.unity";
+            Scene scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid() || scene.path != ch4ScenePath)
+            {
+                scene = EditorSceneManager.OpenScene(ch4ScenePath, OpenSceneMode.Single);
+            }
+
+            ConfigureBlueprintTextureImport(Sumur1TexPath);
+            Texture2D sumur1Tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Sumur1TexPath);
+            Material sumur1Mat = EnsureTransparentMat("Mat_Ch4_Blueprint_Sumur1", sumur1Tex, Color.white, true);
+            Material guideYellowMat = EnsureUnlitSolidMat("Mat_Ch4_GuideYellow", new Color(1.0f, 0.90f, 0.16f));
+
+            // 1. Phase_2_Manager: Stage 1 target = 440 cm² (r = 7 cm, t = 10 cm)
+            GameObject phase2Go = FindInSceneByName(scene, "Phase_2_Manager");
+            Chapter4PhaseInstance phase2 = phase2Go != null ? phase2Go.GetComponent<Chapter4PhaseInstance>() : null;
+            if (phase2 == null)
+            {
+                Debug.LogError("[Chapter4RevisiBuilder] Phase_2_Manager tidak ditemukan di SC_Chapter4-Revisi.unity!");
+                return;
+            }
+            var soPhase2 = new SerializedObject(phase2);
+            soPhase2.FindProperty("expectedPerimeterMeters").intValue = 440;
+            soPhase2.FindProperty("areaNumA").intValue = 7;
+            soPhase2.FindProperty("areaNumB").intValue = 7;
+            soPhase2.FindProperty("expectedAreaUnits").intValue = 154;
+            soPhase2.FindProperty("areaSolvedPraise").stringValue = "Benar! Penutup sumur akan segera dipasang!";
+            soPhase2.ApplyModifiedProperties();
+            EditorUtility.SetDirty(phase2);
+
+            // 2. WellPlot_Phase2: Tiang ukur tinggi t + patok lapangan sebelah sumur
+            GameObject wellGo = FindInSceneByName(scene, "WellPlot_Phase2");
+            AnimatedWellPlot wellPlot = wellGo != null ? wellGo.GetComponent<AnimatedWellPlot>() : null;
+            if (wellPlot == null)
+            {
+                Debug.LogError("[Chapter4RevisiBuilder] WellPlot_Phase2 tidak ditemukan di SC_Chapter4-Revisi.unity!");
+                return;
+            }
+            Transform guideRoot = wellGo.transform.Find("Well_MeasurementGuides");
+            if (guideRoot == null)
+            {
+                var grGo = new GameObject("Well_MeasurementGuides");
+                grGo.transform.SetParent(wellGo.transform, false);
+                guideRoot = grGo.transform;
+            }
+            var heightRenderers = new List<Renderer>();
+            BuildWellHeightGuide(guideRoot, guideYellowMat, heightRenderers);
+
+            var soWell = new SerializedObject(wellPlot);
+            soWell.FindProperty("measurementGuideRoot").objectReferenceValue = guideRoot.gameObject;
+            soWell.FindProperty("guideNormalMat").objectReferenceValue = guideYellowMat;
+
+            SerializedProperty guideListProp = soWell.FindProperty("guideRenderers");
+            var keptRenderers = new List<Renderer>();
+            for (int i = 0; i < guideListProp.arraySize; i++)
+            {
+                if (guideListProp.GetArrayElementAtIndex(i).objectReferenceValue is Renderer existingR &&
+                    existingR != null &&
+                    !keptRenderers.Contains(existingR))
+                {
+                    keptRenderers.Add(existingR);
+                }
+            }
+            foreach (Renderer hr in heightRenderers)
+            {
+                if (hr != null && !keptRenderers.Contains(hr)) keptRenderers.Add(hr);
+            }
+            guideListProp.ClearArray();
+            for (int i = 0; i < keptRenderers.Count; i++)
+            {
+                guideListProp.InsertArrayElementAtIndex(i);
+                guideListProp.GetArrayElementAtIndex(i).objectReferenceValue = keptRenderers[i];
+            }
+
+            SerializedProperty stakesProp = soWell.FindProperty("dimensionStakes");
+            if (stakesProp != null && stakesProp.arraySize >= 2)
+            {
+                SerializedProperty stake2 = stakesProp.GetArrayElementAtIndex(1);
+                stake2.FindPropertyRelative("hiddenText").stringValue = "Sumur Belum Jadi\nButuh Selimut & Penutup";
+                stake2.FindPropertyRelative("revealedText").stringValue = "Tinggi (t) = 10 cm\nLuas Selimut (cm²)";
+            }
+            soWell.ApplyModifiedProperties();
+            wellPlot.ApplyStageVisuals(PhaseProgressState.LockedByNpc);
+            EditorUtility.SetDirty(wellPlot);
+
+            // 3. Chalkboard_Phase2: Pastikan blueprintStage1Material terikat ke Mat_Ch4_Blueprint_Sumur1
+            GameObject boardGo = FindInSceneByName(scene, "Chalkboard_Phase2");
+            ChalkboardController board = boardGo != null ? boardGo.GetComponent<ChalkboardController>() : null;
+            if (board != null)
+            {
+                var soBoard = new SerializedObject(board);
+                soBoard.FindProperty("blueprintStage1Material").objectReferenceValue = sumur1Mat;
+                soBoard.ApplyModifiedProperties();
+                EditorUtility.SetDirty(board);
+            }
+
+            // 4. NPC_Petani_2: Perbarui dialog Stage 1 ke Luas Selimut Tabung & arahkan pemain ke patok tinggi sumur
+            GameObject npc2Go = FindInSceneByName(scene, "NPC_Petani_2");
+            TutorialNpc npc2 = npc2Go != null ? npc2Go.GetComponent<TutorialNpc>() : null;
+            if (npc2 != null)
+            {
+                var soNpc = new SerializedObject(npc2);
+                SerializedProperty pagesProp = soNpc.FindProperty("pages");
+                if (pagesProp != null && pagesProp.arraySize >= 2)
+                {
+                    SerializedProperty p1 = pagesProp.GetArrayElementAtIndex(1);
+                    p1.FindPropertyRelative("pageTitle").stringValue = "Tahap 1: Luas Selimut";
+                    p1.FindPropertyRelative("pageContent").stringValue =
+                        "Untuk membuat dinding sumur, paman perlu menghitung luas selimut tabung (dinding sumur) itu. Coba lihat rumus di papan tulis dan cek patok ukuran tinggi (t) serta jari-jari (r) di samping sumur!";
+                }
+                soNpc.ApplyModifiedProperties();
+                int missingStudySprites = 0;
+                TearawayMateriUnityIntegrator.ApplyChapter4NpcMaterial(npc2, ref missingStudySprites);
+                EditorUtility.SetDirty(npc2);
+            }
+
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("<color=green>[Chapter4RevisiBuilder]</color> Patch non-destruktif Fase 2 Sumur (Luas Selimut Tabung = 440 cm² + Guide_HeightBar + Patok t=10 cm) BERHASIL disimpan ke SC_Chapter4-Revisi.unity!");
+        }
+
+        /// <summary>
+        /// Memperbarui Fase 3 Kolam Segitiga di SC_Chapter4-Revisi.unity secara non-destruktif
+        /// tanpa membangun ulang atau menimpa Fase 1 dan Fase 2 (Selimut Tabung).
+        /// </summary>
+        [MenuItem("Tools/Chapter4/Patch Phase 3 Brick Wall Stage (Non-Destructive)")]
+        public static void ApplyPhase3BrickWallPatchToActiveScene()
+        {
+            const string ch4ScenePath = "Assets/Scenes/SC_Chapter4-Revisi.unity";
+            Scene scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid() || scene.path != ch4ScenePath)
+            {
+                scene = EditorSceneManager.OpenScene(ch4ScenePath, OpenSceneMode.Single);
+            }
+
+            ConfigureModelFbxImport(PondFbxPath);
+            ConfigureBlueprintTextureImport(PondBlockLpTexPath);
+            ConfigureBlueprintTextureImport(PondSiku1TexPath);
+            ConfigureBlueprintTextureImport(PondBrickTexPath);
+            ConfigureBlueprintTextureImport(PondSiku2TexPath);
+
+            Texture2D pencilTex = EnsurePencilCircleTexture();
+            Texture2D paperTex = EnsureNotebookGridTexture();
+            MaterialPalette mats = BuildMaterials(pencilTex, paperTex);
+
+            if (mats.blueprintPondBlockLp != null)
+            {
+                if (mats.blueprintPondBlockLp.HasProperty("_QueueOffset")) mats.blueprintPondBlockLp.SetFloat("_QueueOffset", -50f);
+                mats.blueprintPondBlockLp.renderQueue = 2950;
+                EditorUtility.SetDirty(mats.blueprintPondBlockLp);
+            }
+            if (mats.blueprintPondSiku1 != null)
+            {
+                if (mats.blueprintPondSiku1.HasProperty("_QueueOffset")) mats.blueprintPondSiku1.SetFloat("_QueueOffset", -50f);
+                mats.blueprintPondSiku1.renderQueue = 2950;
+                EditorUtility.SetDirty(mats.blueprintPondSiku1);
+            }
+            if (mats.blueprintPondBrick != null)
+            {
+                if (mats.blueprintPondBrick.HasProperty("_QueueOffset")) mats.blueprintPondBrick.SetFloat("_QueueOffset", -50f);
+                mats.blueprintPondBrick.renderQueue = 2950;
+                EditorUtility.SetDirty(mats.blueprintPondBrick);
+            }
+            if (mats.blueprintPondSiku2 != null)
+            {
+                if (mats.blueprintPondSiku2.HasProperty("_QueueOffset")) mats.blueprintPondSiku2.SetFloat("_QueueOffset", -50f);
+                mats.blueprintPondSiku2.renderQueue = 2950;
+                EditorUtility.SetDirty(mats.blueprintPondSiku2);
+            }
+
+            // 1. Phase_3_Manager: Set A tetap (Stage 1 Lp Balok Cor = 4800 cm² -> Stage 2 K = 36 m auto pasang balok -> Stage 3 L_kayu = 42 m²)
+            GameObject phase3Go = FindInSceneByName(scene, "Phase_3_Manager");
+            Chapter4PhaseInstance phase3 = phase3Go != null ? phase3Go.GetComponent<Chapter4PhaseInstance>() : null;
+            if (phase3 == null)
+            {
+                Debug.LogError("[Chapter4RevisiBuilder] Phase_3_Manager tidak ditemukan di SC_Chapter4-Revisi.unity!");
+                return;
+            }
+            var soPhase3 = new SerializedObject(phase3);
+            soPhase3.FindProperty("perimeterNumA").intValue = 12;
+            soPhase3.FindProperty("perimeterNumB").intValue = 9;
+            soPhase3.FindProperty("expectedPerimeterMeters").intValue = 36;
+            soPhase3.FindProperty("areaNumA").intValue = 16;
+            soPhase3.FindProperty("areaNumB").intValue = 12;
+            soPhase3.FindProperty("expectedAreaUnits").intValue = 42;
+            soPhase3.FindProperty("pondBlockLengthCm").intValue = 50;
+            soPhase3.FindProperty("pondBlockWidthCm").intValue = 20;
+            soPhase3.FindProperty("pondBlockHeightCm").intValue = 20;
+            soPhase3.FindProperty("pondBlockLpBpMat").objectReferenceValue = mats.blueprintPondBlockLp;
+            soPhase3.FindProperty("pondSikuBp1Mat").objectReferenceValue = mats.blueprintPondSiku1;
+            soPhase3.FindProperty("pondBrickBpMat").objectReferenceValue = mats.blueprintPondBrick;
+            soPhase3.FindProperty("pondSikuBp2Mat").objectReferenceValue = mats.blueprintPondSiku2;
+            soPhase3.ApplyModifiedProperties();
+            EditorUtility.SetDirty(phase3);
+
+            // 2. PondPlot_Phase3: Material balok bata baru + Stakes_Siku_Brick + Pond_Siku_BrickSample
+            GameObject pondGo = FindInSceneByName(scene, "PondPlot_Phase3");
+            AnimatedPondPlot pondPlot = pondGo != null ? pondGo.GetComponent<AnimatedPondPlot>() : null;
+            if (pondPlot == null)
+            {
+                Debug.LogError("[Chapter4RevisiBuilder] PondPlot_Phase3 tidak ditemukan di SC_Chapter4-Revisi.unity!");
+                return;
+            }
+            Transform fbxTransform = pondGo.transform.Find("Pond_YUpPivot/Pond_BlenderModel");
+            if (fbxTransform == null)
+            {
+                Debug.LogError("[Chapter4RevisiBuilder] Pond_BlenderModel tidak ditemukan di dalam PondPlot_Phase3!");
+                return;
+            }
+            ApplyPondFbxMaterials(fbxTransform.gameObject, mats);
+            AnimatedPondPlot.VariantRefs sikuRefs = ExtractPondVariantRefs(fbxTransform, "Pond_Siku");
+            AnimatedPondPlot.VariantRefs samaKakiRefs = ExtractPondVariantRefs(fbxTransform, "Pond_SamaKaki");
+
+            Transform existingBrickRoot = pondGo.transform.Find("Stakes_Siku_Brick");
+            if (existingBrickRoot != null) Object.DestroyImmediate(existingBrickRoot.gameObject);
+            GameObject sikuBrickStakesRoot = new GameObject("Stakes_Siku_Brick");
+            sikuBrickStakesRoot.transform.SetParent(pondGo.transform, false);
+            TextMeshPro[] sikuBrick = CreateDoubleSidedPondStake(
+                sikuBrickStakesRoot.transform,
+                "Siku_BrickStake",
+                new Vector3(6.55f, 0f, -5.85f),
+                18f,
+                mats,
+                scale: 0.84f,
+                useWarmWoodPlate: true);
+
+            GameObject sikuStakesRoot = pondGo.transform.Find("Stakes_Siku")?.gameObject;
+            GameObject sikuOuterStakesRoot = pondGo.transform.Find("Stakes_Siku_Outer")?.gameObject;
+            TextMeshPro[] sikuA = pondGo.transform.Find("Stakes_Siku/Siku_StakeA")?.GetComponentsInChildren<TextMeshPro>(true);
+            TextMeshPro[] sikuT = pondGo.transform.Find("Stakes_Siku/Siku_StakeT")?.GetComponentsInChildren<TextMeshPro>(true);
+            TextMeshPro[] sikuC = pondGo.transform.Find("Stakes_Siku/Siku_StakeC")?.GetComponentsInChildren<TextMeshPro>(true);
+            TextMeshPro[] sikuOuterA = pondGo.transform.Find("Stakes_Siku_Outer/Siku_OuterStakeA")?.GetComponentsInChildren<TextMeshPro>(true);
+            TextMeshPro[] sikuOuterT = pondGo.transform.Find("Stakes_Siku_Outer/Siku_OuterStakeT")?.GetComponentsInChildren<TextMeshPro>(true);
+            Transform outerStakeCT = sikuOuterStakesRoot != null ? sikuOuterStakesRoot.transform.Find("Siku_OuterStakeC") : null;
+            TextMeshPro[] sikuOuterC = outerStakeCT != null
+                ? outerStakeCT.GetComponentsInChildren<TextMeshPro>(true)
+                : (sikuOuterStakesRoot != null
+                    ? CreateDoubleSidedPondStake(sikuOuterStakesRoot.transform, "Siku_OuterStakeC", new Vector3(2.20f, 0f, 2.50f), 42f, mats, scale: 0.84f, useWarmWoodPlate: true)
+                    : null);
+
+            pondPlot.ConfigureReferences(
+                sikuRefs,
+                samaKakiRefs,
+                sikuStakesRoot,
+                null,
+                sikuA,
+                sikuT,
+                sikuC,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                sikuOuterStakesRoot,
+                sikuOuterA,
+                sikuOuterT,
+                sikuBrickStakesRoot,
+                sikuBrick,
+                sikuOuterC);
+            pondPlot.ApplyEditModePreview(true, false);
+            EditorUtility.SetDirty(pondPlot);
+
+            // 3. Chalkboard_Phase3: Stage 1 (Lp Balok Cor) -> Stage 2 (Keliling) -> Stage 3 (Lantai Kayu)
+            GameObject board3Go = FindInSceneByName(scene, "Chalkboard_Phase3");
+            ChalkboardController board3 = board3Go != null ? board3Go.GetComponent<ChalkboardController>() : null;
+            if (board3 != null)
+            {
+                var soBoard3 = new SerializedObject(board3);
+                soBoard3.FindProperty("blueprintStage1Material").objectReferenceValue = mats.blueprintPondBlockLp;
+                soBoard3.FindProperty("blueprintStage2Material").objectReferenceValue = mats.blueprintPondSiku1;
+                soBoard3.FindProperty("blueprintStage3Material").objectReferenceValue = mats.blueprintPondSiku2;
+                soBoard3.ApplyModifiedProperties();
+                EditorUtility.SetDirty(board3);
+            }
+
+            // 4. NPC_Petani_3: 4 halaman pengenalan Lp Balok Cor -> Keliling -> Lantai Kayu & Pompa (PrefabInstance override)
+            GameObject npc3Go = FindInSceneByName(scene, "NPC_Petani_3");
+            TutorialNpc npc3 = npc3Go != null ? npc3Go.GetComponent<TutorialNpc>() : null;
+            if (npc3 != null)
+            {
+                var soNpc3 = new SerializedObject(npc3);
+                SerializedProperty pagesProp = soNpc3.FindProperty("pages");
+                if (pagesProp != null)
+                {
+                    var newPages = new (string title, string content)[]
+                    {
+                        ("Pengenalan Misi", "Halo Poly dan Olly! Di depan sana ada kolam ikan yang pondasi dasarnya sudah siap, tetapi dinding balok cor dan lantai kayunya rusak!"),
+                        ("Tahap 1: Balok Cor", "Pertama, paman sudah menyiapkan contoh dan tumpukan balok cor di samping kolam. Cek ukuran p, l, t di patoknya lalu hitung luas permukaan 1 balok cor!"),
+                        ("Tahap 2: Keliling", "Setelah itu, bantu paman hitung keliling kolam ikan (a1 + b1 + c1) agar seluruh balok cor dinding kolam otomatis terpasang rapi mengelilingi kolam!"),
+                        ("Tahap 3 & 4: Lantai Kayu & Pompa", "Setelah dinding balok cor terpasang, hitung luas lantai kayu di sekeliling kolam (luas segitiga luar dikurangi segitiga dalam), lalu isi air kolam memakai dua pompa air!")
+                    };
+                    pagesProp.ClearArray();
+                    for (int i = 0; i < newPages.Length; i++)
+                    {
+                        pagesProp.InsertArrayElementAtIndex(i);
+                        SerializedProperty elem = pagesProp.GetArrayElementAtIndex(i);
+                        elem.FindPropertyRelative("pageTitle").stringValue = newPages[i].title;
+                        elem.FindPropertyRelative("pageContent").stringValue = newPages[i].content;
+                    }
+                }
+                soNpc3.ApplyModifiedProperties();
+                int missingStudySprites = 0;
+                TearawayMateriUnityIntegrator.ApplyChapter4NpcMaterial(npc3, ref missingStudySprites);
+                EditorUtility.SetDirty(npc3);
+                if (PrefabUtility.IsPartOfPrefabInstance(npc3))
+                {
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(npc3);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("<color=green>[Chapter4RevisiBuilder]</color> Patch non-destruktif Fase 3 Kolam (K=36 m -> 72 Balok Bata -> L_kayu=42 m² + 72 bata FBX) BERHASIL disimpan ke SC_Chapter4-Revisi.unity!");
+        }
+
+        private static GameObject FindInSceneByName(Scene scene, string targetName)
+        {
+            if (!scene.IsValid()) return null;
+            foreach (GameObject rootGo in scene.GetRootGameObjects())
+            {
+                if (rootGo.name == targetName) return rootGo;
+                foreach (Transform t in rootGo.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == targetName) return t.gameObject;
+                }
+            }
+            return null;
         }
 
         private static T GetOrAddComponent<T>(GameObject go) where T : Component

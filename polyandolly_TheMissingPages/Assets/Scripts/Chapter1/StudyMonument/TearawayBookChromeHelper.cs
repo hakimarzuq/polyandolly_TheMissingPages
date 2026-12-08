@@ -1,6 +1,9 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using PolyAndOlly.UI;
 
 namespace Chapter1.StudyMonument
 {
@@ -339,6 +342,145 @@ namespace Chapter1.StudyMonument
             footerText.fontSizeMin = 13f;
             footerText.fontSizeMax = 20f;
             footerText.raycastTarget = false;
+        }
+
+        public struct BookFooterActionSpec
+        {
+            public string keyText;
+            public string actionText;
+            public PromptColorVariant variant;
+            public Action onClick;
+
+            public BookFooterActionSpec(string keyText, string actionText, PromptColorVariant variant, Action onClick)
+            {
+                this.keyText = keyText;
+                this.actionText = actionText;
+                this.variant = variant;
+                this.onClick = onClick;
+            }
+        }
+
+        /// <summary>
+        /// Renders centered clickable Storybook Keycap-Tag Pills (matching TutorialGuideUI) along the bottom bar
+        /// of Materi / Jurnal screens without "Keyboard"/"Gamepad" text clutter.
+        /// </summary>
+        public static void EnsureBookKeyCapFooter(
+            Transform parent,
+            TMP_Text legacyFooterText,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            IReadOnlyList<BookFooterActionSpec> actions)
+        {
+            if (parent == null) return;
+
+            if (legacyFooterText != null)
+            {
+                legacyFooterText.gameObject.SetActive(false);
+            }
+
+            Transform stripT = parent.Find("TearawayFooterStrip");
+            if (stripT != null)
+            {
+                var stripImg = stripT.GetComponent<Image>();
+                if (stripImg != null) stripImg.color = Color.clear;
+            }
+
+            Transform barT = parent.Find("TearawayBookFooterBar");
+            if (barT == null)
+            {
+                var barGo = new GameObject("TearawayBookFooterBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+                barGo.transform.SetParent(parent, false);
+                barT = barGo.transform;
+            }
+            barT.gameObject.SetActive(true);
+            barT.SetAsLastSibling();
+
+            var barRt = barT.GetComponent<RectTransform>();
+            barRt.anchorMin = anchorMin;
+            barRt.anchorMax = anchorMax;
+            barRt.offsetMin = Vector2.zero;
+            barRt.offsetMax = Vector2.zero;
+            barRt.pivot = new Vector2(0.5f, 0.5f);
+
+            var hlg = barT.GetComponent<HorizontalLayoutGroup>() ?? barT.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.spacing = 18f;
+            hlg.padding = new RectOffset(8, 8, 2, 2);
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            int count = actions != null ? actions.Count : 0;
+            for (int i = 0; i < count; i++)
+            {
+                BookFooterActionSpec spec = actions[i];
+                string childName = $"FooterPill_{i}";
+                Transform pillT = barT.Find(childName);
+                GameObject pillGo = pillT != null
+                    ? pillT.gameObject
+                    : new GameObject(childName, typeof(RectTransform), typeof(LayoutElement));
+                if (pillT == null)
+                {
+                    pillGo.transform.SetParent(barT, false);
+                }
+                pillGo.SetActive(true);
+
+                var pillRt = pillGo.GetComponent<RectTransform>() ?? pillGo.AddComponent<RectTransform>();
+                var refs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                    pillRt,
+                    spec.keyText,
+                    spec.actionText,
+                    spec.variant,
+                    40f,
+                    16f,
+                    16f,
+                    out float pillW,
+                    "TutorialDialog/dialog_prompt_pill");
+
+                pillRt.sizeDelta = new Vector2(pillW, 40f);
+                var le = pillGo.GetComponent<LayoutElement>() ?? pillGo.AddComponent<LayoutElement>();
+                le.preferredWidth = pillW;
+                le.minWidth = pillW;
+                le.preferredHeight = 40f;
+
+                var btn = pillGo.GetComponent<Button>() ?? pillGo.AddComponent<Button>();
+                btn.transition = Selectable.Transition.ColorTint;
+                btn.navigation = new Navigation { mode = Navigation.Mode.None };
+                if (refs.actionTagImage != null)
+                {
+                    btn.targetGraphic = refs.actionTagImage;
+                }
+                btn.onClick.RemoveAllListeners();
+                if (spec.onClick != null)
+                {
+                    Action cb = spec.onClick;
+                    btn.onClick.AddListener(() => cb.Invoke());
+                }
+            }
+
+            for (int i = count; i < barT.childCount; i++)
+            {
+                Transform extra = barT.GetChild(i);
+                if (extra != null) extra.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>
+        /// Hides the keycap pill footer bar and restores legacy text strip (e.g. non-config Encyclopedia mode).
+        /// </summary>
+        public static void HideBookKeyCapFooter(Transform parent, TMP_Text legacyFooterText)
+        {
+            if (parent == null) return;
+            Transform barT = parent.Find("TearawayBookFooterBar");
+            if (barT != null)
+            {
+                barT.gameObject.SetActive(false);
+            }
+            if (legacyFooterText != null)
+            {
+                legacyFooterText.gameObject.SetActive(true);
+            }
         }
     }
 }

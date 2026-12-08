@@ -23,9 +23,21 @@ namespace Chapter5.Editor
             "Terkunci",
             "Tahap 1",
             "Tahap 2",
+            "Tahap 3",
             "Benar ✓",
             "Salah ✗"
         };
+
+        private static int MapToolbarToPreviewMode(int toolbarIdx)
+        {
+            switch (toolbarIdx)
+            {
+                case 3: return 5; // Tahap 3 (Baling-Baling)
+                case 4: return 3; // Benar ✓
+                case 5: return 4; // Salah ✗
+                default: return Mathf.Clamp(toolbarIdx, 0, 2);
+            }
+        }
 
         private static readonly string[] PresetLabels = { "Set A", "Set B", "Set C" };
 
@@ -320,11 +332,12 @@ namespace Chapter5.Editor
                 // Sinkronkan dulu editan langsung TMP sebelum berganti tahap/mode papan tulis!
                 SyncAllPhaseTmpEdits(recordUndo: true);
                 _globalChalkboardMode = nextMode;
+                int mappedMode = MapToolbarToPreviewMode(_globalChalkboardMode);
                 foreach (var p in phases)
                 {
                     if (p == null) continue;
                     Undo.RecordObject(p, "Ganti Mode Preview Papan Tulis");
-                    p.ApplyEditModeChalkboardPreview(_globalChalkboardMode, _globalPresetIdx, syncTmpBeforeApply: false);
+                    p.ApplyEditModeChalkboardPreview(mappedMode, _globalPresetIdx, syncTmpBeforeApply: false);
                     EditorUtility.SetDirty(p);
                 }
                 MarkActiveSceneDirty();
@@ -339,11 +352,12 @@ namespace Chapter5.Editor
                 // Sinkronkan dulu editan langsung TMP supaya ketikan Anda di TMP tersimpan permanen sebelum Set B/C dirender!
                 SyncAllPhaseTmpEdits(recordUndo: true);
                 _globalPresetIdx = nextPreset;
+                int mappedMode = MapToolbarToPreviewMode(_globalChalkboardMode);
                 foreach (var p in phases)
                 {
                     if (p == null) continue;
                     Undo.RecordObject(p, "Ganti Preset Angka Patok");
-                    p.ApplyEditModeChalkboardPreview(_globalChalkboardMode, _globalPresetIdx, syncTmpBeforeApply: false);
+                    p.ApplyEditModeChalkboardPreview(mappedMode, _globalPresetIdx, syncTmpBeforeApply: false);
                     EditorUtility.SetDirty(p);
                 }
                 MarkActiveSceneDirty();
@@ -361,7 +375,7 @@ namespace Chapter5.Editor
                 else if (p.SolidType == Chapter5SolidType.TriangularPrism)
                     summary += $"P2: a={p.DimA}, t={p.DimB}, s={p.DimC}, tp={p.DimH} (V={p.ExpectedVolume}, Lp={p.ExpectedSurfaceArea})";
                 else if (p.SolidType == Chapter5SolidType.CylinderSilo)
-                    summary += $"P3: r={p.DimA}, t={p.DimH} (Lp={p.ExpectedSurfaceArea}, V={p.ExpectedVolume})";
+                    summary += $"P3: r={p.DimA}, t={p.DimH} (Lp={p.ExpectedSurfaceArea}, V={p.ExpectedVolume}) | Bilah {p.BladeP}x{p.BladeL} (L={p.ExpectedBladeArea})";
             }
             if (!string.IsNullOrEmpty(summary))
             {
@@ -388,6 +402,12 @@ namespace Chapter5.Editor
                 if (GUILayout.Button(stage1Label))
                 {
                     p.SolidPlot?.ApplyEditModeStage1Preview(_showWireframeOverlay);
+                    MarkActiveSceneDirty();
+                    SceneView.RepaintAll();
+                }
+                if (p.HasBladeStep && GUILayout.Button("Tahap 2 (Hub Kosong)"))
+                {
+                    p.SolidPlot?.ApplyEditModeStage2NoBladesPreview(_showWireframeOverlay);
                     MarkActiveSceneDirty();
                     SceneView.RepaintAll();
                 }
@@ -439,15 +459,24 @@ namespace Chapter5.Editor
             EditorGUILayout.PropertyField(so.FindProperty("customStage1Formula"), new GUIContent("Rumus Tahap 1 ({0}=angka)"));
             EditorGUILayout.PropertyField(so.FindProperty("customStage2Header"), new GUIContent("Header Tahap 2"));
             EditorGUILayout.PropertyField(so.FindProperty("customStage2Formula"), new GUIContent("Rumus Tahap 2 ({0}=angka)"));
+            if (phase.HasBladeStep)
+            {
+                EditorGUILayout.PropertyField(so.FindProperty("customStage3Header"), new GUIContent("Header Tahap 3"));
+                EditorGUILayout.PropertyField(so.FindProperty("customStage3Formula"), new GUIContent("Rumus Tahap 3 ({1}=p, {2}=l, {0}=angka)"));
+            }
             EditorGUILayout.PropertyField(so.FindProperty("customKeypadHint"), new GUIContent("Petunjuk Keypad"));
             EditorGUILayout.PropertyField(so.FindProperty("customWrongFeedback"), new GUIContent("Pesan Salah (✗)"));
             EditorGUILayout.PropertyField(so.FindProperty("customSurfaceAreaPraise"), new GUIContent("Pesan Benar Lp"));
             EditorGUILayout.PropertyField(so.FindProperty("customVolumePraise"), new GUIContent("Pesan Benar V"));
+            if (phase.HasBladeStep)
+            {
+                EditorGUILayout.PropertyField(so.FindProperty("customBladePraise"), new GUIContent("Pesan Benar Baling"));
+            }
 
             if (EditorGUI.EndChangeCheck())
             {
                 so.ApplyModifiedProperties();
-                phase.ApplyEditModeChalkboardPreview(_globalChalkboardMode, _globalPresetIdx, syncTmpBeforeApply: false);
+                phase.ApplyEditModeChalkboardPreview(MapToolbarToPreviewMode(_globalChalkboardMode), _globalPresetIdx, syncTmpBeforeApply: false);
                 EditorUtility.SetDirty(phase);
                 MarkActiveSceneDirty();
                 SceneView.RepaintAll();
@@ -456,7 +485,7 @@ namespace Chapter5.Editor
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Terapkan ke Papan Tulis"))
             {
-                phase.ApplyEditModeChalkboardPreview(_globalChalkboardMode, _globalPresetIdx, syncTmpBeforeApply: false);
+                phase.ApplyEditModeChalkboardPreview(MapToolbarToPreviewMode(_globalChalkboardMode), _globalPresetIdx, syncTmpBeforeApply: false);
                 MarkActiveSceneDirty();
                 SceneView.RepaintAll();
             }
@@ -464,7 +493,7 @@ namespace Chapter5.Editor
             {
                 Undo.RecordObject(phase, "Reset Teks Default Pulau");
                 phase.ResetAllEditableTextsToDefault();
-                phase.ApplyEditModeChalkboardPreview(_globalChalkboardMode, _globalPresetIdx, syncTmpBeforeApply: false);
+                phase.ApplyEditModeChalkboardPreview(MapToolbarToPreviewMode(_globalChalkboardMode), _globalPresetIdx, syncTmpBeforeApply: false);
                 EditorUtility.SetDirty(phase);
                 MarkActiveSceneDirty();
                 SceneView.RepaintAll();

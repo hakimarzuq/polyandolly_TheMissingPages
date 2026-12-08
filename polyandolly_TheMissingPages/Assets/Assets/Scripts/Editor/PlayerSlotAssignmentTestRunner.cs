@@ -6013,19 +6013,26 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
             });
 
-            Run("R103: Chapter 4 Fase 3 Pond ConcreteFloor awal aktif & Luas Lantai Kayu (L_luar - L_dalam)", () =>
+            Run("R103: Chapter 4 Fase 3 Pond Balok Cor Lp (4800) -> Keliling (36 Auto-Pasang) -> Luas Kayu (42)", () =>
             {
                 var root = new GameObject("__TestPondPhase3R103__");
+                Material mBlockLp = null;
+                Material mBp1 = null;
+                Material mBp3 = null;
                 try
                 {
                     var concGo = new GameObject("Pond_Siku_ConcreteFloor");
                     var deckGo = new GameObject("Pond_Siku_WoodenDeck");
                     var emb0 = new GameObject("Pond_Siku_EmbEdge_0");
+                    var brickSampleGo = new GameObject("Pond_Siku_BrickSample");
+                    var brickStakesGo = new GameObject("Stakes_Siku_Brick");
                     var outerStakesGo = new GameObject("Stakes_Siku_Outer");
                     var innerStakesGo = new GameObject("Stakes_Siku");
                     concGo.transform.SetParent(root.transform, false);
                     deckGo.transform.SetParent(root.transform, false);
                     emb0.transform.SetParent(root.transform, false);
+                    brickSampleGo.transform.SetParent(root.transform, false);
+                    brickStakesGo.transform.SetParent(root.transform, false);
                     outerStakesGo.transform.SetParent(root.transform, false);
                     innerStakesGo.transform.SetParent(root.transform, false);
 
@@ -6038,6 +6045,7 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                         embankmentEdges = new[] { emb0.transform },
                         concreteFloor = concGo.transform,
                         woodenDeck = deckGo.transform,
+                        brickSample = brickSampleGo.transform,
                     };
                     plot.ConfigureReferences(
                         vRefs,
@@ -6047,12 +6055,37 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                         null, null, null,
                         null, null, null, null,
                         null, null,
-                        outerStakesGo, null, null);
+                        outerStakesGo, null, null,
+                        brickStakesGo, null);
 
-                    // 1. EditMode & Dry Initial state: ConcreteFloor MUST start active; WoodenDeck & Embankment start hidden
+                    // Setup ChalkboardController untuk memastikan Stage 1 Balok Cor Lp bebas angka bocoran
+                    var boardGo = new GameObject("Chalkboard");
+                    boardGo.transform.SetParent(root.transform, false);
+                    var quadGo = new GameObject("BlueprintQuad");
+                    quadGo.transform.SetParent(boardGo.transform, false);
+                    var quadMr = quadGo.AddComponent<MeshRenderer>();
+                    var headerTmp = new GameObject("Header").AddComponent<TMPro.TextMeshPro>();
+                    var formulaTmp = new GameObject("Formula").AddComponent<TMPro.TextMeshPro>();
+                    var feedbackTmp = new GameObject("Feedback").AddComponent<TMPro.TextMeshPro>();
+                    var answerTmp = new GameObject("Answer").AddComponent<TMPro.TextMeshPro>();
+                    headerTmp.transform.SetParent(boardGo.transform, false);
+                    formulaTmp.transform.SetParent(boardGo.transform, false);
+                    feedbackTmp.transform.SetParent(boardGo.transform, false);
+                    answerTmp.transform.SetParent(boardGo.transform, false);
+
+                    Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+                    mBlockLp = new Material(sh) { name = "Mat_BlockLpBp" };
+                    mBp1 = new Material(sh) { name = "Mat_Bp1" };
+                    mBp3 = new Material(sh) { name = "Mat_Bp3" };
+                    var board = boardGo.AddComponent<Chapter4.AreaPerimeter.ChalkboardController>();
+                    board.ConfigureReferences(headerTmp, formulaTmp, feedbackTmp, null, null);
+                    board.ConfigureBlueprintReferences(quadMr, mBlockLp, mBp1, answerTmp, mBp3);
+
+                    // 1. EditMode & Dry Initial state: ConcreteFloor, BrickSample & BrickStakes aktif sejak awal; WoodenDeck & Embankment tersembunyi
                     Check(concGo.activeSelf, "ConcreteFloor sudah aktif sejak awal (EditModePreview)");
                     Check(!deckGo.activeSelf, "WoodenDeck tersembunyi di awal");
                     Check(!emb0.activeSelf, "StoneEmbankment tersembunyi di awal");
+                    Check(brickSampleGo.activeSelf && brickStakesGo.activeSelf, "BrickSample & BrickStake sudah aktif sejak awal untuk Stage 1 Balok Cor");
 
                     var phaseGo = new GameObject("Phase3");
                     phaseGo.transform.SetParent(root.transform, false);
@@ -6061,59 +6094,78 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                         2, "FASE 3 : KOLAM IKAN SEGITIGA", "Pak Tani Eko",
                         Chapter4.AreaPerimeter.PhaseShapeType.TrianglePond,
                         12, 9, 36, 16, 12, 42,
-                        false, 0, 0, "L = L_luar - L_dalam", "", null, null, null, null);
-                    phase.ConfigurePondAssets(plot, null, null, null, null);
+                        false, 0, 0, "L = L_luar - L_dalam", "", null, null, board, null);
+                    phase.ConfigurePondAssets(plot, mBp1, mBp3, null, null, null, mBlockLp);
 
-                    // 2. Preset determinism: sweep seeds to confirm both Set A (42) and Set B (80)
-                    bool sawSetA = false;
-                    bool sawSetB = false;
-                    for (int seed = 0; seed < 30; seed++)
+                    // 2. Fixed Set A across seeds
+                    for (int seed = 0; seed < 10; seed++)
                     {
                         phase.SetRandomSeed(seed, true);
-                        if (phase.CurrentPondPresetIndex == 0)
-                        {
-                            sawSetA = true;
-                            Check(phase.ExpectedPerimeterMeters == 36, "Set A K=36");
-                            Check(phase.CurrentPondOuterArea == 96 && phase.CurrentPondInnerArea == 54, "Set A L_luar=96 & L_dalam=54");
-                            Check(phase.ExpectedAreaUnits == 42, "Set A Luas Kayu = 96 - 54 = 42");
-                        }
-                        else if (phase.CurrentPondPresetIndex == 1)
-                        {
-                            sawSetB = true;
-                            Check(phase.ExpectedPerimeterMeters == 40, "Set B K=40");
-                            Check(phase.CurrentPondOuterArea == 140 && phase.CurrentPondInnerArea == 60, "Set B L_luar=140 & L_dalam=60");
-                            Check(phase.ExpectedAreaUnits == 80, "Set B Luas Kayu = 140 - 60 = 80");
-                        }
+                        Check(phase.CurrentPondPresetIndex == 0, $"Seed {seed} keeps fixed Set A (index 0)");
+                        Check(phase.ExpectedBlockSurfaceArea == 4800, "Set A Balok Cor Lp = 4800 cm² (50x20x20)");
+                        Check(phase.ExpectedPerimeterMeters == 36, "Set A K=36");
+                        Check(phase.CurrentPondOuterArea == 96 && phase.CurrentPondInnerArea == 54, "Set A L_luar=96 & L_dalam=54");
+                        Check(phase.ExpectedAreaUnits == 42, "Set A Luas Kayu = 96 - 54 = 42");
                     }
-                    Check(sawSetA && sawSetB, "Both Set A and Set B presets rolled");
 
-                    // 3. Flow check on Set A
-                    phase.SetRandomSeed(0, true);
-                    for (int s = 0; phase.CurrentPondPresetIndex != 0 && s < 20; s++) phase.SetRandomSeed(s, true);
+                    // 3. Flow check: Unlock -> Balok Cor Lp (4800) -> Keliling (36 auto-pasang dinding) -> Luas Kayu (42)
                     Check(concGo.activeSelf && !deckGo.activeSelf, "Dry initial keeps ConcreteFloor active and WoodenDeck hidden");
                     phase.UnlockPhaseByNpc();
-                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.PerimeterStep, "State is PerimeterStep after NPC unlock");
-                    Check(!outerStakesGo.activeSelf, "Outer stakes remain hidden during PerimeterStep");
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.BlockSurfaceAreaStep, "State is BlockSurfaceAreaStep after NPC unlock");
+                    Check(brickStakesGo.activeSelf && brickSampleGo.activeSelf, "BrickStake and BrickSample remain visible in Stage 1 BlockSurfaceAreaStep");
+                    Check(!outerStakesGo.activeSelf, "Outer stakes remain hidden during Stage 1");
+                    Check(quadMr.sharedMaterial == mBlockLp, "Chalkboard shows Stage 1 Balok Cor Lp blueprint material");
+                    string fLow = formulaTmp.text.ToLowerInvariant();
+                    Check(fLow.Contains("cm²") && fLow.Contains("lp"), "Stage 1 FormulaText shows Lp formula and cm² unit");
+                    Check(!fLow.Contains("50") && !fLow.Contains("20"), "Stage 1 FormulaText hides concrete block p/l/t numbers");
 
-                    // Submit K = 36
+                    // Distractor 2400 (half of Lp) rejected
+                    phase.SimulateKeypadInputForTest(2);
+                    phase.SimulateKeypadInputForTest(4);
+                    phase.SimulateKeypadInputForTest(0);
+                    phase.SimulateKeypadInputForTest(0);
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.BlockSurfaceAreaStep, "Distractor 2400 rejected in BlockSurfaceAreaStep");
+                    Check(!emb0.activeSelf, "Embankment remains hidden after wrong Lp");
+
+                    // Stage 1: Clear & Submit Lp = 4800 -> moves to PerimeterStep (emb0 STILL hidden!)
+                    for (int k = 0; k < 4; k++) phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.BackspaceKeyCode);
+                    phase.SimulateKeypadInputForTest(4);
+                    phase.SimulateKeypadInputForTest(8);
+                    phase.SimulateKeypadInputForTest(0);
+                    phase.SimulateKeypadInputForTest(0);
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    if (phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingFence)
+                    {
+                        var mB2P = typeof(Chapter4.AreaPerimeter.Chapter4PhaseInstance).GetMethod(
+                            "HandlePondBlockLpToPerimeterComplete",
+                            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                        mB2P.Invoke(phase, null);
+                    }
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.PerimeterStep, "Entered PerimeterStep after Lp=4800");
+                    Check(!emb0.activeSelf, "Embankment stays hidden until PerimeterStep (K=36) is solved");
+                    Check(quadMr.sharedMaterial == mBp1, "Chalkboard switches to Stage 2 Perimeter blueprint material");
+
+                    // Stage 2: Submit K = 36 -> automatically builds Embankment -> AreaStep
                     phase.SimulateKeypadInputForTest(3);
                     phase.SimulateKeypadInputForTest(6);
                     phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
-                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AreaStep || phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingFence,
-                        "Correct perimeter advances from PerimeterStep");
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AreaStep || phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingBricks,
+                        "Correct perimeter (36) automatically triggers embankment build");
 
-                    // Force complete embankment if not instant in EditMode
-                    if (phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingFence)
+                    if (phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingBricks)
                     {
                         var mComplete = typeof(Chapter4.AreaPerimeter.Chapter4PhaseInstance).GetMethod(
                             "HandlePondEmbankmentComplete",
                             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                         mComplete.Invoke(phase, null);
                     }
-                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AreaStep, "Entered AreaStep after embankment");
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AreaStep, "Entered AreaStep after automatic wall build");
+                    Check(emb0.activeSelf, "Embankment automatically builds active after solving K=36");
                     Check(outerStakesGo.activeSelf, "Outer stakes reveal upon entering AreaStep");
+                    Check(quadMr.sharedMaterial == mBp3, "Chalkboard switches to AreaStep (stage 3) blueprint material");
 
-                    // Distractor answers (96 or 54) must be rejected and remain in AreaStep
+                    // Stage 3: Distractor 96 rejected, then 42 triggers WoodenDeck build
                     phase.SimulateKeypadInputForTest(9);
                     phase.SimulateKeypadInputForTest(6);
                     phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
@@ -6129,6 +6181,302 @@ Run("R84: UfoFloorSocket dormant vs active state and random one-by-one sequentia
                 }
                 finally
                 {
+                    if (mBlockLp != null) UnityEngine.Object.DestroyImmediate(mBlockLp);
+                    if (mBp1 != null) UnityEngine.Object.DestroyImmediate(mBp1);
+                    if (mBp3 != null) UnityEngine.Object.DestroyImmediate(mBp3);
+                    UnityEngine.Object.DestroyImmediate(root);
+                }
+            });
+
+            Run("R104: Chapter 5 Fase 3 Windmill 3-Stage Flow & Rectangular Blade Area (L = p x l)", () =>
+            {
+                var root = new GameObject("__TestCh5WindmillBlades__");
+                Material m1 = null;
+                Material m2 = null;
+                Material m3 = null;
+                try
+                {
+                    root.SetActive(false);
+
+                    // 1. Chalkboard 3-stage blueprint materials
+                    var boardGo = new GameObject("Chalkboard");
+                    boardGo.transform.SetParent(root.transform, false);
+                    var headerTmp = new GameObject("H").AddComponent<TMPro.TextMeshPro>();
+                    var formulaTmp = new GameObject("F").AddComponent<TMPro.TextMeshPro>();
+                    var feedbackTmp = new GameObject("B").AddComponent<TMPro.TextMeshPro>();
+                    headerTmp.transform.SetParent(boardGo.transform, false);
+                    formulaTmp.transform.SetParent(boardGo.transform, false);
+                    feedbackTmp.transform.SetParent(boardGo.transform, false);
+                    var bpQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    bpQuad.transform.SetParent(boardGo.transform, false);
+                    Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+                    m1 = new Material(sh) { name = "M1" };
+                    m2 = new Material(sh) { name = "M2" };
+                    m3 = new Material(sh) { name = "M3" };
+
+                    var board = boardGo.AddComponent<Chapter4.AreaPerimeter.ChalkboardController>();
+                    board.ConfigureReferences(headerTmp, formulaTmp, feedbackTmp, null, null);
+                    board.ConfigureBlueprintReferences(bpQuad.GetComponent<Renderer>(), m1, m2, null, m3);
+
+                    // 2. Keypad
+                    var gridGo = new GameObject("Grid");
+                    gridGo.transform.SetParent(root.transform, false);
+                    var grid = gridGo.AddComponent<Chapter4.AreaPerimeter.PaperNumberGrid>();
+
+                    // 3. Windmill Plot + 4 Blades under Rotor Hub
+                    var plotGo = new GameObject("Plot");
+                    plotGo.transform.SetParent(root.transform, false);
+                    var wireGo = new GameObject("Wire"); wireGo.transform.SetParent(plotGo.transform, false);
+                    var radiusGo = new GameObject("Rad"); radiusGo.transform.SetParent(plotGo.transform, false);
+                    var cupolaGo = new GameObject("Cupola"); cupolaGo.transform.SetParent(plotGo.transform, false);
+                    var stage2Go = new GameObject("Tower_Stage2_ActivatedRoot"); stage2Go.transform.SetParent(plotGo.transform, false);
+                    var hubGo = new GameObject("Tower_WindmillRotor_Hub"); hubGo.transform.SetParent(stage2Go.transform, false);
+                    var blades = new System.Collections.Generic.List<Transform>();
+                    for (int b = 0; b < 4; b++)
+                    {
+                        var bl = new GameObject($"Rotor_Blade_{b}");
+                        bl.transform.SetParent(hubGo.transform, false);
+                        blades.Add(bl.transform);
+                    }
+
+                    var plot = plotGo.AddComponent<Chapter5.SurfaceVolume.Chapter5SolidPlot>();
+                    plot.ConfigureWindmillCylinderPapercraft(
+                        wireGo,
+                        radiusGo,
+                        new System.Collections.Generic.List<Transform>(),
+                        cupolaGo,
+                        null,
+                        new System.Collections.Generic.List<Transform>(),
+                        new System.Collections.Generic.List<Transform>(),
+                        stage2Go,
+                        hubGo.transform,
+                        new System.Collections.Generic.List<Transform>(),
+                        new System.Collections.Generic.List<Renderer>(),
+                        null,
+                        null,
+                        blades);
+
+                    // 4. Phase Instance
+                    var phaseGo = new GameObject("Phase3");
+                    phaseGo.transform.SetParent(root.transform, false);
+                    var phase = phaseGo.AddComponent<Chapter5.SurfaceVolume.Chapter5PhaseInstance>();
+                    phase.ConfigurePhase(2, "Menara Kincir Utama", "Pak Kepala Kincir Surya",
+                        Chapter5.SurfaceVolume.Chapter5SolidType.CylinderSilo, null, grid, board, plot, null);
+                    int completedEvents = 0;
+                    phase.OnPhaseCompleted += _ => completedEvents++;
+
+                    // Verify Set A/B/C rectangular blade specs
+                    for (int pIdx = 0; pIdx < 3; pIdx++)
+                    {
+                        phase.ApplyPresetByIndex(pIdx);
+                        Check(phase.HasBladeStep, "CylinderSilo enables HasBladeStep");
+                        Check(phase.BladeP > 0 && phase.BladeL > 0, $"Preset {pIdx} blade dimensions positive");
+                        Check(phase.ExpectedBladeArea == phase.BladeP * phase.BladeL, $"Preset {pIdx} ExpectedBladeArea = p * l");
+                    }
+
+                    // Run Set A end-to-end
+                    phase.SetFixedRandomSeed(0);
+                    phase.ApplyPresetByIndex(0);
+                    phase.InitializeLockState();
+                    // Force Set A after RollRandomPreset so dimensions are deterministic for test input
+                    phase.ApplyPresetByIndex(0);
+                    Check(phase.CurrentState == Chapter5.SurfaceVolume.Chapter5PhaseState.LockedByNpc, "Initial state is LockedByNpc");
+                    Check(!plot.IsBladesMounted && blades.TrueForAll(t => !t.gameObject.activeSelf), "Blades initially hidden and unmounted");
+
+                    phase.UnlockPhaseByNpc();
+                    Check(phase.CurrentState == Chapter5.SurfaceVolume.Chapter5PhaseState.SurfaceAreaStep, "Unlock enters SurfaceAreaStep");
+
+                    // Stage 1: Lp = 440
+                    foreach (char ch in phase.ExpectedSurfaceArea.ToString())
+                        phase.HandleKeypadKeyPressed(ch - '0');
+                    phase.HandleKeypadKeyPressed(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(phase.CurrentState == Chapter5.SurfaceVolume.Chapter5PhaseState.VolumeStep, "Correct Lp advances to VolumeStep");
+
+                    // Stage 2: V = 462 -> should enter BladeAreaStep (NOT Completed, blades still unmounted!)
+                    foreach (char ch in phase.ExpectedVolume.ToString())
+                        phase.HandleKeypadKeyPressed(ch - '0');
+                    phase.HandleKeypadKeyPressed(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(phase.CurrentState == Chapter5.SurfaceVolume.Chapter5PhaseState.BladeAreaStep, "Correct Volume enters BladeAreaStep");
+                    Check(completedEvents == 0, "Phase must NOT fire OnPhaseCompleted before BladeAreaStep");
+                    Check(stage2Go.activeSelf && hubGo.activeSelf, "Nacelle and Rotor Hub active after Stage 2");
+                    Check(!plot.IsBladesMounted && blades.TrueForAll(t => !t.gameObject.activeSelf), "All 4 blades still hidden during BladeAreaStep");
+                    Check(bpQuad.GetComponent<Renderer>().sharedMaterial == m3, "Chalkboard switched to Stage 3 blade blueprint");
+                    Check(board.CurrentFormulaText.Contains($"p = {phase.BladeP} m") && board.CurrentFormulaText.Contains($"l = {phase.BladeL} m"),
+                        "Chalkboard displays blade p and l dynamically");
+
+                    // Stage 3 wrong answer -> stay BladeAreaStep
+                    phase.HandleKeypadKeyPressed(9);
+                    phase.HandleKeypadKeyPressed(9);
+                    phase.HandleKeypadKeyPressed(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(phase.CurrentState == Chapter5.SurfaceVolume.Chapter5PhaseState.BladeAreaStep, "Wrong blade area keeps state in BladeAreaStep");
+                    Check(string.IsNullOrEmpty(phase.TypedKeypadInput), "Wrong blade area resets typed input");
+                    Check(!plot.IsBladesMounted, "Blades stay unmounted on wrong answer");
+
+                    // Stage 3 correct answer (p * l = 12) -> mounts all 4 blades & completes phase!
+                    foreach (char ch in phase.ExpectedBladeArea.ToString())
+                        phase.HandleKeypadKeyPressed(ch - '0');
+                    phase.HandleKeypadKeyPressed(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(phase.CurrentState == Chapter5.SurfaceVolume.Chapter5PhaseState.Completed, "Correct blade area completes Phase 3");
+                    Check(completedEvents == 1, "OnPhaseCompleted fires after BladeAreaStep completes");
+                    Check(plot.IsBladesMounted && blades.TrueForAll(t => t.gameObject.activeSelf), "All 4 rectangular blades mounted after Stage 3");
+                }
+                finally
+                {
+                    if (m1 != null) UnityEngine.Object.DestroyImmediate(m1);
+                    if (m2 != null) UnityEngine.Object.DestroyImmediate(m2);
+                    if (m3 != null) UnityEngine.Object.DestroyImmediate(m3);
+                    UnityEngine.Object.DestroyImmediate(root);
+                }
+            });
+
+            Run("R105: Chapter 4 Fase 2 Well Luas Selimut Tabung (L = 2 x pi x r x t = 440 cm2) & Height Guide", () =>
+            {
+                var root = new GameObject("__TestCh4WellSelimutR105__");
+                Material m1 = null;
+                Material m2 = null;
+                Material guideMat = null;
+                Material errMat = null;
+                try
+                {
+                    Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+                    m1 = new Material(shader);
+                    m2 = new Material(shader);
+                    guideMat = new Material(shader);
+                    errMat = new Material(shader);
+
+                    var holeGo = new GameObject("Well_WaterHole");
+                    var wallGo = new GameObject("Well_StoneWall");
+                    var roofGo = new GameObject("Well_RoofCover");
+                    var guideRoot = new GameObject("Well_MeasurementGuides");
+                    holeGo.transform.SetParent(root.transform, false);
+                    wallGo.transform.SetParent(root.transform, false);
+                    roofGo.transform.SetParent(root.transform, false);
+                    guideRoot.transform.SetParent(root.transform, false);
+
+                    var guideRenderers = new List<Renderer>();
+                    Chapter4.Editor.Chapter4RevisiBuilder.BuildWellHeightGuide(guideRoot.transform, guideMat, guideRenderers);
+                    Check(guideRoot.transform.Find("Guide_HeightBar") != null, "Guide_HeightBar created under Well_MeasurementGuides");
+                    Check(guideRoot.transform.Find("Guide_HeightTickTop") != null, "Guide_HeightTickTop created under Well_MeasurementGuides");
+                    Check(guideRoot.transform.Find("Guide_HeightTickBottom") != null, "Guide_HeightTickBottom created under Well_MeasurementGuides");
+                    Check(guideRenderers.Count == 3, "Height guide registers all 3 renderers for error pulse & completion hide");
+
+                    var stakeGo = new GameObject("Stake1Text");
+                    stakeGo.transform.SetParent(root.transform, false);
+                    var stakeTmp = stakeGo.AddComponent<TMPro.TextMeshPro>();
+                    var stakes = new List<Chapter4.AreaPerimeter.AnimatedGardenPlot.DimensionStakeRef>
+                    {
+                        new Chapter4.AreaPerimeter.AnimatedGardenPlot.DimensionStakeRef
+                        {
+                            labelText = stakeTmp,
+                            hiddenText = "Sumur Belum Jadi",
+                            revealedText = "Tinggi (t) = 10 cm\nLuas Selimut (cm²)",
+                            startsRevealed = false
+                        }
+                    };
+
+                    var plot = root.AddComponent<Chapter4.AreaPerimeter.AnimatedWellPlot>();
+                    plot.ConfigureReferences(
+                        holeGo, holeGo.transform,
+                        wallGo, new List<Transform>(),
+                        roofGo, new List<Transform>(),
+                        null, null,
+                        guideRoot, guideRenderers, guideMat, errMat,
+                        stakes);
+
+                    var hdrTmp = new GameObject("Hdr").AddComponent<TMPro.TextMeshPro>();
+                    var fmlTmp = new GameObject("Fml").AddComponent<TMPro.TextMeshPro>();
+                    var fdbTmp = new GameObject("Fdb").AddComponent<TMPro.TextMeshPro>();
+                    var ansTmp = new GameObject("Ans").AddComponent<TMPro.TextMeshPro>();
+                    var bpQuadGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    hdrTmp.transform.SetParent(root.transform, false);
+                    fmlTmp.transform.SetParent(root.transform, false);
+                    fdbTmp.transform.SetParent(root.transform, false);
+                    ansTmp.transform.SetParent(root.transform, false);
+                    bpQuadGo.transform.SetParent(root.transform, false);
+
+                    var board = root.AddComponent<Chapter4.AreaPerimeter.ChalkboardController>();
+                    board.ConfigureReferences(hdrTmp, fmlTmp, fdbTmp, null, null);
+                    board.ConfigureBlueprintReferences(bpQuadGo.GetComponent<Renderer>(), m1, m2, ansTmp);
+
+                    var phaseGo = new GameObject("Phase2");
+                    phaseGo.transform.SetParent(root.transform, false);
+                    var phase = phaseGo.AddComponent<Chapter4.AreaPerimeter.Chapter4PhaseInstance>();
+                    phase.ConfigurePhase(
+                        1, "FASE 2 : MEMBANGUN SUMUR", "Pak Tani Sari",
+                        Chapter4.AreaPerimeter.PhaseShapeType.CircleWell,
+                        0, 0, 440,
+                        7, 7, 154,
+                        false, 0, 0, "Luas = pi x r^2", "Benar! Penutup sumur akan segera dipasang!",
+                        null, null, board, null, 0, plot);
+                    phase.InitializeLockState();
+
+                    // 1. Initial locked state
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.LockedByNpc, "Initial state is LockedByNpc");
+                    Check(!wallGo.activeSelf && !roofGo.activeSelf, "Well_StoneWall and Well_RoofCover hidden initially");
+
+                    // 2. Unlock Stage 1 -> Selimut Tabung (t NOT leaked on chalkboard FormulaText, cm² used)
+                    phase.UnlockPhaseByNpc();
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.PerimeterStep, "Unlock enters Stage 1 (PerimeterStep)");
+                    Check(bpQuadGo.GetComponent<Renderer>().sharedMaterial == m1, "Stage 1 displays blueprintStage1Material");
+                    Check(board.CurrentHeaderText.Contains("selimut tabung"), "Stage 1 header prompts luas selimut tabung");
+                    Check(board.CurrentFormulaText.Contains("cm²"), "Stage 1 FormulaText displays cm² unit");
+                    Check(!board.CurrentFormulaText.Contains("t ="), "Stage 1 FormulaText does NOT leak t = 10 cm (stakes only)");
+                    Check(stakeTmp.text.Contains("Tinggi (t) = 10 cm"), "Field stake displays Tinggi (t) = 10 cm after unlock");
+                    Check(guideRoot.activeSelf, "Well_MeasurementGuides active during Stage 1");
+
+                    // 3. Old Circle Perimeter answer (44) must be rejected
+                    phase.SimulateKeypadInputForTest(4);
+                    phase.SimulateKeypadInputForTest(4);
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.PerimeterStep, "Old perimeter 44 is rejected");
+                    Check(board.CurrentFormulaText.Contains("cm²"), "Wrong Stage 1 feedback uses cm²");
+                    Check(!wallGo.activeSelf, "Well_StoneWall remains hidden when 44 is rejected");
+
+                    // 4. Submit 440 -> builds Well_StoneWall and transitions to Stage 2 AreaStep
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.BackspaceKeyCode);
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.BackspaceKeyCode);
+                    phase.SimulateKeypadInputForTest(4);
+                    phase.SimulateKeypadInputForTest(4);
+                    phase.SimulateKeypadInputForTest(0);
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingFence || phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AreaStep,
+                        "Correct Selimut Tabung 440 advances from Stage 1");
+                    Check(wallGo.activeSelf, "Well_StoneWall activates after 440");
+
+                    if (phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingFence)
+                    {
+                        var mWallDone = typeof(Chapter4.AreaPerimeter.Chapter4PhaseInstance).GetMethod(
+                            "HandleWellWallComplete",
+                            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                        mWallDone.Invoke(phase, null);
+                    }
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AreaStep, "Entered Stage 2 AreaStep");
+                    Check(!roofGo.activeSelf, "Well_RoofCover still hidden in Stage 2");
+                    Check(bpQuadGo.GetComponent<Renderer>().sharedMaterial == m2, "Stage 2 switches to blueprintStage2Material");
+
+                    // 5. Submit 154 -> builds Well_RoofCover, completes phase, hides guides
+                    phase.SimulateKeypadInputForTest(1);
+                    phase.SimulateKeypadInputForTest(5);
+                    phase.SimulateKeypadInputForTest(4);
+                    phase.SimulateKeypadInputForTest(Chapter4.AreaPerimeter.PaperNumberTile.EnterKeyCode);
+                    Check(roofGo.activeSelf, "Well_RoofCover activates after 154");
+
+                    if (phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.AnimatingWater)
+                    {
+                        var mRoofDone = typeof(Chapter4.AreaPerimeter.Chapter4PhaseInstance).GetMethod(
+                            "HandleWellRoofComplete",
+                            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                        mRoofDone.Invoke(phase, null);
+                    }
+                    Check(phase.CurrentState == Chapter4.AreaPerimeter.PhaseProgressState.Completed, "Stage 2 154 completes Phase 2");
+                    Check(!guideRoot.activeSelf, "Well_MeasurementGuides including Guide_HeightBar hides on Completed");
+                }
+                finally
+                {
+                    if (m1 != null) UnityEngine.Object.DestroyImmediate(m1);
+                    if (m2 != null) UnityEngine.Object.DestroyImmediate(m2);
+                    if (guideMat != null) UnityEngine.Object.DestroyImmediate(guideMat);
+                    if (errMat != null) UnityEngine.Object.DestroyImmediate(errMat);
                     UnityEngine.Object.DestroyImmediate(root);
                 }
             });

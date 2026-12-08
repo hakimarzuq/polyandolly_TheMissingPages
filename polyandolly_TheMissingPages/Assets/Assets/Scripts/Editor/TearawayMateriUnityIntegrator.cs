@@ -554,6 +554,45 @@ namespace PolyAndOlly.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
+        public static int ApplyChapter4NpcMaterial(TutorialNpc npc, ref int missing)
+        {
+            if (npc == null) return 0;
+
+            string title = npc.NpcTitle ?? "";
+            if (title.IndexOf("Budi", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Fase 1", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var list = new List<Sprite>
+                {
+                    LoadSpread("Ch4/Ch4_01_Persegi.png", ref missing),
+                    LoadSpread("Ch4/Ch4_02_PersegiPanjang.png", ref missing),
+                };
+                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase1", "MATERI FASE 1: PERSEGI & PERSEGI PANJANG", list, true, true, 0);
+                return list.Count;
+            }
+            if (title.IndexOf("Sari", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Fase 2", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var list = new List<Sprite>
+                {
+                    LoadSpread("Ch4/Ch4_03_Lingkaran.png", ref missing),
+                    LoadSpread("Ch4/Ch4_04_SelimutTabung.png", ref missing),
+                };
+                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase2", "MATERI FASE 2: LINGKARAN & SELIMUT TABUNG", list, true, true, 1);
+                return list.Count;
+            }
+            if (title.IndexOf("Eko", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Fase 3", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var list = new List<Sprite>
+                {
+                    LoadSpread("Ch4/Ch4_05_LuasPermukaanBalok.png", ref missing),
+                    LoadSpread("Ch4/Ch4_06_SegitigaSikuSiku.png", ref missing),
+                };
+                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase3", "MATERI FASE 3: BALOK COR & SEGITIGA SIKU-SIKU", list, true, true, 2);
+                return list.Count;
+            }
+
+            return 0;
+        }
+
         private static void WireChapter4(StringBuilder report, ref int triggers, ref int spritesTotal, ref int missing)
         {
             var scene = EditorSceneManager.OpenScene(Ch4Scene, OpenSceneMode.Single);
@@ -563,43 +602,60 @@ namespace PolyAndOlly.EditorTools
             var npcs = FindInScene<TutorialNpc>(scene);
             foreach (var npc in npcs)
             {
-                string title = npc.NpcTitle ?? "";
-                if (title.IndexOf("Budi", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Fase 1", StringComparison.OrdinalIgnoreCase) >= 0)
+                int assigned = ApplyChapter4NpcMaterial(npc, ref missing);
+                if (assigned > 0)
                 {
-                    var list = new List<Sprite>
-                    {
-                        LoadSpread("Ch4/Ch4_01_Persegi.png", ref missing),
-                        LoadSpread("Ch4/Ch4_02_PersegiPanjang.png", ref missing),
-                    };
-                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase1", "MATERI FASE 1: PERSEGI & PERSEGI PANJANG", list, true, true, 0);
-                    triggers++; spritesTotal += list.Count;
-                    report.AppendLine($"    - {npc.name} ({title}): {list.Count} spreads assigned.");
-                }
-                else if (title.IndexOf("Sari", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Fase 2", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    var list = new List<Sprite>
-                    {
-                        LoadSpread("Ch4/Ch4_03_Lingkaran.png", ref missing),
-                    };
-                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase2", "MATERI FASE 2: KELILING & LUAS LINGKARAN", list, false, true, 1);
-                    triggers++; spritesTotal += list.Count;
-                    report.AppendLine($"    - {npc.name} ({title}): {list.Count} spread assigned.");
-                }
-                else if (title.IndexOf("Eko", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Fase 3", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    var list = new List<Sprite>
-                    {
-                        LoadSpread("Ch4/Ch4_04_SegitigaSikuSiku.png", ref missing),
-                        LoadSpread("Ch4/Ch4_05_SegitigaSamaKaki.png", ref missing),
-                    };
-                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase3", "MATERI FASE 3: KELILING & LUAS SEGITIGA", list, true, true, 2);
-                    triggers++; spritesTotal += list.Count;
-                    report.AppendLine($"    - {npc.name} ({title}): {list.Count} spreads assigned.");
+                    triggers++; spritesTotal += assigned;
+                    report.AppendLine($"    - {npc.name} ({npc.NpcTitle}): {assigned} spreads assigned.");
                 }
             }
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        /// <summary>
+        /// Menerapkan sprite spread buku materi Tearaway Chapter 5 ke TutorialNpc berdasarkan nama/judul fasenya.
+        /// Mengembalikan jumlah spread yang berhasil dipasang.
+        /// </summary>
+        public static int ApplyChapter5NpcMaterial(TutorialNpc npc, ref int missing)
+        {
+            if (npc == null) return 0;
+
+            string title = npc.NpcTitle ?? "";
+            if (title.IndexOf("Bagus", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Bagas", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var list = new List<Sprite>
+                {
+                    LoadSpread("Ch5/Ch5_01_LuasPermukaan_Kubus.png", ref missing),
+                    LoadSpread("Ch5/Ch5_02_Volume_Kubus.png", ref missing),
+                };
+                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch5_Materi_Fase1", "MATERI FASE 1: LUAS PERMUKAAN & VOLUME KUBUS", list, true, true, 0);
+                return list.Count;
+            }
+            if (title.IndexOf("Dedi", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var list = new List<Sprite>
+                {
+                    LoadSpread("Ch5/Ch5_03_Volume_PrismaSegitiga.png", ref missing),
+                    LoadSpread("Ch5/Ch5_04_LuasPermukaan_PrismaSegitiga.png", ref missing),
+                };
+                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch5_Materi_Fase2", "MATERI FASE 2: VOLUME & LUAS PERMUKAAN PRISMA", list, true, true, 1);
+                return list.Count;
+            }
+            if (title.IndexOf("Surya", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var list = new List<Sprite>
+                {
+                    LoadSpread("Ch5/Ch5_05_LuasPermukaan_Tabung.png", ref missing),
+                    LoadSpread("Ch5/Ch5_06_Volume_Tabung.png", ref missing),
+                    LoadSpread("Ch5/Ch5_07_Luas_PersegiPanjang.png", ref missing),
+                };
+                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch5_Materi_Fase3", "MATERI FASE 3: TABUNG & PERSEGI PANJANG", list, true, true, 2);
+                return list.Count;
+            }
+
+            return 0;
         }
 
         private static void WireChapter5(StringBuilder report, ref int triggers, ref int spritesTotal, ref int missing)
@@ -611,39 +667,11 @@ namespace PolyAndOlly.EditorTools
             var npcs = FindInScene<TutorialNpc>(scene);
             foreach (var npc in npcs)
             {
-                string title = npc.NpcTitle ?? "";
-                if (title.IndexOf("Bagus", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Bagas", StringComparison.OrdinalIgnoreCase) >= 0)
+                int assigned = ApplyChapter5NpcMaterial(npc, ref missing);
+                if (assigned > 0)
                 {
-                    var list = new List<Sprite>
-                    {
-                        LoadSpread("Ch5/Ch5_01_LuasPermukaan_Kubus.png", ref missing),
-                        LoadSpread("Ch5/Ch5_02_Volume_Kubus.png", ref missing),
-                    };
-                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch5_Materi_Fase1", "MATERI FASE 1: LUAS PERMUKAAN & VOLUME KUBUS", list, true, true, 0);
-                    triggers++; spritesTotal += list.Count;
-                    report.AppendLine($"    - {npc.name} ({title}): {list.Count} spreads assigned.");
-                }
-                else if (title.IndexOf("Dedi", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    var list = new List<Sprite>
-                    {
-                        LoadSpread("Ch5/Ch5_03_Volume_PrismaSegitiga.png", ref missing),
-                        LoadSpread("Ch5/Ch5_04_LuasPermukaan_PrismaSegitiga.png", ref missing),
-                    };
-                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch5_Materi_Fase2", "MATERI FASE 2: VOLUME & LUAS PERMUKAAN PRISMA", list, true, true, 1);
-                    triggers++; spritesTotal += list.Count;
-                    report.AppendLine($"    - {npc.name} ({title}): {list.Count} spreads assigned.");
-                }
-                else if (title.IndexOf("Surya", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    var list = new List<Sprite>
-                    {
-                        LoadSpread("Ch5/Ch5_05_LuasPermukaan_Tabung.png", ref missing),
-                        LoadSpread("Ch5/Ch5_06_Volume_Tabung.png", ref missing),
-                    };
-                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch5_Materi_Fase3", "MATERI FASE 3: LUAS PERMUKAAN & VOLUME TABUNG", list, true, true, 2);
-                    triggers++; spritesTotal += list.Count;
-                    report.AppendLine($"    - {npc.name} ({title}): {list.Count} spreads assigned.");
+                    triggers++; spritesTotal += assigned;
+                    report.AppendLine($"    - {npc.name} ({npc.NpcTitle}): {assigned} spreads assigned.");
                 }
             }
 

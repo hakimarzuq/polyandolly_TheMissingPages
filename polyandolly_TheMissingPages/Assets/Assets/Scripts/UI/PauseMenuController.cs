@@ -139,11 +139,11 @@ namespace PolyAndOlly.UI
                 {
                     Pause();
                 }
-                else if (tampilkanMenuJurnal && IsJournalShortcutPressed())
+                else if (tampilkanMenuJurnal && TryDetectJournalShortcutPress(out InputSourceType journalSrc, out Gamepad journalPad))
                 {
                     if (Chapter1.StudyMonument.GeometryStudyGuideUI.Instance == null || !Chapter1.StudyMonument.GeometryStudyGuideUI.Instance.IsOpen)
                     {
-                        OpenJournalDirectly();
+                        OpenJournalDirectly(journalSrc, journalPad);
                     }
                 }
             }
@@ -173,8 +173,9 @@ namespace PolyAndOlly.UI
                 }
 
                 // If on root pause menu, pressing Y opens Journal directly
-                if (tampilkanMenuJurnal && IsJournalShortcutPressed())
+                if (tampilkanMenuJurnal && TryDetectJournalShortcutPress(out InputSourceType journalSrc, out Gamepad journalPad))
                 {
+                    ActiveInputDeviceTracker.ReportInputSource(journalSrc, journalPad);
                     OpenJournal();
                     return;
                 }
@@ -274,13 +275,26 @@ namespace PolyAndOlly.UI
             if (journalPanel != null)
             {
                 journalPanel.gameObject.SetActive(true);
-                journalPanel.OpenJournal(ReturnFromSubPanel);
+                journalPanel.OpenJournal(
+                    ReturnFromSubPanel,
+                    ActiveInputDeviceTracker.LastActiveSource,
+                    ActiveInputDeviceTracker.LastActiveGamepad);
             }
         }
 
         public void OpenJournalDirectly()
         {
+            OpenJournalDirectly(null, null);
+        }
+
+        public void OpenJournalDirectly(InputSourceType? initialSource, Gamepad initialPad = null)
+        {
             if (_isPaused) return;
+
+            if (initialSource.HasValue)
+            {
+                ActiveInputDeviceTracker.ReportInputSource(initialSource.Value, initialPad);
+            }
 
             _isPaused = true;
             Time.timeScale = 0f;
@@ -296,31 +310,52 @@ namespace PolyAndOlly.UI
             if (journalPanel != null)
             {
                 journalPanel.gameObject.SetActive(true);
-                journalPanel.OpenJournal(() =>
-                {
-                    Resume();
-                });
+                journalPanel.OpenJournal(
+                    () =>
+                    {
+                        Resume();
+                    },
+                    initialSource,
+                    initialPad);
             }
 
             Debug.Log("<color=yellow>[PauseMenuController]</color> Jurnal dibuka langsung via shortcut L1 / Y.");
             OnPauseStateChanged?.Invoke(true);
         }
 
-        private static bool IsJournalShortcutPressed()
+        private static bool TryDetectJournalShortcutPress(out InputSourceType source, out Gamepad pressedPad)
         {
             var kb = Keyboard.current;
-            // Hapus J karena J dipakai untuk menggeser Telekinesis ke kiri (I/J/K/L)
-            if (kb != null && kb.yKey.wasPressedThisFrame) return true;
-
-            var pad = Gamepad.current;
-            if (pad != null && pad.leftShoulder.wasPressedThisFrame) return true;
+            if (kb != null && kb.yKey.wasPressedThisFrame)
+            {
+                source = ActiveInputDeviceTracker.LastActiveSource == InputSourceType.KeyboardProfile2
+                    ? InputSourceType.KeyboardProfile2
+                    : InputSourceType.KeyboardProfile1;
+                pressedPad = null;
+                return true;
+            }
 
             for (int i = 0; i < Gamepad.all.Count; i++)
             {
                 var g = Gamepad.all[i];
-                if (g != null && g.leftShoulder.wasPressedThisFrame) return true;
+                if (g != null && g.leftShoulder.wasPressedThisFrame)
+                {
+                    source = InputSourceType.GamepadDevice;
+                    pressedPad = g;
+                    return true;
+                }
             }
 
+            var pad = Gamepad.current;
+            if (pad != null && pad.leftShoulder.wasPressedThisFrame)
+            {
+                source = InputSourceType.GamepadDevice;
+                pressedPad = pad;
+                return true;
+            }
+
+            source = InputSourceType.KeyboardProfile1;
+            pressedPad = null;
             return false;
         }
 

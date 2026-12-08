@@ -20,10 +20,11 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private Transform checkMarkRoot;
         [SerializeField] private Transform wrongMarkRoot;
 
-        [Header("Blueprint Mode (Fase 2 Sumur)")]
+        [Header("Blueprint Mode (Fase 2 Sumur & Tahap Lanjutan)")]
         [SerializeField] private Renderer blueprintQuadRenderer;
         [SerializeField] private Material blueprintStage1Material;
         [SerializeField] private Material blueprintStage2Material;
+        [SerializeField] private Material blueprintStage3Material;
         [SerializeField] private TextMeshPro blueprintAnswerText;
 
         [Header("Audio")]
@@ -60,11 +61,13 @@ namespace Chapter4.AreaPerimeter
             Renderer quadRenderer,
             Material stage1Mat,
             Material stage2Mat,
-            TextMeshPro answerText)
+            TextMeshPro answerText,
+            Material stage3Mat = null)
         {
             blueprintQuadRenderer = quadRenderer;
             blueprintStage1Material = stage1Mat;
             blueprintStage2Material = stage2Mat;
+            if (stage3Mat != null) blueprintStage3Material = stage3Mat;
             blueprintAnswerText = answerText;
         }
 
@@ -72,6 +75,11 @@ namespace Chapter4.AreaPerimeter
         {
             blueprintStage1Material = stage1Mat;
             blueprintStage2Material = stage2Mat;
+        }
+
+        public void SetBlueprintStage3Material(Material stage3Mat)
+        {
+            blueprintStage3Material = stage3Mat;
         }
 
         private void Awake()
@@ -180,7 +188,11 @@ namespace Chapter4.AreaPerimeter
                 blueprintQuadRenderer.gameObject.SetActive(active);
                 if (active)
                 {
-                    Material targetMat = stageIndex == 0 ? blueprintStage1Material : blueprintStage2Material;
+                    Material targetMat = stageIndex == 0
+                        ? blueprintStage1Material
+                        : (stageIndex >= 2 && blueprintStage3Material != null
+                            ? blueprintStage3Material
+                            : blueprintStage2Material);
                     if (targetMat != null)
                     {
                         blueprintQuadRenderer.sharedMaterial = targetMat;

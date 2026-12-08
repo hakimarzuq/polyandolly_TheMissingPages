@@ -553,8 +553,12 @@ namespace PolyAndOlly.UI
                 if (cachedPlayerController == null) return;
             }
 
-            InputSourceType currentSource = cachedPlayerController.GetEffectiveInputSource();
-            Gamepad currentPad = cachedPlayerController.GetEffectiveGamepad();
+            InputSourceType currentSource = ActiveInputDeviceTracker.ResolveEffectiveSource(cachedPlayerController);
+            Gamepad currentPad = (currentSource == InputSourceType.GamepadDevice)
+                ? (cachedPlayerController.HasExplicitInputProfile
+                    ? cachedPlayerController.GetEffectiveGamepad()
+                    : ActiveInputDeviceTracker.LastActiveGamepad)
+                : null;
 
             if (currentSource != lastInputSource || currentPad != lastGamepad || string.IsNullOrEmpty(lastRenderedText))
             {

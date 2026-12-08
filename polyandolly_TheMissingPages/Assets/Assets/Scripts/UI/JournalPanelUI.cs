@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using TMPro;
 using Chapter1.StudyMonument;
+using PolyAndOlly.Lobby;
 
 namespace PolyAndOlly.UI
 {
@@ -44,7 +45,11 @@ namespace PolyAndOlly.UI
         private Action _onBackCallback;
         private bool _isOpen = false;
         private bool _isGamepadActive = false;
+        private InputSourceType _activeSource = InputSourceType.KeyboardProfile1;
+        private bool _stickHorizEngaged = false;
+        private float _stickHorizRepeatTimer = 0f;
         private int _openedFrame = -1;
+        private readonly List<TearawayBookChromeHelper.BookFooterActionSpec> _footerActions = new List<TearawayBookChromeHelper.BookFooterActionSpec>();
 
         public event Action OnBackRequested;
 
@@ -65,6 +70,9 @@ namespace PolyAndOlly.UI
             bool wasClosed = !_isOpen;
             _isOpen = true;
             _openedFrame = Time.frameCount;
+            _stickHorizEngaged = false;
+            _stickHorizRepeatTimer = 0f;
+            SyncSourceFromTracker();
             if (wasClosed && Application.isPlaying)
             {
                 PolyAndOlly.Audio.AudioManager.Library?.uiJournalOpen?.Play();
@@ -87,10 +95,21 @@ namespace PolyAndOlly.UI
 
         public void OpenJournal(Action onBack)
         {
+            OpenJournal(onBack, null, null);
+        }
+
+        public void OpenJournal(Action onBack, InputSourceType? initialSource, Gamepad initialPad = null)
+        {
+            if (initialSource.HasValue)
+            {
+                ActiveInputDeviceTracker.ReportInputSource(initialSource.Value, initialPad);
+            }
             bool alreadyOpen = _isOpen;
             _onBackCallback = onBack;
             _openedFrame = Time.frameCount;
-            _isGamepadActive = ActiveInputDeviceTracker.IsGamepadActive();
+            _stickHorizEngaged = false;
+            _stickHorizRepeatTimer = 0f;
+            SyncSourceFromTracker();
             gameObject.SetActive(true);
             if (alreadyOpen && Application.isPlaying)
             {
@@ -98,6 +117,21 @@ namespace PolyAndOlly.UI
             }
             EnsureFullscreenFitLayout();
             RefreshJournal();
+        }
+
+        private void SyncSourceFromTracker()
+        {
+            _isGamepadActive = ActiveInputDeviceTracker.IsGamepadActive();
+            if (_isGamepadActive)
+            {
+                _activeSource = InputSourceType.GamepadDevice;
+            }
+            else
+            {
+                _activeSource = (ActiveInputDeviceTracker.LastActiveSource == InputSourceType.KeyboardProfile2)
+                    ? InputSourceType.KeyboardProfile2
+                    : InputSourceType.KeyboardProfile1;
+            }
         }
 
         public void CloseJournal()
@@ -359,6 +393,8 @@ namespace PolyAndOlly.UI
                     pageFallbackText.text = $"<b>{mat.judulMateri}</b>\n[Halaman {_currentPageIndex + 1} dari {mat.jumlahHalaman}]\n<i>(Belum ada gambar yang dimasukkan di Inspector)</i>";
                 }
             }
+
+            UpdateControlHints();
         }
 
         private void PollInput()
@@ -368,102 +404,141 @@ namespace PolyAndOlly.UI
                 return;
             }
 
-            Gamepad pad = Gamepad.current;
             Keyboard kb = Keyboard.current;
 
             bool liveGamepad = ActiveInputDeviceTracker.IsGamepadActive();
-            if (liveGamepad != _isGamepadActive)
+            InputSourceType trackerSource = ActiveInputDeviceTracker.LastActiveSource;
+            if (liveGamepad != _isGamepadActive || (!liveGamepad && trackerSource != _activeSource))
             {
-                _isGamepadActive = liveGamepad;
+                SyncSourceFromTracker();
                 UpdateControlHints();
             }
 
-            // 1. Back input (Keyboard: Esc / Y, atau Gamepad: L1 / leftShoulder atau B / buttonEast pada kedua pemain)
-            bool backPressed = (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.yKey.wasPressedThisFrame)) ||
-                               (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame));
-
-            if (!backPressed)
+            // 1. Back input (Keyboard: Esc / Y, atau Gamepad: L1 / B pada gamepad mana saja)
+            if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.yKey.wasPressedThisFrame))
             {
-                for (int i = 0; i < Gamepad.all.Count; i++)
-                {
-                    var g = Gamepad.all[i];
-                    if (g != null && (g.leftShoulder.wasPressedThisFrame || g.buttonEast.wasPressedThisFrame))
-                    {
-                        backPressed = true;
-                        break;
-                    }
-                }
-            }
-
-            if (backPressed)
-            {
+                ActiveInputDeviceTracker.ReportInputSource(
+                    _activeSource == InputSourceType.KeyboardProfile2 ? InputSourceType.KeyboardProfile2 : InputSourceType.KeyboardProfile1,
+                    null);
                 CloseJournal();
                 return;
             }
 
-            // 2. Ganti Materi (Tab): Q / E atau Gamepad LT / RT (atau D-Pad Atas / Bawah)
-            bool prevTabPad = pad != null && ((pad.leftTrigger != null && pad.leftTrigger.wasPressedThisFrame) || pad.dpad.up.wasPressedThisFrame);
-            bool nextTabPad = pad != null && ((pad.rightTrigger != null && pad.rightTrigger.wasPressedThisFrame) || pad.dpad.down.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame);
-            if (!prevTabPad && !nextTabPad)
+            for (int i = 0; i < Gamepad.all.Count; i++)
             {
-                for (int i = 0; i < Gamepad.all.Count; i++)
+                var g = Gamepad.all[i];
+                if (g != null && (g.leftShoulder.wasPressedThisFrame || g.buttonEast.wasPressedThisFrame))
                 {
-                    var g = Gamepad.all[i];
-                    if (g == null) continue;
-                    if ((g.leftTrigger != null && g.leftTrigger.wasPressedThisFrame) || g.dpad.up.wasPressedThisFrame) { prevTabPad = true; break; }
-                    if ((g.rightTrigger != null && g.rightTrigger.wasPressedThisFrame) || g.dpad.down.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame) { nextTabPad = true; break; }
+                    ActiveInputDeviceTracker.ReportInputSource(InputSourceType.GamepadDevice, g);
+                    CloseJournal();
+                    return;
                 }
             }
 
-            if ((kb != null && kb.qKey.wasPressedThisFrame) || prevTabPad)
+            // 2. Ganti Materi (Tab): Q / E atau Gamepad LT / RT / RB / D-Pad Atas-Bawah
+            bool prevTabPad = false;
+            bool nextTabPad = false;
+            Gamepad tabPad = null;
+            for (int i = 0; i < Gamepad.all.Count; i++)
             {
-                PrevMaterial();
-            }
-            else if ((kb != null && kb.eKey.wasPressedThisFrame) || nextTabPad)
-            {
-                NextMaterial();
+                var g = Gamepad.all[i];
+                if (g == null) continue;
+                if ((g.leftTrigger != null && g.leftTrigger.wasPressedThisFrame) || g.dpad.up.wasPressedThisFrame)
+                {
+                    prevTabPad = true;
+                    tabPad = g;
+                    break;
+                }
+                if ((g.rightTrigger != null && g.rightTrigger.wasPressedThisFrame) || g.dpad.down.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame)
+                {
+                    nextTabPad = true;
+                    tabPad = g;
+                    break;
+                }
             }
 
-            // 3. Geser Halaman: A / D / Panah atau Gamepad D-Pad Kiri / Kanan
+            if (prevTabPad)
+            {
+                ActiveInputDeviceTracker.ReportInputSource(InputSourceType.GamepadDevice, tabPad);
+                SyncSourceFromTracker();
+                PrevMaterial();
+                return;
+            }
+            if (nextTabPad)
+            {
+                ActiveInputDeviceTracker.ReportInputSource(InputSourceType.GamepadDevice, tabPad);
+                SyncSourceFromTracker();
+                NextMaterial();
+                return;
+            }
+            if (kb != null && kb.qKey.wasPressedThisFrame)
+            {
+                ActiveInputDeviceTracker.ReportInputSource(InputSourceType.KeyboardProfile1, null);
+                SyncSourceFromTracker();
+                PrevMaterial();
+                return;
+            }
+            if (kb != null && kb.eKey.wasPressedThisFrame)
+            {
+                ActiveInputDeviceTracker.ReportInputSource(InputSourceType.KeyboardProfile1, null);
+                SyncSourceFromTracker();
+                NextMaterial();
+                return;
+            }
+
+            // 3. Geser Halaman Kiri / Kanan dinamis (A/D, Panah, D-Pad, dan Left Stick)
             var mat = GetActiveMaterial();
             if (mat != null && mat.tombolGeserKiriKanan && mat.jumlahHalaman > 1)
             {
-                bool prevPagePad = pad != null && pad.dpad.left.wasPressedThisFrame;
-                bool nextPagePad = pad != null && pad.dpad.right.wasPressedThisFrame;
-                if (!prevPagePad && !nextPagePad)
-                {
-                    for (int i = 0; i < Gamepad.all.Count; i++)
-                    {
-                        var g = Gamepad.all[i];
-                        if (g == null) continue;
-                        if (g.dpad.left.wasPressedThisFrame) { prevPagePad = true; break; }
-                        if (g.dpad.right.wasPressedThisFrame) { nextPagePad = true; break; }
-                    }
-                }
+                int horizDir = PlayerActionMapping.PollHorizontalNavigation(
+                    ref _stickHorizEngaged,
+                    ref _stickHorizRepeatTimer,
+                    out InputSourceType? navSrc,
+                    out Gamepad navPad);
 
-                if ((kb != null && (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)) || prevPagePad)
+                if (horizDir != 0)
                 {
-                    PrevPage();
-                }
-                else if ((kb != null && (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)) || nextPagePad)
-                {
-                    NextPage();
+                    if (navSrc.HasValue)
+                    {
+                        _activeSource = navSrc.Value;
+                        _isGamepadActive = (navSrc.Value == InputSourceType.GamepadDevice);
+                        ActiveInputDeviceTracker.ReportInputSource(navSrc.Value, navPad);
+                    }
+                    if (horizDir < 0) PrevPage();
+                    else NextPage();
                 }
             }
         }
 
         private void UpdateControlHints()
         {
-            if (footerHintText != null)
+            Transform boxT = transform.Find("JournalBox") ?? (materialTabsContainer != null ? materialTabsContainer.parent : transform);
+            var mat = GetActiveMaterial();
+            bool canSlide = mat != null && mat.tombolGeserKiriKanan && mat.jumlahHalaman > 1;
+            bool hasMultiMaterials = _unlockedMaterials != null && _unlockedMaterials.Count > 1;
+
+            PlayerActionMapping.GetPageNavigationLabels(_activeSource, out string prevKey, out string nextKey, out _);
+
+            _footerActions.Clear();
+            if (canSlide)
             {
-                if (_isGamepadActive)
-                {
-                    footerHintText.text = "<color=#FAD961><b>[D-Pad]</b></color> Halaman   •   <color=#FAD961><b>[LT / RT]</b></color> Ganti Materi   •   <color=#FAD961><b>[L1 / B]</b></color> Tutup";
-                }
-                else
-                {
-                    footerHintText.text = "<color=#FAD961><b>[A / D]</b></color> Halaman   •   <color=#FAD961><b>[Q / E]</b></color> Ganti Materi   •   <color=#FAD961><b>[Y / Esc]</b></color> Tutup";
-                }
+                _footerActions.Add(new TearawayBookChromeHelper.BookFooterActionSpec(prevKey, "Kiri", PromptColorVariant.Orange, PrevPage));
+                _footerActions.Add(new TearawayBookChromeHelper.BookFooterActionSpec(nextKey, "Kanan", PromptColorVariant.Cobalt, NextPage));
+            }
+            if (hasMultiMaterials)
+            {
+                _footerActions.Add(new TearawayBookChromeHelper.BookFooterActionSpec(_isGamepadActive ? "LT / RT" : "Q / E", "Materi", PromptColorVariant.Orange, NextMaterial));
+            }
+            _footerActions.Add(new TearawayBookChromeHelper.BookFooterActionSpec(_isGamepadActive ? "L1 / B" : "Esc", "Tutup", PromptColorVariant.Crimson, CloseJournal));
+
+            if (boxT != null)
+            {
+                TearawayBookChromeHelper.EnsureBookKeyCapFooter(
+                    boxT,
+                    footerHintText,
+                    new Vector2(0.10f, 0.010f),
+                    new Vector2(0.90f, 0.068f),
+                    _footerActions);
             }
 
             if (backButtonLabel != null && backButtonLabel.gameObject.activeSelf)

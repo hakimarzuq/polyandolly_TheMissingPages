@@ -89,6 +89,10 @@ namespace Chapter1.StudyMonument
         private StudyMaterialConfig _activeConfig = null;
         private int _currentPageIndex = 0;
         private float _openTimestamp = -999f;
+        private PolyAndOlly.Lobby.InputSourceType _activeSource = PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1;
+        private bool _stickHorizEngaged = false;
+        private float _stickHorizRepeatTimer = 0f;
+        private readonly List<TearawayBookChromeHelper.BookFooterActionSpec> _footerActions = new List<TearawayBookChromeHelper.BookFooterActionSpec>();
 
         public bool IsOpen => isOpen;
         public StudyGuideMode ActiveMode => activeMode;
@@ -169,25 +173,45 @@ namespace Chapter1.StudyMonument
 
         private void PollInput()
         {
-            Gamepad pad = Gamepad.current;
             Keyboard kb = Keyboard.current;
 
-            // 1. Deteksi Pergantian Device Secara Dinamis (Keyboard/Mouse vs Gamepad)
+            // 1. Deteksi Pergantian Device Secara Dinamis (Keyboard Profile 1/2 vs Gamepad)
             bool liveGamepad = PolyAndOlly.UI.ActiveInputDeviceTracker.IsGamepadActive();
-            if (liveGamepad != isGamepadActive)
+            PolyAndOlly.Lobby.InputSourceType trackerSource = PolyAndOlly.UI.ActiveInputDeviceTracker.LastActiveSource;
+            if (liveGamepad != isGamepadActive || (!liveGamepad && trackerSource != _activeSource))
             {
                 isGamepadActive = liveGamepad;
+                _activeSource = liveGamepad
+                    ? PolyAndOlly.Lobby.InputSourceType.GamepadDevice
+                    : (trackerSource == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2
+                        ? PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2
+                        : PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1);
                 UpdateControlHints();
             }
 
-            // 2. Input Tutup UI:
-            // Jeda pengaman agar input slam/lompat saat menginjak lingkaran tidak langsung menutup UI di frame yang sama
+            // 2. Input Tutup UI (cek semua gamepad terhubung + Escape/Backspace keyboard)
             if (Time.unscaledTime - _openTimestamp >= 0.35f)
             {
-                // - Gamepad: HANYA Tombol X (pad.buttonWest)
-                // - Keyboard: Tombol Esc (kb.escapeKey) atau Backspace (kb.backspaceKey)
-                bool closeFromGamepad = pad != null && pad.buttonWest.wasPressedThisFrame;
+                bool closeFromGamepad = false;
+                for (int i = 0; i < Gamepad.all.Count; i++)
+                {
+                    Gamepad g = Gamepad.all[i];
+                    if (g != null && g.buttonWest.wasPressedThisFrame)
+                    {
+                        PolyAndOlly.UI.ActiveInputDeviceTracker.ReportInputSource(PolyAndOlly.Lobby.InputSourceType.GamepadDevice, g);
+                        closeFromGamepad = true;
+                        break;
+                    }
+                }
                 bool closeFromKeyboard = kb != null && (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame);
+                if (closeFromKeyboard)
+                {
+                    PolyAndOlly.UI.ActiveInputDeviceTracker.ReportInputSource(
+                        _activeSource == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2
+                            ? PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2
+                            : PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1,
+                        null);
+                }
 
                 if (closeFromGamepad || closeFromKeyboard)
                 {
@@ -197,39 +221,54 @@ namespace Chapter1.StudyMonument
             }
 
             // 3. Tab switch: LB / RB (Gamepad) atau Q / E (Keyboard)
-            if ((pad != null && pad.leftShoulder.wasPressedThisFrame) || (kb != null && kb.qKey.wasPressedThisFrame))
+            bool prevTabPad = false;
+            bool nextTabPad = false;
+            for (int i = 0; i < Gamepad.all.Count; i++)
             {
+                Gamepad g = Gamepad.all[i];
+                if (g == null) continue;
+                if (g.leftShoulder.wasPressedThisFrame) { prevTabPad = true; PolyAndOlly.UI.ActiveInputDeviceTracker.ReportInputSource(PolyAndOlly.Lobby.InputSourceType.GamepadDevice, g); break; }
+                if (g.rightShoulder.wasPressedThisFrame) { nextTabPad = true; PolyAndOlly.UI.ActiveInputDeviceTracker.ReportInputSource(PolyAndOlly.Lobby.InputSourceType.GamepadDevice, g); break; }
+            }
+
+            if (prevTabPad || (kb != null && kb.qKey.wasPressedThisFrame))
+            {
+                if (!prevTabPad) PolyAndOlly.UI.ActiveInputDeviceTracker.ReportInputSource(PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1, null);
                 SwitchTab((currentTabIndex + 2) % 3);
             }
-            else if ((pad != null && pad.rightShoulder.wasPressedThisFrame) || (kb != null && kb.eKey.wasPressedThisFrame))
+            else if (nextTabPad || (kb != null && kb.eKey.wasPressedThisFrame))
             {
+                if (!nextTabPad) PolyAndOlly.UI.ActiveInputDeviceTracker.ReportInputSource(PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1, null);
                 SwitchTab((currentTabIndex + 1) % 3);
             }
 
-            // 4. Shape / Page paging: D-Pad Kiri/Kanan, Stik Kiri (Gamepad) atau A / D / Panah Kiri/Kanan (Keyboard)
-            bool prevPressed = false;
-            bool nextPressed = false;
+            // 4. Navigasi Halaman Kanan / Kiri dinamis (Gamepad D-Pad/Stik Kiri & Keyboard A/D atau Panah)
+            int horizDir = PolyAndOlly.Lobby.PlayerActionMapping.PollHorizontalNavigation(
+                ref _stickHorizEngaged,
+                ref _stickHorizRepeatTimer,
+                out PolyAndOlly.Lobby.InputSourceType? navSrc,
+                out Gamepad navPad);
 
-            if (pad != null)
+            if (horizDir != 0)
             {
-                if (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame) prevPressed = true;
-                if (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame) nextPressed = true;
-            }
-            if (kb != null)
-            {
-                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) prevPressed = true;
-                if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) nextPressed = true;
-            }
+                if (navSrc.HasValue)
+                {
+                    _activeSource = navSrc.Value;
+                    isGamepadActive = (navSrc.Value == PolyAndOlly.Lobby.InputSourceType.GamepadDevice);
+                    PolyAndOlly.UI.ActiveInputDeviceTracker.ReportInputSource(navSrc.Value, navPad);
+                    UpdateControlHints();
+                }
 
-            if (prevPressed)
-            {
-                if (_activeConfig != null) PrevPage();
-                else PrevShape();
-            }
-            else if (nextPressed)
-            {
-                if (_activeConfig != null) NextPage();
-                else NextShape();
+                if (horizDir < 0)
+                {
+                    if (_activeConfig != null) PrevPage();
+                    else PrevShape();
+                }
+                else
+                {
+                    if (_activeConfig != null) NextPage();
+                    else NextShape();
+                }
             }
         }
 
@@ -237,6 +276,8 @@ namespace Chapter1.StudyMonument
         {
             isOpen = true;
             _openTimestamp = Time.unscaledTime;
+            _stickHorizEngaged = false;
+            _stickHorizRepeatTimer = 0f;
             if (Application.isPlaying)
             {
                 PolyAndOlly.Audio.AudioManager.Library?.sharedStudyBookOpen?.Play();
@@ -250,8 +291,13 @@ namespace Chapter1.StudyMonument
                 canvasGroup.blocksRaycasts = true;
             }
 
-            // Set deteksi awal perangkat aktif berdasarkan hardware & sesi
+            // Set deteksi awal perangkat aktif berdasarkan hardware & penekan pertama
             isGamepadActive = PolyAndOlly.UI.ActiveInputDeviceTracker.IsGamepadActive();
+            _activeSource = isGamepadActive
+                ? PolyAndOlly.Lobby.InputSourceType.GamepadDevice
+                : (PolyAndOlly.UI.ActiveInputDeviceTracker.LastActiveSource == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2
+                    ? PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2
+                    : PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1);
 
             // Kunci pergerakan pemain agar tidak bergerak saat membaca materi
             LockPlayersMovement(true);
@@ -261,8 +307,17 @@ namespace Chapter1.StudyMonument
             UpdateControlHints();
         }
 
-        public void OpenWithConfig(StudyMaterialConfig config, int phaseIndex, System.Action onClosedCallback)
+        public void OpenWithConfig(
+            StudyMaterialConfig config,
+            int phaseIndex,
+            System.Action onClosedCallback,
+            PolyAndOlly.Lobby.InputSourceType? initialSource = null,
+            Gamepad initialPad = null)
         {
+            if (initialSource.HasValue)
+            {
+                PolyAndOlly.UI.ActiveInputDeviceTracker.ReportInputSource(initialSource.Value, initialPad);
+            }
             _activeConfig = config;
             _onClosedCallback = onClosedCallback;
             _phaseForcedTab = Mathf.Clamp(phaseIndex, 0, 3);
@@ -341,6 +396,7 @@ namespace Chapter1.StudyMonument
 
         private void CloseImmediate()
         {
+            TearawayBookChromeHelper.HideBookKeyCapFooter(mainPanel != null ? mainPanel.transform : transform, footerHintText);
             if (_mainPanelBg != null) _mainPanelBg.enabled = true;
             if (_cardContainerBg != null) _cardContainerBg.enabled = true;
             if (headerTitleText != null) headerTitleText.gameObject.SetActive(true);
@@ -848,29 +904,38 @@ namespace Chapter1.StudyMonument
 
         private void UpdateControlHints()
         {
-            if (footerHintText != null)
+            if (_activeConfig != null && mainPanel != null)
             {
-                if (_activeConfig != null)
+                bool canSlide = _activeConfig.tombolGeserKiriKanan && _activeConfig.jumlahHalaman > 1;
+                PolyAndOlly.Lobby.PlayerActionMapping.GetPageNavigationLabels(_activeSource, out string prevKey, out string nextKey, out _);
+
+                _footerActions.Clear();
+                if (canSlide)
                 {
-                    bool canSlide = _activeConfig.tombolGeserKiriKanan && _activeConfig.jumlahHalaman > 1;
-                    if (isGamepadActive)
-                    {
-                        footerHintText.text = canSlide
-                            ? "<color=#FAD961><b>[D-Pad / Stik Kiri]</b></color> Geser Halaman   •   <color=#FAD961><b>[X]</b></color> Tutup"
-                            : "<color=#FAD961><b>[X]</b></color> Tutup Buku Materi";
-                    }
-                    else
-                    {
-                        footerHintText.text = canSlide
-                            ? "<color=#FAD961><b>[A / D / Panah]</b></color> Geser Halaman   •   <color=#FAD961><b>[Esc]</b></color> Tutup"
-                            : "<color=#FAD961><b>[Esc]</b></color> Tutup Buku Materi";
-                    }
+                    _footerActions.Add(new TearawayBookChromeHelper.BookFooterActionSpec(prevKey, "Kiri", PolyAndOlly.UI.PromptColorVariant.Orange, PrevPage));
+                    _footerActions.Add(new TearawayBookChromeHelper.BookFooterActionSpec(nextKey, "Kanan", PolyAndOlly.UI.PromptColorVariant.Cobalt, NextPage));
                 }
-                else
+                _footerActions.Add(new TearawayBookChromeHelper.BookFooterActionSpec(isGamepadActive ? "X" : "Esc", "Tutup", PolyAndOlly.UI.PromptColorVariant.Crimson, Close));
+
+                TearawayBookChromeHelper.EnsureBookKeyCapFooter(
+                    mainPanel.transform,
+                    footerHintText,
+                    new Vector2(0.14f, 0.012f),
+                    new Vector2(0.86f, 0.072f),
+                    _footerActions);
+            }
+            else if (mainPanel != null || footerHintText != null)
+            {
+                TearawayBookChromeHelper.HideBookKeyCapFooter(mainPanel != null ? mainPanel.transform : transform, footerHintText);
+                if (footerHintText != null)
                 {
                     if (isGamepadActive)
                     {
                         footerHintText.text = "[D-Pad]: Ganti Bentuk   |   [LB / RB]: Ganti Kategori   |   (X) Tutup";
+                    }
+                    else if (_activeSource == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2)
+                    {
+                        footerHintText.text = "[Panah Kiri / Kanan]: Ganti Bentuk   |   [Q / E]: Ganti Kategori   |   (Esc) Tutup";
                     }
                     else
                     {

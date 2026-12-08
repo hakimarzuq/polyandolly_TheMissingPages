@@ -7,9 +7,9 @@ namespace Chapter4.AreaPerimeter
 {
     /// <summary>
     /// Plot Sumur 3D modular hasil Blender untuk Fase 2 Chapter 4 Revisi:
-    /// Kondisi Awal: Lubang berisi air (Well_WaterHole) + panduan ukuran (r = 7 cm, d = 14 cm).
-    /// Tahap 1 (Keliling): Membangun Dinding Sumur batu bertingkat (Well_StoneWall).
-    /// Tahap 2 (Luas): Memasang Penutup Sumur bundar, tiang kayu, atap sirap, katrol, & ember (Well_RoofCover).
+    /// Kondisi Awal: Lubang berisi air (Well_WaterHole) + panduan ukuran (r = 7 cm, d = 14 cm, t = 10 cm).
+    /// Tahap 1 (Luas Selimut Tabung): Membangun Dinding Sumur batu bertingkat (Well_StoneWall).
+    /// Tahap 2 (Luas Penutup Lingkaran): Memasang Penutup Sumur bundar, tiang kayu, atap sirap, katrol, & ember (Well_RoofCover).
     /// </summary>
     public class AnimatedWellPlot : MonoBehaviour
     {

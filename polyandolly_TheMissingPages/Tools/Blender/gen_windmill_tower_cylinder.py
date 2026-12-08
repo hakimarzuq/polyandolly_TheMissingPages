@@ -1001,7 +1001,7 @@ def build_windmill_tower():
         bmesh.ops.rotate(bm_hd, matrix=Matrix.Rotation(math.pi * 0.5, 3, "X"), verts=bm_hd.verts)
         make_obj(f"Rotor_HubDisc_{h_i}", bm_hd, [hm], rotor_hub, col_stage2, loc=(0, hy, 0))
 
-    # 4 Wide Trapezoidal Papercraft Blades at 45, 135, 225, 315 deg
+    # 4 Rectangular Papercraft Propeller Blades at 45, 135, 225, 315 deg
     for b_idx in range(4):
         ang = math.radians(45.0 + b_idx * 90.0)
         blade_pivot = bpy.data.objects.new(f"Rotor_Blade_{b_idx}", None)
@@ -1010,12 +1010,12 @@ def build_windmill_tower():
         blade_pivot.rotation_euler = (0.0, ang, 0.0)
         link_obj(blade_pivot, col_stage2)
 
-        # Blade along local +Z (width X from r_in to r_out)
+        # Pure rectangular sail blade along local +Z (uniform width 2 * w_rect from r0 to r1)
         bm_bl = bmesh.new()
-        r0, r1 = 0.22, 1.98
-        w0, w1 = 0.16, 0.42
+        r0, r1 = 0.38, 2.06
+        w_rect = 0.32
         bt = 0.032
-        b_pts = [(-w0, r0), (w0, r0), (w1, r1), (-w1, r1)]
+        b_pts = [(-w_rect, r0), (w_rect, r0), (w_rect, r1), (-w_rect, r1)]
         bf = [bm_bl.verts.new((x, -bt, z)) for (x, z) in b_pts]
         bb = [bm_bl.verts.new((x, bt, z)) for (x, z) in b_pts]
         bm_bl.faces.new(bf).material_index = 0
@@ -1024,7 +1024,11 @@ def build_windmill_tower():
             j = (i + 1) % 4
             bm_bl.faces.new([bf[i], bb[i], bb[j], bf[j]]).material_index = 1
         make_obj(f"Rotor_BladePanel_{b_idx}", bm_bl, [mats["cardboard"], mats["flute"]], blade_pivot, col_stage2, uv_scale=0.75)
-        add_box(f"Rotor_BladeRib_{b_idx}", (0.06, 0.085, 1.72), (0.0, 0.0, 1.10), mats["cardboard_dark"], blade_pivot, col_stage2)
+
+        # Connecting spar from hub center + full spine rib + 2 rectangular frame battens
+        add_box(f"Rotor_BladeRib_{b_idx}", (0.075, 0.088, r1 - 0.12), (0.0, 0.0, 0.14 + (r1 - 0.12) * 0.5), mats["cardboard_dark"], blade_pivot, col_stage2)
+        for bat_i, bz in enumerate((r0 + 0.04, 0.5 * (r0 + r1), r1 - 0.04)):
+            add_box(f"Rotor_BladeBatten_{b_idx}_{bat_i}", (w_rect * 2.0 + 0.03, 0.082, 0.055), (0.0, 0.0, bz), mats["cardboard_dark"], blade_pivot, col_stage2)
 
     # 5C. Left & Right Hanging Pulleys & Interlocking Chains (Images 3 & 4)
     pulleys_root = bpy.data.objects.new("Tower_SidePulleys_Root", None)
@@ -1276,6 +1280,12 @@ def render_verification_previews(col_wire, col_found, col_scaf, col_shell, col_g
     cam_obj.location = (6.6, 10.6, 5.8)
     cam_obj.rotation_euler = (Vector((0.4, 0.0, 3.0)) - cam_obj.location).to_track_quat("-Z", "Y").to_euler()
     scene.render.filepath = os.path.join(ARTIFACT_DIR, "windmill_preview_stage2_back.png")
+    bpy.ops.render.render(write_still=True)
+
+    # 6. Rectangular Rotor Blades Closeup (Front-Left 3/4 aimed directly at rotor hub Z=5.28)
+    cam_obj.location = (-2.6, -6.8, 6.2)
+    cam_obj.rotation_euler = (Vector((0.0, -1.78, 5.28)) - cam_obj.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = os.path.join(ARTIFACT_DIR, "windmill_preview_blades_closeup.png")
     bpy.ops.render.render(write_still=True)
 
     # Restore hero front camera in saved .blend

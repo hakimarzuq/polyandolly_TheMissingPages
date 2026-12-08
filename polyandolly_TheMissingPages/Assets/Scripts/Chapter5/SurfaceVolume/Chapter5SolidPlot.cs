@@ -76,6 +76,7 @@ namespace Chapter5.SurfaceVolume
         [SerializeField] private List<Transform> millSpinningGears = new List<Transform>();
         [SerializeField] private GameObject millStage2ActivatedRoot;
         [SerializeField] private Transform millRotorHub;
+        [SerializeField] private List<Transform> millRotorBlades = new List<Transform>();
         [SerializeField] private List<Transform> millSidePulleyWheels = new List<Transform>();
 
         [Header("Wireframe Materials")]
@@ -98,6 +99,7 @@ namespace Chapter5.SurfaceVolume
 
         private bool _shellBuilt;
         private bool _volumeFilled;
+        private bool _bladesMounted;
         private bool _isLidTranslucent;
         private bool _havePigeonsFlown;
         private bool _rotorSpinBoost;
@@ -117,7 +119,12 @@ namespace Chapter5.SurfaceVolume
         private List<Vector3> _millShellTargetScales = new List<Vector3>();
         private List<Vector3> _millGearFrameTargetScales = new List<Vector3>();
         private List<Vector3> _millGearTargetScales = new List<Vector3>();
+        private List<Vector3> _millBladeTargetScales = new List<Vector3>();
         private bool _cachedTransforms;
+
+        public bool IsBladesMounted => _bladesMounted;
+        public Transform MillRotorHub => millRotorHub;
+        public IReadOnlyList<Transform> MillRotorBlades => millRotorBlades;
         private Coroutine _animRoutine;
         private Coroutine _flightRoutine;
         private Coroutine _errorRoutine;
@@ -243,7 +250,8 @@ namespace Chapter5.SurfaceVolume
             List<Transform> sidePulleyWheels,
             List<Renderer> wireRenderers,
             Material wireNormMat,
-            Material wireErrMat)
+            Material wireErrMat,
+            List<Transform> rotorBlades = null)
         {
             solidType = Chapter5SolidType.CylinderSilo;
             usePigeonCubePapercraft = false;
@@ -258,12 +266,32 @@ namespace Chapter5.SurfaceVolume
             millSpinningGears = spinningGears ?? new List<Transform>();
             millStage2ActivatedRoot = stage2ActivatedRoot;
             millRotorHub = rotorHub;
+            millRotorBlades = rotorBlades != null ? new List<Transform>(rotorBlades) : new List<Transform>();
+            EnsureWindmillBladesResolved();
             millSidePulleyWheels = sidePulleyWheels ?? new List<Transform>();
             wireframeRenderers = wireRenderers ?? new List<Renderer>();
             wireframeNormalMat = wireNormMat;
             wireframeErrorMat = wireErrMat;
             _cachedTransforms = false;
             CacheInitialTransforms();
+        }
+
+        private void EnsureWindmillBladesResolved()
+        {
+            if (millRotorHub == null) return;
+            bool needsResolve = millRotorBlades == null || millRotorBlades.Count == 0;
+            if (!needsResolve) return;
+
+            if (millRotorBlades == null) millRotorBlades = new List<Transform>();
+            millRotorBlades.Clear();
+            foreach (Transform t in millRotorHub.GetComponentsInChildren<Transform>(true))
+            {
+                if (t != null && t.parent == millRotorHub && t.name.StartsWith("Rotor_Blade_", StringComparison.OrdinalIgnoreCase))
+                {
+                    millRotorBlades.Add(t);
+                }
+            }
+            millRotorBlades.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
         }
 
         public void ConfigureStakeSlots(
@@ -328,7 +356,7 @@ namespace Chapter5.SurfaceVolume
                 }
             }
 
-            if (useWindmillCylinderPapercraft && _volumeFilled)
+            if (useWindmillCylinderPapercraft && _bladesMounted)
             {
                 if (millRotorHub != null && millRotorHub.gameObject.activeInHierarchy)
                 {
@@ -454,9 +482,11 @@ namespace Chapter5.SurfaceVolume
                 }
             }
 
+            EnsureWindmillBladesResolved();
             CacheTransformScales(millStage1ShellPieces, _millShellTargetScales);
             CacheTransformScales(millGearFrameAndParts, _millGearFrameTargetScales);
             CacheTransformScales(millSpinningGears, _millGearTargetScales);
+            CacheTransformScales(millRotorBlades, _millBladeTargetScales);
         }
 
         private static void CacheTransformScales(List<Transform> src, List<Vector3> dst)
@@ -478,6 +508,7 @@ namespace Chapter5.SurfaceVolume
 
             _shellBuilt = false;
             _volumeFilled = false;
+            _bladesMounted = false;
             _isLidTranslucent = false;
             _havePigeonsFlown = false;
             _rotorSpinBoost = false;
@@ -523,7 +554,13 @@ namespace Chapter5.SurfaceVolume
                 if (millTowerBodyCollider != null) millTowerBodyCollider.enabled = false;
                 RestoreAndSetActive(millGearFrameAndParts, _millGearFrameTargetScales, false);
                 RestoreAndSetActive(millSpinningGears, _millGearTargetScales, false);
-                if (millStage2ActivatedRoot != null) millStage2ActivatedRoot.SetActive(false);
+                RestoreAndSetActive(millRotorBlades, _millBladeTargetScales, false);
+                if (millStage2ActivatedRoot != null)
+                {
+                    var wmAudio = millStage2ActivatedRoot.GetComponent<AudioSource>();
+                    if (wmAudio != null) wmAudio.Stop();
+                    millStage2ActivatedRoot.SetActive(false);
+                }
                 return;
             }
 
@@ -983,6 +1020,8 @@ namespace Chapter5.SurfaceVolume
                 RestoreAndSetActive(millGearFrameAndParts, _millGearFrameTargetScales, true);
                 RestoreAndSetActive(millSpinningGears, _millGearTargetScales, true);
                 if (millStage2ActivatedRoot != null) millStage2ActivatedRoot.SetActive(true);
+                RestoreAndSetActive(millRotorBlades, _millBladeTargetScales, false);
+                _bladesMounted = false;
                 return;
             }
 
@@ -1003,8 +1042,39 @@ namespace Chapter5.SurfaceVolume
             }
         }
 
+        public void ApplyWindmillBladesMountedImmediate()
+        {
+            CacheInitialTransforms();
+            if (!_volumeFilled) ApplyVolumeFilledImmediate();
+            RestoreAndSetActive(millRotorBlades, _millBladeTargetScales, true);
+            _bladesMounted = true;
+            _rotorSpinBoost = true;
+        }
+
+        public void PlayWindmillBladesMountSequence(Action onComplete = null)
+        {
+            CacheInitialTransforms();
+            if (!useWindmillCylinderPapercraft)
+            {
+                onComplete?.Invoke();
+                return;
+            }
+
+            if (!_volumeFilled) ApplyVolumeFilledImmediate();
+            if (_animRoutine != null) StopCoroutine(_animRoutine);
+
+            if (!gameObject.activeInHierarchy)
+            {
+                ApplyWindmillBladesMountedImmediate();
+                onComplete?.Invoke();
+                return;
+            }
+
+            _animRoutine = StartCoroutine(WindmillBladesMountRoutine(onComplete));
+        }
+
         /// <summary>
-        /// Helper khusus Edit Mode Inspect & Polish: menampilkan wujud lengkap bangunan (Tahap 1 + Tahap 2)
+        /// Helper khusus Edit Mode Inspect & Polish: menampilkan wujud lengkap bangunan (Tahap 1 + Tahap 2 + Tahap 3 Baling-Baling)
         /// tanpa mengubah skala/transform permanen sehingga Play Mode tetap aman otomatis mereset ke wireframe.
         /// </summary>
         public void ApplyEditModeFullPreview(bool showWireframeAlso = false)
@@ -1014,10 +1084,28 @@ namespace Chapter5.SurfaceVolume
                 // Prisma tenda memakai urutan Volume-dulu -> Luas Permukaan (ApplyShellBuiltImmediate menampilkan lengkap!)
                 ApplyShellBuiltImmediate();
             }
+            else if (useWindmillCylinderPapercraft)
+            {
+                ApplyVolumeFilledImmediate();
+                ApplyWindmillBladesMountedImmediate();
+            }
             else
             {
                 ApplyVolumeFilledImmediate();
             }
+
+            if (wireframeRoot != null) wireframeRoot.SetActive(showWireframeAlso);
+            if (useWindmillCylinderPapercraft && millRadiusFloorMarker != null)
+                millRadiusFloorMarker.SetActive(showWireframeAlso);
+        }
+
+        /// <summary>
+        /// Helper khusus Edit Mode Inspect & Polish untuk meninjau Tahap 2 Menara Kincir (roda gigi & rumah rotor terpasang, hub masih kosong tanpa bilah).
+        /// </summary>
+        public void ApplyEditModeStage2NoBladesPreview(bool showWireframeAlso = false)
+        {
+            ResetToInitialWireframeState();
+            ApplyVolumeFilledImmediate();
 
             if (wireframeRoot != null) wireframeRoot.SetActive(showWireframeAlso);
             if (useWindmillCylinderPapercraft && millRadiusFloorMarker != null)
@@ -1209,20 +1297,13 @@ namespace Chapter5.SurfaceVolume
                 if (millStage2ActivatedRoot != null)
                 {
                     millStage2ActivatedRoot.SetActive(true);
-                    if (Application.isPlaying)
-                    {
-                        var lib = PolyAndOlly.Audio.AudioManager.Library;
-                        if (lib != null && lib.ch5WindmillLoop != null && millStage2ActivatedRoot.GetComponent<AudioSource>() == null)
-                        {
-                            var wmLoop = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(millStage2ActivatedRoot, lib.ch5WindmillLoop, 0.44f, 6f, 28f, 1.0f);
-                            wmLoop?.Play();
-                        }
-                    }
                 }
+                RestoreAndSetActive(millRotorBlades, _millBladeTargetScales, false);
 
                 _isLidTranslucent = false;
                 _volumeFilled = true;
-                _rotorSpinBoost = true;
+                _bladesMounted = false;
+                _rotorSpinBoost = false;
                 _animRoutine = null;
                 onComplete?.Invoke();
                 yield break;
@@ -1261,6 +1342,79 @@ namespace Chapter5.SurfaceVolume
             _isLidTranslucent = false;
             _volumeFilled = true;
             _rotorSpinBoost = false;
+            _animRoutine = null;
+            onComplete?.Invoke();
+        }
+
+        private IEnumerator WindmillBladesMountRoutine(Action onComplete)
+        {
+            AudioSource sfx = GetComponent<AudioSource>();
+            if (sfx == null) sfx = gameObject.AddComponent<AudioSource>();
+            sfx.playOnAwake = false;
+            sfx.spatialBlend = 0f;
+
+            if (millStage2ActivatedRoot != null && !millStage2ActivatedRoot.activeSelf)
+            {
+                millStage2ActivatedRoot.SetActive(true);
+            }
+
+            if (millRotorBlades != null)
+            {
+                for (int i = 0; i < millRotorBlades.Count; i++)
+                {
+                    Transform blade = millRotorBlades[i];
+                    if (blade == null) continue;
+                    Vector3 targetScale = i < _millBladeTargetScales.Count ? _millBladeTargetScales[i] : Vector3.one;
+                    blade.gameObject.SetActive(true);
+                    blade.localScale = targetScale * 0.14f;
+
+                    AudioClip popClip = Chapter4AudioSynth.GetFencePopClip();
+                    if (popClip != null)
+                    {
+                        sfx.pitch = 0.94f + i * 0.08f;
+                        sfx.PlayOneShot(popClip, 0.65f);
+                    }
+
+                    const float dur = 0.11f;
+                    float elapsed = 0f;
+                    while (elapsed < dur)
+                    {
+                        elapsed += Time.deltaTime;
+                        float t = Mathf.Clamp01(elapsed / dur);
+                        float ease = 1f - Mathf.Pow(1f - t, 3f);
+                        blade.localScale = Vector3.LerpUnclamped(targetScale * 0.14f, targetScale, ease);
+                        yield return null;
+                    }
+                    blade.localScale = targetScale;
+                }
+            }
+
+            AudioClip successClip = Chapter4AudioSynth.GetChalkSuccessClip();
+            if (successClip != null)
+            {
+                sfx.pitch = 1.0f;
+                sfx.PlayOneShot(successClip, 0.72f);
+            }
+
+            if (Application.isPlaying && millStage2ActivatedRoot != null)
+            {
+                var lib = PolyAndOlly.Audio.AudioManager.Library;
+                if (lib != null && lib.ch5WindmillLoop != null)
+                {
+                    var wmLoop = millStage2ActivatedRoot.GetComponent<AudioSource>();
+                    if (wmLoop == null)
+                    {
+                        wmLoop = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(millStage2ActivatedRoot, lib.ch5WindmillLoop, 0.44f, 6f, 28f, 1.0f);
+                    }
+                    if (wmLoop != null && !wmLoop.isPlaying)
+                    {
+                        wmLoop.Play();
+                    }
+                }
+            }
+
+            _bladesMounted = true;
+            _rotorSpinBoost = true;
             _animRoutine = null;
             onComplete?.Invoke();
         }

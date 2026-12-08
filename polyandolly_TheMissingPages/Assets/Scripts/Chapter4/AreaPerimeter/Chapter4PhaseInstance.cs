@@ -14,7 +14,10 @@ namespace Chapter4.AreaPerimeter
         AreaStep = 3,
         AnimatingWater = 4,
         Completed = 5,
-        PumpingWater = 6
+        PumpingWater = 6,
+        BrickCountStep = 7,
+        AnimatingBricks = 8,
+        BlockSurfaceAreaStep = 9
     }
 
     public enum PhaseShapeType
@@ -69,8 +72,15 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private AnimatedPondPlot pondPlot;
         [SerializeField] private Material pondSikuBp1Mat;
         [SerializeField] private Material pondSikuBp2Mat;
+        [SerializeField] private Material pondBrickBpMat;
+        [SerializeField] private Material pondBlockLpBpMat;
         [SerializeField] private Material pondSamaKakiBp1Mat;
         [SerializeField] private Material pondSamaKakiBp2Mat;
+
+        [Header("Balok Cor Config (Fase 3 Stage 1)")]
+        [SerializeField] private int pondBlockLengthCm = 50;
+        [SerializeField] private int pondBlockWidthCm = 20;
+        [SerializeField] private int pondBlockHeightCm = 20;
 
         [Header("Seeded Random Config (Fase 1 & Fase 3)")]
         [SerializeField] private bool useFixedSeed = false;
@@ -93,8 +103,7 @@ namespace Chapter4.AreaPerimeter
 
         private static readonly PondPresetSpec[] s_PondPresets =
         {
-            new PondPresetSpec { isRightTriangle = true, a = 12, t = 9,  cOrS = 15, outerA = 16, outerT = 12 }, // Set A: K=36, L_luar=96, L_dalam=54 -> L_kayu=42
-            new PondPresetSpec { isRightTriangle = true, a = 8,  t = 15, cOrS = 17, outerA = 14, outerT = 20 }, // Set B: K=40, L_luar=140, L_dalam=60 -> L_kayu=80
+            new PondPresetSpec { isRightTriangle = true, a = 12, t = 9, cOrS = 15, outerA = 16, outerT = 12 }, // Set A Tetap: K=36 m, Bata=(36/1)*2=72, L_luar=96, L_dalam=54 -> L_kayu=42 m²
         };
 
         private PhaseProgressState _state = PhaseProgressState.LockedByNpc;
@@ -112,6 +121,7 @@ namespace Chapter4.AreaPerimeter
         private int _pondSideCOrS = 15;
         private int _pondOuterA = 16;
         private int _pondOuterT = 12;
+        private int _expectedBrickCount = 72;
 
         public int PhaseIndex => phaseIndex;
         public string PhaseTitle => phaseTitle;
@@ -137,6 +147,11 @@ namespace Chapter4.AreaPerimeter
         public int CurrentPondSideHypOrLeg => _pondSideCOrS;
         public int CurrentPondOuterA => _pondOuterA;
         public int CurrentPondOuterT => _pondOuterT;
+        public int ExpectedBrickCount => _expectedBrickCount;
+        public int ExpectedBlockSurfaceArea => 2 * (
+            pondBlockLengthCm * pondBlockWidthCm +
+            pondBlockLengthCm * pondBlockHeightCm +
+            pondBlockWidthCm * pondBlockHeightCm);
         public int CurrentPondInnerArea => (_pondSideA * _pondSideT) / 2;
         public int CurrentPondOuterArea => (_pondOuterA * _pondOuterT) / 2;
 
@@ -194,11 +209,15 @@ namespace Chapter4.AreaPerimeter
             Material sikuBp1,
             Material sikuBp2,
             Material samaKakiBp1,
-            Material samaKakiBp2)
+            Material samaKakiBp2,
+            Material brickBp = null,
+            Material blockLpBp = null)
         {
             pondPlot = plot;
             pondSikuBp1Mat = sikuBp1;
             pondSikuBp2Mat = sikuBp2;
+            if (brickBp != null) pondBrickBpMat = brickBp;
+            if (blockLpBp != null) pondBlockLpBpMat = blockLpBp;
             pondSamaKakiBp1Mat = samaKakiBp1;
             pondSamaKakiBp2Mat = samaKakiBp2;
         }
@@ -300,11 +319,11 @@ namespace Chapter4.AreaPerimeter
             }
         }
 
-        private void RollRandomPondPreset()
+        private void ApplyFixedPondSetA()
         {
-            System.Random rng = EnsurePhaseRng();
-            _pondPresetIndex = rng.Next(0, s_PondPresets.Length);
-            PondPresetSpec spec = s_PondPresets[_pondPresetIndex];
+            // Fase 3 TrianglePond selalu menggunakan Preset A tetap (tanpa pengacakan/pergantian preset saat salah).
+            _pondPresetIndex = 0;
+            PondPresetSpec spec = s_PondPresets[0];
 
             _pondIsRightTriangle = spec.isRightTriangle;
             _pondSideA = spec.a;
@@ -321,6 +340,7 @@ namespace Chapter4.AreaPerimeter
 
             areaNumA = _pondOuterA;
             areaNumB = _pondOuterT;
+            _expectedBrickCount = expectedPerimeterMeters * 2; // Panjang 1 bata = 1 m, tinggi dinding = 2 lapis
             int outerArea = (_pondOuterA * _pondOuterT) / 2;
             int innerArea = (_pondSideA * _pondSideT) / 2;
             expectedAreaUnits = outerArea - innerArea;
@@ -376,12 +396,11 @@ namespace Chapter4.AreaPerimeter
             }
             else if (shapeType == PhaseShapeType.TrianglePond)
             {
-                RollRandomPondPreset();
+                ApplyFixedPondSetA();
                 if (chalkboard != null)
                 {
-                    chalkboard.SetBlueprintMaterials(
-                        _pondIsRightTriangle ? pondSikuBp1Mat : pondSamaKakiBp1Mat,
-                        _pondIsRightTriangle ? pondSikuBp2Mat : pondSamaKakiBp2Mat);
+                    chalkboard.SetBlueprintMaterials(pondBlockLpBpMat != null ? pondBlockLpBpMat : pondSikuBp1Mat, pondSikuBp1Mat);
+                    chalkboard.SetBlueprintStage3Material(pondSikuBp2Mat);
                     chalkboard.SetBlueprintLockedDisplay(phaseTitle, npcDisplayName);
                 }
                 if (pondPlot != null)
@@ -454,6 +473,8 @@ namespace Chapter4.AreaPerimeter
 
             if (shapeType == PhaseShapeType.TrianglePond)
             {
+                _state = PhaseProgressState.BlockSurfaceAreaStep;
+                if (pondPlot != null) pondPlot.SetBrickStakeVisible(true);
                 RefreshLivePondChalkboard();
                 OnPhaseStateChanged?.Invoke(this);
                 return;
@@ -483,7 +504,10 @@ namespace Chapter4.AreaPerimeter
         {
             if (UsesManualKeypad) return;
             if (_subStepTransitionCoroutine != null) return;
-            if (_state != PhaseProgressState.PerimeterStep && _state != PhaseProgressState.AreaStep) return;
+            if (_state != PhaseProgressState.PerimeterStep &&
+                _state != PhaseProgressState.BrickCountStep &&
+                _state != PhaseProgressState.BlockSurfaceAreaStep &&
+                _state != PhaseProgressState.AreaStep) return;
             RefreshLiveChalkboardDisplay(polyNum, ollyNum);
         }
 
@@ -505,7 +529,10 @@ namespace Chapter4.AreaPerimeter
         {
             if (!UsesManualKeypad) return;
             if (_subStepTransitionCoroutine != null) return;
-            if (_state != PhaseProgressState.PerimeterStep && _state != PhaseProgressState.AreaStep) return;
+            if (_state != PhaseProgressState.PerimeterStep &&
+                _state != PhaseProgressState.BrickCountStep &&
+                _state != PhaseProgressState.BlockSurfaceAreaStep &&
+                _state != PhaseProgressState.AreaStep) return;
 
             if (keyCode >= 0 && keyCode <= 9)
             {
@@ -673,11 +700,12 @@ namespace Chapter4.AreaPerimeter
 
             int stageIdx = _state == PhaseProgressState.AreaStep ? 1 : 0;
             string header = stageIdx == 0
-                ? "Hitung keliling sumur!"
+                ? "Hitung luas selimut tabung!"
                 : "Hitung luas penutup sumur!";
             string typedDisp = string.IsNullOrEmpty(_typedInput) ? "..." : $"<color=#0D3B7A><b>{_typedInput}</b></color>";
+            // Stage 1: jangan tampilkan nilai tinggi t di papan tulis agar pemain membaca patok & tiang ukur di sumur.
             string formulaLine = stageIdx == 0
-                ? $"r = {areaNumA} cm | d = {areaNumA * 2} cm\nπ = 3,14 atau\n{StackedPiFraction}\nJawaban: {typedDisp} cm"
+                ? $"r = {areaNumA} cm\nCek (t) di patok!\nπ = 3,14 atau\n{StackedPiFraction}\nJawaban: {typedDisp} cm²"
                 : $"r = {areaNumA} cm | d = {areaNumA * 2} cm\nπ = 3,14 atau\n{StackedPiFraction}\nJawaban: {typedDisp} cm²";
 
             chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, customHint ?? KeypadInputHintLine, formulaLine);
@@ -699,6 +727,7 @@ namespace Chapter4.AreaPerimeter
 
             if (_state == PhaseProgressState.PerimeterStep)
             {
+                // Stage 1 CircleWell memakai slot expectedPerimeterMeters untuk target Luas Selimut Tabung (cm²).
                 if (typedVal == expectedPerimeterMeters)
                 {
                     _state = PhaseProgressState.AnimatingFence;
@@ -708,8 +737,8 @@ namespace Chapter4.AreaPerimeter
                     chalkboard?.ShowBlueprintCorrect(
                         0,
                         _typedInput,
-                        "Benar! Dinding sumur akan segera dibangun!",
-                        $"Benar!\n<b>{_typedInput} cm</b>");
+                        "Benar! Selimut dinding sumur segera dibangun!",
+                        $"Benar!\n<b>{_typedInput} cm²</b>");
                     OnPhaseStateChanged?.Invoke(this);
 
                     if (wellPlot != null) wellPlot.PlayWallBuildSequence(HandleWellWallComplete);
@@ -717,7 +746,7 @@ namespace Chapter4.AreaPerimeter
                 }
                 else
                 {
-                    chalkboard?.ShowBlueprintWrong(0, _typedInput, WrongAnswerFeedbackLine, $"Coba lagi!\n<b>{_typedInput} cm</b>");
+                    chalkboard?.ShowBlueprintWrong(0, _typedInput, WrongAnswerFeedbackLine, $"Coba lagi!\n<b>{_typedInput} cm²</b>");
                     wellPlot?.PulseWellError();
                 }
             }
@@ -780,7 +809,7 @@ namespace Chapter4.AreaPerimeter
             if (_state == PhaseProgressState.PumpingWater)
             {
                 chalkboard.SetBlueprintPromptDisplay(
-                    1,
+                    2,
                     "Gunakan pompa untuk mengisi air ke kolam!!",
                     expectedAreaUnits.ToString(),
                     customHint ?? "Lompat di atas kedua Pompa Biru hingga air penuh",
@@ -788,21 +817,31 @@ namespace Chapter4.AreaPerimeter
                 return;
             }
 
-            int stageIdx = _state == PhaseProgressState.AreaStep ? 1 : 0;
+            int stageIdx = (_state == PhaseProgressState.BlockSurfaceAreaStep || _state == PhaseProgressState.AnimatingFence)
+                ? 0
+                : ((_state == PhaseProgressState.PerimeterStep || _state == PhaseProgressState.AnimatingBricks) ? 1 : 2);
+
             string header = stageIdx == 0
-                ? "Hitung keliling kolam ikan!"
-                : "Hitung luas lantai kayu kolam!";
+                ? "Hitung luas permukaan balok cor!"
+                : (stageIdx == 1 ? "Hitung keliling kolam ikan!" : "Hitung luas lantai kayu kolam!");
             string typedDisp = string.IsNullOrEmpty(_typedInput) ? "..." : $"<color=#0D3B7A><b>{_typedInput}</b></color>";
+            // Stage 1 (Balok Cor): hanya tampilkan rumus umum, p/l/t dibaca dari patok sampel balok cor
+            string blockLpVars =
+                "Cek p, l, t balok cor di patok!\n" +
+                "Lp = 2 × (p·l + p·t + l·t)";
             string perimVars = _pondIsRightTriangle
-                ? $"a<sub>1</sub> = {_pondSideA} m | t<sub>1</sub> = {_pondSideT} m\nc<sub>1</sub> = {_pondSideCOrS} m\nK = a<sub>1</sub> + t<sub>1</sub> + c<sub>1</sub>"
+                ? $"a<sub>1</sub> = {_pondSideA} m | b<sub>1</sub> = {_pondSideT} m\nc<sub>1</sub> = {_pondSideCOrS} m\nK = a<sub>1</sub> + b<sub>1</sub> + c<sub>1</sub>"
                 : $"a = {_pondSideA} m | s = {_pondSideCOrS} m\nt = {_pondSideT} m\nK = a + s + s";
+            int outerHyp = Mathf.RoundToInt(Mathf.Sqrt(_pondOuterA * _pondOuterA + _pondOuterT * _pondOuterT));
             string areaGuide =
-                $"Luar: a<sub>2</sub>={_pondOuterA} m, t<sub>2</sub>={_pondOuterT} m (½×a<sub>2</sub>×t<sub>2</sub>)\n" +
-                $"Dalam: a<sub>1</sub>={_pondSideA} m, t<sub>1</sub>={_pondSideT} m (½×a<sub>1</sub>×t<sub>1</sub>)\n" +
-                "Luas Kayu = L_luar - L_dalam";
+                $"Luar: a<sub>2</sub>={_pondOuterA}, b<sub>2</sub>={_pondOuterT}, c<sub>2</sub>={outerHyp} m\n" +
+                $"Dalam: a<sub>1</sub>={_pondSideA}, b<sub>1</sub>={_pondSideT}, c<sub>1</sub>={_pondSideCOrS} m\n" +
+                "L = (½×a<sub>2</sub>×b<sub>2</sub>) - (½×a<sub>1</sub>×b<sub>1</sub>)";
             string formulaLine = stageIdx == 0
-                ? $"{perimVars}\nJawaban: {typedDisp} m"
-                : $"{areaGuide}\nJawaban: {typedDisp} m²";
+                ? $"{blockLpVars}\nJawaban: {typedDisp} cm²"
+                : (stageIdx == 1
+                    ? $"{perimVars}\nJawaban: {typedDisp} m"
+                    : $"{areaGuide}\nJawaban: {typedDisp} m²");
 
             chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, customHint ?? KeypadInputHintLine, formulaLine);
         }
@@ -824,17 +863,48 @@ namespace Chapter4.AreaPerimeter
                 return;
             }
 
-            if (_state == PhaseProgressState.PerimeterStep)
+            if (_state == PhaseProgressState.BlockSurfaceAreaStep)
             {
-                if (typedVal == expectedPerimeterMeters)
+                if (typedVal == ExpectedBlockSurfaceArea)
                 {
-                    _state = PhaseProgressState.AnimatingFence;
                     if (paperGrid != null) paperGrid.SetLocked(true);
 
                     chalkboard?.ShowBlueprintCorrect(
                         0,
                         _typedInput,
-                        "Benar! Dinding kolam akan segera dibangun!",
+                        "Benar! Sekarang hitung keliling kolam untuk memasang balok cor!",
+                        $"Benar!\n<b>{_typedInput} cm²</b>");
+                    OnPhaseStateChanged?.Invoke(this);
+
+                    if (Application.isPlaying)
+                    {
+                        _state = PhaseProgressState.AnimatingFence;
+                        OnPhaseStateChanged?.Invoke(this);
+                        StopSubStepTransition();
+                        _subStepTransitionCoroutine = StartCoroutine(TransitionPondBlockLpToPerimeterRoutine());
+                    }
+                    else
+                    {
+                        HandlePondBlockLpToPerimeterComplete();
+                    }
+                }
+                else
+                {
+                    chalkboard?.ShowBlueprintWrong(0, _typedInput, WrongAnswerFeedbackLine, $"Coba lagi!\n<b>{_typedInput} cm²</b>");
+                    pondPlot?.PulsePondError();
+                }
+            }
+            else if (_state == PhaseProgressState.PerimeterStep)
+            {
+                if (typedVal == expectedPerimeterMeters)
+                {
+                    _state = PhaseProgressState.AnimatingBricks;
+                    if (paperGrid != null) paperGrid.SetLocked(true);
+
+                    chalkboard?.ShowBlueprintCorrect(
+                        1,
+                        _typedInput,
+                        "Benar! Balok cor otomatis disusun menjadi dinding kolam!",
                         $"Benar!\n<b>{_typedInput} m</b>");
                     OnPhaseStateChanged?.Invoke(this);
 
@@ -843,7 +913,7 @@ namespace Chapter4.AreaPerimeter
                 }
                 else
                 {
-                    chalkboard?.ShowBlueprintWrong(0, _typedInput, WrongAnswerFeedbackLine, $"Coba lagi!\n<b>{_typedInput} m</b>");
+                    chalkboard?.ShowBlueprintWrong(1, _typedInput, WrongAnswerFeedbackLine, $"Coba lagi!\n<b>{_typedInput} m</b>");
                     pondPlot?.PulsePondError();
                 }
             }
@@ -855,7 +925,7 @@ namespace Chapter4.AreaPerimeter
                     if (paperGrid != null) paperGrid.SetLocked(true);
 
                     chalkboard?.ShowBlueprintCorrect(
-                        1,
+                        2,
                         _typedInput,
                         "Benar! Lantai kayu keliling kolam dibangun!",
                         $"Benar!\n<b>{_typedInput} m²</b>");
@@ -866,10 +936,33 @@ namespace Chapter4.AreaPerimeter
                 }
                 else
                 {
-                    chalkboard?.ShowBlueprintWrong(1, _typedInput, WrongAnswerFeedbackLine, $"Coba lagi!\n<b>{_typedInput} m²</b>");
+                    chalkboard?.ShowBlueprintWrong(2, _typedInput, WrongAnswerFeedbackLine, $"Coba lagi!\n<b>{_typedInput} m²</b>");
                     pondPlot?.PulsePondError();
                 }
             }
+        }
+
+        private IEnumerator TransitionPondBlockLpToPerimeterRoutine()
+        {
+            yield return new WaitForSeconds(0.95f);
+            _subStepTransitionCoroutine = null;
+            HandlePondBlockLpToPerimeterComplete();
+        }
+
+        private void HandlePondBlockLpToPerimeterComplete()
+        {
+            _typedInput = string.Empty;
+            _areaSubStep = 0;
+            _state = PhaseProgressState.PerimeterStep;
+
+            if (paperGrid != null)
+            {
+                paperGrid.SetLocked(false);
+                paperGrid.ResetKeypadTrackers();
+            }
+
+            RefreshLivePondChalkboard();
+            OnPhaseStateChanged?.Invoke(this);
         }
 
         private void HandleLockedPondPumpAttempted()
@@ -913,7 +1006,7 @@ namespace Chapter4.AreaPerimeter
         {
             _state = PhaseProgressState.Completed;
             chalkboard?.ShowBlueprintCorrect(
-                1,
+                2,
                 expectedAreaUnits.ToString(),
                 string.Empty,
                 string.Empty);

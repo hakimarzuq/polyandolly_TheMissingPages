@@ -85,6 +85,8 @@ namespace PolyAndOlly.UI
         private AudioSource _sfxSource;
         private static Material _sharedSparkMaterial;
         private static AudioClip _sharedPopClip;
+        private InputSourceType? _lastInteractingSource;
+        private Gamepad _lastInteractingGamepad;
 
         public string NpcTitle { get => npcTitle; set => npcTitle = value; }
         public List<TutorialPage> Pages => pages;
@@ -274,12 +276,9 @@ namespace PolyAndOlly.UI
                     float dot = Vector3.Dot(p.transform.forward, toNpc.normalized);
                     if (dot >= 0.20f)
                     {
-                        InputSourceType src = p.GetEffectiveInputSource();
-                        Gamepad pad = p.GetEffectiveGamepad();
-
-                        if (PlayerActionMapping.IsInteractPressed(src, pad))
+                        if (PlayerActionMapping.TryDetectPlayerInteractPress(p, out InputSourceType actualSrc, out Gamepad actualPad))
                         {
-                            OpenTutorialUI(p);
+                            OpenTutorialUI(p, actualSrc, actualPad);
                             break;
                         }
                     }
@@ -289,6 +288,21 @@ namespace PolyAndOlly.UI
 
         public void OpenTutorialUI(BasePlayerController player)
         {
+            InputSourceType src = ActiveInputDeviceTracker.ResolveEffectiveSource(player);
+            Gamepad pad = (src == InputSourceType.GamepadDevice)
+                ? (player != null && player.HasExplicitInputProfile
+                    ? player.GetEffectiveGamepad()
+                    : ActiveInputDeviceTracker.LastActiveGamepad)
+                : null;
+            OpenTutorialUI(player, src, pad);
+        }
+
+        public void OpenTutorialUI(BasePlayerController player, InputSourceType initialSource, Gamepad initialPad)
+        {
+            _lastInteractingSource = initialSource;
+            _lastInteractingGamepad = initialPad;
+            ActiveInputDeviceTracker.ReportInputSource(initialSource, initialPad);
+
             if (useProximityPopIn && !_isManifested)
             {
                 TriggerPopIn(player);
@@ -301,11 +315,15 @@ namespace PolyAndOlly.UI
                 return;
             }
 
-            TutorialGuideUI.Instance.Open(npcTitle, pages, player, HandleTextDialogClosed);
+            TutorialGuideUI.Instance.Open(npcTitle, pages, player, HandleTextDialogClosed, initialSource, initialPad);
         }
 
         private void HandleTextDialogClosed()
         {
+            // Inherit any live device switch that happened while reading the dialogue
+            _lastInteractingSource = ActiveInputDeviceTracker.LastActiveSource;
+            _lastInteractingGamepad = ActiveInputDeviceTracker.LastActiveGamepad;
+
             if (studyMaterial != null && studyMaterial.HasMaterial)
             {
                 OpenStudyMaterialOrFinish();
@@ -325,7 +343,7 @@ namespace PolyAndOlly.UI
 
             if (studyUI != null && studyMaterial != null && studyMaterial.HasMaterial)
             {
-                studyUI.OpenWithConfig(studyMaterial, studyPhaseIndex, HandleDialogClosed);
+                studyUI.OpenWithConfig(studyMaterial, studyPhaseIndex, HandleDialogClosed, _lastInteractingSource, _lastInteractingGamepad);
             }
             else
             {

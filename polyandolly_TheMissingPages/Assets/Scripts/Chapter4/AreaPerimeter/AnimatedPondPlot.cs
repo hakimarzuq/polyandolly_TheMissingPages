@@ -9,10 +9,12 @@ namespace Chapter4.AreaPerimeter
     /// <summary>
     /// Mengelola animasi 3D Kolam Ikan Segitiga (Fase 3):
     /// 0) Kondisi Awal: Pondasi dasar beton (ConcreteFloor) sudah ada sejak awal di dalam cekungan kolam.
-    /// 1) Tahap Keliling: Membangun tanggul batu bertahap di 3 sisi kolam (2 pompa sudah ada namun terkunci).
-    /// 2) Tahap Luas: Membangun lantai kayu berbentuk bingkai segitiga berlubang (WoodenDeck) di sekeliling kolam,
+    /// 1) Tahap Keliling: Mengukur keliling kolam (dinding belum dibangun dulu).
+    /// 2) Tahap Balok Bata: Patok & contoh balok bata tampil; setelah hitungan bata benar (72 bata),
+    ///    72 balok bata batu abu-abu/krem 2 lapis disusun menjadi dinding kolam (EmbEdge_0..2).
+    /// 3) Tahap Luas: Membangun lantai kayu berbentuk bingkai segitiga berlubang (WoodenDeck) di sekeliling kolam,
     ///    lalu membuka kunci 2 pompa papercraft & selang.
-    /// 3) Tahap Pompa Co-op (0% -> 100%): Kedua pemain melompat-lompat di atas 2 pompa hingga air liquid penuh 100%,
+    /// 4) Tahap Pompa Co-op (0% -> 100%): Kedua pemain melompat-lompat di atas 2 pompa hingga air liquid penuh 100%,
     ///    barulah 5 ikan papercraft muncul berenang menghadap ke depan.
     /// </summary>
     public class AnimatedPondPlot : MonoBehaviour
@@ -24,6 +26,7 @@ namespace Chapter4.AreaPerimeter
             public Transform dryBasinGroup;
             public Transform heightMarkersGroup;
             public Transform[] embankmentEdges;
+            public Transform brickSample;
             public Transform concreteFloor;
             public Transform woodenDeck;
             public Transform pumpGroupRoot;
@@ -43,9 +46,12 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private TextMeshPro[] sikuStakeATexts;
         [SerializeField] private TextMeshPro[] sikuStakeTTexts;
         [SerializeField] private TextMeshPro[] sikuStakeCTexts;
+        [SerializeField] private GameObject sikuBrickStakesRoot;
+        [SerializeField] private TextMeshPro[] sikuBrickStakeTexts;
         [SerializeField] private GameObject sikuOuterStakesRoot;
         [SerializeField] private TextMeshPro[] sikuOuterStakeATexts;
         [SerializeField] private TextMeshPro[] sikuOuterStakeTTexts;
+        [SerializeField] private TextMeshPro[] sikuOuterStakeCTexts;
         [SerializeField] private TextMeshPro[] samaKakiStakeATexts;
         [SerializeField] private TextMeshPro[] samaKakiStakeTTexts;
         [SerializeField] private TextMeshPro[] samaKakiStakeLeftSTexts;
@@ -203,7 +209,10 @@ namespace Chapter4.AreaPerimeter
             TextMeshPro progressSignLabel,
             GameObject outerStakesParent = null,
             TextMeshPro[] outerATexts = null,
-            TextMeshPro[] outerTTexts = null)
+            TextMeshPro[] outerTTexts = null,
+            GameObject brickStakesParent = null,
+            TextMeshPro[] brickTexts = null,
+            TextMeshPro[] outerCTexts = null)
         {
             UnbindPumpEvents(sikuRefs);
             UnbindPumpEvents(samaKakiRefs);
@@ -215,9 +224,12 @@ namespace Chapter4.AreaPerimeter
             sikuStakeATexts = sikuATexts;
             sikuStakeTTexts = sikuTTexts;
             sikuStakeCTexts = sikuCTexts;
+            sikuBrickStakesRoot = brickStakesParent;
+            sikuBrickStakeTexts = brickTexts;
             sikuOuterStakesRoot = outerStakesParent;
             sikuOuterStakeATexts = outerATexts;
             sikuOuterStakeTTexts = outerTTexts;
+            sikuOuterStakeCTexts = outerCTexts;
             samaKakiStakeATexts = samaATexts;
             samaKakiStakeTTexts = samaTTexts;
             samaKakiStakeLeftSTexts = samaLeftSTexts;
@@ -243,14 +255,17 @@ namespace Chapter4.AreaPerimeter
             SetVariantEditPreview(samaKakiRefs, !isRightTriangle, fullCompletePreview);
 
             if (sikuStakesRoot != null) sikuStakesRoot.SetActive(isRightTriangle);
-            if (sikuOuterStakesRoot != null) sikuOuterStakesRoot.SetActive(isRightTriangle);
+            if (sikuBrickStakesRoot != null) sikuBrickStakesRoot.SetActive(isRightTriangle);
+            if (sikuOuterStakesRoot != null) sikuOuterStakesRoot.SetActive(isRightTriangle && fullCompletePreview);
             if (samaKakiStakesRoot != null) samaKakiStakesRoot.SetActive(!isRightTriangle);
 
-            ApplyStakeLabel(sikuStakeATexts, "Alas Dalam (a<sub>1</sub>)\n<size=140%>12 m</size>");
-            ApplyStakeLabel(sikuStakeTTexts, "Tinggi Dalam (t<sub>1</sub>)\n<size=140%>9 m</size>");
-            ApplyStakeLabel(sikuStakeCTexts, "Sisi Miring (c<sub>1</sub>)\n<size=140%>15 m</size>");
-            ApplyStakeLabel(sikuOuterStakeATexts, "Alas Luar (a<sub>2</sub>)\n<size=140%>16 m</size>");
-            ApplyStakeLabel(sikuOuterStakeTTexts, "Tinggi Luar (t<sub>2</sub>)\n<size=140%>12 m</size>");
+            ApplyStakeLabel(sikuStakeATexts, "a<sub>1</sub>\n<size=140%>12 m</size>");
+            ApplyStakeLabel(sikuStakeTTexts, "b<sub>1</sub>\n<size=140%>9 m</size>");
+            ApplyStakeLabel(sikuStakeCTexts, "c<sub>1</sub>\n<size=140%>15 m</size>");
+            ApplyStakeLabel(sikuBrickStakeTexts, "p: 50 cm\nl: 20 cm\nt: 20 cm");
+            ApplyStakeLabel(sikuOuterStakeATexts, "a<sub>2</sub>\n<size=140%>16 m</size>");
+            ApplyStakeLabel(sikuOuterStakeTTexts, "b<sub>2</sub>\n<size=140%>12 m</size>");
+            ApplyStakeLabel(sikuOuterStakeCTexts, "c<sub>2</sub>\n<size=140%>20 m</size>");
 
             ApplyStakeLabel(samaKakiStakeATexts, "Alas (a)\n<size=140%>12 m</size>");
             ApplyStakeLabel(samaKakiStakeTTexts, "Tinggi Tengah (t)\n<size=135%>8 m</size>");
@@ -273,6 +288,7 @@ namespace Chapter4.AreaPerimeter
                     if (edge != null) edge.gameObject.SetActive(fullCompletePreview);
             }
 
+            if (v.brickSample != null) v.brickSample.gameObject.SetActive(variantActive);
             if (v.concreteFloor != null) v.concreteFloor.gameObject.SetActive(true);
             if (v.woodenDeck != null) v.woodenDeck.gameObject.SetActive(fullCompletePreview);
             if (v.pumpGroupRoot != null) v.pumpGroupRoot.gameObject.SetActive(true);
@@ -370,11 +386,14 @@ namespace Chapter4.AreaPerimeter
 
             if (isRightTriangle)
             {
-                ApplyStakeLabel(sikuStakeATexts, $"Alas Dalam (a<sub>1</sub>)\n<size=140%>{sideA} m</size>");
-                ApplyStakeLabel(sikuStakeTTexts, $"Tinggi Dalam (t<sub>1</sub>)\n<size=140%>{sideT} m</size>");
-                ApplyStakeLabel(sikuStakeCTexts, $"Sisi Miring (c<sub>1</sub>)\n<size=140%>{sideHypOrLeg} m</size>");
-                ApplyStakeLabel(sikuOuterStakeATexts, $"Alas Luar (a<sub>2</sub>)\n<size=140%>{outerA} m</size>");
-                ApplyStakeLabel(sikuOuterStakeTTexts, $"Tinggi Luar (t<sub>2</sub>)\n<size=140%>{outerT} m</size>");
+                int outerHyp = Mathf.RoundToInt(Mathf.Sqrt(outerA * outerA + outerT * outerT));
+                ApplyStakeLabel(sikuStakeATexts, $"a<sub>1</sub>\n<size=140%>{sideA} m</size>");
+                ApplyStakeLabel(sikuStakeTTexts, $"b<sub>1</sub>\n<size=140%>{sideT} m</size>");
+                ApplyStakeLabel(sikuStakeCTexts, $"c<sub>1</sub>\n<size=140%>{sideHypOrLeg} m</size>");
+                ApplyStakeLabel(sikuBrickStakeTexts, "p: 50 cm\nl: 20 cm\nt: 20 cm");
+                ApplyStakeLabel(sikuOuterStakeATexts, $"a<sub>2</sub>\n<size=140%>{outerA} m</size>");
+                ApplyStakeLabel(sikuOuterStakeTTexts, $"b<sub>2</sub>\n<size=140%>{outerT} m</size>");
+                ApplyStakeLabel(sikuOuterStakeCTexts, $"c<sub>2</sub>\n<size=140%>{outerHyp} m</size>");
             }
             else
             {
@@ -384,8 +403,21 @@ namespace Chapter4.AreaPerimeter
                 ApplyStakeLabel(samaKakiStakeRightSTexts, $"Sisi Miring (s)\n<size=140%>{sideHypOrLeg} m</size>");
             }
 
-            SetOuterStakesVisible(false);
             ResetToDryInitialState();
+            SetBrickStakeVisible(true);
+            SetOuterStakesVisible(false);
+        }
+
+        public void SetBrickStakeVisible(bool visible)
+        {
+            if (sikuBrickStakesRoot != null)
+            {
+                sikuBrickStakesRoot.SetActive(visible && _isRightTriangle);
+            }
+            if (_activeVariant != null && _activeVariant.brickSample != null)
+            {
+                _activeVariant.brickSample.gameObject.SetActive(visible);
+            }
         }
 
         public void SetOuterStakesVisible(bool visible)
@@ -432,6 +464,7 @@ namespace Chapter4.AreaPerimeter
 
         public void PulsePondError()
         {
+            if (!Application.isPlaying) return;
             PlayAudioClip(Chapter4AudioSynth.GetChalkWrongClip(), 0.7f);
         }
 
@@ -449,8 +482,22 @@ namespace Chapter4.AreaPerimeter
                     if (edge == null) continue;
                     edge.localPosition = GetRestPos(edge);
                     edge.localScale = GetRestScale(edge);
+                    for (int c = 0; c < edge.childCount; c++)
+                    {
+                        Transform child = edge.GetChild(c);
+                        child.localPosition = GetRestPos(child);
+                        child.localScale = GetRestScale(child);
+                        child.gameObject.SetActive(true);
+                    }
                     edge.gameObject.SetActive(false);
                 }
+            }
+
+            if (v.brickSample != null)
+            {
+                v.brickSample.localPosition = GetRestPos(v.brickSample);
+                v.brickSample.localScale = GetRestScale(v.brickSample);
+                v.brickSample.gameObject.SetActive(v == sikuRefs);
             }
 
             if (v.concreteFloor != null)
@@ -540,12 +587,84 @@ namespace Chapter4.AreaPerimeter
                 {
                     Transform edge = v.embankmentEdges[i];
                     if (edge == null) continue;
-                    PlayAudioClip(Chapter4AudioSynth.GetStonePlaceClip(), 0.72f);
-                    yield return StartCoroutine(PopTransformRoutine(edge, embankmentEdgeDuration, 0.25f));
+
+                    if (edge.childCount == 0)
+                    {
+                        PlayAudioClip(Chapter4AudioSynth.GetStonePlaceClip(), 0.72f);
+                        yield return StartCoroutine(PopTransformRoutine(edge, embankmentEdgeDuration, 0.25f));
+                        continue;
+                    }
+
+                    edge.gameObject.SetActive(true);
+                    edge.localPosition = GetRestPos(edge);
+                    edge.localScale = GetRestScale(edge);
+
+                    var lowRow = new List<Transform>();
+                    var topRow = new List<Transform>();
+                    for (int c = 0; c < edge.childCount; c++)
+                    {
+                        Transform brick = edge.GetChild(c);
+                        brick.gameObject.SetActive(false);
+                        if (brick.name.IndexOf("_Top_", StringComparison.OrdinalIgnoreCase) >= 0) topRow.Add(brick);
+                        else lowRow.Add(brick);
+                    }
+
+                    if (lowRow.Count > 0)
+                    {
+                        PlayAudioClip(Chapter4AudioSynth.GetStonePlaceClip(), 0.72f);
+                        yield return StartCoroutine(PopBatchRoutine(lowRow, embankmentEdgeDuration * 0.65f, 0.14f));
+                    }
+                    if (topRow.Count > 0)
+                    {
+                        PlayAudioClip(Chapter4AudioSynth.GetStonePlaceClip(), 0.78f);
+                        yield return StartCoroutine(PopBatchRoutine(topRow, embankmentEdgeDuration * 0.72f, 0.22f));
+                    }
                 }
             }
             _stageRoutine = null;
             onComplete?.Invoke();
+        }
+
+        private IEnumerator PopBatchRoutine(List<Transform> targets, float duration, float dropOffsetY)
+        {
+            if (targets == null || targets.Count == 0) yield break;
+            int n = targets.Count;
+            var restPositions = new Vector3[n];
+            var restScales = new Vector3[n];
+            var startPositions = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                Transform t = targets[i];
+                t.gameObject.SetActive(true);
+                restPositions[i] = GetRestPos(t);
+                restScales[i] = GetRestScale(t);
+                Vector3 upLocal = t.parent != null ? t.parent.InverseTransformDirection(Vector3.up) : Vector3.up;
+                startPositions[i] = restPositions[i] - upLocal * dropOffsetY;
+                t.localPosition = startPositions[i];
+                t.localScale = restScales[i] * 0.08f;
+            }
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float u = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, duration));
+                float ease = 1f - Mathf.Pow(1f - u, 3f);
+                const float c1 = 1.70158f;
+                const float c3 = c1 + 1f;
+                float overshoot = 1f + c3 * Mathf.Pow(u - 1f, 3f) + c1 * Mathf.Pow(u - 1f, 2f);
+                for (int i = 0; i < n; i++)
+                {
+                    targets[i].localPosition = Vector3.Lerp(startPositions[i], restPositions[i], ease);
+                    targets[i].localScale = restScales[i] * Mathf.Max(0.01f, overshoot);
+                }
+                yield return null;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                targets[i].localPosition = restPositions[i];
+                targets[i].localScale = restScales[i];
+            }
         }
 
         private IEnumerator WoodenDeckAndPumpsRoutine(VariantRefs v, Action onComplete)
@@ -690,12 +809,20 @@ namespace Chapter4.AreaPerimeter
             if (v == null) return;
             CacheTransform(v.concreteFloor);
             CacheTransform(v.woodenDeck);
+            CacheTransform(v.brickSample);
             CacheTransform(v.pumpGroupRoot);
             CacheTransform(v.waterVolume);
 
             if (v.embankmentEdges != null)
             {
-                foreach (Transform t in v.embankmentEdges) CacheTransform(t);
+                foreach (Transform t in v.embankmentEdges)
+                {
+                    CacheTransform(t);
+                    if (t != null)
+                    {
+                        for (int c = 0; c < t.childCount; c++) CacheTransform(t.GetChild(c));
+                    }
+                }
             }
             if (v.fishes != null)
             {

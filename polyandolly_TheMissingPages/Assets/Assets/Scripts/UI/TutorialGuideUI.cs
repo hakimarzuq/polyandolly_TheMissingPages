@@ -56,8 +56,15 @@ namespace PolyAndOlly.UI
         private int _currentPageIndex = 0;
         private string _npcTitle = "PANDUAN CARA BERMAIN";
         private BasePlayerController _triggeringPlayer;
+        private InputSourceType _activeSource = InputSourceType.KeyboardProfile1;
+        private Gamepad _activePad = null;
         private Action _onClosedCallback;
         private float _openTime = 0f;
+        private bool _stickHorizEngaged = false;
+        private float _stickHorizRepeatTimer = 0f;
+        private InputSourceType _lastRenderedSource = (InputSourceType)(-1);
+        private int _lastRenderedPage = -1;
+        private int _lastRenderedTotal = -1;
 
         // UI Element References
         private Canvas _canvas;
@@ -69,11 +76,17 @@ namespace PolyAndOlly.UI
         private TMP_Text _pageIndicatorText;
         private TMP_Text _promptFooterText;
         private RectTransform _namePillRect;
+        private RectTransform _prevPillRect;
         private RectTransform _promptPillRect;
+        private RectTransform _closeHintPillRect;
+        private KeyCapTagRefs _prevKeyCapRefs;
         private KeyCapTagRefs _footerKeyCapRefs;
+        private KeyCapTagRefs _closeHintKeyCapRefs;
         private RectTransform _dividerRect;
         private RectTransform _contentRect;
         private Button _closeButton;
+        private Button _closeHintButton;
+        private Button _prevButton;
         private Button _nextButton;
 
         public static bool IsOpen => _instance != null && _instance.isOpen;
@@ -98,41 +111,121 @@ namespace PolyAndOlly.UI
         {
             if (!isOpen) return;
 
-            // Update footer prompt dinamis sesuai controller terkini
+            // Sinkronisasi pasif jika gamepad terputus di tengah dialog
+            if (_activeSource == InputSourceType.GamepadDevice && !ActiveInputDeviceTracker.HasConnectedGamepad)
+            {
+                SetActiveSource(InputSourceType.KeyboardProfile1, null);
+            }
+
+            // Update footer & icon dinamis sesuai perangkat aktif terkini
             UpdatePromptFooter();
 
             // Hindari input instan pada frame pembukaan
             if (Time.unscaledTime - _openTime < 0.25f) return;
 
-            // Cek input tutup darurat (Escape di keyboard atau tombol B / Circle / buttonEast di gamepad)
+            // 1. Input Tutup (Escape/Backspace di keyboard atau B/Circle di gamepad mana saja)
             Keyboard kb = Keyboard.current;
-            Gamepad pad = (_triggeringPlayer != null) ? _triggeringPlayer.GetEffectiveGamepad() : Gamepad.current;
-
             if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame))
             {
+                InputSourceType kbSrc = (_activeSource == InputSourceType.KeyboardProfile2)
+                    ? InputSourceType.KeyboardProfile2
+                    : InputSourceType.KeyboardProfile1;
+                SetActiveSource(kbSrc, null);
                 Close();
                 return;
             }
 
-            if (pad != null && pad.buttonEast.wasPressedThisFrame)
+            for (int i = 0; i < Gamepad.all.Count; i++)
             {
-                Close();
+                Gamepad g = Gamepad.all[i];
+                if (g != null && g.buttonEast.wasPressedThisFrame)
+                {
+                    SetActiveSource(InputSourceType.GamepadDevice, g);
+                    Close();
+                    return;
+                }
+            }
+
+            // 2. Navigasi Kanan / Kiri dinamis (D-Pad / L-Stick / A-D / Panah Kiri-Kanan)
+            int horizDir = PlayerActionMapping.PollHorizontalNavigation(
+                ref _stickHorizEngaged,
+                ref _stickHorizRepeatTimer,
+                out InputSourceType? navSrc,
+                out Gamepad navPad);
+
+            if (horizDir != 0)
+            {
+                if (navSrc.HasValue)
+                {
+                    SetActiveSource(navSrc.Value, navPad);
+                }
+                if (horizDir < 0)
+                {
+                    PrevPage();
+                }
+                else
+                {
+                    NextPageOrClose();
+                }
                 return;
             }
 
-            // Input Lanjut / Interaksi (X di gamepad, E di P1, F di P2)
-            InputSourceType src = ActiveInputDeviceTracker.ResolveEffectiveSource(_triggeringPlayer);
-
-            if (PlayerActionMapping.IsInteractPressed(src, pad))
+            // 3. Fallback aksi Lanjut/Tutup via tombol Interact siapa pun (E, '/', Num0, atau X Gamepad)
+            if (kb != null)
             {
-                NextPageOrClose();
+                if (kb.eKey.wasPressedThisFrame)
+                {
+                    SetActiveSource(InputSourceType.KeyboardProfile1, null);
+                    NextPageOrClose();
+                    return;
+                }
+                if (kb.slashKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame)
+                {
+                    SetActiveSource(InputSourceType.KeyboardProfile2, null);
+                    NextPageOrClose();
+                    return;
+                }
+            }
+
+            for (int i = 0; i < Gamepad.all.Count; i++)
+            {
+                Gamepad g = Gamepad.all[i];
+                if (g != null && g.buttonWest.wasPressedThisFrame)
+                {
+                    SetActiveSource(InputSourceType.GamepadDevice, g);
+                    NextPageOrClose();
+                    return;
+                }
+            }
+        }
+
+        private void SetActiveSource(InputSourceType source, Gamepad pad)
+        {
+            if (source == InputSourceType.GamepadDevice && pad == null)
+            {
+                pad = ActiveInputDeviceTracker.LastActiveGamepad;
+            }
+            bool changed = (_activeSource != source) || (_activePad != pad);
+            _activeSource = source;
+            _activePad = (source == InputSourceType.GamepadDevice) ? pad : null;
+            ActiveInputDeviceTracker.ReportInputSource(_activeSource, _activePad);
+
+            if (changed && isOpen)
+            {
+                RenderCurrentPage();
             }
         }
 
         /// <summary>
-        /// Membuka UI panduan dengan daftar halaman dari NPC tertentu.
+        /// Membuka UI panduan dengan daftar halaman dari NPC tertentu serta perangkat penekan pertama.
         /// </summary>
-        public void Open(string title, List<TutorialPage> pages, BasePlayerController triggeringPlayer = null, Action onClosed = null)
+        public void Open(
+            string title,
+            List<TutorialPage> pages,
+            BasePlayerController triggeringPlayer = null,
+            Action onClosed = null,
+            InputSourceType? initialSource = null,
+            Gamepad initialPad = null)
         {
             if (isOpen) return;
             EnsureUIHierarchy();
@@ -140,13 +233,30 @@ namespace PolyAndOlly.UI
             string rawTitle = string.IsNullOrEmpty(title) ? "PANDUAN CARA BERMAIN" : title;
             _npcTitle = TearawayHudThemeHelper.SanitizeSupportedDisplayText(rawTitle);
             if (string.IsNullOrEmpty(_npcTitle)) _npcTitle = "PANDUAN CARA BERMAIN";
-            _currentPages = (pages != null && pages.Count > 0) 
-                ? pages 
+            _currentPages = (pages != null && pages.Count > 0)
+                ? pages
                 : new List<TutorialPage> { new TutorialPage("Info", "Tidak ada petunjuk tersedia.") };
             _currentPageIndex = 0;
             _triggeringPlayer = triggeringPlayer;
             _onClosedCallback = onClosed;
             _openTime = Time.unscaledTime;
+            _stickHorizEngaged = false;
+            _stickHorizRepeatTimer = 0f;
+            _lastRenderedSource = (InputSourceType)(-1);
+            _lastRenderedPage = -1;
+            _lastRenderedTotal = -1;
+
+            InputSourceType resolvedSource = initialSource ?? ActiveInputDeviceTracker.ResolveEffectiveSource(triggeringPlayer);
+            Gamepad resolvedPad = initialPad;
+            if (resolvedSource == InputSourceType.GamepadDevice && resolvedPad == null)
+            {
+                resolvedPad = (triggeringPlayer != null && triggeringPlayer.HasExplicitInputProfile)
+                    ? triggeringPlayer.GetEffectiveGamepad()
+                    : ActiveInputDeviceTracker.LastActiveGamepad;
+            }
+            _activeSource = resolvedSource;
+            _activePad = (resolvedSource == InputSourceType.GamepadDevice) ? resolvedPad : null;
+            ActiveInputDeviceTracker.ReportInputSource(_activeSource, _activePad);
 
             isOpen = true;
             if (Application.isPlaying)
@@ -265,49 +375,111 @@ namespace PolyAndOlly.UI
                 _pageIndicatorText.text = $"<b>{_currentPageIndex + 1} / {_currentPages.Count}</b>";
             }
 
-            UpdatePromptFooter();
+            UpdatePromptFooter(true);
         }
 
         private string GetCurrentInteractKeyName()
         {
-            InputSourceType src = ActiveInputDeviceTracker.ResolveEffectiveSource(_triggeringPlayer);
-            Gamepad pad = (_triggeringPlayer != null)
-                ? _triggeringPlayer.GetEffectiveGamepad()
-                : (Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current);
+            Gamepad pad = (_activeSource == InputSourceType.GamepadDevice)
+                ? (_activePad ?? ActiveInputDeviceTracker.LastActiveGamepad)
+                : null;
 
-            string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.Interact, src, pad);
+            string key = PlayerActionMapping.GetActionKeyName(ActionPromptType.Interact, _activeSource, pad);
             if (string.IsNullOrEmpty(key))
             {
-                key = (src == InputSourceType.GamepadDevice) ? "X" : "E";
+                key = (_activeSource == InputSourceType.GamepadDevice)
+                    ? "X"
+                    : (_activeSource == InputSourceType.KeyboardProfile2 ? "/" : "E");
             }
             return key;
         }
 
-        private void UpdatePromptFooter()
+        private void UpdatePromptFooter(bool force = false)
         {
             if (_promptPillRect == null) return;
 
-            string key = GetCurrentInteractKeyName();
-            bool isLast = (_currentPageIndex >= _currentPages.Count - 1);
-            string actionWord = isLast ? "Tutup" : "Lanjut";
-            PromptColorVariant variant = isLast ? PromptColorVariant.Green : PromptColorVariant.Cobalt;
+            int totalPages = (_currentPages != null) ? _currentPages.Count : 1;
+            if (!force
+                && _lastRenderedSource == _activeSource
+                && _lastRenderedPage == _currentPageIndex
+                && _lastRenderedTotal == totalPages)
+            {
+                return;
+            }
+
+            _lastRenderedSource = _activeSource;
+            _lastRenderedPage = _currentPageIndex;
+            _lastRenderedTotal = totalPages;
+
+            PlayerActionMapping.GetPageNavigationLabels(_activeSource, out string prevKey, out string nextKey, out string closeKey);
+
+            bool isGamepad = (_activeSource == InputSourceType.GamepadDevice);
+            bool isLast = (_currentPageIndex >= totalPages - 1);
+            string nextLabel = isLast ? "Tutup" : "Kanan";
+            PromptColorVariant nextVariant = isLast ? PromptColorVariant.Green : PromptColorVariant.Cobalt;
 
             _footerKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
                 _promptPillRect,
-                key,
-                actionWord,
-                variant,
+                nextKey,
+                nextLabel,
+                nextVariant,
                 56f,
-                22f,
                 20f,
-                out float computedWidth,
+                20f,
+                out float nextWidth,
                 "TutorialDialog/dialog_prompt_pill");
 
             _promptFooterText = _footerKeyCapRefs.actionText;
-            _promptPillRect.sizeDelta = new Vector2(computedWidth, 56f);
+            _promptPillRect.sizeDelta = new Vector2(nextWidth, 56f);
             if (_nextButton != null && _footerKeyCapRefs.actionTagImage != null)
             {
                 _nextButton.targetGraphic = _footerKeyCapRefs.actionTagImage;
+            }
+
+            // Tombol Kiri (Sebelumnya) berada tepat di sebelah kiri tombol Kanan saat halaman > 0
+            if (_prevPillRect != null)
+            {
+                bool showPrev = (_currentPageIndex > 0 && totalPages > 1);
+                _prevPillRect.gameObject.SetActive(showPrev);
+                if (showPrev)
+                {
+                    _prevKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                        _prevPillRect,
+                        prevKey,
+                        "Kiri",
+                        PromptColorVariant.Orange,
+                        56f,
+                        20f,
+                        20f,
+                        out float prevWidth,
+                        "TutorialDialog/dialog_prompt_pill");
+                    _prevPillRect.anchoredPosition = new Vector2(-(46f + nextWidth + 14f), 4f);
+                    _prevPillRect.sizeDelta = new Vector2(prevWidth, 56f);
+                    if (_prevButton != null && _prevKeyCapRefs.actionTagImage != null)
+                    {
+                        _prevButton.targetGraphic = _prevKeyCapRefs.actionTagImage;
+                    }
+                }
+            }
+
+            // Tombol Tutup dengan keycap dinamis ([B] atau [Esc])
+            if (_closeHintPillRect != null)
+            {
+                _closeHintKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                    _closeHintPillRect,
+                    closeKey,
+                    "Tutup",
+                    PromptColorVariant.Crimson,
+                    48f,
+                    18f,
+                    18f,
+                    out float closeW,
+                    "TutorialDialog/dialog_prompt_pill");
+                _closeHintPillRect.sizeDelta = new Vector2(closeW, 48f);
+                if (_closeHintButton != null && _closeHintKeyCapRefs.actionTagImage != null)
+                {
+                    _closeHintButton.targetGraphic = _closeHintKeyCapRefs.actionTagImage;
+                }
             }
         }
 
@@ -519,7 +691,67 @@ namespace PolyAndOlly.UI
                 _pageIndicatorText.color = TearawayHudThemeHelper.PaperCream;
                 _pageIndicatorText.text = "1 / 1";
 
-                // 8. Next / Close Interactive Storybook Key-Tag Button (bottom-right overlapping card edge)
+                // 7b. Dynamic Close Hint Pill ([B] Tutup / [Esc] Tutup) next to page indicator (no hardware text label)
+                var closeHintGO = new GameObject("Close_Footer_Pill");
+                closeHintGO.transform.SetParent(card.transform, false);
+                var rtCloseHint = closeHintGO.AddComponent<RectTransform>();
+                rtCloseHint.anchorMin = new Vector2(0f, 0f);
+                rtCloseHint.anchorMax = new Vector2(0f, 0f);
+                rtCloseHint.pivot = new Vector2(0f, 0.5f);
+                rtCloseHint.anchoredPosition = new Vector2(186f, 6f);
+                rtCloseHint.sizeDelta = new Vector2(148f, 48f);
+                _closeHintPillRect = rtCloseHint;
+
+                _closeHintKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                    rtCloseHint,
+                    "Esc",
+                    "Tutup",
+                    PromptColorVariant.Crimson,
+                    48f,
+                    18f,
+                    18f,
+                    out float closeHintW,
+                    "TutorialDialog/dialog_prompt_pill");
+                rtCloseHint.sizeDelta = new Vector2(closeHintW, 48f);
+                _closeHintButton = closeHintGO.AddComponent<Button>();
+                _closeHintButton.transition = Selectable.Transition.ColorTint;
+                if (_closeHintKeyCapRefs.actionTagImage != null)
+                {
+                    _closeHintButton.targetGraphic = _closeHintKeyCapRefs.actionTagImage;
+                }
+                _closeHintButton.onClick.AddListener(Close);
+
+                // 8a. Previous Page Interactive Key-Tag Button (bottom-right, to the left of Next pill)
+                var prevPillGO = new GameObject("Prev_Footer_Pill");
+                prevPillGO.transform.SetParent(card.transform, false);
+                var rtPrevPill = prevPillGO.AddComponent<RectTransform>();
+                rtPrevPill.anchorMin = new Vector2(1f, 0f);
+                rtPrevPill.anchorMax = new Vector2(1f, 0f);
+                rtPrevPill.pivot = new Vector2(1f, 0.5f);
+                rtPrevPill.anchoredPosition = new Vector2(-260f, 4f);
+                rtPrevPill.sizeDelta = new Vector2(170f, 56f);
+                _prevPillRect = rtPrevPill;
+
+                _prevKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                    rtPrevPill,
+                    "A",
+                    "Kiri",
+                    PromptColorVariant.Orange,
+                    56f,
+                    20f,
+                    20f,
+                    out float prevW,
+                    "TutorialDialog/dialog_prompt_pill");
+                rtPrevPill.sizeDelta = new Vector2(prevW, 56f);
+                _prevButton = prevPillGO.AddComponent<Button>();
+                _prevButton.transition = Selectable.Transition.ColorTint;
+                if (_prevKeyCapRefs.actionTagImage != null)
+                {
+                    _prevButton.targetGraphic = _prevKeyCapRefs.actionTagImage;
+                }
+                _prevButton.onClick.AddListener(PrevPage);
+
+                // 8b. Next / Close Interactive Storybook Key-Tag Button (bottom-right overlapping card edge)
                 var promptPillGO = new GameObject("Prompt_Footer_Pill");
                 promptPillGO.transform.SetParent(card.transform, false);
                 var rtPromptPill = promptPillGO.AddComponent<RectTransform>();
@@ -532,11 +764,11 @@ namespace PolyAndOlly.UI
 
                 _footerKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
                     rtPromptPill,
-                    "E",
-                    "Lanjut",
+                    "D",
+                    "Kanan",
                     PromptColorVariant.Cobalt,
                     56f,
-                    22f,
+                    20f,
                     20f,
                     out float footerW,
                     "TutorialDialog/dialog_prompt_pill");

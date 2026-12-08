@@ -79,6 +79,7 @@ namespace Chapter5.Editor
             public Material bpPrism2;
             public Material bpCylinder1;
             public Material bpCylinder2;
+            public Material bpCylinder3;
             public Material boardRightNote;
             public Material boardBottomStrip;
             public Material pigeonCardboard;
@@ -125,6 +126,7 @@ namespace Chapter5.Editor
             Texture2D bpPrism2Tex = EnsureBlueprintTexture($"{TexDir}/Tex_Ch5_Bp_Prism_2.png", Chapter5SolidType.TriangularPrism, 1);
             Texture2D bpCyl1Tex = EnsureBlueprintTexture($"{TexDir}/Tex_Ch5_Bp_Cylinder_1.png", Chapter5SolidType.CylinderSilo, 0);
             Texture2D bpCyl2Tex = EnsureBlueprintTexture($"{TexDir}/Tex_Ch5_Bp_Cylinder_2.png", Chapter5SolidType.CylinderSilo, 1);
+            Texture2D bpCyl3Tex = EnsureBlueprintTexture($"{TexDir}/Tex_Ch5_Bp_Cylinder_3.png", Chapter5SolidType.CylinderSilo, 2);
 
             Texture2D kraftTex = SyncBlenderTextureToAssets("Tex_Ch5_Cardboard_Kraft.png", repeatWrap: true, alphaTransparent: false);
             Texture2D fluteTex = SyncBlenderTextureToAssets("Tex_Ch5_Cardboard_CorrugatedEdge.png", repeatWrap: true, alphaTransparent: false);
@@ -154,7 +156,7 @@ namespace Chapter5.Editor
                 bottomStripTex,
                 bpCube1Tex, bpCube2Tex,
                 bpPrism1Tex, bpPrism2Tex,
-                bpCyl1Tex, bpCyl2Tex,
+                bpCyl1Tex, bpCyl2Tex, bpCyl3Tex,
                 kraftTex, fluteTex, screenGlassTex, strawTex,
                 tentCanvasTex, tentChevronTex, tentSpiralTex, tentGeoTex,
                 millRedBotTex, millSpiralOTex, millSpiralGTex,
@@ -171,7 +173,7 @@ namespace Chapter5.Editor
             Texture2D bottomStripTex,
             Texture2D bpCube1Tex, Texture2D bpCube2Tex,
             Texture2D bpPrism1Tex, Texture2D bpPrism2Tex,
-            Texture2D bpCyl1Tex, Texture2D bpCyl2Tex,
+            Texture2D bpCyl1Tex, Texture2D bpCyl2Tex, Texture2D bpCyl3Tex,
             Texture2D kraftTex, Texture2D fluteTex, Texture2D screenGlassTex, Texture2D strawTex,
             Texture2D tentCanvasTex, Texture2D tentChevronTex, Texture2D tentSpiralTex, Texture2D tentGeoTex,
             Texture2D millRedBotTex, Texture2D millSpiralOTex, Texture2D millSpiralGTex,
@@ -219,6 +221,7 @@ namespace Chapter5.Editor
                 bpPrism2 = EnsureTransparentMat("Mat_Ch5_Bp_Prism2", bpPrism2Tex, Color.white, true),
                 bpCylinder1 = EnsureTransparentMat("Mat_Ch5_Bp_Cylinder1", bpCyl1Tex, Color.white, true),
                 bpCylinder2 = EnsureTransparentMat("Mat_Ch5_Bp_Cylinder2", bpCyl2Tex, Color.white, true),
+                bpCylinder3 = EnsureTransparentMat("Mat_Ch5_Bp_Cylinder3", bpCyl3Tex, Color.white, true),
                 boardRightNote = EnsureTransparentMat("Mat_Ch5_Board_RightNoteCard", rightNoteTex, Color.white, true),
                 boardBottomStrip = EnsureTransparentMat("Mat_Ch5_Board_BottomStrip", bottomStripTex, Color.white, true),
                 pigeonCardboard = EnsureLitTexturedMat("Mat_Ch5_Pigeon_Cardboard", kraftTex, new Color(0.98f, 0.96f, 0.92f), new Vector2(1.5f, 1.5f), 0.14f),
@@ -351,12 +354,7 @@ namespace Chapter5.Editor
                 npcPrefab,
                 mats,
                 "Pak Kepala Kincir Surya",
-                new[]
-                {
-                    "Kalian sudah tiba di puncak Bukit Kincir Utama! Lihat ke belakang sana — Kertas Ajaib terakhir tersangkut tinggi di puncak Pohon Raksasa!",
-                    "Untuk menyalakan Mesin Vacuum Kardus yang tersambung kabel ke menara ini, kita harus membangun Menara Kincir Utama berbentuk Tabung. Cek jari-jari (r) di lantai fondasi dan tinggi menara (t) pada perancah, lalu hitung luas permukaannya (π = 22/7):\n\nLp = 2 × π × r × (r + t)",
-                    "Setelah dinding menara terpasang, hitung volume tabung (V = π × r² × t) untuk merakit roda gigi & mengalirkan daya lewat kabel ke Mesin Vacuum! Lalu Dash Kebawah tombol merah ON/OFF, P1 geser slider naik/turun & P2 naik selang belok kiri/kanan untuk menyedot dedaunan dan Kertas Ajaib!"
-                },
+                GetPhase3NpcDialoguePages(),
                 isOfficer: false);
 
             // Bangun 3 Pulau Fase Chapter 5 Revisi
@@ -390,7 +388,7 @@ namespace Chapter5.Editor
                 managersRoot.transform, 1, "Tenda Kemah Penjelajah", "Pak Penjelajah Dedi",
                 Chapter5SolidType.TriangularPrism, npc2, grid2, board2, plot2, bridge2To3));
 
-            // --- FASE 3 (PULAU 3 KLIMAKS): MENARA KINCIR TABUNG + KABEL DAYA + MESIN VACUUM CO-OP + POHON RAKSASA + KERTAS AJAIB ---
+            // --- FASE 3 (PULAU 3 KLIMAKS): MENARA KINCIR TABUNG + BALING PERSEGI PANJANG + KABEL DAYA + MESIN VACUUM CO-OP + POHON RAKSASA ---
             ChalkboardController board3 = BuildBlueprintChalkboard(
                 worldRoot.transform,
                 "Chalkboard_Phase3",
@@ -398,6 +396,8 @@ namespace Chapter5.Editor
                 mats,
                 mats.bpCylinder1,
                 mats.bpCylinder2);
+            ConfigureBlueprintMaterialQueue(mats.bpCylinder3);
+            board3.SetBlueprintStage3Material(mats.bpCylinder3);
             PaperNumberGrid grid3 = BuildKeypadPaperGrid(worldRoot.transform, "PaperGrid_Phase3", new Vector3(118.5f, p3Y + 0.03f, 4.0f), mats);
             Vector3 windmillWorldPos = new Vector3(138.5f, p3Y, 7.5f);
             Chapter5SolidPlot plot3 = BuildWindmillTowerCylinderPlot(worldRoot.transform, "Plot_Phase3_CylinderSilo", windmillWorldPos, mats);
@@ -833,6 +833,7 @@ namespace Chapter5.Editor
 
             Transform stage2ActT = FindDeepChild(fbxGo.transform, "Tower_Stage2_ActivatedRoot");
             Transform rotorHubT = FindDeepChild(fbxGo.transform, "Tower_WindmillRotor_Hub");
+            var rotorBlades = CollectRotorBlades(rotorHubT);
             var pulleyWheels = CollectNamedChildren(fbxGo.transform, "Pulley_Wheel");
 
             // Penanda Co-op:
@@ -857,7 +858,8 @@ namespace Chapter5.Editor
                 pulleyWheels,
                 wireRenderers,
                 mats.wireGuideYellow,
-                mats.wireErrorRed);
+                mats.wireErrorRed,
+                rotorBlades);
             plot.ConfigureStakeSlots(stakeR, stakeT);
             plot.ResetToInitialWireframeState();
             plot.ApplyCylinderStakeLabels(7, 3);
@@ -1779,8 +1781,8 @@ namespace Chapter5.Editor
             bpQuad.transform.localPosition = bpCenter;
             bpQuad.transform.localScale = new Vector3(bpSize, bpSize, 1f);
             Renderer bpRend = bpQuad.GetComponent<Renderer>();
-            if (bpStage1 != null) { if (bpStage1.HasProperty("_QueueOffset")) bpStage1.SetFloat("_QueueOffset", -50f); bpStage1.renderQueue = 2950; EditorUtility.SetDirty(bpStage1); }
-            if (bpStage2 != null) { if (bpStage2.HasProperty("_QueueOffset")) bpStage2.SetFloat("_QueueOffset", -50f); bpStage2.renderQueue = 2950; EditorUtility.SetDirty(bpStage2); }
+            ConfigureBlueprintMaterialQueue(bpStage1);
+            ConfigureBlueprintMaterialQueue(bpStage2);
             bpRend.sharedMaterial = bpStage1;
             Object.DestroyImmediate(bpQuad.GetComponent<Collider>());
 
@@ -2096,13 +2098,19 @@ namespace Chapter5.Editor
                         DrawFilledRect(tex, 336, 290, 96, 112, fillTint, inkNavy);
                         DrawFilledCircle(tex, 384, 402, 48, new Color(0.84f, 0.92f, 0.98f, 1f), inkNavy);
                     }
-                    else
+                    else if (stageIdx == 1)
                     {
                         // Tahap 2 (Volume): Tabung 3D terisi penuh roda gigi emas
                         Color cylGold = new Color(0.98f, 0.88f, 0.52f, 1f);
                         DrawFilledRect(tex, 176, 190, 160, 175, fillTint, inkNavy);
                         DrawFilledCircle(tex, 256, 190, 80, fillTint, inkNavy);
                         DrawFilledCircle(tex, 256, 365, 80, cylGold, inkNavy);
+                    }
+                    else
+                    {
+                        // Tahap 3 (Luas 1 Bilah Baling-Baling Persegi Panjang)
+                        DrawFilledRect(tex, 130, 215, 260, 125, new Color(0.95f, 0.82f, 0.56f, 1f), inkNavy);
+                        DrawFilledCircle(tex, 95, 278, 28, new Color(0.84f, 0.68f, 0.44f, 1f), inkNavy);
                     }
                     break;
             }
@@ -2238,6 +2246,9 @@ namespace Chapter5.Editor
             var fPages = typeof(TutorialNpc).GetField("pages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             if (fPages != null) fPages.SetValue(tut, tutPages);
 
+            int missing = 0;
+            PolyAndOlly.EditorTools.TearawayMateriUnityIntegrator.ApplyChapter5NpcMaterial(tut, ref missing);
+            EditorUtility.SetDirty(tut);
             return tut;
         }
 
@@ -2713,6 +2724,176 @@ namespace Chapter5.Editor
                 Directory.CreateDirectory(assetDir);
                 AssetDatabase.Refresh();
             }
+        }
+
+        private static string[] GetPhase3NpcDialoguePages()
+        {
+            return new[]
+            {
+                "Kalian sudah tiba di puncak Bukit Kincir Utama! Lihat ke belakang sana — Kertas Ajaib terakhir tersangkut tinggi di puncak Pohon Raksasa!",
+                "Tahap 1 — Bangun Menara: cek jari-jari (r) di lantai fondasi dan tinggi menara (t) pada perancah, lalu hitung luas permukaan tabung (π = 22/7):\n\nLp = 2 × π × r × (r + t)",
+                "Tahap 2 — Rakit Roda Gigi & Rumah Rotor: hitung volume tabung (V = π × r² × t) untuk mengisi menara dan menyiapkan poros hub baling-baling di puncak menara!",
+                "Tahap 3 — Pasang 4 Baling-Baling: lihat ukuran Panjang (p) & Lebar (l) 1 bilah persegi panjang di papan tulis, lalu hitung luasnya (L = p × l)! Setelah 4 bilah terpasang dan kincir berputar, daya mengalir ke Mesin Vacuum (Dash Kebawah tombol merah ON/OFF, P1 slider & P2 selang)!"
+            };
+        }
+
+        private static void ConfigureBlueprintMaterialQueue(Material mat)
+        {
+            if (mat == null) return;
+            if (mat.HasProperty("_QueueOffset")) mat.SetFloat("_QueueOffset", -50f);
+            mat.renderQueue = 2950;
+            EditorUtility.SetDirty(mat);
+        }
+
+        private static List<Transform> CollectRotorBlades(Transform rotorHub)
+        {
+            var blades = new List<Transform>();
+            if (rotorHub == null) return blades;
+            foreach (Transform t in rotorHub.GetComponentsInChildren<Transform>(true))
+            {
+                if (t != null && t.parent == rotorHub && t.name.StartsWith("Rotor_Blade_", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    blades.Add(t);
+                }
+            }
+            blades.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            return blades;
+        }
+
+        [MenuItem("Tools/Chapter5/Patch - Tambah Tahap 3 Baling Kincir (Non-Destruktif)", priority = 15)]
+        public static void ApplyPhase3BladeStagePatchToActiveScene()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid() || scene.path != ScenePath)
+            {
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+
+            ConfigureModelFbxImport(MillTowerFbxPath);
+            GameObject existingPlot3Go = GameObject.Find("Plot_Phase3_CylinderSilo");
+            if (existingPlot3Go == null || FindDeepChild(existingPlot3Go.transform, "Rotor_BladeBatten_0_0") == null)
+            {
+                AssetDatabase.ImportAsset(MillTowerFbxPath, ImportAssetOptions.ForceUpdate);
+            }
+
+            EnsureDirectory(TexDir);
+            EnsureDirectory(MatDir);
+
+            string bpCyl3Path = $"{TexDir}/Tex_Ch5_Bp_Cylinder_3.png";
+            if (File.Exists(bpCyl3Path)) AssetDatabase.ImportAsset(bpCyl3Path, ImportAssetOptions.ForceUpdate);
+            Texture2D bpCyl3Tex = EnsureBlueprintTexture(bpCyl3Path, Chapter5SolidType.CylinderSilo, 2);
+            Material bpCyl3Mat = EnsureTransparentMat("Mat_Ch5_Bp_Cylinder3", bpCyl3Tex, Color.white, true);
+            ConfigureBlueprintMaterialQueue(bpCyl3Mat);
+
+            Texture2D kraftTex = SyncBlenderTextureToAssets("Tex_Ch5_Cardboard_Kraft.png", repeatWrap: true, alphaTransparent: false);
+            Texture2D fluteTex = SyncBlenderTextureToAssets("Tex_Ch5_Cardboard_CorrugatedEdge.png", repeatWrap: true, alphaTransparent: false);
+            Material matCardboard = EnsureLitTexturedMat("Mat_Ch5_Pigeon_Cardboard", kraftTex, new Color(0.98f, 0.96f, 0.92f), new Vector2(1.5f, 1.5f), 0.14f);
+            Material matCardboardDark = EnsureLitTexturedMat("Mat_Ch5_Pigeon_CardboardDark", kraftTex, new Color(0.76f, 0.69f, 0.60f), new Vector2(1.5f, 1.5f), 0.12f);
+            Material matFlute = EnsureLitTexturedMat("Mat_Ch5_Pigeon_CorrugatedEdge", fluteTex, Color.white, new Vector2(3.5f, 1.0f), 0.10f);
+
+            GameObject board3Go = GameObject.Find("Chalkboard_Phase3");
+            if (board3Go != null)
+            {
+                var board3 = board3Go.GetComponent<ChalkboardController>();
+                if (board3 != null)
+                {
+                    board3.SetBlueprintStage3Material(bpCyl3Mat);
+                    EditorUtility.SetDirty(board3);
+                }
+            }
+
+            GameObject plot3Go = GameObject.Find("Plot_Phase3_CylinderSilo");
+            if (plot3Go != null)
+            {
+                var bladeMatMap = new Dictionary<string, Material>(System.StringComparer.OrdinalIgnoreCase)
+                {
+                    { "Mat_Mill_Cardboard", matCardboard },
+                    { "Mat_Mill_CardboardDark", matCardboardDark },
+                    { "Mat_Mill_CorrugatedEdge", matFlute },
+                };
+
+                Transform rotorHub = FindDeepChild(plot3Go.transform, "Tower_WindmillRotor_Hub");
+                if (rotorHub != null)
+                {
+                    MapBlenderMaterials(rotorHub, bladeMatMap);
+                }
+
+                var blades = CollectRotorBlades(rotorHub);
+                var plot3 = plot3Go.GetComponent<Chapter5SolidPlot>();
+                if (plot3 != null)
+                {
+                    var soPlot = new SerializedObject(plot3);
+                    soPlot.Update();
+                    SerializedProperty bladesProp = soPlot.FindProperty("millRotorBlades");
+                    if (bladesProp != null)
+                    {
+                        bladesProp.ClearArray();
+                        for (int i = 0; i < blades.Count; i++)
+                        {
+                            bladesProp.InsertArrayElementAtIndex(i);
+                            bladesProp.GetArrayElementAtIndex(i).objectReferenceValue = blades[i];
+                        }
+                    }
+                    soPlot.ApplyModifiedPropertiesWithoutUndo();
+                    plot3.ResetToInitialWireframeState();
+                    EditorUtility.SetDirty(plot3);
+                }
+            }
+
+            GameObject p3Go = GameObject.Find("Phase_3_Manager");
+            if (p3Go != null)
+            {
+                var p3 = p3Go.GetComponent<Chapter5PhaseInstance>();
+                if (p3 != null)
+                {
+                    p3.ApplyPresetByIndex(0);
+                    var soP3 = new SerializedObject(p3);
+                    soP3.Update();
+                    SerializedProperty praiseProp = soP3.FindProperty("customVolumePraise");
+                    if (praiseProp != null && praiseProp.stringValue == "Benar! Mesin roda gigi terakit, baling-baling berputar kencang, dan daya mengalir lewat kabel ke Mesin Vacuum!")
+                    {
+                        praiseProp.stringValue = "Benar! Mesin roda gigi & rumah rotor terakit! Sekarang hitung luas 1 baling-baling untuk memasang ke-4 bilahnya!";
+                    }
+                    soP3.ApplyModifiedPropertiesWithoutUndo();
+                    p3.PopulateDefaultEditableTextsIfEmpty();
+                    EditorUtility.SetDirty(p3);
+                }
+            }
+
+            GameObject npc3Go = GameObject.Find("NPC_Surya_3");
+            if (npc3Go != null)
+            {
+                var tut = npc3Go.GetComponent<TutorialNpc>();
+                if (tut != null)
+                {
+                    string[] dlg = GetPhase3NpcDialoguePages();
+                    var soNpc = new SerializedObject(tut);
+                    soNpc.Update();
+                    SerializedProperty pagesProp = soNpc.FindProperty("pages");
+                    if (pagesProp != null)
+                    {
+                        pagesProp.ClearArray();
+                        for (int i = 0; i < dlg.Length; i++)
+                        {
+                            pagesProp.InsertArrayElementAtIndex(i);
+                            SerializedProperty elem = pagesProp.GetArrayElementAtIndex(i);
+                            SerializedProperty titleProp = elem.FindPropertyRelative("pageTitle");
+                            SerializedProperty contentProp = elem.FindPropertyRelative("pageContent");
+                            if (titleProp != null) titleProp.stringValue = string.Empty;
+                            if (contentProp != null) contentProp.stringValue = dlg[i];
+                        }
+                    }
+                    soNpc.ApplyModifiedPropertiesWithoutUndo();
+                    int missingSpread = 0;
+                    PolyAndOlly.EditorTools.TearawayMateriUnityIntegrator.ApplyChapter5NpcMaterial(tut, ref missingSpread);
+                    EditorUtility.SetDirty(tut);
+                }
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("<color=green>[Chapter5RevisiBuilder]</color> Patch non-destruktif Tahap 3 Baling-Baling Kincir selesai diterapkan ke SC_Chapter5-Revisi.unity!");
         }
     }
 }

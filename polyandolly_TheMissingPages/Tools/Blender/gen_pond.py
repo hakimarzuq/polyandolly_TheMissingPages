@@ -775,12 +775,12 @@ def build_cardboard_pump(prefix, pump_pos_2d, rim_entry_2d, mats, parent, col):
     hose_pts = [
         Vector((0.56, 0.0, 0.14)),
         Vector((0.86, 0.0, 0.22)),
-        Vector((rim_x * 0.42, 0.0, 0.27)),  # Clears outer wooden deck rail comfortably
-        Vector((rim_x - 0.85, 0.0, 0.41)),
-        Vector((rim_x - 0.38, 0.0, 0.59)),  # Clears top of superellipsoid coping stones cleanly!
-        Vector((rim_x + 0.08, 0.0, 0.56)),
-        Vector((rim_x + 0.38, 0.0, 0.38)),
-        Vector((rim_x + 0.46, 0.0, 0.24)),  # Nozzle clearing inside pond basin!
+        Vector((rim_x * 0.42, 0.0, 0.32)),  # Clears outer wooden deck rail comfortably
+        Vector((rim_x - 0.85, 0.0, 0.50)),
+        Vector((rim_x - 0.38, 0.0, 0.66)),  # Clears top of 2-layer brick wall cleanly!
+        Vector((rim_x + 0.12, 0.0, 0.64)),
+        Vector((rim_x + 0.40, 0.0, 0.48)),
+        Vector((rim_x + 0.48, 0.0, 0.32)),  # Nozzle clearing inside pond basin!
     ]
     hose_r = [0.095, 0.09, 0.09, 0.09, 0.09, 0.09, 0.092, 0.108]
     bm_hose = make_tube_along_points_bmesh(hose_pts, hose_r, segs=12)
@@ -807,7 +807,7 @@ def build_cardboard_pump(prefix, pump_pos_2d, rim_entry_2d, mats, parent, col):
     )
 
 
-def build_pond_variant(root_parent, variant_name, tri_pts_raw, has_center_height_beam, pump_configs, mats, rng, col):
+def build_pond_variant(root_parent, variant_name, tri_pts_raw, has_center_height_beam, pump_configs, mats, rng, col, brick_counts_sorted=None, brick_sample_pos=None):
     """
     Build one complete editable pond variant in its own Collection:
       1. DryBasin (GroundCollar + earth pit + pebbles + dry corner stones)
@@ -909,13 +909,13 @@ def build_pond_variant(root_parent, variant_name, tri_pts_raw, has_center_height
 
     for c_i in range(3):
         vx, vy = tri[c_i]
-        bm_c = make_beveled_cobble_bmesh(0.55, 0.50, 0.24, rng, subdiv=1, wobble=0.10)
+        bm_c = make_beveled_cobble_bmesh(0.36, 0.32, 0.14, rng, subdiv=1, wobble=0.08)
         finalize_bmesh_to_object(
             bm_c,
             f"{variant_name}_DryCornerStone_{c_i}",
-            mats["stone_rim"],
+            mats["stone_cool"],
             parent=dry_group,
-            location=(vx + (vx - centroid[0]) * 0.05, vy + (vy - centroid[1]) * 0.05, 0.05),
+            location=(vx + (centroid[0] - vx) * 0.06, vy + (centroid[1] - vy) * 0.06, -0.02),
             rotation=(0.0, 0.0, rng.uniform(0, 6.28)),
             smooth=True,
             collection=col,
@@ -994,12 +994,31 @@ def build_pond_variant(root_parent, variant_name, tri_pts_raw, has_center_height
         finalize_bmesh_to_object(bm_la2, variant_name + "_RightAngle_Arm2", mats["marker_yellow"], parent=markers_group, location=(p_la2.x, p_la2.y, 0.14), rotation=(0, 0, math.atan2(base_dir.y, base_dir.x)), collection=col)
 
     # ------------------------------------------------------------------
-    # 3. StoneEmbankment (Stage 1 Keliling — continuous 3-sided fieldstones)
+    # 3. BrickEmbankment (Stage 2 Balok Bata — 2-layer coursed grey/cream stone bricks)
     # ------------------------------------------------------------------
     emb_group = bpy.data.objects.new(variant_name + "_StoneEmbankment", None)
     link_obj(emb_group, var_root, col)
 
-    emb_tri = inset_triangle_2d(tri, -0.22)
+    emb_tri = inset_triangle_2d(tri, -0.09)
+    edge_lengths = [
+        (Vector(emb_tri[(i + 1) % 3]) - Vector(emb_tri[i])).length
+        for i in range(3)
+    ]
+    bricks_per_edge = [max(8, int(round(edge_len / 0.78))) for edge_len in edge_lengths]
+    if brick_counts_sorted is not None and len(brick_counts_sorted) == 3:
+        sorted_indices = sorted(range(3), key=lambda idx: edge_lengths[idx])
+        target_sorted = sorted(brick_counts_sorted)
+        for rank, e_idx in enumerate(sorted_indices):
+            bricks_per_edge[e_idx] = target_sorted[rank]
+
+    brick_mats = [mats["stone_cool"], mats["stone_warm"], mats["stone_rim"]]
+    brick_d = 0.38
+    brick_h = 0.19
+    layer_specs = [
+        ("Low", 0.105, 0.08, -0.34),
+        ("Top", 0.305, 0.34, -0.08),
+    ]
+
     for e_idx in range(3):
         edge_obj = bpy.data.objects.new(f"{variant_name}_EmbEdge_{e_idx}", None)
         link_obj(edge_obj, emb_group, col)
@@ -1011,43 +1030,101 @@ def build_pond_variant(root_parent, variant_name, tri_pts_raw, has_center_height
         tangent = edge_vec.normalized()
         outward = Vector((tangent.y, -tangent.x))
         edge_ang = math.atan2(tangent.y, tangent.x)
+        num_bricks = bricks_per_edge[e_idx]
 
-        num_stones = max(8, int(edge_len / 0.72))
-        for s_i in range(num_stones):
-            t = (s_i + 0.5) / float(num_stones)
-            base_pos = pa.lerp(pb, t)
+        for layer_tag, z_center, s_pad_a, s_pad_b in layer_specs:
+            span_start = s_pad_a
+            span_end = edge_len + s_pad_b
+            usable_len = max(1.0, span_end - span_start)
+            pitch = usable_len / float(num_bricks)
+            brick_w = pitch * 0.935
 
-            w = (edge_len / num_stones) * rng.uniform(1.02, 1.18)
-            d = rng.uniform(0.62, 0.78)
-            h = rng.uniform(0.28, 0.36)
-            bm_low = make_beveled_cobble_bmesh(w, d, h, rng, subdiv=2, wobble=0.11)
-            mat_low = mats["stone_warm"] if (s_i + e_idx) % 2 == 0 else mats["stone_cool"]
-            pos_low = base_pos + outward * rng.uniform(-0.04, 0.05)
+            for b_i in range(num_bricks):
+                s_dist = span_start + (b_i + 0.5) * pitch
+                b_pos = pa + tangent * s_dist + outward * rng.uniform(-0.006, 0.006)
+                mat_i = brick_mats[(b_i + e_idx + (1 if layer_tag == "Top" else 0)) % len(brick_mats)]
+                bm_brick = make_beveled_plank_bmesh(brick_w, brick_d, brick_h, bevel_amt=0.020)
+                finalize_bmesh_to_object(
+                    bm_brick,
+                    f"{variant_name}_BrickE{e_idx}_{layer_tag}_{b_i:02d}",
+                    mat_i,
+                    parent=edge_obj,
+                    location=(b_pos.x, b_pos.y, z_center),
+                    rotation=(0.0, 0.0, edge_ang),
+                    smooth=False,
+                    collection=col,
+                )
+
+    if brick_sample_pos is not None:
+        bx, by = brick_sample_pos
+        sample_root = bpy.data.objects.new(variant_name + "_BrickSample", None)
+        link_obj(sample_root, var_root, col)
+        sample_root.location = (bx, by, 0.0)
+        bm_stand = make_beveled_plank_bmesh(1.16, 0.66, 0.14, bevel_amt=0.015)
+        finalize_bmesh_to_object(
+            bm_stand,
+            f"{variant_name}_BrickSampleStand",
+            mats["wood_dark"],
+            parent=sample_root,
+            location=(0.0, 0.0, 0.07),
+            rotation=(0.0, 0.0, math.radians(-24.0)),
+            smooth=False,
+            collection=col,
+        )
+        bm_sample = make_beveled_plank_bmesh(0.84, 0.42, 0.24, bevel_amt=0.022)
+        finalize_bmesh_to_object(
+            bm_sample,
+            f"{variant_name}_BrickSampleBlock",
+            mats["stone_rim"],
+            parent=sample_root,
+            location=(0.0, 0.0, 0.26),
+            rotation=(0.0, 0.0, math.radians(-24.0)),
+            smooth=False,
+            collection=col,
+        )
+
+        # Tumpukan batu bata bertingkat di belakang batu bata sampel agar mencolok bagi pemain
+        pile_base_x, pile_base_y = -0.30, 1.38
+        bm_pallet = make_beveled_plank_bmesh(2.15, 1.45, 0.10, bevel_amt=0.014)
+        finalize_bmesh_to_object(
+            bm_pallet,
+            f"{variant_name}_BrickPilePallet",
+            mats["wood_warm"],
+            parent=sample_root,
+            location=(pile_base_x, pile_base_y, 0.05),
+            rotation=(0.0, 0.0, math.radians(-14.0)),
+            smooth=False,
+            collection=col,
+        )
+        pile_specs = [
+            # Lapis 1 (4 bata bawah rapi bersela)
+            (-0.48, -0.26, 0.205, -14.0, 0),
+            ( 0.48, -0.26, 0.205, -14.0, 1),
+            (-0.48,  0.26, 0.205, -14.0, 2),
+            ( 0.48,  0.26, 0.205, -14.0, 0),
+            # Lapis 2 (3 bata tengah tanpa bersinggungan)
+            (-0.46, -0.18, 0.415, -11.0, 2),
+            ( 0.46, -0.12, 0.415, -18.0, 0),
+            ( 0.00,  0.34, 0.415, -14.0, 1),
+            # Lapis 3 (2 bata atas)
+            (-0.14, -0.14, 0.625, -12.0, 1),
+            ( 0.12,  0.34, 0.625, -16.0, 2),
+            # Lapis 4 (1 bata puncak miring agar mencolok dari jauh)
+            (-0.02,  0.08, 0.835, -26.0, 0),
+        ]
+        for p_idx, (ox, oy, oz, yaw_deg, m_idx) in enumerate(pile_specs):
+            bm_pb = make_beveled_plank_bmesh(0.84, 0.42, 0.21, bevel_amt=0.020)
+            ang = math.radians(-14.0)
+            wx = pile_base_x + ox * math.cos(ang) - oy * math.sin(ang)
+            wy = pile_base_y + ox * math.sin(ang) + oy * math.cos(ang)
             finalize_bmesh_to_object(
-                bm_low,
-                f"{variant_name}_StoneE{e_idx}_Low_{s_i:02d}",
-                mat_low,
-                parent=edge_obj,
-                location=(pos_low.x, pos_low.y, 0.09),
-                rotation=(rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), edge_ang + rng.uniform(-0.12, 0.12)),
-                smooth=True,
-                collection=col,
-            )
-
-            w2 = (edge_len / num_stones) * rng.uniform(0.92, 1.12)
-            d2 = rng.uniform(0.50, 0.66)
-            h2 = rng.uniform(0.22, 0.30)
-            bm_top = make_beveled_cobble_bmesh(w2, d2, h2, rng, subdiv=2, wobble=0.10)
-            mat_top = mats["stone_rim"] if s_i % 3 != 1 else mats["stone_warm"]
-            pos_top = base_pos + tangent * rng.uniform(-0.14, 0.14) + outward * rng.uniform(-0.06, 0.04)
-            finalize_bmesh_to_object(
-                bm_top,
-                f"{variant_name}_StoneE{e_idx}_Top_{s_i:02d}",
-                mat_top,
-                parent=edge_obj,
-                location=(pos_top.x, pos_top.y, 0.29 + rng.uniform(-0.02, 0.02)),
-                rotation=(rng.uniform(-0.06, 0.06), rng.uniform(-0.06, 0.06), edge_ang + rng.uniform(-0.10, 0.10)),
-                smooth=True,
+                bm_pb,
+                f"{variant_name}_BrickPile_{p_idx:02d}",
+                brick_mats[m_idx % len(brick_mats)],
+                parent=sample_root,
+                location=(wx, wy, oz),
+                rotation=(0.0, 0.0, math.radians(yaw_deg)),
+                smooth=False,
                 collection=col,
             )
 
@@ -1227,8 +1304,8 @@ def setup_preview_scene():
     cam_data = bpy.data.cameras.new(name="Preview_Cam")
     cam_obj = bpy.data.objects.new(name="Preview_Cam", object_data=cam_data)
     bpy.context.scene.collection.objects.link(cam_obj)
-    cam_obj.location = (-2.8, 16.0, 14.0)
-    direction = Vector((0.3, 0.2, 0.0)) - cam_obj.location
+    cam_obj.location = (-8.8, 16.5, 12.2)
+    direction = Vector((-1.6, 2.8, 0.1)) - cam_obj.location
     cam_obj.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
     scene.camera = cam_obj
 
@@ -1270,7 +1347,18 @@ def build_pond_scene(export_fbx=False):
         ((-3.00, -2.67), (-1.20, -1.60)), # Pump 2 (Right upper bank) -> Unity (+3.00, +2.67)
     ]
 
-    siku_root = build_pond_variant(pond_root, "Pond_Siku", siku_pts, False, siku_pumps, mats, rng, col_siku)
+    siku_root = build_pond_variant(
+        pond_root,
+        "Pond_Siku",
+        siku_pts,
+        False,
+        siku_pumps,
+        mats,
+        rng,
+        col_siku,
+        brick_counts_sorted=(9, 12, 15),
+        brick_sample_pos=(-4.80, 6.15),
+    )
     samakaki_root = build_pond_variant(pond_root, "Pond_SamaKaki", samakaki_pts, True, samakaki_pumps, mats, rng, col_samakaki)
 
     # Default viewport focus shows 01_Pond_Siku cleanly while keeping 02_Pond_SamaKaki toggleable in Outliner!

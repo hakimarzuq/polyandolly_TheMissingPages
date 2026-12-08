@@ -23,7 +23,7 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetPencilSelectClip()
         {
-            AudioClip libClip = AudioManager.Library?.ch4PencilSelect?.GetFirstValidClip();
+            AudioClip libClip = Application.isPlaying ? AudioManager.Library?.ch4PencilSelect?.GetFirstValidClip() : null;
             if (libClip != null) return libClip;
             if (_pencilSelectClip == null)
             {
@@ -40,7 +40,7 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetChalkSuccessClip()
         {
-            AudioClip libClip = AudioManager.Library?.sharedSuccess?.GetFirstValidClip();
+            AudioClip libClip = Application.isPlaying ? AudioManager.Library?.sharedSuccess?.GetFirstValidClip() : null;
             if (libClip != null) return libClip;
             if (_chalkSuccessClip == null)
             {
@@ -60,7 +60,7 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetChalkWrongClip()
         {
-            AudioClip libClip = AudioManager.Library?.sharedError?.GetFirstValidClip();
+            AudioClip libClip = Application.isPlaying ? AudioManager.Library?.sharedError?.GetFirstValidClip() : null;
             if (libClip != null) return libClip;
             if (_chalkWrongClip == null)
             {
@@ -77,7 +77,7 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetFencePopClip()
         {
-            AudioClip libClip = AudioManager.Library?.ch4FencePop?.GetFirstValidClip();
+            AudioClip libClip = Application.isPlaying ? AudioManager.Library?.ch4FencePop?.GetFirstValidClip() : null;
             if (libClip != null) return libClip;
             if (_fencePopClip == null)
             {
@@ -94,7 +94,7 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetWaterGrowClip()
         {
-            AudioClip libClip = AudioManager.Library?.ch4WaterGrow?.GetFirstValidClip();
+            AudioClip libClip = Application.isPlaying ? AudioManager.Library?.ch4WaterGrow?.GetFirstValidClip() : null;
             if (libClip != null) return libClip;
             if (_waterGrowClip == null)
             {
@@ -113,7 +113,7 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetPhaseCompleteClip()
         {
-            AudioClip libClip = AudioManager.Library?.sharedPhaseFanfare?.GetFirstValidClip();
+            AudioClip libClip = Application.isPlaying ? AudioManager.Library?.sharedPhaseFanfare?.GetFirstValidClip() : null;
             if (libClip != null) return libClip;
             if (_phaseCompleteClip == null)
             {
@@ -137,7 +137,7 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetStonePlaceClip()
         {
-            AudioClip libClip = AudioManager.Library?.ch4StonePlace?.GetFirstValidClip();
+            AudioClip libClip = Application.isPlaying ? AudioManager.Library?.ch4StonePlace?.GetFirstValidClip() : null;
             if (libClip != null) return libClip;
             if (_stonePlaceClip == null)
             {
@@ -154,7 +154,7 @@ namespace Chapter4.AreaPerimeter
 
         public static AudioClip GetBackspaceClip()
         {
-            AudioClip libClip = AudioManager.Library?.ch4Backspace?.GetFirstValidClip();
+            AudioClip libClip = Application.isPlaying ? AudioManager.Library?.ch4Backspace?.GetFirstValidClip() : null;
             if (libClip != null) return libClip;
             if (_backspaceClip == null)
             {
