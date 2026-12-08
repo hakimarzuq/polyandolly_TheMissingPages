@@ -781,11 +781,8 @@ namespace PolyAndOlly.EditorTools
                 coin.name = coinName;
                 coin.transform.SetParent(g.transform, false);
                 coin.transform.position = pos;
-                coin.transform.localScale = new Vector3(0.75f, 0.14f, 0.75f);
                 coin.transform.rotation = Quaternion.Euler(90f, t * 90f, 0f);
-                var col = coin.GetComponent<Collider>();
-                if (col != null) col.isTrigger = true;
-                if (goldMat != null) coin.GetComponent<Renderer>().sharedMaterial = goldMat;
+                Chapter2SnowObstaclesTool.ApplyChapter1CoinStyle(coin);
                 coin.AddComponent<SimpleCollectibleBreadcrumb>();
             }
         }

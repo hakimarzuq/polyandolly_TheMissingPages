@@ -24,6 +24,55 @@ namespace PolyAndOlly.EditorTools
         private const string PropFbxDir = "Assets/TearawaySnowKit/Models/Props";
         public const string IntroGliderPrefabPath = "Assets/TearawaySnowKit/Prefabs/Ch2_IntroGlider_Wooden.prefab";
 
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Upgrade Coins & Plates to Ch1 Design (Non-Destructive)", priority = 37)]
+        public static void UpgradeCoinsAndPlatesToChapter1DesignMenu()
+        {
+            const string ch2ScenePath = "Assets/Scenes/SC_Chapter2-Revisi.unity";
+            var active = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            if (active.path != ch2ScenePath && System.IO.File.Exists(ch2ScenePath))
+            {
+                active = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ch2ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            }
+
+            int coinsUpgraded = 0;
+            foreach (var coin in UnityEngine.Object.FindObjectsByType<SimpleCollectibleBreadcrumb>(FindObjectsInactive.Include))
+            {
+                if (coin == null || coin.gameObject.scene != active) continue;
+                ApplyChapter1CoinStyle(coin.gameObject);
+                coinsUpgraded++;
+            }
+
+            int platesUpgraded = 0;
+            int hiddenTriggersClean = 0;
+            var processedPlates = new HashSet<Transform>();
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
+            {
+                if (t == null || t.gameObject.scene != active) continue;
+                if (t.name == "PlateRim" && t.parent != null && processedPlates.Add(t.parent))
+                {
+                    ApplyChapter1PlateStyle(t.parent);
+                    platesUpgraded++;
+                }
+                else if (t.name == "HiddenPlateTrigger")
+                {
+                    foreach (var mr in t.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr != null && mr.enabled)
+                        {
+                            mr.enabled = false;
+                            EditorUtility.SetDirty(mr);
+                            hiddenTriggersClean++;
+                        }
+                    }
+                }
+            }
+
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(active);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(active);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Chapter2SnowObstaclesTool] Upgrade Ch1 Design selesai: Coins={coinsUpgraded}, Plates={platesUpgraded}, HiddenTriggersCleaned={hiddenTriggersClean}");
+        }
+
         [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Rebuild All Adventure Zones Only (0..4)", priority = 20)]
         public static void RebuildAllAdventureZonesMenu()
         {
@@ -1135,6 +1184,7 @@ namespace PolyAndOlly.EditorTools
             {
                 var trigBtn = CreateSlamButtonActor(root.transform, "HiddenPlateTrigger", platePos, true, palette);
                 trigBtn.transform.localScale = Vector3.one * 0.6f;
+                DisableSlamMeshRenderers(trigBtn.gameObject);
                 UnityEventTools.AddVoidPersistentListener(trigBtn.OnButtonPressed, customActivateTarget.Activate);
                 return;
             }
@@ -1156,6 +1206,7 @@ namespace PolyAndOlly.EditorTools
 
                 var trigBtn = CreateSlamButtonActor(root.transform, "HiddenPlateTrigger", platePos, true, palette);
                 trigBtn.transform.localScale = Vector3.one * 0.6f;
+                DisableSlamMeshRenderers(trigBtn.gameObject);
                 UnityEventTools.AddVoidPersistentListener(trigBtn.OnButtonPressed, slideAnim.Activate);
                 return;
             }
@@ -1510,22 +1561,22 @@ namespace PolyAndOlly.EditorTools
             var rim = GameObject.CreatePrimitive(PrimitiveType.Cube);
             rim.name = "PlateRim";
             rim.transform.SetParent(root.transform, false);
-            rim.transform.localPosition = new Vector3(0f, -0.04f, 0f);
-            rim.transform.localScale = new Vector3(2.6f, 0.28f, 2.6f);
+            rim.transform.localPosition = Vector3.zero;
+            rim.transform.localScale = new Vector3(2.4f, 0.14f, 2.4f);
             UnityEngine.Object.DestroyImmediate(rim.GetComponent<Collider>());
-            rim.GetComponent<Renderer>().sharedMaterial = stoneMat;
+            if (stoneMat != null) rim.GetComponent<Renderer>().sharedMaterial = stoneMat;
 
             var cap = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cap.name = "PlateCap";
             cap.transform.SetParent(root.transform, false);
-            cap.transform.localPosition = new Vector3(0f, 0.14f, 0f);
-            cap.transform.localScale = new Vector3(2.0f, 0.16f, 2.0f);
+            cap.transform.localPosition = new Vector3(0f, 0.10f, 0f);
+            cap.transform.localScale = new Vector3(1.9f, 0.14f, 1.9f);
             UnityEngine.Object.DestroyImmediate(cap.GetComponent<Collider>());
-            cap.GetComponent<Renderer>().sharedMaterial = new Material(glowMat);
+            if (glowMat != null) cap.GetComponent<Renderer>().sharedMaterial = new Material(glowMat);
 
             var lbl = new GameObject("Icon");
             lbl.transform.SetParent(cap.transform, false);
-            lbl.transform.localPosition = new Vector3(0f, 0.62f, 0f);
+            lbl.transform.localPosition = new Vector3(0f, 0.60f, 0f);
             lbl.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             var tmp = lbl.AddComponent<TextMeshPro>();
             tmp.text = icon;
@@ -1534,6 +1585,9 @@ namespace PolyAndOlly.EditorTools
             tmp.color = Color.white;
             tmp.rectTransform.sizeDelta = new Vector2(2f, 2f);
 
+            Material overrideGlow = (glowMat != null && glowMat.name.Contains("Violet")) ? glowMat : null;
+            ApplyChapter1PlateStyle(root.transform, overrideGlow);
+
             return new SimpleSymbolPlatePuzzle.PlateSlot
             {
                 plateRoot = root.transform,
@@ -1541,6 +1595,146 @@ namespace PolyAndOlly.EditorTools
                 visualCap = cap.transform,
                 symbolLabel = icon
             };
+        }
+
+        private static void DisableSlamMeshRenderers(GameObject go)
+        {
+            if (go == null) return;
+            foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (mr != null) mr.enabled = false;
+            }
+        }
+
+        internal static void ApplyChapter1CoinStyle(GameObject coin)
+        {
+            if (coin == null) return;
+
+            Mesh starMesh = LoadFirstFbxMesh("Assets/TearawayJungleKit/MechanicsKit/Models/M_Ch1_StarCoin.fbx");
+            Material goldMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Chapter1/Expansion/Mat_Origami_GoldGlow.mat");
+            Material limeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/TearawayJungleKit/Materials/Mat_J_Leaf_Lime.mat");
+
+            if (starMesh != null)
+            {
+                var mf = GetOrAdd<MeshFilter>(coin);
+                mf.sharedMesh = starMesh;
+            }
+
+            var mr = GetOrAdd<MeshRenderer>(coin);
+            if (starMesh != null && starMesh.subMeshCount >= 2 && goldMat != null && limeMat != null)
+            {
+                mr.sharedMaterials = new[] { goldMat, limeMat };
+            }
+            else if (goldMat != null)
+            {
+                mr.sharedMaterials = new[] { goldMat };
+            }
+
+            coin.transform.localScale = new Vector3(0.65f, 0.10f, 0.65f);
+
+            // Tambahkan SphereCollider dulu sebelum menghapus CapsuleCollider agar [RequireComponent(typeof(Collider))] terpenuhi.
+            var sc = GetOrAdd<SphereCollider>(coin);
+            sc.isTrigger = true;
+            sc.radius = 0.8f;
+            sc.center = Vector3.zero;
+
+            foreach (var col in coin.GetComponents<Collider>())
+            {
+                if (col != null && !(col is SphereCollider))
+                {
+                    UnityEngine.Object.DestroyImmediate(col);
+                }
+            }
+
+            EditorUtility.SetDirty(coin);
+        }
+
+        internal static void ApplyChapter1PlateStyle(Transform plateRoot, Material capGlowOverride = null)
+        {
+            if (plateRoot == null) return;
+
+            Mesh rimMesh = LoadFirstFbxMesh("Assets/TearawayJungleKit/MechanicsKit/Models/M_Ch1_SymbolPlate_Rim.fbx");
+            Mesh capMesh = LoadFirstFbxMesh("Assets/TearawayJungleKit/MechanicsKit/Models/M_Ch1_SymbolPlate_Cap.fbx");
+
+            Material mossMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/TearawayJungleKit/Materials/Mat_J_Stone_Moss.mat");
+            Material grassMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/TearawayJungleKit/Materials/Mat_J_Grass_Mid.mat");
+            Material barkMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/TearawayJungleKit/Materials/Mat_J_Kraft_Bark.mat");
+            Material ch1Gold = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Chapter1/Expansion/Mat_Origami_GoldGlow.mat");
+            Material ch1Cyan = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Chapter1/Expansion/Mat_Origami_CyanGlow.mat");
+
+            Transform rim = plateRoot.Find("PlateRim");
+            if (rim != null)
+            {
+                rim.localPosition = Vector3.zero;
+                rim.localRotation = Quaternion.identity;
+                rim.localScale = new Vector3(2.40f, 0.14f, 2.40f);
+                foreach (var c in rim.GetComponents<Collider>()) UnityEngine.Object.DestroyImmediate(c);
+
+                if (rimMesh != null) GetOrAdd<MeshFilter>(rim.gameObject).sharedMesh = rimMesh;
+                var rimMr = GetOrAdd<MeshRenderer>(rim.gameObject);
+                if (mossMat != null && grassMat != null && barkMat != null)
+                {
+                    rimMr.sharedMaterials = new[] { mossMat, grassMat, barkMat };
+                }
+                EditorUtility.SetDirty(rim.gameObject);
+            }
+
+            Transform cap = plateRoot.Find("PlateCap");
+            if (cap != null)
+            {
+                cap.localPosition = new Vector3(0f, 0.10f, 0f);
+                cap.localRotation = Quaternion.identity;
+                cap.localScale = new Vector3(1.90f, 0.14f, 1.90f);
+                foreach (var c in cap.GetComponents<Collider>()) UnityEngine.Object.DestroyImmediate(c);
+
+                if (capMesh != null) GetOrAdd<MeshFilter>(cap.gameObject).sharedMesh = capMesh;
+                var capMr = GetOrAdd<MeshRenderer>(cap.gameObject);
+
+                Transform iconTf = cap.Find("Icon");
+                string iconStr = string.Empty;
+                if (iconTf != null)
+                {
+                    iconTf.localPosition = new Vector3(0f, 0.60f, 0f);
+                    iconTf.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    iconTf.localScale = Vector3.one;
+                    var tmp = iconTf.GetComponent<TextMeshPro>();
+                    if (tmp != null) iconStr = tmp.text ?? string.Empty;
+                    EditorUtility.SetDirty(iconTf.gameObject);
+                }
+
+                Material existingCapMat = capMr.sharedMaterial;
+                Material chosenCapMat = capGlowOverride;
+                if (chosenCapMat == null)
+                {
+                    if (existingCapMat != null && existingCapMat.name.Contains("Violet"))
+                    {
+                        chosenCapMat = existingCapMat;
+                    }
+                    else if (iconStr.Contains("■") || (existingCapMat != null && existingCapMat.name.Contains("Gold")))
+                    {
+                        chosenCapMat = ch1Gold != null ? ch1Gold : existingCapMat;
+                    }
+                    else
+                    {
+                        chosenCapMat = ch1Cyan != null ? ch1Cyan : existingCapMat;
+                    }
+                }
+                if (chosenCapMat != null) capMr.sharedMaterials = new[] { chosenCapMat };
+                EditorUtility.SetDirty(cap.gameObject);
+            }
+
+            EditorUtility.SetDirty(plateRoot.gameObject);
+        }
+
+        private static Mesh LoadFirstFbxMesh(string assetPath)
+        {
+            Mesh m = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (m != null) return m;
+            foreach (UnityEngine.Object sub in AssetDatabase.LoadAllAssetsAtPath(assetPath))
+            {
+                if (sub is Mesh sm) return sm;
+            }
+            return null;
         }
 
         private static TextMeshPro CreateSimpleSign(Transform parent, string name, Vector3 pos, Quaternion rot, string text, Dictionary<string, Material> palette)
