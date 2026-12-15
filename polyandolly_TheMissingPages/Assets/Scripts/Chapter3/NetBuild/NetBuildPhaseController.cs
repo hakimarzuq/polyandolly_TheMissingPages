@@ -46,6 +46,9 @@ namespace Chapter3.NetBuild
         [SerializeField] private Transform checkpointPhase2Start;
         [SerializeField] private Transform checkpointPhase3Start;
         [SerializeField] private GameObject portalToChapter4;
+        [SerializeField] private PolyAndOlly.ChapterFlow.ChapterPaperFragmentPickup paperFragmentReward;
+        [SerializeField] private PolyAndOlly.ChapterFlow.ChapterPortalGate portalGateToChapter4;
+        [SerializeField] private GameObject castleExitGateToAdv3;
 
         [Header("NPC Pemandu per Fase")]
         [SerializeField] private TutorialNpc npcPhase1;
@@ -82,7 +85,14 @@ namespace Chapter3.NetBuild
             if (minigameController == null) minigameController = FindFirstObjectByType<NetBuildMinigame>();
             if (checklistHUD == null) checklistHUD = FindFirstObjectByType<NetBuildChecklistHUD>();
 
-            if (portalToChapter4 != null)
+            if (portalGateToChapter4 != null)
+            {
+                bool alreadyCollected = paperFragmentReward != null &&
+                                        PolyAndOlly.Core.SaveService.HasCollectedPaperFragment(paperFragmentReward.FragmentId);
+                if (alreadyCollected) portalGateToChapter4.ActivatePortalImmediate();
+                else portalGateToChapter4.SetDormantImmediate();
+            }
+            else if (portalToChapter4 != null)
             {
                 portalToChapter4.SetActive(false);
             }
@@ -635,7 +645,18 @@ namespace Chapter3.NetBuild
         {
             Debug.Log($"<color=green>[NetBuildPhaseController]</color> Struktur Fase {currentPhaseIndex + 1} SELESAI!");
 
-            if (currentPhaseIndex == 2 || (castleBuilderPhase3 != null && castleBuilderPhase3.IsCompleted))
+            var activeBuilder = GetStructureBuilder(currentPhaseIndex);
+            bool isCastlePhase = currentPhaseIndex == 2 || (castleBuilderPhase3 != null && castleBuilderPhase3.IsCompleted);
+
+            if (activeBuilder != null && activeBuilder.MagicTransform != null)
+            {
+                activeBuilder.MagicTransform.TriggerTransform(activeBuilder, () =>
+                {
+                    if (isCastlePhase)
+                        ActivateCastleDoorPortal();
+                });
+            }
+            else if (isCastlePhase)
             {
                 ActivateCastleDoorPortal();
             }
@@ -645,6 +666,37 @@ namespace Chapter3.NetBuild
 
         private void ActivateCastleDoorPortal()
         {
+            // Mode ekspansi 4.960m: buka gerbang belakang istana menuju Adv 3 (potongan kertas & portal berada di Altar Puncak)
+            if (castleExitGateToAdv3 != null)
+            {
+                castleExitGateToAdv3.SetActive(false);
+                Debug.Log("<color=green>[NetBuildPhaseController]</color> Gerbang belakang Istana menuju Adv 3 TELAH TERBUKA!");
+                return;
+            }
+
+            // Mode loop Potongan Kertas -> Portal Aktif: jangan aktifkan portal sebelum potongan kertas diambil!
+            if (paperFragmentReward != null)
+            {
+                if (PolyAndOlly.Core.SaveService.HasCollectedPaperFragment(paperFragmentReward.FragmentId))
+                {
+                    if (portalGateToChapter4 != null) portalGateToChapter4.ActivatePortalImmediate();
+                }
+                else
+                {
+                    if (portalGateToChapter4 != null) portalGateToChapter4.SetDormantImmediate();
+                    paperFragmentReward.RevealFragment();
+                    Debug.Log("<color=green>[NetBuildPhaseController]</color> Istana selesai! Potongan kertas muncul — ambil [X]/[E] untuk mengaktifkan portal Ch. 4!");
+                }
+                return;
+            }
+
+            if (portalGateToChapter4 != null)
+            {
+                portalGateToChapter4.ActivatePortal();
+                return;
+            }
+
+            // Fallback perilaku lama jika referensi baru belum di-assign
             if (portalToChapter4 == null)
             {
                 portalToChapter4 = GameObject.Find("Portal_To_SC_Chapter4-Revisi");
@@ -698,7 +750,8 @@ namespace Chapter3.NetBuild
             }
             else if (currentPhaseIndex == 2)
             {
-                ActivateCastleDoorPortal();
+                if (castleBuilderPhase3 == null || castleBuilderPhase3.MagicTransform == null)
+                    ActivateCastleDoorPortal();
             }
         }
 

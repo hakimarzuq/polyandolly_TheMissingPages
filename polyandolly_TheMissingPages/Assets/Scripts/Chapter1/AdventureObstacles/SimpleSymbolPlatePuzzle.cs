@@ -57,6 +57,7 @@ namespace Chapter1.AdventureObstacles
 
         public bool IsSolved => _isSolved;
         public int SequenceProgress => _seqIndex;
+        public UnityEvent OnSolved => onSolved ?? (onSolved = new UnityEvent());
 
         public void Configure(
             bool simultaneousCoop,

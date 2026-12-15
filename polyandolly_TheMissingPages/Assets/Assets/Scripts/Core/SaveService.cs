@@ -12,6 +12,7 @@ namespace PolyAndOlly.Core
         public int checkpointIndex = 0;
         public string timestamp = "";
         public System.Collections.Generic.List<string> unlockedJournalIds = new System.Collections.Generic.List<string>();
+        public System.Collections.Generic.List<string> collectedPaperFragmentIds = new System.Collections.Generic.List<string>();
     }
 
     /// <summary>
@@ -83,6 +84,9 @@ namespace PolyAndOlly.Core
                     timestamp = DateTime.UtcNow.ToString("o"),
                     unlockedJournalIds = existing != null && existing.unlockedJournalIds != null
                         ? new System.Collections.Generic.List<string>(existing.unlockedJournalIds)
+                        : new System.Collections.Generic.List<string>(),
+                    collectedPaperFragmentIds = existing != null && existing.collectedPaperFragmentIds != null
+                        ? new System.Collections.Generic.List<string>(existing.collectedPaperFragmentIds)
                         : new System.Collections.Generic.List<string>()
                 };
 
@@ -91,6 +95,45 @@ namespace PolyAndOlly.Core
             catch (Exception ex)
             {
                 Debug.LogError($"[SaveService] Failed to write save file: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Checks whether a specific chapter paper fragment has already been collected.
+        /// </summary>
+        public static bool HasCollectedPaperFragment(string fragmentId)
+        {
+            if (string.IsNullOrWhiteSpace(fragmentId)) return false;
+            var data = Load();
+            if (data == null || data.collectedPaperFragmentIds == null) return false;
+            return data.collectedPaperFragmentIds.Contains(fragmentId);
+        }
+
+        /// <summary>
+        /// Persists a collected chapter paper fragment ID without losing checkpoint or journal progress.
+        /// </summary>
+        public static bool MarkPaperFragmentCollected(string fragmentId)
+        {
+            if (string.IsNullOrWhiteSpace(fragmentId)) return false;
+            try
+            {
+                var existing = Load();
+                var data = existing ?? new SaveData();
+                if (data.unlockedJournalIds == null)
+                    data.unlockedJournalIds = new System.Collections.Generic.List<string>();
+                if (data.collectedPaperFragmentIds == null)
+                    data.collectedPaperFragmentIds = new System.Collections.Generic.List<string>();
+
+                if (data.collectedPaperFragmentIds.Contains(fragmentId))
+                    return true;
+
+                data.collectedPaperFragmentIds.Add(fragmentId);
+                return SaveCurrentSaveData(data);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[SaveService] Failed to mark paper fragment '{fragmentId}': {ex.Message}");
                 return false;
             }
         }
