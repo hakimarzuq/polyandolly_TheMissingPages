@@ -22,7 +22,7 @@ namespace Chapter1.Common
         [Header("Detection")]
         [Tooltip("Tag pemain yang memicu transisi.")]
         [SerializeField] private string playerTag = "Player";
-        [SerializeField] private bool requireBothPlayers = false;
+        [SerializeField] private bool requireBothPlayers = true;
 
         [Header("Settings")]
         [Tooltip("Waktu jeda (detik) sebelum scene berganti (untuk memutar suara/efek transisi).")]
@@ -33,6 +33,7 @@ namespace Chapter1.Common
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip transitionSound;
         [SerializeField] private GameObject activePortalEffect;
+        [SerializeField] private TMPro.TMP_Text statusLabel;
 
         private bool _isTransitioning;
         private float _fadeAlpha = 0f;
@@ -48,6 +49,60 @@ namespace Chapter1.Common
         }
 
         public bool IsTransitioning => _isTransitioning;
+        public bool RequireBothPlayers { get => requireBothPlayers; set { requireBothPlayers = value; RefreshStatusLabel(); } }
+        public int PlayersInsideCount => _playersInTrigger.Count;
+
+        public void SetStatusLabel(TMPro.TMP_Text label)
+        {
+            statusLabel = label;
+            RefreshStatusLabel();
+        }
+
+        public void ResetTriggerState()
+        {
+            _playersInTrigger.Clear();
+            _isTransitioning = false;
+            _fadeAlpha = 0f;
+            _bannerText = "";
+            RefreshStatusLabel();
+        }
+
+        public int GetRequiredPlayerCount()
+        {
+            if (!requireBothPlayers) return 1;
+            var players = FindObjectsByType<PolyAndOlly.Player.BasePlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            int activeCount = players != null ? players.Length : 0;
+            if (activeCount <= 1) return 1; // Solo-safe testing fallback
+            return 2;
+        }
+
+        public void RefreshStatusLabel()
+        {
+            if (statusLabel == null) return;
+            if (_isTransitioning)
+            {
+                statusLabel.text = "<color=#7CFF6B>BERANGKAT!</color>";
+                return;
+            }
+            int required = GetRequiredPlayerCount();
+            int current = Mathf.Min(_playersInTrigger.Count, required);
+            if (required <= 1)
+            {
+                statusLabel.text = "<color=#80E5FF>MASUK PORTAL</color>";
+            }
+            else if (current == 0)
+            {
+                statusLabel.text = "<color=#FFE082>MASUK BERDUA (0/2)</color>";
+            }
+            else if (current < required)
+            {
+                statusLabel.text = $"<color=#FFB74D>MENUNGGU REKAN ({current}/{required})</color>";
+            }
+            else
+            {
+                statusLabel.text = $"<color=#7CFF6B>BERANGKAT! ({current}/{required})</color>";
+            }
+        }
 
         public static bool DoesSceneExist(string sceneName)
         {
@@ -98,6 +153,11 @@ namespace Chapter1.Common
             }
         }
 
+        private void OnEnable()
+        {
+            RefreshStatusLabel();
+        }
+
         private void OnTriggerEnter(Collider other)
         {
             if (_isTransitioning) return;
@@ -105,8 +165,9 @@ namespace Chapter1.Common
             if (IsPlayer(other, out GameObject playerObj))
             {
                 _playersInTrigger.Add(playerObj);
+                RefreshStatusLabel();
 
-                if (!requireBothPlayers || _playersInTrigger.Count >= 2)
+                if (_playersInTrigger.Count >= GetRequiredPlayerCount())
                 {
                     TriggerSceneTransition();
                 }
@@ -118,6 +179,7 @@ namespace Chapter1.Common
             if (IsPlayer(other, out GameObject playerObj))
             {
                 _playersInTrigger.Remove(playerObj);
+                RefreshStatusLabel();
             }
         }
 
@@ -157,6 +219,7 @@ namespace Chapter1.Common
         private IEnumerator TransitionRoutine(string overrideSceneName = null)
         {
             _isTransitioning = true;
+            RefreshStatusLabel();
             string destScene = !string.IsNullOrEmpty(overrideSceneName) ? overrideSceneName : targetSceneName;
             destScene = ResolveNextSceneName(destScene);
 
@@ -191,8 +254,9 @@ namespace Chapter1.Common
 
             yield return new WaitForSecondsRealtime(0.35f);
 
-            // Simpan checkpoint awal di scene tujuan
+            // Simpan checkpoint awal di scene tujuan & tandai animasi keluar portal
             SaveService.SaveCheckpoint(destScene, 0);
+            PolyAndOlly.ChapterFlow.ChapterPortalArrivalIntro.MarkPendingPortalArrival(destScene);
 
             SceneManager.LoadScene(destScene);
         }

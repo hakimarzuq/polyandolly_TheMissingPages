@@ -47,8 +47,12 @@ namespace Chapter3.NetBuild
         [Header("Ghost Hologram Material")]
         [SerializeField] private Material ghostMaterial;
 
+        [Header("Magic Monument Transform")]
+        [SerializeField] private NetBuildMagicTransform magicTransform;
+
         public string StructureName => structureName;
         public List<StructureSlot> Slots => slots;
+        public NetBuildMagicTransform MagicTransform => magicTransform;
         public int TotalSlots => slots.Count;
         public int FilledCount
         {

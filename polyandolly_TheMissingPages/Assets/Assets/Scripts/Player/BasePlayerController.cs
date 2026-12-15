@@ -154,6 +154,21 @@ namespace PolyAndOlly.Player
         [Tooltip("When true, character is currently riding or operating a vehicle (e.g. Pig Ride or Catapult Driver).")]
         [SerializeField] protected bool isMountedVehicle = false;
 
+        private float _knockbackStunTimer = 0f;
+        public bool IsKnockedBack => _knockbackStunTimer > 0f;
+
+        /// <summary>
+        /// Applies an external radial knockback launch while briefly suspending horizontal movement damping
+        /// so the player visibly flies through the air instead of braking on the very next FixedUpdate.
+        /// </summary>
+        public virtual void ApplyKnockback(Vector3 launchVelocity, float controlLockDuration = 0.42f)
+        {
+            if (isMountedVehicle) return;
+            _knockbackStunTimer = Mathf.Max(_knockbackStunTimer, Mathf.Max(0f, controlLockDuration));
+            isGrounded = false;
+            SetLinearVelocity(launchVelocity);
+        }
+
         public bool IsMovementLocked
         {
             get => isMovementLocked;
@@ -1213,6 +1228,20 @@ namespace PolyAndOlly.Player
 
         protected virtual void HandleMovement()
         {
+            if (_knockbackStunTimer > 0f)
+            {
+                _knockbackStunTimer = Mathf.Max(0f, _knockbackStunTimer - Time.fixedDeltaTime);
+                if (!isMountedVehicle)
+                {
+                    // Preserve knockback arc momentum (only tiny air drag) instead of overriding with player speed/decel
+                    Vector3 kbVel = GetLinearVelocity();
+                    Vector3 kbHoriz = new Vector3(kbVel.x, 0f, kbVel.z);
+                    kbHoriz = Vector3.MoveTowards(kbHoriz, Vector3.zero, 2.8f * Time.fixedDeltaTime);
+                    SetLinearVelocity(new Vector3(kbHoriz.x, kbVel.y, kbHoriz.z));
+                    return;
+                }
+            }
+
             if (isMovementLocked || isMountedVehicle)
             {
                 Vector3 lockedVel = GetLinearVelocity();
