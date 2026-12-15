@@ -25,7 +25,8 @@ namespace Chapter1.AdventureObstacles
         private bool _isWaitingAtEnd = false;
         private float _waitTimer = 0f;
         private bool _journeyActive = false;
-        private readonly HashSet<Rigidbody> _riders = new HashSet<Rigidbody>();
+        private readonly HashSet<BasePlayerController> _riders = new HashSet<BasePlayerController>();
+        private readonly HashSet<BasePlayerController> _prevRiders = new HashSet<BasePlayerController>();
         private AudioSource _waterLoopSource;
 
         public void Configure(Vector3 offset, float moveSpeed, TextMeshPro label)
@@ -77,6 +78,7 @@ namespace Chapter1.AdventureObstacles
                 else
                 {
                     if (_waterLoopSource != null && _waterLoopSource.isPlaying) _waterLoopSource.Stop();
+                    ClearAllRiderVelocities();
                     return;
                 }
             }
@@ -84,6 +86,7 @@ namespace Chapter1.AdventureObstacles
             if (_isWaitingAtEnd)
             {
                 if (_waterLoopSource != null && _waterLoopSource.isPlaying) _waterLoopSource.Stop();
+                ClearAllRiderVelocities();
                 _waitTimer += Time.fixedDeltaTime;
                 if (_waitTimer >= endPauseSeconds)
                 {
@@ -102,19 +105,18 @@ namespace Chapter1.AdventureObstacles
                 return;
             }
 
-            Vector3 prev = transform.position;
+            Vector3 prev = _rb.position;
             Vector3 next = Vector3.MoveTowards(prev, _targetPos, speed * Time.fixedDeltaTime);
             Vector3 delta = next - prev;
 
-            transform.position = next;
-            _rb.position = next;
+            _rb.MovePosition(next);
 
-            foreach (var r in _riders)
+            Vector3 platformVel = Time.fixedDeltaTime > 0.0001f ? (delta / Time.fixedDeltaTime) : Vector3.zero;
+            foreach (var p in _riders)
             {
-                if (r != null && !r.isKinematic)
+                if (p != null)
                 {
-                    r.position += delta;
-                    r.transform.position += delta;
+                    p.SetActivePlatformVelocity(platformVel);
                 }
             }
 
@@ -122,6 +124,18 @@ namespace Chapter1.AdventureObstacles
             {
                 _isWaitingAtEnd = true;
                 _waitTimer = 0f;
+                ClearAllRiderVelocities();
+            }
+        }
+
+        private void ClearAllRiderVelocities()
+        {
+            foreach (var p in _riders)
+            {
+                if (p != null && p.ActivePlatformVelocity.sqrMagnitude > 0.001f)
+                {
+                    p.SetActivePlatformVelocity(Vector3.zero);
+                }
             }
         }
 
@@ -129,9 +143,12 @@ namespace Chapter1.AdventureObstacles
 
         private void DetectRiders()
         {
+            _prevRiders.Clear();
+            foreach (var p in _riders) _prevRiders.Add(p);
+
             _riders.Clear();
-            Vector3 half = new Vector3(3.2f, 1.2f, 3.2f);
-            int hitCount = Physics.OverlapBoxNonAlloc(transform.position + Vector3.up * 0.8f, half, _overlapBuffer, transform.rotation);
+            Vector3 half = new Vector3(3.2f, 1.4f, 3.2f);
+            int hitCount = Physics.OverlapBoxNonAlloc(transform.position + Vector3.up * 0.9f, half, _overlapBuffer, transform.rotation);
             for (int i = 0; i < hitCount; i++)
             {
                 var hit = _overlapBuffer[i];
@@ -139,8 +156,15 @@ namespace Chapter1.AdventureObstacles
                 var p = hit.GetComponent<BasePlayerController>() ?? hit.GetComponentInParent<BasePlayerController>();
                 if (p != null)
                 {
-                    Rigidbody rb = p.RigidbodyComponent ?? p.GetComponent<Rigidbody>();
-                    if (rb != null) _riders.Add(rb);
+                    _riders.Add(p);
+                }
+            }
+
+            foreach (var oldP in _prevRiders)
+            {
+                if (oldP != null && !_riders.Contains(oldP))
+                {
+                    oldP.ClearPlatformVelocity();
                 }
             }
         }
@@ -149,10 +173,8 @@ namespace Chapter1.AdventureObstacles
         {
             hasPoly = false;
             hasOlly = false;
-            foreach (var rb in _riders)
+            foreach (var ctrl in _riders)
             {
-                if (rb == null) continue;
-                var ctrl = rb.GetComponent<BasePlayerController>();
                 if (ctrl == null) continue;
                 if (ctrl.Type == PlayerType.Poly) hasPoly = true;
                 else if (ctrl.Type == PlayerType.Olly) hasOlly = true;

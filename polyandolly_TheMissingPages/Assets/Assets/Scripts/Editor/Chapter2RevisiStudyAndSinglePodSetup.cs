@@ -23,6 +23,45 @@ namespace PolyAndOlly.EditorTools
         public const string Materi1Path = "Assets/Assets/Prefabs/materi/ch_2/bangunruang_1.jpg";
         public const string Materi2Path = "Assets/Assets/Prefabs/materi/ch_2/bangunruang_2.jpg";
 
+        [MenuItem("Tools/Poly & Olly/Chapter 2: Upgrade PhaseStudyCircle to Ch1 Design (Non-Destructive)", priority = 19)]
+        public static void UpgradeChapter2StudyCirclesNonDestructive()
+        {
+            CreateOrUpdateStudyCirclePrefab();
+
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.path != ScenePath && File.Exists(ScenePath))
+            {
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+
+            int updated = 0;
+            foreach (var gate in UnityEngine.Object.FindObjectsByType<PhaseCheckpointGateController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (gate == null || gate.gameObject.scene != scene) continue;
+                if (PrefabUtility.IsPartOfPrefabInstance(gate.gameObject))
+                {
+                    foreach (Transform child in gate.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (child.name == "DiscMesh" || child.name == "GlowRing" || child.name == "StonePedestal_Rim")
+                        {
+                            var mf = child.GetComponent<MeshFilter>();
+                            var mr = child.GetComponent<MeshRenderer>();
+                            if (mf != null) PrefabUtility.RevertPropertyOverride(new SerializedObject(mf).FindProperty("m_Mesh"), InteractionMode.AutomatedAction);
+                            if (mr != null) PrefabUtility.RevertPropertyOverride(new SerializedObject(mr).FindProperty("m_Materials"), InteractionMode.AutomatedAction);
+                        }
+                    }
+                }
+                ApplyChapter1DesignToStudyCircle(gate.gameObject);
+                EditorUtility.SetDirty(gate.gameObject);
+                updated++;
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"<color=green>[Chapter2RevisiSetup]</color> Upgrade PhaseStudyCircle non-destruktif selesai: {updated} objek di {ScenePath}");
+        }
+
         [MenuItem("Tools/Poly & Olly/Chapter 2: Apply Study Circles & Single Pod Middle Lane", priority = 18)]
         public static void ApplyAll()
         {
@@ -44,7 +83,20 @@ namespace PolyAndOlly.EditorTools
                 Directory.CreateDirectory(PrefabDir);
             }
 
-            GameObject root = new GameObject("PhaseStudyCircle_System");
+            GameObject root;
+            bool loadedExisting = File.Exists(StudyCirclePrefabPath);
+            if (loadedExisting)
+            {
+                root = PrefabUtility.LoadPrefabContents(StudyCirclePrefabPath);
+                ApplyChapter1DesignToStudyCircle(root);
+                GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, StudyCirclePrefabPath);
+                PrefabUtility.UnloadPrefabContents(root);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"<color=green>[Chapter2RevisiSetup]</color> Prefab berhasil diperbarui ke gaya Chapter 1: {StudyCirclePrefabPath}");
+                return saved;
+            }
+
+            root = new GameObject("PhaseStudyCircle_System");
 
             // Lingkaran Kiri (Poly - Cyan)
             CheckpointCircleZone padLeft = CreateCirclePad(root.transform, "CirclePad_Left", new Vector3(-2.5f, 0.02f, 0f), new Color(0.1f, 0.85f, 1.0f));
@@ -58,9 +110,113 @@ namespace PolyAndOlly.EditorTools
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, StudyCirclePrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
+            AssetDatabase.SaveAssets();
 
             Debug.Log($"<color=green>[Chapter2RevisiSetup]</color> Prefab berhasil dibuat/disimpan di: {StudyCirclePrefabPath}");
             return prefab;
+        }
+
+        public static void ApplyChapter1DesignToStudyCircle(GameObject circleRoot)
+        {
+            if (circleRoot == null) return;
+            StyleSinglePadToChapter1(circleRoot.transform.Find("CirclePad_Left"), "CirclePad_Left", new Color(0.1f, 0.85f, 1.0f));
+            StyleSinglePadToChapter1(circleRoot.transform.Find("CirclePad_Right"), "CirclePad_Right", new Color(1.0f, 0.65f, 0.1f));
+        }
+
+        private static void StyleSinglePadToChapter1(Transform padTf, string padName, Color padColor)
+        {
+            if (padTf == null) return;
+
+            Mesh pedestalMesh = LoadFirstMesh("Assets/TearawayJungleKit/MechanicsKit/Models/M_Ch1_CirclePad_Pedestal.fbx");
+            Mesh glowRingMesh = LoadFirstMesh("Assets/TearawayJungleKit/MechanicsKit/Models/M_Ch1_CirclePad_GlowRing.fbx");
+            Material sandDkMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/TearawayJungleKit/Materials/Mat_J_Temple_SandDk.mat");
+            Material stoneDarkMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Chapter1/StoneTheme/Mat_Stone_BlockDark.mat");
+
+            Material discMat = EnsurePersistentStudyMat($"Mat_{padName}", new Color(padColor.r * 0.35f, padColor.g * 0.35f, padColor.b * 0.35f), isGlow: false);
+            Material ringMat = EnsurePersistentStudyMat($"Mat_Ring_{padName}", padColor, isGlow: true);
+
+            Transform discTf = padTf.Find("DiscMesh");
+            if (discTf != null)
+            {
+                discTf.localPosition = Vector3.zero;
+                discTf.localRotation = Quaternion.identity;
+                discTf.localScale = new Vector3(2.40f, 0.03f, 2.40f);
+                if (pedestalMesh != null) GetOrAddComponent<MeshFilter>(discTf.gameObject).sharedMesh = pedestalMesh;
+                var dMr = GetOrAddComponent<MeshRenderer>(discTf.gameObject);
+                dMr.sharedMaterials = sandDkMat != null ? new[] { discMat, sandDkMat } : new[] { discMat };
+                EditorUtility.SetDirty(discTf.gameObject);
+            }
+
+            Renderer ringRend = null;
+            Transform ringTf = padTf.Find("GlowRing");
+            if (ringTf != null)
+            {
+                ringTf.localPosition = new Vector3(0f, 0.02f, 0f);
+                ringTf.localRotation = Quaternion.identity;
+                ringTf.localScale = new Vector3(2.60f, 0.02f, 2.60f);
+                if (glowRingMesh != null) GetOrAddComponent<MeshFilter>(ringTf.gameObject).sharedMesh = glowRingMesh;
+                ringRend = GetOrAddComponent<MeshRenderer>(ringTf.gameObject);
+                ringRend.sharedMaterials = new[] { ringMat };
+                EditorUtility.SetDirty(ringTf.gameObject);
+            }
+
+            Transform rimTf = padTf.Find("StonePedestal_Rim");
+            if (rimTf == null)
+            {
+                var rimGo = new GameObject("StonePedestal_Rim");
+                rimGo.transform.SetParent(padTf, false);
+                rimTf = rimGo.transform;
+            }
+            rimTf.localPosition = new Vector3(0f, -0.02f, 0f);
+            rimTf.localRotation = Quaternion.identity;
+            rimTf.localScale = new Vector3(2.75f, 0.04f, 2.75f);
+            foreach (var col in rimTf.GetComponents<Collider>()) UnityEngine.Object.DestroyImmediate(col);
+            if (pedestalMesh != null) GetOrAddComponent<MeshFilter>(rimTf.gameObject).sharedMesh = pedestalMesh;
+            var rimMr = GetOrAddComponent<MeshRenderer>(rimTf.gameObject);
+            if (stoneDarkMat != null && sandDkMat != null)
+                rimMr.sharedMaterials = new[] { stoneDarkMat, sandDkMat };
+            else if (stoneDarkMat != null)
+                rimMr.sharedMaterials = new[] { stoneDarkMat };
+            EditorUtility.SetDirty(rimTf.gameObject);
+
+            var zone = padTf.GetComponent<CheckpointCircleZone>();
+            if (zone != null && ringRend != null)
+            {
+                zone.ConfigureVisual(ringRend, padColor, new Color(0.2f, 1.0f, 0.35f, 1.0f));
+                EditorUtility.SetDirty(zone);
+            }
+        }
+
+        private static Mesh LoadFirstMesh(string assetPath)
+        {
+            Mesh m = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (m != null) return m;
+            foreach (var sub in AssetDatabase.LoadAllAssetsAtPath(assetPath))
+            {
+                if (sub is Mesh sm) return sm;
+            }
+            return null;
+        }
+
+        private static T GetOrAddComponent<T>(GameObject go) where T : Component
+        {
+            T comp = go.GetComponent<T>();
+            return comp != null ? comp : go.AddComponent<T>();
+        }
+
+        private static Material EnsurePersistentStudyMat(string matName, Color color, bool isGlow)
+        {
+            string matDir = $"{PrefabDir}/Materials";
+            if (!Directory.Exists(matDir)) Directory.CreateDirectory(matDir);
+            string path = $"{matDir}/{matName}.mat";
+            Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null) return existing;
+
+            Material created = isGlow
+                ? CreateUnlitGlowMaterial(matName, color)
+                : CreateLitColorMaterial(matName, color, 0.25f, 0.0f);
+            AssetDatabase.CreateAsset(created, path);
+            return created;
         }
 
         private static CheckpointCircleZone CreateCirclePad(Transform parent, string name, Vector3 localPos, Color padColor)
@@ -73,28 +229,13 @@ namespace PolyAndOlly.EditorTools
             GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             disc.name = "DiscMesh";
             disc.transform.SetParent(padGO.transform, false);
-            disc.transform.localPosition = Vector3.zero;
-            disc.transform.localScale = new Vector3(2.4f, 0.03f, 2.4f);
-
-            Collider discCol = disc.GetComponent<Collider>();
-            if (discCol != null) UnityEngine.Object.DestroyImmediate(discCol);
-
-            Material discMat = CreateLitColorMaterial($"Mat_{name}", new Color(padColor.r * 0.35f, padColor.g * 0.35f, padColor.b * 0.35f), 0.25f, 0.0f);
-            disc.GetComponent<Renderer>().sharedMaterial = discMat;
+            UnityEngine.Object.DestroyImmediate(disc.GetComponent<Collider>());
 
             // Ring Neon di Pinggir Lingkaran
             GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ring.name = "GlowRing";
             ring.transform.SetParent(padGO.transform, false);
-            ring.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-            ring.transform.localScale = new Vector3(2.6f, 0.02f, 2.6f);
-
-            Collider ringCol = ring.GetComponent<Collider>();
-            if (ringCol != null) UnityEngine.Object.DestroyImmediate(ringCol);
-
-            Material ringMat = CreateUnlitGlowMaterial($"Mat_Ring_{name}", padColor);
-            Renderer ringRend = ring.GetComponent<Renderer>();
-            ringRend.sharedMaterial = ringMat;
+            UnityEngine.Object.DestroyImmediate(ring.GetComponent<Collider>());
 
             // Trigger Collider untuk Pemain
             BoxCollider triggerCol = padGO.AddComponent<BoxCollider>();
@@ -104,7 +245,7 @@ namespace PolyAndOlly.EditorTools
 
             // INI REVISI DARI DOSEN, JANGAN DIUBAH! (Tanpa tulisan "BERDIRI DI SINI" pada Circle Pad)
             CheckpointCircleZone zone = padGO.AddComponent<CheckpointCircleZone>();
-            zone.ConfigureVisual(ringRend, padColor, new Color(0.2f, 1.0f, 0.35f, 1.0f));
+            StyleSinglePadToChapter1(padGO.transform, name, padColor);
 
             return zone;
         }

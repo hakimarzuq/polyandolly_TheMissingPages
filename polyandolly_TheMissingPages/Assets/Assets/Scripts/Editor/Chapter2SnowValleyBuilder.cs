@@ -40,6 +40,119 @@ namespace PolyAndOlly.EditorTools
             BuildFullSnowForestScene();
         }
 
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Apply Frost Ice & River Side Cliffs (Non-Destructive)", priority = 22)]
+        public static void ApplyFrostIceAndRiverCliffsNonDestructive()
+        {
+            if (EditorApplication.isPlaying) EditorApplication.isPlaying = false;
+
+            var scene = EditorSceneManager.GetActiveScene();
+            if (!scene.IsValid() || scene.path != ScenePath)
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            _palette = Chapter2SnowAtmosphereBuilder.BuildSnowMaterialPalette();
+
+            var envRoot = GameObject.Find("Ch2_Environment_Mainland");
+            Transform envParent = envRoot != null ? envRoot.transform : new GameObject("Ch2_Environment_Mainland").transform;
+
+            var oldRiver = GameObject.Find("Ch2_FrostWater_River");
+            if (oldRiver != null) UnityEngine.Object.DestroyImmediate(oldRiver);
+            InstantiateEnvFbx("Ch2_FrostWater_River", envParent, smartWalkableColliders: false);
+
+            var oldCliffs = GameObject.Find("Ch2_FrostRiver_SideCliffs");
+            if (oldCliffs != null) UnityEngine.Object.DestroyImmediate(oldCliffs);
+            InstantiateEnvFbx("Ch2_FrostRiver_SideCliffs", envParent, smartWalkableColliders: false);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            Debug.Log("<color=#93C5FD><b>[Chapter2SnowValleyBuilder]</b></color> Applied faceted Ch2_FrostWater_River + Ch2_FrostRiver_SideCliffs non-destructively!");
+        }
+
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Apply Wooden Trestle Coasters (Non-Destructive)", priority = 23)]
+        public static void ApplyWoodenTrestleCoastersNonDestructive()
+        {
+            if (EditorApplication.isPlaying) EditorApplication.isPlaying = false;
+
+            var scene = EditorSceneManager.GetActiveScene();
+            if (!scene.IsValid() || scene.path != ScenePath)
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            _palette = Chapter2SnowAtmosphereBuilder.BuildSnowMaterialPalette();
+
+            var envRoot = GameObject.Find("Ch2_Environment_Mainland");
+            Transform envParent = envRoot != null ? envRoot.transform : new GameObject("Ch2_Environment_Mainland").transform;
+
+            string[] coasterVisuals =
+            {
+                "Ch2_Coaster_Fase1", "Ch2_Coaster_Fase1_Pylons",
+                "Ch2_Coaster_Fase2", "Ch2_Coaster_Fase2_Pylons",
+                "Ch2_Coaster_Fase3_A", "Ch2_Coaster_Fase3_A_Pylons",
+                "Ch2_Coaster_Fase3_B", "Ch2_Coaster_Fase3_B_Pylons",
+            };
+            foreach (string cv in coasterVisuals)
+            {
+                var old = GameObject.Find(cv);
+                if (old != null) UnityEngine.Object.DestroyImmediate(old);
+                InstantiateEnvFbx(cv, envParent, smartWalkableColliders: false);
+            }
+
+            foreach (var tr in UnityEngine.Object.FindObjectsByType<CurvedPathTrack>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                tr.SetShowVisualTrackLines(false);
+                EditorUtility.SetDirty(tr);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            Debug.Log("<color=#93C5FD><b>[Chapter2SnowValleyBuilder]</b></color> Applied Wooden Trestle Coasters (solid color) non-destructively!");
+        }
+
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Apply Modular Unmerged Environment (Non-Destructive)", priority = 24)]
+        public static void ApplyModularEnvironmentNonDestructive()
+        {
+            if (EditorApplication.isPlaying) EditorApplication.isPlaying = false;
+
+            var scene = EditorSceneManager.GetActiveScene();
+            if (!scene.IsValid() || scene.path != ScenePath)
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            _palette = Chapter2SnowAtmosphereBuilder.BuildSnowMaterialPalette();
+
+            var envRoot = GameObject.Find("Ch2_Environment_Mainland");
+            Transform envParent = envRoot != null ? envRoot.transform : new GameObject("Ch2_Environment_Mainland").transform;
+
+            string[] modularZones =
+            {
+                "Ch2_Zona0_SnowLanding",
+                "Ch2_Adventure1_WindingPeninsula",
+                "Ch2_IceCavern_GoaEs",
+                "Ch2_IceCavern_Coaster1",
+                "Ch2_Adventure2_WindingRapids",
+                "Ch2_Adventure3_WindingCliffs",
+                "Ch2_Adventure4_WindingDelta",
+            };
+
+            foreach (string zoneName in modularZones)
+            {
+                var old = GameObject.Find(zoneName);
+                int siblingIdx = old != null ? old.transform.GetSiblingIndex() : -1;
+                if (old != null) UnityEngine.Object.DestroyImmediate(old);
+
+                var created = InstantiateEnvFbx(zoneName, envParent, smartWalkableColliders: true);
+                if (created != null && siblingIdx >= 0)
+                    created.transform.SetSiblingIndex(siblingIdx);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            Debug.Log("<color=#93C5FD><b>[Chapter2SnowValleyBuilder]</b></color> Applied modular unmerged environment zones (v4.5 split) non-destructively!");
+        }
+
         public static void BuildFullSnowForestScene()
         {
             if (EditorApplication.isPlaying) EditorApplication.isPlaying = false;
@@ -181,6 +294,7 @@ namespace PolyAndOlly.EditorTools
             }
 
             InstantiateEnvFbx("Ch2_FrostWater_River", parent, smartWalkableColliders: false);
+            InstantiateEnvFbx("Ch2_FrostRiver_SideCliffs", parent, smartWalkableColliders: false);
 
             string[] coasterVisuals =
             {
@@ -222,7 +336,11 @@ namespace PolyAndOlly.EditorTools
                     if (mf.sharedMesh == null) continue;
                     string sub = mf.gameObject.name;
                     // Decorative visual reliefs & Cave Ceiling skip MeshCollider so gameplay & camera never snag!
-                    if (sub.Contains("MossAndReeds") || sub.Contains("FoldedSnowFlaps") || sub.Contains("SnowBlanket") || sub.Contains("IcePatches") || sub.Contains("Ceiling"))
+                    if (sub.Contains("MossAndReeds") || sub.Contains("MossPatch") ||
+                        sub.Contains("FoldedSnowFlaps") || sub.Contains("FoldedSnowFlap") ||
+                        sub.Contains("SnowBlanket") ||
+                        sub.Contains("IcePatches") || sub.Contains("IcePatch") ||
+                        sub.Contains("Ceiling"))
                         continue;
 
                     var mc = Chapter2SnowObstaclesTool.GetOrAdd<MeshCollider>(mf.gameObject);

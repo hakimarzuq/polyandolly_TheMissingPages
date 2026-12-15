@@ -21,6 +21,8 @@ def parse_args():
     parser.add_argument("--output", required=True, help="Destination FBX path")
     parser.add_argument("--root", default="", help="Optional top-level object name to select with its hierarchy")
     parser.add_argument("--collection", default="", help="Optional collection name whose objects should be exported exclusively")
+    parser.add_argument("--center-root", action="store_true", help="Zero root object location in memory before exporting")
+    parser.add_argument("--bake-space", action="store_true", help="Bake Z-forward/Y-up axis transform into mesh vertices (matches export_ch2_snow_kit)")
     parser.add_argument("--dry-run", action="store_true", help="Inspect scene & selection without writing FBX")
     return parser.parse_args(argv)
 
@@ -53,6 +55,9 @@ def main():
         root_obj = bpy.data.objects.get(args.root)
         if root_obj is None:
             raise RuntimeError(f"Root object '{args.root}' not found in '{bpy.data.filepath}'.")
+        if args.center_root:
+            root_obj.location = (0.0, 0.0, 0.0)
+            bpy.context.view_layer.update()
         root_obj.select_set(True)
         selected.append(root_obj.name)
         for child in root_obj.children_recursive:
@@ -89,7 +94,9 @@ def main():
         use_selection=len(selected) > 0,
         apply_unit_scale=True,
         apply_scale_options="FBX_SCALE_ALL",
-        bake_space_transform=False,
+        axis_forward="Z" if args.bake_space else "-Z",
+        axis_up="Y",
+        bake_space_transform=args.bake_space,
         use_mesh_modifiers=True,
         add_leaf_bones=False,
         armature_nodetype="NULL",

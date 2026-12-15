@@ -9,7 +9,13 @@ namespace Chapter1.AdventureObstacles
     /// </summary>
     public class BreakableOrigamiBarrier : MonoBehaviour
     {
+        [SerializeField] private IceBoulderFractureController iceFracture;
         private bool _broken = false;
+
+        private void Awake()
+        {
+            if (iceFracture == null) iceFracture = GetComponent<IceBoulderFractureController>();
+        }
 
         private void OnCollisionEnter(Collision collision)
         {
@@ -30,6 +36,15 @@ namespace Chapter1.AdventureObstacles
             if (poly.CurrentSizeState == PolySizeState.Large)
             {
                 _broken = true;
+                if (iceFracture == null) iceFracture = GetComponent<IceBoulderFractureController>();
+
+                if (iceFracture != null)
+                {
+                    foreach (var c in GetComponents<Collider>()) c.enabled = false;
+                    iceFracture.TriggerFracture(poly.transform.position);
+                    return;
+                }
+
                 if (Application.isPlaying)
                 {
                     PolyAndOlly.Audio.AudioManager.Library?.ch1BreakOrigami?.PlayAt(transform.position, 0.94f);
@@ -47,6 +62,13 @@ namespace Chapter1.AdventureObstacles
         public void ResetBarrier()
         {
             _broken = false;
+            if (iceFracture == null) iceFracture = GetComponent<IceBoulderFractureController>();
+            if (iceFracture != null)
+            {
+                iceFracture.ResetFracture();
+                foreach (var c in GetComponents<Collider>()) c.enabled = true;
+                return;
+            }
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = true;
             foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = true;
         }

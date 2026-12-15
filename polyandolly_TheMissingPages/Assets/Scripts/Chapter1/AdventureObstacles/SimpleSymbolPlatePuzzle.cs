@@ -37,6 +37,7 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private Vector3 solvedLocalEuler;
         [SerializeField] private float moveSpeed = 3.2f;
         [SerializeField] private bool enableTargetColliderOnSolve = false;
+        [SerializeField] private bool playHeavyDoorDropAudio = false;
 
         [Header("Clue Sign & Slots")]
         [SerializeField] private TextMeshPro statusText;
@@ -50,6 +51,9 @@ namespace Chapter1.AdventureObstacles
         private int _seqIndex = 0;
         private float _solveProgress = 0f;
         private float _wrongFlashTimer = 0f;
+        private bool _isHeavyDoorDrop = false;
+        private bool _hasPlayedDoorFallAudio = false;
+        private bool _hasPlayedDoorSlamAudio = false;
 
         public bool IsSolved => _isSolved;
         public int SequenceProgress => _seqIndex;
@@ -85,11 +89,23 @@ namespace Chapter1.AdventureObstacles
 
         private void CacheInitialState()
         {
+            _isHeavyDoorDrop = playHeavyDoorDropAudio;
             if (targetBridge != null)
             {
                 _initialTargetLocalPos = targetBridge.localPosition;
                 _initialTargetLocalRot = targetBridge.localRotation;
                 _solvedTargetLocalRot = Quaternion.Euler(solvedLocalEuler);
+                if (!_isHeavyDoorDrop)
+                {
+                    foreach (Transform child in targetBridge.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (child != null && (child.name.Contains("DoorPanel") || child.name.Contains("Drawbridge")))
+                        {
+                            _isHeavyDoorDrop = true;
+                            break;
+                        }
+                    }
+                }
                 if (enableTargetColliderOnSolve)
                 {
                     SetTargetColliders(false);
@@ -116,10 +132,21 @@ namespace Chapter1.AdventureObstacles
             {
                 if (targetBridge != null && _solveProgress < 1f)
                 {
+                    if (_isHeavyDoorDrop && !_hasPlayedDoorFallAudio && Application.isPlaying)
+                    {
+                        _hasPlayedDoorFallAudio = true;
+                        PolyAndOlly.Audio.AudioManager.Library?.ch2BigDoorFall?.PlayAt(targetBridge.position, 0.90f);
+                    }
                     _solveProgress = Mathf.MoveTowards(_solveProgress, 1f, Time.deltaTime * moveSpeed * 0.45f);
                     float smooth = Mathf.SmoothStep(0f, 1f, _solveProgress);
                     targetBridge.localPosition = Vector3.Lerp(_initialTargetLocalPos, solvedLocalPosition, smooth);
                     targetBridge.localRotation = Quaternion.Slerp(_initialTargetLocalRot, _solvedTargetLocalRot, smooth);
+                    if (_isHeavyDoorDrop && !_hasPlayedDoorSlamAudio && _solveProgress >= 0.96f && Application.isPlaying)
+                    {
+                        _hasPlayedDoorSlamAudio = true;
+                        PolyAndOlly.Audio.AudioManager.Library?.ch2BigDoorSlam?.PlayAt(targetBridge.position, 1.0f);
+                        PolyAndOlly.VFX.GameFeelManager.AddCameraTrauma(0.32f, targetBridge.position, 28f);
+                    }
                     if (enableTargetColliderOnSolve && _solveProgress >= 0.75f)
                     {
                         SetTargetColliders(true);
@@ -142,7 +169,7 @@ namespace Chapter1.AdventureObstacles
                 for (int i = 0; i < slots.Count; i++)
                 {
                     var s = slots[i];
-                    bool pressed = IsAnyPlayerOnPlate(s.plateRoot, players);
+                    bool pressed = IsAnyPlayerOnPlate(s, players);
                     if (pressed && !s.isPlayerPressed)
                     {
                         PlayNote(440f + i * 110f);
@@ -166,7 +193,7 @@ namespace Chapter1.AdventureObstacles
                 for (int i = 0; i < slots.Count; i++)
                 {
                     var s = slots[i];
-                    bool pressed = IsAnyPlayerOnPlate(s.plateRoot, players);
+                    bool pressed = IsAnyPlayerOnPlate(s, players);
                     bool newlyStepped = pressed && !s.isPlayerPressed;
                     s.isPlayerPressed = pressed;
 
@@ -218,16 +245,18 @@ namespace Chapter1.AdventureObstacles
             }
         }
 
-        private bool IsAnyPlayerOnPlate(Transform plateRoot, BasePlayerController[] players)
+        private bool IsAnyPlayerOnPlate(PlateSlot slot, BasePlayerController[] players)
         {
-            if (plateRoot == null || players == null) return false;
-            Vector3 pPos = plateRoot.position;
+            if (slot == null || players == null) return false;
+            Transform anchor = slot.visualCap != null ? slot.visualCap : slot.plateRoot;
+            if (anchor == null) return false;
+            Vector3 pPos = anchor.position;
             foreach (var p in players)
             {
-                if (p == null) continue;
+                if (p == null || !p.gameObject.activeInHierarchy) continue;
                 Vector3 pos = p.transform.position;
                 float dy = pos.y - pPos.y;
-                if (dy < -0.6f || dy > 2.2f) continue;
+                if (dy < -0.7f || dy > 1.8f) continue;
                 float dx = pos.x - pPos.x;
                 float dz = pos.z - pPos.z;
                 if ((dx * dx + dz * dz) <= triggerRadius * triggerRadius)

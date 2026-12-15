@@ -370,10 +370,10 @@ RectTransform:
   - {fileID: 310745765}
   m_Father: {fileID: 79645516}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 604.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &787325
 MonoBehaviour:
@@ -22639,10 +22639,10 @@ RectTransform:
   - {fileID: 352822356}
   m_Father: {fileID: 2145372233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 254.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &150755366
 MonoBehaviour:
@@ -22884,10 +22884,10 @@ RectTransform:
   - {fileID: 473933261}
   m_Father: {fileID: 1903955103}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 79.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &152900215
 MonoBehaviour:
@@ -31055,6 +31055,10 @@ MonoBehaviour:
   buttonRenderer: {fileID: 0}
   normalMaterial: {fileID: 0}
   pressedMaterial: {fileID: 0}
+  useZ0PlateColorFeedback: 1
+  idleGlowColor: {r: 0.2, g: 0.88, b: 1, a: 1}
+  pressedGlowColor: {r: 0.25, g: 0.96, b: 0.45, a: 1}
+  requireFootNearSurface: 1
   showDebugLogs: 1
 --- !u!65 &225879022
 BoxCollider:
@@ -56019,10 +56023,10 @@ RectTransform:
   - {fileID: 979689554}
   m_Father: {fileID: 2145372233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 429.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &361267953
 MonoBehaviour:
@@ -73297,80 +73301,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: de16b374f396414448506a07df19d8e0, type: 3}
---- !u!21 &502922233
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Universal Render Pipeline/Particles/Unlit
-  m_Shader: {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}
-  m_Parent: {fileID: 0}
-  m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords:
-  - _FLIPBOOKBLENDING_OFF
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_LockedProperties: 
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs:
-    - _BaseMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _BumpMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _EmissionMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    m_Ints: []
-    m_Floats:
-    - _AlphaClip: 0
-    - _AlphaToMask: 0
-    - _Blend: 0
-    - _BlendOp: 0
-    - _CameraFadingEnabled: 0
-    - _CameraFarFadeDistance: 2
-    - _CameraNearFadeDistance: 1
-    - _ColorMode: 0
-    - _Cull: 2
-    - _Cutoff: 0.5
-    - _DistortionBlend: 0.5
-    - _DistortionEnabled: 0
-    - _DistortionStrength: 1
-    - _DistortionStrengthScaled: 0.1
-    - _DstBlend: 0
-    - _DstBlendAlpha: 0
-    - _FlipbookBlending: 0
-    - _FlipbookMode: 0
-    - _Mode: 0
-    - _QueueOffset: 0
-    - _SoftParticlesEnabled: 0
-    - _SoftParticlesFarFadeDistance: 1
-    - _SoftParticlesNearFadeDistance: 0
-    - _SrcBlend: 1
-    - _SrcBlendAlpha: 1
-    - _Surface: 0
-    - _ZWrite: 1
-    m_Colors:
-    - _BaseColor: {r: 0.45, g: 0.96, b: 1, a: 0.85}
-    - _BaseColorAddSubDiff: {r: 0, g: 0, b: 0, a: 0}
-    - _CameraFadeParams: {r: 0, g: 0, b: 0, a: 0}
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _SoftParticleFadeParams: {r: 0, g: 0, b: 0, a: 0}
-  m_BuildTextureStacks: []
-  m_AllowLocking: 1
 --- !u!1 &504167070
 GameObject:
   m_ObjectHideFlags: 0
@@ -76419,6 +76349,8 @@ MonoBehaviour:
   moveSpeed: 3.5
   disableColliderUntilActive: 0
   solidCollider: {fileID: 525388952}
+  slideOffset: {x: 0, y: -6, z: 0}
+  slideDistanceMeters: 6
   _initialLocalPosition: {x: -2.5, y: 2.5, z: 49.5}
   _initialLocalRotation: {x: 0, y: 0, z: 0, w: 1}
 --- !u!65 &525388952
@@ -87871,10 +87803,10 @@ RectTransform:
   - {fileID: 637370096}
   m_Father: {fileID: 2145372233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 604.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &592860583
 MonoBehaviour:
@@ -91987,6 +91919,7 @@ MonoBehaviour:
   solvedLocalEuler: {x: -33.69, y: 0, z: 0}
   moveSpeed: 3.6
   enableTargetColliderOnSolve: 1
+  playHeavyDoorDropAudio: 0
   statusText: {fileID: 0}
   slots:
   - plateRoot: {fileID: 160800631}
@@ -96752,6 +96685,8 @@ MonoBehaviour:
   moveSpeed: 3.5
   disableColliderUntilActive: 1
   solidCollider: {fileID: 2046576539}
+  slideOffset: {x: 0, y: -6.6, z: 0}
+  slideDistanceMeters: 6.6
   _initialLocalPosition: {x: 0, y: 2.1, z: 0}
   _initialLocalRotation: {x: 0, y: 0, z: 0, w: 1}
 --- !u!4 &640328555
@@ -98073,6 +98008,7 @@ MonoBehaviour:
   solvedLocalEuler: {x: 0, y: 0, z: 31.4}
   moveSpeed: 3.6
   enableTargetColliderOnSolve: 1
+  playHeavyDoorDropAudio: 0
   statusText: {fileID: 2060721781}
   slots:
   - plateRoot: {fileID: 767211575}
@@ -107215,10 +107151,10 @@ RectTransform:
   - {fileID: 1581813859}
   m_Father: {fileID: 79645516}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 429.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &714139649
 MonoBehaviour:
@@ -115993,6 +115929,18 @@ MonoBehaviour:
   podFloatAwayDuration: 1.35
   podAscendHeight: 24
   expectedStartCheckpoint: {fileID: 1518682523}
+  customVehiclePrefab: {fileID: 0}
+  sceneVehicleAnchor: {fileID: 0}
+  sharedSingleVehicleMode: 0
+  keepVehicleAfterLanding: 0
+  hidePlayersUntilLanded: 1
+  approachOffset: {x: -16, y: 24, z: -38}
+  polySeatLocalOffset: {x: -0.62, y: 0.92, z: 0.45}
+  ollySeatLocalOffset: {x: 0.62, y: 0.92, z: -0.35}
+  landedRotationEuler: {x: 6, y: 12, z: -4}
+  landingPuffColor: {r: 0.9, g: 0.96, b: 1, a: 1}
+  customFlightClip: {fileID: 0}
+  loopFlightClip: 0
 --- !u!1 &783343399
 GameObject:
   m_ObjectHideFlags: 0
@@ -138159,6 +138107,7 @@ MonoBehaviour:
   solvedLocalEuler: {x: 0, y: 0, z: 0}
   moveSpeed: 3.6
   enableTargetColliderOnSolve: 1
+  playHeavyDoorDropAudio: 0
   statusText: {fileID: 0}
   slots:
   - plateRoot: {fileID: 777472163}
@@ -154461,10 +154410,10 @@ RectTransform:
   - {fileID: 1518840734}
   m_Father: {fileID: 79645516}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 79.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &988834927
 MonoBehaviour:
@@ -154890,10 +154839,10 @@ RectTransform:
   - {fileID: 566220208}
   m_Father: {fileID: 1903955103}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 429.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &991799437
 MonoBehaviour:
@@ -213089,6 +213038,10 @@ MonoBehaviour:
   buttonRenderer: {fileID: 0}
   normalMaterial: {fileID: 0}
   pressedMaterial: {fileID: 0}
+  useZ0PlateColorFeedback: 1
+  idleGlowColor: {r: 0.2, g: 0.88, b: 1, a: 1}
+  pressedGlowColor: {r: 0.25, g: 0.96, b: 0.45, a: 1}
+  requireFootNearSurface: 1
   showDebugLogs: 1
 --- !u!4 &1343115982
 Transform:
@@ -237035,10 +236988,10 @@ RectTransform:
   - {fileID: 1186481619}
   m_Father: {fileID: 2145372233}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 79.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1473436639
 MonoBehaviour:
@@ -240035,10 +239988,10 @@ RectTransform:
   - {fileID: 120579807}
   m_Father: {fileID: 1903955103}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 254.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1491224877
 MonoBehaviour:
@@ -247495,6 +247448,7 @@ MonoBehaviour:
   solvedLocalEuler: {x: 0, y: 0, z: 0}
   moveSpeed: 3.2
   enableTargetColliderOnSolve: 0
+  playHeavyDoorDropAudio: 0
   statusText: {fileID: 0}
   slots:
   - plateRoot: {fileID: 268295995}
@@ -248065,6 +248019,10 @@ MonoBehaviour:
   buttonRenderer: {fileID: 0}
   normalMaterial: {fileID: 0}
   pressedMaterial: {fileID: 0}
+  useZ0PlateColorFeedback: 1
+  idleGlowColor: {r: 0.2, g: 0.88, b: 1, a: 1}
+  pressedGlowColor: {r: 0.25, g: 0.96, b: 0.45, a: 1}
+  requireFootNearSurface: 1
   showDebugLogs: 1
 --- !u!4 &1524903811
 Transform:
@@ -248260,6 +248218,8 @@ MonoBehaviour:
   moveSpeed: 3.5
   disableColliderUntilActive: 0
   solidCollider: {fileID: 1525508838}
+  slideOffset: {x: 0, y: -6, z: 0}
+  slideDistanceMeters: 6
   _initialLocalPosition: {x: 49.5, y: 27.5, z: 328.5}
   _initialLocalRotation: {x: 0, y: 0, z: 0, w: 1}
 --- !u!65 &1525508838
@@ -264973,10 +264933,10 @@ RectTransform:
   - {fileID: 237585942}
   m_Father: {fileID: 1903955103}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 604.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1659824959
 MonoBehaviour:
@@ -267985,10 +267945,10 @@ RectTransform:
   - {fileID: 2125994282}
   m_Father: {fileID: 79645516}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 254.5, y: -59.799988}
+  m_SizeDelta: {x: 159, y: 119.599976}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1684626704
 MonoBehaviour:
@@ -281768,6 +281728,10 @@ MonoBehaviour:
   buttonRenderer: {fileID: 0}
   normalMaterial: {fileID: 0}
   pressedMaterial: {fileID: 0}
+  useZ0PlateColorFeedback: 1
+  idleGlowColor: {r: 0.2, g: 0.88, b: 1, a: 1}
+  pressedGlowColor: {r: 0.25, g: 0.96, b: 0.45, a: 1}
+  requireFootNearSurface: 1
   showDebugLogs: 1
 --- !u!65 &1771023622
 BoxCollider:
@@ -332620,6 +332584,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c6309de74504754c90e412f75e94f2d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Chapter1.AdventureObstacles.BreakableOrigamiBarrier
+  iceFracture: {fileID: 0}
 --- !u!65 &2074074723
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -335932,7 +335897,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!198 &2101736094
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -335942,7 +335907,7 @@ ParticleSystem:
   m_GameObject: {fileID: 2101736093}
   serializedVersion: 8
   lengthInSec: 5
-  simulationSpeed: 1
+  simulationSpeed: 0.9
   stopAction: 0
   cullingMode: 0
   ringBufferMode: 0
@@ -335950,7 +335915,7 @@ ParticleSystem:
   emitterVelocityMode: 1
   looping: 1
   prewarm: 0
-  playOnAwake: 0
+  playOnAwake: 1
   useUnscaledTime: 0
   autoRandomSeed: 1
   startDelay:
@@ -335979,9 +335944,9 @@ ParticleSystem:
     enabled: 1
     startLifetime:
       serializedVersion: 3
-      minMaxState: 0
-      scalar: 1.25
-      minScalar: 5
+      minMaxState: 3
+      scalar: 1.6240001
+      minScalar: 1.2325001
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -335996,9 +335961,9 @@ ParticleSystem:
         m_RotationOrder: 4
     startSpeed:
       serializedVersion: 3
-      minMaxState: 0
-      scalar: 13.5
-      minScalar: 5
+      minMaxState: 3
+      scalar: 9.6
+      minScalar: 6.8
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -336013,9 +335978,9 @@ ParticleSystem:
         m_RotationOrder: 4
     startColor:
       serializedVersion: 2
-      minMaxState: 0
-      minColor: {r: 1, g: 1, b: 1, a: 1}
-      maxColor: {r: 0.45, g: 0.96, b: 1, a: 0.9}
+      minMaxState: 2
+      minColor: {r: 0.9, g: 0.97, b: 1, a: 0.95}
+      maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -336078,9 +336043,9 @@ ParticleSystem:
         m_NumAlphaKeys: 2
     startSize:
       serializedVersion: 3
-      minMaxState: 0
-      scalar: 0.42
-      minScalar: 1
+      minMaxState: 3
+      scalar: 4.6
+      minScalar: 3.4
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -336163,24 +336128,60 @@ ParticleSystem:
         m_RotationOrder: 4
     startRotation:
       serializedVersion: 3
-      minMaxState: 0
-      scalar: 0
-      minScalar: 0
+      minMaxState: 3
+      scalar: -1.4907963
+      minScalar: -1.6507964
       maxCurve:
         serializedVersion: 2
-        m_Curve: []
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 1
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
         m_PreInfinity: 2
         m_PostInfinity: 2
         m_RotationOrder: 4
       minCurve:
         serializedVersion: 2
-        m_Curve: []
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 1
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
         m_PreInfinity: 2
         m_PostInfinity: 2
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 120
+    maxNumParticles: 48
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0
@@ -336255,7 +336256,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 3.8
+      value: 3.468
       mode: 0
       spread: 0
       speed:
@@ -336302,7 +336303,7 @@ ParticleSystem:
     rateOverTime:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 55
+      scalar: 8.5
       minScalar: 10
       maxCurve:
         serializedVersion: 2
@@ -336336,7 +336337,7 @@ ParticleSystem:
     m_BurstCount: 0
     m_Bursts: []
   SizeModule:
-    enabled: 0
+    enabled: 1
     curve:
       serializedVersion: 3
       minMaxState: 1
@@ -336347,22 +336348,31 @@ ParticleSystem:
         m_Curve:
         - serializedVersion: 3
           time: 0
-          value: 0
+          value: 0.82
           inSlope: 0
-          outSlope: 1
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.33333334
-          outWeight: 0.33333334
-        - serializedVersion: 3
-          time: 1
-          value: 1
-          inSlope: 1
           outSlope: 0
           tangentMode: 0
           weightedMode: 0
-          inWeight: 0.33333334
-          outWeight: 0.33333334
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 0.55
+          value: 1.04
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 0.94
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
         m_PreInfinity: 2
         m_PostInfinity: 2
         m_RotationOrder: 4
@@ -336498,7 +336508,7 @@ ParticleSystem:
         m_RotationOrder: 4
     separateAxes: 0
   ColorModule:
-    enabled: 0
+    enabled: 1
     gradient:
       serializedVersion: 2
       minMaxState: 1
@@ -336506,9 +336516,9 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 1, g: 1, b: 1, a: 1}
-        key1: {r: 1, g: 1, b: 1, a: 1}
-        key2: {r: 0, g: 0, b: 0, a: 0}
+        key0: {r: 1, g: 1, b: 1, a: 0}
+        key1: {r: 1, g: 1, b: 1, a: 0.96}
+        key2: {r: 0, g: 0, b: 0, a: 0.96}
         key3: {r: 0, g: 0, b: 0, a: 0}
         key4: {r: 0, g: 0, b: 0, a: 0}
         key5: {r: 0, g: 0, b: 0, a: 0}
@@ -336523,9 +336533,9 @@ ParticleSystem:
         ctime6: 0
         ctime7: 0
         atime0: 0
-        atime1: 65535
-        atime2: 0
-        atime3: 0
+        atime1: 7864
+        atime2: 47185
+        atime3: 65535
         atime4: 0
         atime5: 0
         atime6: 0
@@ -336533,7 +336543,7 @@ ParticleSystem:
         m_Mode: 0
         m_ColorSpace: -1
         m_NumColorKeys: 2
-        m_NumAlphaKeys: 2
+        m_NumAlphaKeys: 4
       minGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -336566,7 +336576,7 @@ ParticleSystem:
         m_NumAlphaKeys: 2
   UVModule:
     serializedVersion: 2
-    enabled: 0
+    enabled: 1
     mode: 0
     timeMode: 0
     fps: 30
@@ -336582,20 +336592,20 @@ ParticleSystem:
           time: 0
           value: 0
           inSlope: 0
-          outSlope: 1
+          outSlope: 0.999
           tangentMode: 0
           weightedMode: 0
-          inWeight: 0.33333334
-          outWeight: 0.33333334
+          inWeight: 0
+          outWeight: 0
         - serializedVersion: 3
           time: 1
-          value: 1
-          inSlope: 1
+          value: 0.999
+          inSlope: 0.999
           outSlope: 0
           tangentMode: 0
           weightedMode: 0
-          inWeight: 0.33333334
-          outWeight: 0.33333334
+          inWeight: 0
+          outWeight: 0
         m_PreInfinity: 2
         m_PostInfinity: 2
         m_RotationOrder: 4
@@ -336623,8 +336633,8 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     speedRange: {x: 0, y: 1}
-    tilesX: 1
-    tilesY: 1
+    tilesX: 4
+    tilesY: 2
     animationType: 0
     rowIndex: 0
     cycles: 1
@@ -337055,11 +337065,11 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
   NoiseModule:
-    enabled: 0
+    enabled: 1
     strength:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 1
+      scalar: 0.28
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -337108,7 +337118,7 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     separateAxes: 0
-    frequency: 0.5
+    frequency: 0.45
     damping: 1
     octaves: 1
     octaveMultiplier: 0.5
@@ -337117,11 +337127,29 @@ ParticleSystem:
     scrollSpeed:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 0
+      scalar: 0.65
       minScalar: 0
       maxCurve:
         serializedVersion: 2
-        m_Curve: []
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 1
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
         m_PreInfinity: 2
         m_PostInfinity: 2
         m_RotationOrder: 4
@@ -338144,7 +338172,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 502922233}
+  - {fileID: 2100000, guid: 95944e294269c40438a6a09a51e24a6b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -338206,8 +338234,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2101736093}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: -7.8, z: 0}
+  m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: -7.92, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -341707,6 +341735,8 @@ MonoBehaviour:
   updraftParticles: {fileID: 2101736094}
   ribbonVisual: {fileID: 0}
   statusText: {fileID: 0}
+  useWindSpellSheet: 1
+  customWindSpellMaterial: {fileID: 2100000, guid: 95944e294269c40438a6a09a51e24a6b, type: 2}
   syncWindowSeconds: 1.8
   updraftRiseSpeed: 14.5
   landingClearY: 40.6

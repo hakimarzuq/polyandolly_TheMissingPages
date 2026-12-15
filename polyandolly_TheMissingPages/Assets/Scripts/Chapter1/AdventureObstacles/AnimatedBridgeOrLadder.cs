@@ -14,10 +14,44 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private bool disableColliderUntilActive = true;
         [SerializeField] private Collider solidCollider;
 
+        [Header("Slide / Movement Info (Inspector)")]
+        [SerializeField] private Vector3 slideOffset;
+        [SerializeField] private float slideDistanceMeters;
+
         private bool _isActivated = false;
         private Quaternion _targetRot;
         [SerializeField, HideInInspector] private Vector3 _initialLocalPosition;
         [SerializeField, HideInInspector] private Quaternion _initialLocalRotation = Quaternion.identity;
+
+        public Vector3 ActiveLocalPosition { get => activeLocalPosition; set { activeLocalPosition = value; SyncSlideInfo(); } }
+        public Vector3 ActiveLocalEuler { get => activeLocalEuler; set => activeLocalEuler = value; }
+        public Vector3 SlideOffset => slideOffset;
+        public float SlideDistanceMeters => slideDistanceMeters;
+
+        public void SyncSlideInfo()
+        {
+            Transform part = movingPart != null ? movingPart : transform;
+            Vector3 origin = Application.isPlaying ? _initialLocalPosition : part.localPosition;
+            slideOffset = activeLocalPosition - origin;
+            slideDistanceMeters = slideOffset.magnitude;
+        }
+
+        private void OnValidate()
+        {
+            SyncSlideInfo();
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Transform part = movingPart != null ? movingPart : transform;
+            Vector3 startW = part.parent != null
+                ? part.parent.TransformPoint(Application.isPlaying ? _initialLocalPosition : part.localPosition)
+                : (Application.isPlaying ? _initialLocalPosition : part.localPosition);
+            Vector3 endW = part.parent != null ? part.parent.TransformPoint(activeLocalPosition) : activeLocalPosition;
+            Gizmos.color = new Color(0.15f, 0.92f, 1.0f, 0.95f);
+            Gizmos.DrawLine(startW, endW);
+            Gizmos.DrawWireSphere(endW, 0.35f);
+        }
 
         public void Configure(Transform part, Vector3 activePos, Vector3 activeEuler, bool delayCollider = true)
         {

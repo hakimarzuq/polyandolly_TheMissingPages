@@ -13,6 +13,7 @@ namespace Chapter1.AdventureObstacles
     {
         [Header("Rotation & Drift")]
         [SerializeField] private Transform logVisual;
+        [SerializeField] private List<Transform> logVisuals = new List<Transform>();
         [Tooltip("Kecepatan rotasi visual silinder (derajat per detik). Tanda +/- menentukan arah putaran.")]
         [SerializeField] private float angularSpeedDeg = 60f;
         [Tooltip("Kecepatan geser melintang (m/s) yang bekerja pada pemain yang berdiri di atas batang kayu.")]
@@ -27,11 +28,67 @@ namespace Chapter1.AdventureObstacles
         public void SetVisual(Transform visual)
         {
             logVisual = visual;
+            CollectAllLogVisuals();
         }
 
         private void Awake()
         {
-            if (logVisual == null) logVisual = transform.Find("LogCylinder") ?? transform;
+            CollectAllLogVisuals();
+        }
+
+        public void CollectAllLogVisuals()
+        {
+            if (logVisuals == null) logVisuals = new List<Transform>();
+            logVisuals.Clear();
+
+            if (logVisual != null && !logVisuals.Contains(logVisual))
+            {
+                logVisuals.Add(logVisual);
+            }
+
+            foreach (Transform child in GetComponentsInChildren<Transform>(true))
+            {
+                if (child == null || child == transform) continue;
+                if (child.name.StartsWith("LogCylinder", System.StringComparison.OrdinalIgnoreCase) && !logVisuals.Contains(child))
+                {
+                    logVisuals.Add(child);
+                }
+            }
+
+            if (logVisuals.Count == 0)
+            {
+                Transform found = transform.Find("LogCylinder");
+                logVisuals.Add(found != null ? found : transform);
+            }
+
+            if (logVisual == null && logVisuals.Count > 0)
+            {
+                logVisual = logVisuals[0];
+            }
+
+            // Pastikan setiap LogCylinder duplikat punya collider & relay agar pemain ikut bergeser saat berdiri di atasnya
+            for (int i = 0; i < logVisuals.Count; i++)
+            {
+                Transform t = logVisuals[i];
+                if (t == null || t == transform) continue;
+                Collider col = t.GetComponent<Collider>();
+                if (col == null)
+                {
+                    MeshFilter mf = t.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null)
+                    {
+                        var mc = t.gameObject.AddComponent<MeshCollider>();
+                        mc.sharedMesh = mf.sharedMesh;
+                        mc.convex = false;
+                        col = mc;
+                    }
+                }
+                if (col != null && t.GetComponent<LogChildCollisionRelay>() == null)
+                {
+                    var relay = t.gameObject.AddComponent<LogChildCollisionRelay>();
+                    relay.Owner = this;
+                }
+            }
         }
 
         private void Start()
@@ -47,10 +104,21 @@ namespace Chapter1.AdventureObstacles
 
         private void FixedUpdate()
         {
-            if (logVisual != null)
+            float step = angularSpeedDeg * Time.fixedDeltaTime;
+            if (logVisuals != null && logVisuals.Count > 0)
             {
-                // LogCylinder dirotasi 90 deg X, sehingga sumbu memanjangnya adalah sumbu Y lokal
-                logVisual.Rotate(0f, angularSpeedDeg * Time.fixedDeltaTime, 0f, Space.Self);
+                for (int i = 0; i < logVisuals.Count; i++)
+                {
+                    if (logVisuals[i] != null)
+                    {
+                        // LogCylinder dirotasi 90 deg X, sehingga sumbu memanjangnya adalah sumbu Y lokal
+                        logVisuals[i].Rotate(0f, step, 0f, Space.Self);
+                    }
+                }
+            }
+            else if (logVisual != null)
+            {
+                logVisual.Rotate(0f, step, 0f, Space.Self);
             }
 
             if (_creakLoopSource != null)
@@ -106,6 +174,10 @@ namespace Chapter1.AdventureObstacles
             UnregisterPlayer(collision.collider);
         }
 
+        internal void NotifyChildEnter(Collider col) => RegisterPlayer(col);
+        internal void NotifyChildStay(Collider col) => RegisterPlayer(col);
+        internal void NotifyChildExit(Collider col) => UnregisterPlayer(col);
+
         private void RegisterPlayer(Collider col)
         {
             if (col == null) return;
@@ -122,6 +194,15 @@ namespace Chapter1.AdventureObstacles
                 _riders.Remove(player);
                 player.ClearPlatformVelocity();
             }
+        }
+
+        private sealed class LogChildCollisionRelay : MonoBehaviour
+        {
+            public RotatingLogObstacle Owner;
+
+            private void OnCollisionEnter(Collision c) => Owner?.NotifyChildEnter(c.collider);
+            private void OnCollisionStay(Collision c) => Owner?.NotifyChildStay(c.collider);
+            private void OnCollisionExit(Collision c) => Owner?.NotifyChildExit(c.collider);
         }
     }
 }

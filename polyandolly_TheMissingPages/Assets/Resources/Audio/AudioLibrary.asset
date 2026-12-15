@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Audio.AudioLibrarySO
   masterMixer: {fileID: 24100000, guid: 10de826bf03b1b749995ac986db78173, type: 2}
   masterGroup: {fileID: 24300002, guid: 10de826bf03b1b749995ac986db78173, type: 2}
-  musicDuckGroup: {fileID: -4747551918872776991, guid: 10de826bf03b1b749995ac986db78173, type: 2}
-  musicGroup: {fileID: 1037211809231509621, guid: 10de826bf03b1b749995ac986db78173, type: 2}
-  sfxGroup: {fileID: -1602906305824725713, guid: 10de826bf03b1b749995ac986db78173, type: 2}
-  sfxPlayerGroup: {fileID: 4053660433754288511, guid: 10de826bf03b1b749995ac986db78173, type: 2}
-  sfxWorldGroup: {fileID: 5569678734380368463, guid: 10de826bf03b1b749995ac986db78173, type: 2}
-  sfxAmbienceGroup: {fileID: -6130733297724677443, guid: 10de826bf03b1b749995ac986db78173, type: 2}
-  uiGroup: {fileID: -8005900698807371160, guid: 10de826bf03b1b749995ac986db78173, type: 2}
-  fanfareGroup: {fileID: 4732329682918502154, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  musicDuckGroup: {fileID: -8256846399444763841, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  musicGroup: {fileID: -9167226954852476061, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  sfxGroup: {fileID: -1510829825310582961, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  sfxPlayerGroup: {fileID: -7994154381841916667, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  sfxWorldGroup: {fileID: -8821376302849724192, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  sfxAmbienceGroup: {fileID: 6752294725063575369, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  uiGroup: {fileID: -8384319313007450070, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  fanfareGroup: {fileID: 6768932833691554253, guid: 10de826bf03b1b749995ac986db78173, type: 2}
   gameplaySnapshot: {fileID: 24500006, guid: 10de826bf03b1b749995ac986db78173, type: 2}
-  pausedSnapshot: {fileID: -8335590408155520769, guid: 10de826bf03b1b749995ac986db78173, type: 2}
+  pausedSnapshot: {fileID: 1989589273955956848, guid: 10de826bf03b1b749995ac986db78173, type: 2}
   uiHover: {fileID: 11400000, guid: 7b66a2f3935086d4db7d11ab08c4c407, type: 2}
   uiClick: {fileID: 11400000, guid: 0f1f98804f641d843bae7250a8036e93, type: 2}
   uiStampConfirm: {fileID: 11400000, guid: 6cee97d116b41034f83a16225b2bb4ee, type: 2}
@@ -119,6 +119,12 @@ MonoBehaviour:
   ch2CapsuleLaneSwitch: {fileID: 11400000, guid: f63ad8abaab845d4893f2b53efda029c, type: 2}
   ch2CapsuleBrake: {fileID: 11400000, guid: 1ee25199dd71d174eb35a06a1604f7f7, type: 2}
   ch2StationBell: {fileID: 11400000, guid: f5597f7d3a449b343b302ce8f4954d2b, type: 2}
+  ch2IceBoulderCrack: {fileID: 11400000, guid: 32fa3724487e9d64fa7a8f5aef782bf6, type: 2}
+  ch2IceBoulderShatter: {fileID: 11400000, guid: 59529576bb5d613419499e17dca5fe01, type: 2}
+  ch2BigDoorFall: {fileID: 11400000, guid: 48d893ca3750c304e83bf463dcbd3092, type: 2}
+  ch2BigDoorSlam: {fileID: 11400000, guid: 370a1692e9ab0f44c9e4ff930fdcc3cc, type: 2}
+  ch2MinecartRailLoop: {fileID: 8300000, guid: 3e01b2420ac739a4dab1ccfbae81e6cf, type: 3}
+  ch2GliderSputterEngine: {fileID: 8300000, guid: 4f60f495afad35e4fb5d025e34bf7500, type: 3}
   ch3NetFoldCrease: {fileID: 11400000, guid: ef56e1a8dce450243aed4fe652da25fa, type: 2}
   ch3SolidFlyWhoosh: {fileID: 11400000, guid: 31a3d908eb033294da57d53470de0524, type: 2}
   ch3NetRespawnPop: {fileID: 11400000, guid: f39e1259d660018448b11b0cc85d6143, type: 2}
@@ -163,10 +169,10 @@ MonoBehaviour:
   - sceneKey: Chapter2
     baseStem: {fileID: 8300000, guid: 6f1c2ee2f7aad644a87c697270b73673, type: 3}
     actionStem: {fileID: 8300000, guid: eab41391570c3f64cb617e1f7f26001b, type: 3}
-    bpm: 122
+    bpm: 108
     beatsPerBar: 4
     ambienceLoop: {fileID: 8300000, guid: 683dc7ab70966e94283c2ebdda8d21ef, type: 3}
-    ambienceVolume: 0.4
+    ambienceVolume: 0.42
   - sceneKey: Chapter3
     baseStem: {fileID: 8300000, guid: 5a6f64bae27309e429b4c6a52a95ad75, type: 3}
     actionStem: {fileID: 8300000, guid: c06026eaa9403a843af511bdfb1b7875, type: 3}

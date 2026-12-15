@@ -88,6 +88,8 @@ namespace Chapter3.CapsuleRide
 
         [Header("6-Gate Randomized Architecture (Chapter 2 Revisi)")]
         [SerializeField] private bool useRandomizedGateRows = true;
+        [Tooltip("Jika true, semua 3 lajur tiap baris hanya menampilkan bangun ruang dari allowedButtonShapes (tanpa distractor dari fase lain) dan setiap tombol membuka seluruh gerbang bentuknya.")]
+        [SerializeField] private bool restrictAllLanesToAllowedShapes = true;
         [SerializeField] private List<GateRowData> gateRows = new List<GateRowData>();
         [SerializeField] private List<BangunRuangType> allowedButtonShapes = new List<BangunRuangType>();
         [SerializeField] private List<BangunRuangType> distractorShapes = new List<BangunRuangType>();
@@ -100,6 +102,7 @@ namespace Chapter3.CapsuleRide
         public CapsulePodVehicle Pod2 => pod2;
         public bool UseDynamicLists { get => useDynamicLists; set => useDynamicLists = value; }
         public bool UseRandomizedGateRows { get => useRandomizedGateRows; set => useRandomizedGateRows = value; }
+        public bool RestrictAllLanesToAllowedShapes { get => restrictAllLanesToAllowedShapes; set => restrictAllLanesToAllowedShapes = value; }
         public List<GateRowData> GateRows => gateRows;
         public List<BangunRuangType> AllowedButtonShapes => allowedButtonShapes;
         public List<BangunRuangType> DistractorShapes => distractorShapes;
@@ -286,63 +289,95 @@ namespace Chapter3.CapsuleRide
                 shapeToGates[s] = new List<RotatingBarrierGate>();
             }
 
-            // Pool distractor (wajib menolak Torus dan tidak termasuk bentuk tombol aktif)
-            List<BangunRuangType> validDistractors = new List<BangunRuangType>();
-            if (distractorShapes != null && distractorShapes.Count > 0)
+            if (restrictAllLanesToAllowedShapes || distractorShapes == null || distractorShapes.Count == 0)
             {
+                for (int r = 0; r < gateRows.Count; r++)
+                {
+                    var row = gateRows[r];
+                    if (row == null) continue;
+
+                    List<BangunRuangType> rowShapes = new List<BangunRuangType>
+                    {
+                        allowedButtonShapes[0],
+                        allowedButtonShapes[1],
+                        allowedButtonShapes[2]
+                    };
+                    for (int i = 0; i < rowShapes.Count; i++)
+                    {
+                        int rnd = UnityEngine.Random.Range(i, rowShapes.Count);
+                        var tmp = rowShapes[i];
+                        rowShapes[i] = rowShapes[rnd];
+                        rowShapes[rnd] = tmp;
+                    }
+
+                    for (int lane = 0; lane < 3; lane++)
+                    {
+                        var gate = row.GetGateForLane(lane);
+                        if (gate == null) continue;
+
+                        BangunRuangType laneShape = rowShapes[lane];
+                        gate.ConfigureRuntimeShape(laneShape, lane, isStaticLocked: false);
+                        gate.SetOpen(false);
+                        shapeToGates[laneShape].Add(gate);
+                    }
+                }
+            }
+            else
+            {
+                // Pool distractor (wajib menolak Torus dan tidak termasuk bentuk tombol aktif)
+                List<BangunRuangType> validDistractors = new List<BangunRuangType>();
                 foreach (var d in distractorShapes)
                 {
                     if (d != BangunRuangType.Torus && !allowedButtonShapes.Contains(d))
                         validDistractors.Add(d);
                 }
-            }
-            if (validDistractors.Count == 0)
-            {
-                foreach (BangunRuangType t in Enum.GetValues(typeof(BangunRuangType)))
+                if (validDistractors.Count == 0)
                 {
-                    if (t != BangunRuangType.Torus && !allowedButtonShapes.Contains(t))
-                        validDistractors.Add(t);
-                }
-            }
-
-            for (int r = 0; r < gateRows.Count; r++)
-            {
-                var row = gateRows[r];
-                if (row == null) continue;
-
-                BangunRuangType targetShape = targetPerShape[r];
-                int targetLane = UnityEngine.Random.Range(0, 3); // 0 = Kiri, 1 = Tengah, 2 = Kanan
-
-                // Kocok pool distractor untuk baris ini
-                List<BangunRuangType> dPool = new List<BangunRuangType>(validDistractors);
-                for (int i = 0; i < dPool.Count; i++)
-                {
-                    int rnd = UnityEngine.Random.Range(i, dPool.Count);
-                    var tmp = dPool[i];
-                    dPool[i] = dPool[rnd];
-                    dPool[rnd] = tmp;
-                }
-                BangunRuangType distractor0 = dPool.Count > 0 ? dPool[0] : BangunRuangType.Bola;
-                BangunRuangType distractor1 = dPool.Count > 1 ? dPool[1] : BangunRuangType.Prisma;
-
-                int distIdx = 0;
-                for (int lane = 0; lane < 3; lane++)
-                {
-                    var gate = row.GetGateForLane(lane);
-                    if (gate == null) continue;
-
-                    if (lane == targetLane)
+                    foreach (BangunRuangType t in Enum.GetValues(typeof(BangunRuangType)))
                     {
-                        gate.ConfigureRuntimeShape(targetShape, lane, isStaticLocked: false);
-                        gate.SetOpen(false);
-                        shapeToGates[targetShape].Add(gate);
+                        if (t != BangunRuangType.Torus && !allowedButtonShapes.Contains(t))
+                            validDistractors.Add(t);
                     }
-                    else
+                }
+
+                for (int r = 0; r < gateRows.Count; r++)
+                {
+                    var row = gateRows[r];
+                    if (row == null) continue;
+
+                    BangunRuangType targetShape = targetPerShape[r];
+                    int targetLane = UnityEngine.Random.Range(0, 3); // 0 = Kiri, 1 = Tengah, 2 = Kanan
+
+                    List<BangunRuangType> dPool = new List<BangunRuangType>(validDistractors);
+                    for (int i = 0; i < dPool.Count; i++)
                     {
-                        BangunRuangType dShape = (distIdx == 0) ? distractor0 : distractor1;
-                        distIdx++;
-                        gate.ConfigureRuntimeShape(dShape, lane, isStaticLocked: true);
-                        gate.SetOpen(false);
+                        int rnd = UnityEngine.Random.Range(i, dPool.Count);
+                        var tmp = dPool[i];
+                        dPool[i] = dPool[rnd];
+                        dPool[rnd] = tmp;
+                    }
+                    BangunRuangType distractor0 = dPool.Count > 0 ? dPool[0] : BangunRuangType.Bola;
+                    BangunRuangType distractor1 = dPool.Count > 1 ? dPool[1] : BangunRuangType.Prisma;
+
+                    int distIdx = 0;
+                    for (int lane = 0; lane < 3; lane++)
+                    {
+                        var gate = row.GetGateForLane(lane);
+                        if (gate == null) continue;
+
+                        if (lane == targetLane)
+                        {
+                            gate.ConfigureRuntimeShape(targetShape, lane, isStaticLocked: false);
+                            gate.SetOpen(false);
+                            shapeToGates[targetShape].Add(gate);
+                        }
+                        else
+                        {
+                            BangunRuangType dShape = (distIdx == 0) ? distractor0 : distractor1;
+                            distIdx++;
+                            gate.ConfigureRuntimeShape(dShape, lane, isStaticLocked: true);
+                            gate.SetOpen(false);
+                        }
                     }
                 }
             }

@@ -455,6 +455,76 @@ namespace PolyAndOlly.EditorTools
                 2.8f, 4, goldMat, snapToGround: false);
         }
 
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Upgrade SnowPine & WovenLantern Solid Materials (Non-Destructive)", priority = 38)]
+        public static void ApplySolidColorPropsToCh2Scene()
+        {
+            const string ch2Path = "Assets/Scenes/SC_Chapter2-Revisi.unity";
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            if (scene.path != ch2Path && System.IO.File.Exists(ch2Path))
+            {
+                scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ch2Path, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            }
+
+            var palette = Chapter2SnowAtmosphereBuilder.BuildSnowMaterialPalette();
+            var pineFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/TearawaySnowKit/Models/Props/Ch2_SnowPine_Tree.fbx");
+            var lanternFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/TearawaySnowKit/Models/Props/Ch2_WovenLantern.fbx");
+
+            Material[] ResolveMappedSlots(GameObject fbx)
+            {
+                if (fbx == null) return null;
+                var mr = fbx.GetComponentInChildren<MeshRenderer>(true);
+                if (mr == null) return null;
+                var src = mr.sharedMaterials;
+                var res = new Material[src.Length];
+                for (int i = 0; i < src.Length; i++)
+                {
+                    if (src[i] == null) continue;
+                    string key = src[i].name;
+                    int dot = key.IndexOf('.');
+                    if (dot > 0) key = key.Substring(0, dot);
+                    int sp = key.IndexOf(' ');
+                    if (sp > 0) key = key.Substring(0, sp);
+                    res[i] = palette.TryGetValue(key, out var mapped) ? mapped : src[i];
+                }
+                return res;
+            }
+
+            Material[] pineMats = ResolveMappedSlots(pineFbx);
+            Material[] lanternMats = ResolveMappedSlots(lanternFbx);
+            Mesh pineMesh = pineFbx != null ? pineFbx.GetComponentInChildren<MeshFilter>(true)?.sharedMesh : null;
+            Mesh lanternMesh = lanternFbx != null ? lanternFbx.GetComponentInChildren<MeshFilter>(true)?.sharedMesh : null;
+
+            int pineCount = 0, lanternCount = 0;
+            foreach (var r in scene.GetRootGameObjects())
+            {
+                foreach (var mf in r.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf == null) continue;
+                    if (mf.name == "Kit_SnowPine_Tree_Mesh" && pineMats != null)
+                    {
+                        if (pineMesh != null) mf.sharedMesh = pineMesh;
+                        var mr = mf.GetComponent<MeshRenderer>();
+                        if (mr != null) mr.sharedMaterials = pineMats;
+                        EditorUtility.SetDirty(mf.gameObject);
+                        pineCount++;
+                    }
+                    else if (mf.name == "Kit_WovenLantern_Mesh" && lanternMats != null)
+                    {
+                        if (lanternMesh != null) mf.sharedMesh = lanternMesh;
+                        var mr = mf.GetComponent<MeshRenderer>();
+                        if (mr != null) mr.sharedMaterials = lanternMats;
+                        EditorUtility.SetDirty(mf.gameObject);
+                        lanternCount++;
+                    }
+                }
+            }
+
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Chapter2SnowDressingBuilder] Solid-color props applied: SnowPine={pineCount}, WovenLantern={lanternCount}");
+        }
+
         [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Wayfinding/Recenter All Coins Along Lane Centerlines", priority = 36)]
         public static void RebuildCoinsOnlyMenu()
         {

@@ -27,11 +27,16 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private Transform sceneVehicleAnchor;
         [SerializeField] private bool sharedSingleVehicleMode = false;
         [SerializeField] private bool keepVehicleAfterLanding = false;
+        [SerializeField] private bool hidePlayersUntilLanded = true;
         [SerializeField] private Vector3 approachOffset = new Vector3(-16f, 24f, -38f);
         [SerializeField] private Vector3 polySeatLocalOffset = new Vector3(-0.62f, 0.92f, 0.45f);
         [SerializeField] private Vector3 ollySeatLocalOffset = new Vector3(0.62f, 0.92f, -0.35f);
         [SerializeField] private Vector3 landedRotationEuler = new Vector3(6f, 12f, -4f);
         [SerializeField] private Color landingPuffColor = new Color(0.90f, 0.96f, 1.0f);
+
+        [Header("Flight Audio Override (e.g. Ch2 Dying Cessna Glider)")]
+        [SerializeField] private AudioClip customFlightClip;
+        [SerializeField] private bool loopFlightClip = false;
 
         private bool _hasPlayed = false;
 
@@ -57,6 +62,15 @@ namespace Chapter1.AdventureObstacles
             dropDuration = duration;
         }
 
+        private void Awake()
+        {
+            if (hidePlayersUntilLanded && (sharedSingleVehicleMode || sceneVehicleAnchor != null))
+            {
+                SetCharacterVisualsVisible(FindAnyObjectByType<PolyController>(), false);
+                SetCharacterVisualsVisible(FindAnyObjectByType<OllyController>(), false);
+            }
+        }
+
         private IEnumerator Start()
         {
             if (_hasPlayed) yield break;
@@ -64,8 +78,13 @@ namespace Chapter1.AdventureObstacles
             // Tunggu 1 frame agar GlassBridgeManager.LoadProgressionOrStart() selesai men-teleport pemain
             yield return null;
 
+            var poly = FindAnyObjectByType<PolyController>();
+            var olly = FindAnyObjectByType<OllyController>();
+
             if (GlassBridgeManager.Instance != null && GlassBridgeManager.Instance.CurrentPhaseIndex > 0)
             {
+                SetCharacterVisualsVisible(poly, true);
+                SetCharacterVisualsVisible(olly, true);
                 yield break;
             }
 
@@ -73,11 +92,11 @@ namespace Chapter1.AdventureObstacles
                 PlayerRespawnSystem.ActiveCheckpoint != null &&
                 (object)PlayerRespawnSystem.ActiveCheckpoint != (object)expectedStartCheckpoint)
             {
+                SetCharacterVisualsVisible(poly, true);
+                SetCharacterVisualsVisible(olly, true);
                 yield break;
             }
 
-            var poly = FindAnyObjectByType<PolyController>();
-            var olly = FindAnyObjectByType<OllyController>();
             if (poly == null && olly == null) yield break;
 
             _hasPlayed = true;
@@ -145,15 +164,47 @@ namespace Chapter1.AdventureObstacles
 
             LockCharacterForDrop(poly, true);
             LockCharacterForDrop(olly, true);
+            if (hidePlayersUntilLanded)
+            {
+                SetCharacterVisualsVisible(poly, false);
+                SetCharacterVisualsVisible(olly, false);
+            }
 
             AudioSource fallLoopSrc = null;
+            bool useLoopingFlight = loopFlightClip;
             try
             {
                 var lib = PolyAndOlly.Audio.AudioManager.Library;
-                if (Application.isPlaying && lib != null && lib.ch1DropPodFallLoop != null)
+                AudioClip flightClip = customFlightClip;
+                if (flightClip == null && lib != null)
                 {
-                    fallLoopSrc = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch1DropPodFallLoop, 0.55f, 5f, 60f, 0f);
-                    fallLoopSrc?.Play();
+                    if (lib.ch2GliderSputterEngine != null)
+                    {
+                        flightClip = lib.ch2GliderSputterEngine;
+                        useLoopingFlight = false;
+                    }
+                    else
+                    {
+                        flightClip = lib.ch1DropPodFallLoop;
+                        useLoopingFlight = true;
+                    }
+                }
+
+                if (Application.isPlaying && flightClip != null)
+                {
+                    GameObject srcHost = vehicleObj != null ? vehicleObj : gameObject;
+                    fallLoopSrc = srcHost.AddComponent<AudioSource>();
+                    fallLoopSrc.playOnAwake = false;
+                    fallLoopSrc.clip = flightClip;
+                    fallLoopSrc.loop = useLoopingFlight;
+                    fallLoopSrc.volume = useLoopingFlight ? 0.55f : 0.96f;
+                    fallLoopSrc.spatialBlend = 0.08f;
+                    fallLoopSrc.dopplerLevel = 0f;
+                    if (lib != null && lib.sfxWorldGroup != null)
+                    {
+                        fallLoopSrc.outputAudioMixerGroup = lib.sfxWorldGroup;
+                    }
+                    fallLoopSrc.Play();
                 }
 
                 Vector3 startPos = vehicleLandPos + approachOffset;
@@ -207,6 +258,13 @@ namespace Chapter1.AdventureObstacles
                     vehicleObj.transform.SetPositionAndRotation(vehicleLandPos, targetLandRot);
                 }
 
+                // Tampilkan karakter tepat saat pesawat mendarat sebelum melompat turun ke salju
+                if (hidePlayersUntilLanded)
+                {
+                    SetCharacterVisualsVisible(poly, true);
+                    SetCharacterVisualsVisible(olly, true);
+                }
+
                 foreach (var c in temporarilyDisabledCols)
                 {
                     if (c != null) c.enabled = true;
@@ -214,8 +272,15 @@ namespace Chapter1.AdventureObstacles
                 temporarilyDisabledCols.Clear();
 
                 SpawnLandingPuff(vehicleLandPos + Vector3.forward * 1.2f, landingPuffColor);
-                if (fallLoopSrc != null) fallLoopSrc.Stop();
-                PlayLandingChime();
+                if (useLoopingFlight && fallLoopSrc != null) fallLoopSrc.Stop();
+                if (useLoopingFlight)
+                {
+                    PlayLandingChime();
+                }
+                else
+                {
+                    PolyAndOlly.Audio.AudioManager.Library?.landHeavy?.PlayAt(vehicleLandPos, 0.65f, 0.92f);
+                }
 
                 // Lompat ringan turun dari glider ke posisi spawn berdampingan di salju
                 Vector3 polyHopStart = poly != null ? poly.transform.position : polyLandPos;
@@ -273,6 +338,8 @@ namespace Chapter1.AdventureObstacles
             }
             finally
             {
+                SetCharacterVisualsVisible(poly, true);
+                SetCharacterVisualsVisible(olly, true);
                 LockCharacterForDrop(poly, false);
                 LockCharacterForDrop(olly, false);
                 foreach (var c in temporarilyDisabledCols)
@@ -298,6 +365,11 @@ namespace Chapter1.AdventureObstacles
 
             LockCharacterForDrop(poly, true);
             LockCharacterForDrop(olly, true);
+            if (hidePlayersUntilLanded)
+            {
+                SetCharacterVisualsVisible(poly, false);
+                SetCharacterVisualsVisible(olly, false);
+            }
 
             GameObject polyPod = null;
             GameObject ollyPod = null;
@@ -421,6 +493,15 @@ namespace Chapter1.AdventureObstacles
                 return bestY + fallbackOffset;
             }
             return origin.y < 0.15f ? 0.25f : origin.y;
+        }
+
+        private static void SetCharacterVisualsVisible(BasePlayerController ctrl, bool visible)
+        {
+            if (ctrl == null) return;
+            foreach (var r in ctrl.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r != null) r.enabled = visible;
+            }
         }
 
         private static void LockCharacterForDrop(BasePlayerController ctrl, bool locked)

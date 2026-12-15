@@ -610,8 +610,8 @@ namespace PolyAndOlly.EditorTools
             lib.ch1WindGeneratorSpinUp = CreateOrUpdateEvent("Chapter1/SE_Ch1_WindGenerator_SpinUp", mx.sfxWorld, 0.78f, 0.98f, 1.03f, 0.85f, 0.2f, false,
                 LoadClips("SFX/Chapter1/SFX_Ch1_WindGenerator_SpinUp"), 8f, 34f, true);
             lib.ch1WindGeneratorLoop = LoadClip("SFX/Chapter1/SFX_Ch1_WindGenerator_Loop");
-            lib.ch1SlidingBarrierMove = CreateOrUpdateEvent("Chapter1/SE_Ch1_SlidingBarrier_Move", mx.sfxWorld, 0.58f, 0.94f, 1.06f, 1.0f, 0.25f, false,
-                LoadClips("SFX/Chapter1/SFX_Ch1_SlidingBarrier_Move"), 4f, 22f, true, true);
+            lib.ch1SlidingBarrierMove = CreateOrUpdateEvent("Chapter1/SE_Ch1_SlidingBarrier_Move", mx.sfxWorld, 0.78f, 0.94f, 1.06f, 0.85f, 0.10f, false,
+                LoadClips("SFX/Chapter1/SFX_Ch1_SlidingBarrier_Move"), 10f, 34f, true, true);
             lib.ch1BreakPot = CreateOrUpdateEvent("Chapter1/SE_Ch1_Break_Pot", mx.sfxWorld, 0.92f, 0.94f, 1.08f, 0.85f, 0.06f, false,
                 LoadClips("SFX/Chapter1/SFX_Ch1_Break_Pot_01", "SFX/Chapter1/SFX_Ch1_Break_Pot_02"));
             lib.ch1BreakOrigami = CreateOrUpdateEvent("Chapter1/SE_Ch1_Break_Origami", mx.sfxWorld, 0.92f, 0.94f, 1.08f, 0.85f, 0.06f, false,
@@ -635,13 +635,23 @@ namespace PolyAndOlly.EditorTools
             lib.ch1GlassTurnSwitch = CreateOrUpdateEvent("Chapter1/SE_Ch1_Glass_TurnSwitch", mx.sfxWorld, 0.75f, 0.98f, 1.03f, 0.35f, 0.15f, false,
                 LoadClips("SFX/Chapter1/SFX_Ch1_Glass_TurnSwitch"));
 
-            // Chapter 2 — Capsule Ride
+            // Chapter 2 — Capsule Ride, Ice Boulder & Glider
             lib.ch2CapsuleLaneSwitch = CreateOrUpdateEvent("Chapter2/SE_Ch2_Capsule_LaneSwitch", mx.sfxPlayer, 0.82f, 0.95f, 1.06f, 0.65f, 0.06f, false,
                 LoadClips("SFX/Chapter2/SFX_Ch2_Capsule_LaneSwitch"));
             lib.ch2CapsuleBrake = CreateOrUpdateEvent("Chapter2/SE_Ch2_Capsule_Brake", mx.sfxWorld, 0.84f, 0.96f, 1.04f, 0.75f, 0.15f, false,
                 LoadClips("SFX/Chapter2/SFX_Ch2_Capsule_Brake"));
             lib.ch2StationBell = CreateOrUpdateEvent("Chapter2/SE_Ch2_Station_Bell", mx.fanfare, 0.88f, 1f, 1f, 0f, 0.25f, false,
                 LoadClips("SFX/Chapter2/SFX_Ch2_Station_Bell"));
+            lib.ch2IceBoulderCrack = CreateOrUpdateEvent("Chapter2/SE_Ch2_IceBoulder_Crack", mx.sfxWorld, 0.90f, 0.95f, 1.05f, 0.82f, 0.10f, false,
+                LoadClips("SFX/Chapter2/SFX_Ch2_IceBoulder_Crack"));
+            lib.ch2IceBoulderShatter = CreateOrUpdateEvent("Chapter2/SE_Ch2_IceBoulder_Shatter", mx.sfxWorld, 0.98f, 0.94f, 1.06f, 0.82f, 0.12f, false,
+                LoadClips("SFX/Chapter2/SFX_Ch2_IceBoulder_Shatter"));
+            lib.ch2BigDoorFall = CreateOrUpdateEvent("Chapter2/SE_Ch2_BigDoor_Fall", mx.sfxWorld, 0.92f, 0.96f, 1.04f, 0.65f, 0.2f, false,
+                LoadClips("SFX/Chapter2/SFX_Ch2_BigDoor_FallCreak"));
+            lib.ch2BigDoorSlam = CreateOrUpdateEvent("Chapter2/SE_Ch2_BigDoor_Slam", mx.sfxWorld, 1.00f, 0.95f, 1.05f, 0.55f, 0.2f, false,
+                LoadClips("SFX/Chapter2/SFX_Ch2_BigDoor_GroundSlam"));
+            lib.ch2MinecartRailLoop = LoadClip("SFX/Chapter2/SFX_Ch2_Minecart_RailLoop");
+            lib.ch2GliderSputterEngine = LoadClip("SFX/Chapter2/SFX_Ch2_Glider_SputterEngine");
 
             // Chapter 3 — Net Build & Portal
             lib.ch3NetFoldCrease = CreateOrUpdateEvent("Chapter3/SE_Ch3_Net_FoldCrease", mx.sfxWorld, 0.84f, 0.94f, 1.08f, 0.60f, 0.05f, false,
@@ -691,7 +701,7 @@ namespace PolyAndOlly.EditorTools
             {
                 new SceneMusicEntry { sceneKey = "MainMenu", baseStem = LoadClip("BGM/BGM_MainMenu_Base"), actionStem = LoadClip("BGM/BGM_MainMenu_Action"), bpm = 106f, beatsPerBar = 4, ambienceLoop = null, ambienceVolume = 0f },
                 new SceneMusicEntry { sceneKey = "Chapter1", baseStem = LoadClip("BGM/BGM_Ch1_Base"), actionStem = LoadClip("BGM/BGM_Ch1_Action"), bpm = 116f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch1_Jungle"), ambienceVolume = 0.42f },
-                new SceneMusicEntry { sceneKey = "Chapter2", baseStem = LoadClip("BGM/BGM_Ch2_Base"), actionStem = LoadClip("BGM/BGM_Ch2_Action"), bpm = 122f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch2_Farmland"), ambienceVolume = 0.40f },
+                new SceneMusicEntry { sceneKey = "Chapter2", baseStem = LoadClip("BGM/BGM_Ch2_Base"), actionStem = LoadClip("BGM/BGM_Ch2_Action"), bpm = 108f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch2_Farmland"), ambienceVolume = 0.42f },
                 new SceneMusicEntry { sceneKey = "Chapter3", baseStem = LoadClip("BGM/BGM_Ch3_Base"), actionStem = LoadClip("BGM/BGM_Ch3_Action"), bpm = 124f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch3_Factory"), ambienceVolume = 0.36f },
                 new SceneMusicEntry { sceneKey = "Chapter4", baseStem = LoadClip("BGM/BGM_Ch4_Base"), actionStem = LoadClip("BGM/BGM_Ch4_Action"), bpm = 118f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch4_UfoMothership"), ambienceVolume = 0.38f },
                 new SceneMusicEntry { sceneKey = "Chapter5", baseStem = LoadClip("BGM/BGM_Ch5_Base"), actionStem = LoadClip("BGM/BGM_Ch5_Action"), bpm = 132f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch5_WindmillSpace"), ambienceVolume = 0.44f },
@@ -1132,11 +1142,11 @@ namespace PolyAndOlly.EditorTools
                 ["explosionSound"] = "SFX/Chapter2/SFX_Ch2_Missile_Explosion",
             },
 
-            // Chapter 3
+            // Chapter 2/3 — Minecart Rail Ride (CapsulePodVehicle)
             ["CapsulePodVehicle"] = new Dictionary<string, string> {
                 ["mountSound"] = "SFX/Chapter2/SFX_Ch2_Catapult_Mount",
                 ["crashSound"] = "SFX/Chapter2/SFX_Ch2_Capsule_Crash",
-                ["engineHumSound"] = "SFX/Chapter3/SFX_Ch3_CapsulePod_EngineLoop",
+                ["engineHumSound"] = "SFX/Chapter2/SFX_Ch2_Minecart_RailLoop",
             },
             ["RotatingBarrierGate"] = new Dictionary<string, string> {
                 ["gateRotateSound"] = "SFX/Chapter3/SFX_Ch3_Barrier_Rotate",

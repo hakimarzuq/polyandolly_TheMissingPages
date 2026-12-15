@@ -971,6 +971,9 @@ namespace PolyAndOlly.EditorTools
             }
             so.ApplyModifiedProperties();
 
+            int missingSpreads = 0;
+            PolyAndOlly.EditorTools.TearawayMateriUnityIntegrator.ApplyChapter2GateMaterial(ctrl, ref missingSpreads);
+
             foreach (var pod in pods)
             {
                 if (pod == null) continue;

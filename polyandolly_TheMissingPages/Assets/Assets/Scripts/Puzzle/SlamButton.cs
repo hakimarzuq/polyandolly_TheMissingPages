@@ -52,6 +52,10 @@ namespace PolyAndOlly.Puzzle
         [SerializeField] private Renderer buttonRenderer;
         [SerializeField] private Material normalMaterial;
         [SerializeField] private Material pressedMaterial;
+        [SerializeField] private bool useZ0PlateColorFeedback = true;
+        [SerializeField] private Color idleGlowColor = new Color(0.20f, 0.88f, 1.0f, 1f);
+        [SerializeField] private Color pressedGlowColor = new Color(0.25f, 0.96f, 0.45f, 1f);
+        [SerializeField] private bool requireFootNearSurface = true;
 
         [Header("Debug")]
         [SerializeField] private bool showDebugLogs = true;
@@ -61,6 +65,7 @@ namespace PolyAndOlly.Puzzle
         private Vector3 pressedLocalPos;
         private Coroutine moveCoroutine;
         private bool isPressed = false;
+        private Material _runtimeColorMat;
 
         public bool IsPressed => isPressed;
         public bool AllowStepActivation
@@ -97,6 +102,40 @@ namespace PolyAndOlly.Puzzle
 
             initialLocalPos = buttonVisual.localPosition;
             pressedLocalPos = initialLocalPos + (Vector3.down * pressDepth);
+            ApplyPlateColorFeedback(isPressed);
+        }
+
+        private void ApplyPlateColorFeedback(bool active)
+        {
+            if (buttonRenderer == null) return;
+            if (active && pressedMaterial != null)
+            {
+                buttonRenderer.material = pressedMaterial;
+            }
+            else if (!active && normalMaterial != null && !useZ0PlateColorFeedback)
+            {
+                buttonRenderer.material = normalMaterial;
+            }
+
+            if (useZ0PlateColorFeedback)
+            {
+                if (_runtimeColorMat == null && Application.isPlaying)
+                {
+                    _runtimeColorMat = buttonRenderer.material;
+                }
+                Material m = Application.isPlaying ? _runtimeColorMat : buttonRenderer.sharedMaterial;
+                if (m != null)
+                {
+                    Color targetCol = active ? pressedGlowColor : idleGlowColor;
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", targetCol);
+                    m.color = targetCol;
+                    if (m.HasProperty("_EmissionColor"))
+                    {
+                        m.EnableKeyword("_EMISSION");
+                        m.SetColor("_EmissionColor", targetCol * 1.25f);
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -130,6 +169,7 @@ namespace PolyAndOlly.Puzzle
             {
                 buttonRenderer.material = pressedMaterial;
             }
+            ApplyPlateColorFeedback(true);
         }
 
         /// <summary>
@@ -170,6 +210,7 @@ namespace PolyAndOlly.Puzzle
             {
                 buttonRenderer.material = pressedMaterial;
             }
+            ApplyPlateColorFeedback(true);
 
             // Invoke event for Inspector hookups (doors, puzzles, etc.)
             onButtonPressed?.Invoke();
@@ -230,6 +271,7 @@ namespace PolyAndOlly.Puzzle
             {
                 buttonRenderer.material = normalMaterial;
             }
+            ApplyPlateColorFeedback(false);
 
             isPressed = false;
             onButtonReset?.Invoke();
@@ -269,6 +311,7 @@ namespace PolyAndOlly.Puzzle
             {
                 buttonRenderer.material = normalMaterial;
             }
+            ApplyPlateColorFeedback(false);
 
             isPressed = false;
         }
@@ -281,14 +324,32 @@ namespace PolyAndOlly.Puzzle
             }
         }
 
+        private bool IsPlayerTouchingSurface(Collider other)
+        {
+            if (other == null) return false;
+            var bpc = other.GetComponentInParent<PolyAndOlly.Player.BasePlayerController>();
+            if (!other.CompareTag("Player") && bpc == null) return false;
+            if (!requireFootNearSurface) return true;
+
+            Transform anchor = buttonVisual != null ? buttonVisual : transform;
+            Vector3 pPos = bpc != null ? bpc.transform.position : other.transform.position;
+            float dy = pPos.y - anchor.position.y;
+            return dy >= -0.65f && dy <= 0.45f;
+        }
+
         private void OnTriggerEnter(Collider other)
         {
-            if (allowStepActivation && !isPressed)
+            if (allowStepActivation && !isPressed && IsPlayerTouchingSurface(other))
             {
-                if (other.CompareTag("Player") || other.GetComponentInParent<PolyAndOlly.Player.BasePlayerController>() != null)
-                {
-                    OnSlammed();
-                }
+                OnSlammed();
+            }
+        }
+
+        private void OnTriggerStay(Collider other)
+        {
+            if (allowStepActivation && !isPressed && IsPlayerTouchingSurface(other))
+            {
+                OnSlammed();
             }
         }
 

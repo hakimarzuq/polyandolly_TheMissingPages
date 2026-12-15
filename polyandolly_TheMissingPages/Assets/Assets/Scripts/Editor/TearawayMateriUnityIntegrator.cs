@@ -463,11 +463,16 @@ namespace PolyAndOlly.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        private static void WireChapter2(StringBuilder report, ref int triggers, ref int spritesTotal, ref int missing)
+        /// <summary>
+        /// Menerapkan sprite spread buku materi Tearaway Chapter 2 (FigCraft) ke PhaseCheckpointGateController.
+        /// Mengembalikan jumlah spread yang berhasil dipasang.
+        /// </summary>
+        public static int ApplyChapter2GateMaterial(PhaseCheckpointGateController gate, ref int missing)
         {
-            var scene = EditorSceneManager.OpenScene(Ch2Scene, OpenSceneMode.Single);
-            report.AppendLine($"[Ch.2] {scene.name}");
-            EnsureStudyGuideCanvasInScene(scene, report);
+            if (gate == null) return 0;
+
+            string title = gate.MateriFase != null ? (gate.MateriFase.judulMateri ?? "") : "";
+            string id = gate.MateriFase != null ? (gate.MateriFase.idMateri ?? "") : "";
 
             var group1 = new List<Sprite>
             {
@@ -481,33 +486,43 @@ namespace PolyAndOlly.EditorTools
                 LoadSpread("Ch2/Ch2_05_Kerucut.png", ref missing),
                 LoadSpread("Ch2/Ch2_06_LimasSegiempat.png", ref missing),
             };
-            var groupAll = new List<Sprite>();
-            groupAll.AddRange(group1);
-            groupAll.AddRange(group2);
+
+            if (title.IndexOf("EVALUASI", StringComparison.OrdinalIgnoreCase) >= 0 || id == "Materi_Fase3" || gate.PhaseIndex == 2)
+            {
+                var groupAll = new List<Sprite>(group1.Count + group2.Count);
+                groupAll.AddRange(group1);
+                groupAll.AddRange(group2);
+                AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase3", "EVALUASI MATERI BANGUN RUANG", groupAll, true, true);
+                return groupAll.Count;
+            }
+            if (title.IndexOf("BOLA", StringComparison.OrdinalIgnoreCase) >= 0 || id == "Materi_Fase2" || gate.PhaseIndex == 1)
+            {
+                AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase2", "MATERI BANGUN RUANG: BOLA, KERUCUT, LIMAS", group2, true, true);
+                return group2.Count;
+            }
+            if (title.IndexOf("KUBUS", StringComparison.OrdinalIgnoreCase) >= 0 || id == "Materi_Fase1" || gate.PhaseIndex == 0)
+            {
+                AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase1", "MATERI BANGUN RUANG: KUBUS, BALOK, TABUNG", group1, true, true);
+                return group1.Count;
+            }
+
+            return 0;
+        }
+
+        private static void WireChapter2(StringBuilder report, ref int triggers, ref int spritesTotal, ref int missing)
+        {
+            var scene = EditorSceneManager.OpenScene(Ch2Scene, OpenSceneMode.Single);
+            report.AppendLine($"[Ch.2] {scene.name}");
+            EnsureStudyGuideCanvasInScene(scene, report);
 
             var gates = FindInScene<PhaseCheckpointGateController>(scene);
             foreach (var gate in gates)
             {
-                string title = gate.MateriFase != null ? (gate.MateriFase.judulMateri ?? "") : "";
-                string id = gate.MateriFase != null ? (gate.MateriFase.idMateri ?? "") : "";
-
-                if (title.IndexOf("KUBUS", StringComparison.OrdinalIgnoreCase) >= 0 || id == "Materi_Fase1" && gate.PhaseIndex == 0)
+                int assigned = ApplyChapter2GateMaterial(gate, ref missing);
+                if (assigned > 0)
                 {
-                    AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase1", "MATERI BANGUN RUANG: KUBUS, BALOK, TABUNG", group1, true, true);
-                    triggers++; spritesTotal += group1.Count;
-                    report.AppendLine($"    - {gate.name} (Gate 1): {group1.Count} spreads assigned.");
-                }
-                else if (title.IndexOf("BOLA", StringComparison.OrdinalIgnoreCase) >= 0 || id == "Materi_Fase2")
-                {
-                    AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase2", "MATERI BANGUN RUANG: BOLA, KERUCUT, LIMAS", group2, true, true);
-                    triggers++; spritesTotal += group2.Count;
-                    report.AppendLine($"    - {gate.name} (Gate 2): {group2.Count} spreads assigned.");
-                }
-                else if (title.IndexOf("EVALUASI", StringComparison.OrdinalIgnoreCase) >= 0 || id == "Materi_Fase3")
-                {
-                    AssignStudyMaterialSerialized(gate, "materiFase", "Materi_Fase3", "EVALUASI MATERI BANGUN RUANG", groupAll, true, true);
-                    triggers++; spritesTotal += groupAll.Count;
-                    report.AppendLine($"    - {gate.name} (Gate 3 Evaluasi): {groupAll.Count} spreads assigned.");
+                    triggers++; spritesTotal += assigned;
+                    report.AppendLine($"    - {gate.name} ({gate.MateriFase?.judulMateri ?? $"Phase {gate.PhaseIndex}"}): {assigned} spreads assigned.");
                 }
             }
 

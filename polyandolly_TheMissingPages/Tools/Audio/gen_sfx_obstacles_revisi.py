@@ -322,30 +322,218 @@ def gen_chapter1_revisi(results: List[dict]) -> None:
 
 
 # ---------------------------------------------------------------------------
-# C. Chapter 2 — Capsule Ride (Lane Switch, Brake, Station Bell)
+# C. Chapter 2 — Ice Boulder, Minecart (Capsule Ride) & Dying Cessna Glider
 # ---------------------------------------------------------------------------
 
 def gen_chapter2_revisi(results: List[dict]) -> None:
     rng = np.random.default_rng(5300)
 
-    # 1. CapsulePodVehicle ShiftLane ("ZUUUP—SWISH!")
+    # 1. Capsule_Pod Lane Switch — Minecart rail-switch iron clank & flange scrape
     lane = mix_layers(
-        (pitch_env_tone(320.0, 740.0, 0.15, curve="exp", harmonics=(1.0, 0.25)) * exp_decay(int(round(0.15 * SR)), 0.05) * 0.65, 0.0),
-        (filter_bp(pink_noise(int(round(0.16 * SR)), rng), 1100.0, 4400.0) * exp_decay(int(round(0.16 * SR)), 0.05) * 0.72, 0.0),
+        (modal_resonator(mallet_impulse(int(round(0.22 * SR)), 0.88, rng=rng),
+                         [(195.0, 0.045, 0.95), (470.0, 0.028, 0.72), (1040.0, 0.016, 0.42)]), 0.0),
+        (filter_bp(pink_noise(int(round(0.18 * SR)), rng), 900.0, 2900.0) * exp_decay(int(round(0.18 * SR)), 0.055) * 0.72, 0.02),
     )
-    save_sfx(results, "Chapter2", "SFX_Ch2_Capsule_LaneSwitch", room_reverb(lane, 0.28, 0.12), lufs=-19.0)
+    save_sfx(results, "Chapter2", "SFX_Ch2_Capsule_LaneSwitch", room_reverb(lane, 0.36, 0.16), lufs=-19.0)
 
-    # 2. CapsulePodVehicle Brake/Arrive ("PSSSHT—KLIK!")
-    brake = mix_layers(
-        (filter_bp(pink_noise(int(round(0.32 * SR)), rng), 1400.0, 5800.0) * exp_decay(int(round(0.32 * SR)), 0.11) * 0.85, 0.0),
-        (modal_resonator(mallet_impulse(int(round(0.16 * SR)), 0.85, rng=rng), [(420.0, 0.04, 0.85), (1080.0, 0.02, 0.5)]), 0.14),
+    # 2. Capsule_Pod Brake — Minecart iron wheel brake screech + heavy stop clunk
+    bt = time_axis(0.42)
+    f_screech1 = 920.0 - 380.0 * (bt / 0.42) + 18.0 * np.sin(2.0 * math.pi * 24.0 * bt)
+    f_screech2 = 1480.0 - 540.0 * (bt / 0.42) + 26.0 * np.sin(2.0 * math.pi * 31.0 * bt)
+    ph1 = 2.0 * math.pi * np.cumsum(f_screech1) / SR
+    ph2 = 2.0 * math.pi * np.cumsum(f_screech2) / SR
+    screech = (0.55 * np.sin(ph1) + 0.35 * np.sin(ph2) + 0.45 * filter_bp(pink_noise(len(bt), rng), 950.0, 3400.0))
+    screech = soft_saturate(screech, 1.45) * adsr(len(bt), 0.02, 0.12, 0.55, 0.14)
+    stop_clunk = mix_layers(
+        (sub_punch(0.18, 125.0, 44.0, 1.6), 0.0),
+        (modal_resonator(mallet_impulse(int(round(0.18 * SR)), 0.85, rng=rng),
+                         [(210.0, 0.04, 0.9), (530.0, 0.022, 0.5)]), 0.0),
     )
-    save_sfx(results, "Chapter2", "SFX_Ch2_Capsule_Brake", room_reverb(brake, 0.34, 0.14), lufs=-19.0)
+    brake = mix_layers((screech * 0.78, 0.0), (stop_clunk * 0.90, 0.26))
+    save_sfx(results, "Chapter2", "SFX_Ch2_Capsule_Brake", room_reverb(brake, 0.44, 0.18), lufs=-18.5)
 
     # 3. CapsuleRideCoopManager Station Bell ("DING-DONG!")
     ding = modal_resonator(mallet_impulse(int(round(0.45 * SR)), 0.78, rng=rng), [(783.99, 0.22, 1.0), (1567.98, 0.10, 0.4), (2351.97, 0.04, 0.2)])
     dong = modal_resonator(mallet_impulse(int(round(0.55 * SR)), 0.78, rng=rng), [(622.25, 0.28, 1.0), (1244.5, 0.12, 0.38), (1866.75, 0.05, 0.18)])
     save_sfx(results, "Chapter2", "SFX_Ch2_Station_Bell", room_reverb(mix_layers((ding * 0.85, 0.0), (dong * 0.90, 0.20)), 0.60, 0.24), lufs=-18.0, stereo=True)
+
+    # 4. Capsule_Pod — Minecart Rail Loop (2.4s seamless loop: heavy rolling iron wheels + ka-chunk track clacks + mine cave echo)
+    loop_dur = 2.40
+    raw_dur = loop_dur + 0.24
+    rn = int(round(raw_dur * SR))
+    rt = time_axis(raw_dur)
+    rail_bed = filter_bp(brown_noise(rn, rng), 42.0, 185.0) * (0.78 + 0.22 * np.sin(2.0 * math.pi * 6.25 * rt))
+    wheel_rumble = filter_bp(pink_noise(rn, rng), 150.0, 520.0) * (0.65 + 0.35 * np.sin(2.0 * math.pi * 12.5 * rt))
+    axle_hum = (0.45 * np.sin(2.0 * math.pi * 58.0 * rt) + 0.25 * np.sin(2.0 * math.pi * 116.0 * rt)) * 0.22
+
+    # Ka-chunk track-joint double impacts every 0.48s (5 full cycles in 2.40s)
+    track_layers = [(rail_bed * 0.92 + wheel_rumble * 0.52 + axle_hum, 0.0)]
+    for cyc in range(6):
+        base_t = 0.06 + cyc * 0.48
+        if base_t >= raw_dur - 0.12:
+            break
+        for axle_idx, offset in enumerate((0.0, 0.115)):
+            t_hit = base_t + offset
+            if t_hit >= raw_dur - 0.06:
+                continue
+            r_hit = np.random.default_rng(5320 + cyc * 4 + axle_idx)
+            amp_j = 0.95 if axle_idx == 0 else 0.78
+            clack = mix_layers(
+                (sub_punch(0.11, 118.0 - axle_idx * 12.0, 48.0, 1.4) * 0.85, 0.0),
+                (modal_resonator(mallet_impulse(int(round(0.13 * SR)), 0.86, rng=r_hit),
+                                 [(235.0, 0.032, 0.90), (515.0, 0.020, 0.65), (980.0, 0.012, 0.38), (1560.0, 0.008, 0.20)]) * 0.88, 0.0),
+                (filter_bp(pink_noise(int(round(0.08 * SR)), r_hit), 600.0, 2200.0) * exp_decay(int(round(0.08 * SR)), 0.022) * 0.42, 0.0),
+            )
+            track_layers.append((clack * amp_j, t_hit))
+    minecart_raw = room_reverb(mix_layers(*track_layers), 0.58, 0.22)
+    minecart_loop = wrap_seamless_loop(minecart_raw, loop_dur, 0.18)
+    save_sfx(results, "Chapter2", "SFX_Ch2_Minecart_RailLoop", minecart_loop, lufs=-21.0, is_loop=True)
+
+    # 5. Ch2_CrackedIceBoulder_Mesh — Ice Crack Anticipation (deep frozen stress groan + dry ice fissure snaps, NO glass chime)
+    crack_dur = 0.46
+    cn = int(round(crack_dur * SR))
+    ct = time_axis(crack_dur)
+    ice_groan = (
+        pitch_env_tone(96.0, 62.0, crack_dur, curve="exp", harmonics=(1.0, 0.45, 0.2)) * 0.55 +
+        pitch_env_tone(168.0, 108.0, crack_dur, curve="exp", harmonics=(1.0, 0.3)) * 0.38
+    ) * adsr(cn, 0.012, 0.10, 0.62, 0.14) * (0.72 + 0.28 * np.sin(2.0 * math.pi * 22.0 * ct))
+    crack_layers = [(ice_groan * 0.80, 0.0)]
+    for k, (t0, cf) in enumerate(((0.00, 460.0), (0.045, 720.0), (0.095, 540.0), (0.155, 860.0), (0.225, 620.0))):
+        r_cr = np.random.default_rng(5350 + k)
+        n_s = int(round(0.09 * SR))
+        snap = mix_layers(
+            (filter_bp(pink_noise(n_s, r_cr), cf * 0.65, cf * 1.95) * exp_decay(n_s, 0.018) * 0.92, 0.0),
+            (modal_resonator(mallet_impulse(n_s, 0.85, rng=r_cr),
+                             [(cf * 0.48, 0.014, 0.85), (cf * 0.95, 0.010, 0.45)]) * 0.72, 0.0),
+        )
+        crack_layers.append((snap * (0.95 - k * 0.08), t0))
+    ice_crack = room_reverb(mix_layers(*crack_layers), 0.46, 0.18)
+    save_sfx(results, "Chapter2", "SFX_Ch2_IceBoulder_Crack", ice_crack, lufs=-17.5)
+
+    # 6. Ch2_CrackedIceBoulder_Mesh — Ice Shatter Explosion (heavy glacier cleave + chunky ice blocks, NO glass rings)
+    shatter_layers = [
+        (sub_punch(0.36, 128.0, 36.0, 2.2) * 1.05, 0.0),
+        (pitch_env_tone(240.0, 58.0, 0.24, curve="exp", harmonics=(1.0, 0.35)) * exp_decay(int(round(0.24 * SR)), 0.07) * 0.82, 0.0),
+        (filter_bp(pink_noise(int(round(0.38 * SR)), rng), 420.0, 2400.0) * exp_decay(int(round(0.38 * SR)), 0.11) * 0.85, 0.0),
+        (modal_resonator(mallet_impulse(int(round(0.22 * SR)), 0.88, rng=rng),
+                         [(190.0, 0.028, 0.95), (340.0, 0.020, 0.72), (610.0, 0.014, 0.45)]) * 0.88, 0.0),
+    ]
+    chunk_schedule = [
+        (0.04, 290.0, 0.85),
+        (0.09, 520.0, 0.72),
+        (0.14, 210.0, 0.78),
+        (0.20, 680.0, 0.62),
+        (0.27, 360.0, 0.65),
+        (0.35, 810.0, 0.50),
+        (0.43, 250.0, 0.48),
+        (0.52, 560.0, 0.38),
+    ]
+    for k, (t_ch, f_ch, amp_ch) in enumerate(chunk_schedule):
+        r_ch = np.random.default_rng(5370 + k)
+        n_ch = int(round(0.16 * SR))
+        chunk = mix_layers(
+            (sub_punch(0.10, f_ch * 0.55, 45.0, 1.4) * 0.55, 0.0),
+            (modal_resonator(mallet_impulse(n_ch, 0.84, rng=r_ch),
+                             [(f_ch, 0.020, 0.90), (f_ch * 1.62, 0.012, 0.42)]) * 0.82, 0.0),
+            (filter_bp(pink_noise(n_ch, r_ch), f_ch * 0.9, min(3400.0, f_ch * 3.2)) * exp_decay(n_ch, 0.032) * 0.58, 0.0),
+        )
+        shatter_layers.append((chunk * amp_ch, t_ch))
+    frost_tail = filter_bp(pink_noise(int(round(0.55 * SR)), rng), 1100.0, 3600.0) * adsr(int(round(0.55 * SR)), 0.04, 0.16, 0.35, 0.22) * 0.38
+    shatter_layers.append((frost_tail, 0.08))
+    ice_shatter = room_reverb(mix_layers(*shatter_layers), 0.52, 0.20)
+    save_sfx(results, "Chapter2", "SFX_Ch2_IceBoulder_Shatter", ice_shatter, lufs=-16.5)
+
+    # 7. Ch2_IntroGlider_Vehicle — Cessna Propeller Plane Sputtering & Dying Engine (3.2s strong blade chop + misfires + stall)
+    gd_dur = 3.20
+    gn = int(round(gd_dur * SR))
+    gt = time_axis(gd_dur)
+
+    # Blade-pass frequency: 34 Hz crisp prop spin -> 20 Hz struggling -> 11 Hz sputtering -> 4 Hz coasting halt
+    bpf_hz = np.where(
+        gt < 0.85,
+        34.0 - 6.0 * (gt / 0.85) + 1.8 * np.sin(2.0 * math.pi * 5.5 * gt),
+        np.where(
+            gt < 2.25,
+            28.0 - 17.0 * ((gt - 0.85) / 1.40) + 3.0 * np.sin(2.0 * math.pi * 8.5 * gt),
+            np.maximum(3.5, 11.0 * (1.0 - (gt - 2.25) / 0.95)),
+        ),
+    )
+    prop_phase = np.cumsum(2.0 * math.pi * bpf_hz / SR)
+    # Prominent aerodynamic propeller chop ("WHUP-WHUP-WHUP") gating prop-wash air + woody/metal blade thwack
+    blade_pulse = np.maximum(0.0, np.sin(prop_phase)) ** 3.2
+    blade_double = np.maximum(0.0, np.sin(prop_phase * 2.0 + 0.35)) ** 4.0
+    prop_wash_air = filter_bp(pink_noise(gn, rng), 150.0, 2200.0) * (0.20 + 1.15 * blade_pulse)
+    prop_blade_slap = filter_bp(brown_noise(gn, rng), 75.0, 480.0) * (0.25 + 1.25 * blade_pulse + 0.45 * blade_double)
+    prop_sub = (
+        0.55 * np.sin(prop_phase) +
+        0.38 * np.sin(2.0 * prop_phase + 0.3) +
+        0.25 * np.sin(3.0 * prop_phase)
+    ) * (0.55 + 0.45 * blade_pulse)
+
+    # Engine fuel-starved misfires / coughing cutouts (0.85s..3.15s)
+    sputter_gate = np.ones(gn, dtype=np.float64)
+    dropouts = [(0.92, 1.06), (1.24, 1.41), (1.58, 1.75), (1.92, 2.12), (2.25, 2.44), (2.56, 2.74), (2.86, 3.20)]
+    for t_a, t_b in dropouts:
+        ia = max(0, int(round(t_a * SR)))
+        ib = min(gn, int(round(t_b * SR)))
+        if ib > ia:
+            fade_len = min(int(0.022 * SR), (ib - ia) // 2)
+            sputter_gate[ia:ib] = 0.22  # Prop still cuts air softly even as combustion skips
+            if fade_len > 1:
+                sputter_gate[ia:ia + fade_len] = np.linspace(1.0, 0.22, fade_len)
+                sputter_gate[ib - fade_len:ib] = np.linspace(0.22, 1.0, fade_len)
+    prop_coast_env = np.where(gt < 2.25, 1.0, np.clip(1.0 - (gt - 2.25) / 0.94, 0.0, 1.0) ** 0.72)
+
+    piston_chug = soft_saturate(prop_sub * sputter_gate + prop_blade_slap * 0.95, 1.75) * prop_coast_env
+    cessna_core = (piston_chug * 0.78 + prop_wash_air * prop_coast_env * 0.85) * adsr(gn, 0.04, 0.12, 0.85, 0.24)
+
+    # Irregular exhaust backfire pops when engine coughs back to life
+    cessna_layers = [(cessna_core, 0.0)]
+    for idx_b, (tb, f_pop) in enumerate(((1.07, 118.0), (1.42, 134.0), (1.76, 108.0), (2.13, 96.0), (2.45, 86.0))):
+        rb = np.random.default_rng(5390 + idx_b)
+        pop = mix_layers(
+            (sub_punch(0.14, f_pop, 36.0, 1.8) * 0.88, 0.0),
+            (filter_bp(pink_noise(int(round(0.14 * SR)), rb), 220.0, 960.0) * exp_decay(int(round(0.14 * SR)), 0.036) * 0.78, 0.0),
+        )
+        cessna_layers.append((pop * (0.78 if idx_b < 3 else 0.52), tb))
+
+    glider_sputter = room_reverb(smooth_fade(mix_layers(*cessna_layers), 4.0, 50.0), 0.34, 0.14)
+    save_sfx(results, "Chapter2", "SFX_Ch2_Glider_SputterEngine", glider_sputter, lufs=-17.0)
+
+    # 8. DoorPanel (Adv1_GoaEsEntrance_Plates Drawbridge) — Giant Door Falling & Slamming Flat onto the Ground
+    # Part A: Heavy wooden/iron drawbridge unlatch + groaning swing down through the air (~0.62s)
+    fd_dur = 0.62
+    fdn = int(round(fd_dur * SR))
+    fdt = time_axis(fd_dur)
+    creak_sw = (
+        pitch_env_tone(260.0, 145.0, fd_dur, curve="exp", harmonics=(1.0, 0.45, 0.25)) * 0.45 +
+        paper_friction(fd_dur, center_hz=680.0, bandwidth_hz=520.0, grit=0.75, crackle_rate=85.0, rng=rng) * 0.55
+    ) * adsr(fdn, 0.015, 0.12, 0.72, 0.12)
+    air_whoosh = filter_bp(pink_noise(fdn, rng), 180.0, 1100.0) * (0.25 + 0.75 * (fdt / fd_dur) ** 1.6) * adsr(fdn, 0.05, 0.1, 0.8, 0.10)
+    unlatch = modal_resonator(mallet_impulse(int(round(0.16 * SR)), 0.90, rng=rng),
+                              [(190.0, 0.04, 0.95), (420.0, 0.025, 0.65), (890.0, 0.014, 0.35)])
+    door_fall = room_reverb(mix_layers((unlatch * 0.9, 0.0), (creak_sw * 0.78, 0.04), (air_whoosh * 0.72, 0.08)), 0.48, 0.18)
+    save_sfx(results, "Chapter2", "SFX_Ch2_BigDoor_FallCreak", door_fall, lufs=-18.0)
+
+    # Part B: Massive Heavy Door Slab Slamming Flat onto the Ground (sub earth thud + giant timber slap + micro-bounce settle)
+    door_slam_layers = [
+        # Main impact (t = 0.00)
+        (sub_punch(0.45, 112.0, 30.0, 2.5) * 1.15, 0.0),
+        (sub_punch(0.35, 76.0, 26.0, 2.2) * 0.95, 0.0),
+        (modal_resonator(mallet_impulse(int(round(0.28 * SR)), 0.90, rng=rng),
+                         [(95.0, 0.075, 1.0), (168.0, 0.048, 0.85), (290.0, 0.028, 0.58), (460.0, 0.016, 0.32)]) * 0.95, 0.0),
+        (filter_bp(brown_noise(int(round(0.32 * SR)), rng), 60.0, 520.0) * exp_decay(int(round(0.32 * SR)), 0.11) * 0.92, 0.0),
+        (filter_bp(pink_noise(int(round(0.26 * SR)), rng), 450.0, 2100.0) * exp_decay(int(round(0.26 * SR)), 0.075) * 0.62, 0.0),
+        # Micro-bounce settle thud as massive door settles on stone/snow (t = 0.14s)
+        (sub_punch(0.22, 92.0, 34.0, 1.8) * 0.62, 0.14),
+        (modal_resonator(mallet_impulse(int(round(0.18 * SR)), 0.82, rng=rng),
+                         [(125.0, 0.045, 0.8), (240.0, 0.025, 0.45)]) * 0.55, 0.14),
+        # Hinges/chain settle clank (t = 0.24s)
+        (modal_resonator(mallet_impulse(int(round(0.16 * SR)), 0.85, rng=rng),
+                         [(220.0, 0.032, 0.7), (510.0, 0.018, 0.4)]) * 0.35, 0.24),
+    ]
+    door_slam = room_reverb(mix_layers(*door_slam_layers), 0.64, 0.24)
+    save_sfx(results, "Chapter2", "SFX_Ch2_BigDoor_GroundSlam", door_slam, lufs=-15.5)
 
 
 # ---------------------------------------------------------------------------

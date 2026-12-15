@@ -9,6 +9,7 @@ using TMPro;
 using Chapter1.AdventureObstacles;
 using Chapter1.Common;
 using PolyAndOlly.Puzzle;
+using PolyAndOlly.VFX;
 
 namespace PolyAndOlly.EditorTools
 {
@@ -137,10 +138,10 @@ namespace PolyAndOlly.EditorTools
         // (ZERO Wind at start! Angin kencang baru diperkenalkan di Zona 3!)
         // =========================================================================
 
-        public static GameObject EnsureIntroGliderPrefab(Dictionary<string, Material> palette)
+        public static GameObject EnsureIntroGliderPrefab(Dictionary<string, Material> palette, bool forceRebuild = false)
         {
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>(IntroGliderPrefabPath);
-            if (existing != null) return existing;
+            if (existing != null && !forceRebuild) return existing;
 
             string fbxPath = $"{PropFbxDir}/Ch2_WoodenGlider.fbx";
             var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
@@ -546,8 +547,8 @@ namespace PolyAndOlly.EditorTools
             var eLog1F = Chapter2LaneSymmetry.FrameBetween(new Vector3(116f, 2.4f, 2912f), new Vector3(122f, 2.4f, 2942f), 0.5f);
             eLog1F.Center.y = 2.45f;
             InstantiateFrostPineLog(root, "Adv4_EastFork_Log1", eLog1F.Center, eLog1F.YawRot, 42f, palette);
-            BuildSlidingMonolith(root, "Adv4_EastFork_SlideSlab_1", new Vector3(122f, 4.6f, 2956f), new Vector3(5.2f, 4.4f, 1.2f), Quaternion.identity, new Vector3(4.8f, 0f, 0f), 0.65f, 0.0f, palette);
-            BuildSlidingMonolith(root, "Adv4_EastFork_SlideSlab_2", new Vector3(122f, 4.6f, 2978f), new Vector3(5.2f, 4.4f, 1.2f), Quaternion.identity, new Vector3(4.8f, 0f, 0f), 0.65f, 0.5f, palette);
+            BuildSlidingMonolith(root, "Adv4_EastFork_SlideSlab_1", new Vector3(122f, 4.6f, 2956f), new Vector3(5.2f, 4.4f, 1.2f), Quaternion.identity, new Vector3(4.8f, 0f, 0f), 0.65f, 0.0f, palette, true);
+            BuildSlidingMonolith(root, "Adv4_EastFork_SlideSlab_2", new Vector3(122f, 4.6f, 2978f), new Vector3(5.2f, 4.4f, 1.2f), Quaternion.identity, new Vector3(4.8f, 0f, 0f), 0.65f, 0.5f, palette, true);
 
             var eLog2F = Chapter2LaneSymmetry.FrameBetween(new Vector3(122f, 2.4f, 2994f), new Vector3(114f, 2.4f, 3024f), 0.5f);
             eLog2F.Center.y = 2.45f;
@@ -686,6 +687,12 @@ namespace PolyAndOlly.EditorTools
             if (pivotT != null)
             {
                 pivotT.SetParent(swingActor.transform, worldPositionStays: true);
+                var bladeT = FindChildByPrefix(pivotT, "Ch2_GlacialPendulum_CrystalBlade");
+                if (bladeT != null)
+                {
+                    bladeT.localPosition = Vector3.zero;
+                    bladeT.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                }
                 // Attach collider directly on PivotArm (localRot=0, localPos=(0,7.6,0)) so blade hitbox always aligns cleanly regardless of baked FBX mesh Euler!
                 var bc = GetOrAdd<BoxCollider>(pivotT.gameObject);
                 bc.center = new Vector3(0f, -5.45f, 0f);
@@ -803,6 +810,18 @@ namespace PolyAndOlly.EditorTools
                     emitterPos, rot * emitterRot, true, palette);
             }
 
+            // Strip any CanyonFan_VerticalRotor / CanyonFan_VerticalRotor_Blades carried inside Ch2_SnowWindEmitter FBX too
+            toStrip.Clear();
+            foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
+            {
+                if (t != go.transform && (t.name.Contains("CanyonFan") || t.name.Contains("WindFan") || t.name.Contains("Leaf")))
+                    toStrip.Add(t.gameObject);
+            }
+            for (int i = 0; i < toStrip.Count; i++)
+            {
+                if (toStrip[i] != null) UnityEngine.Object.DestroyImmediate(toStrip[i]);
+            }
+
             var wz = go.GetComponent<PeriodicWindZoneObstacle>();
             if (wz != null)
             {
@@ -816,6 +835,12 @@ namespace PolyAndOlly.EditorTools
                 wz.LocalWindDirection = blowDir;
                 wz.WindPushSpeed = speed;
                 wz.AlwaysActive = false;
+                var windSpellMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/VFX/Mat_VFX_WindSpell.mat");
+                if (windSpellMat != null)
+                {
+                    wz.UseWindSpellSheet = true;
+                    wz.CustomWindSpellMaterial = windSpellMat;
+                }
                 wz.RefreshStylizedWindVisuals(palette["Mat_Ch2_VioletWind"], palette["Mat_Ch2_SnowWhite"]);
             }
             ReskinPrefabPart(go.transform, "WindFloorIndicator", palette["Mat_Ch2_VioletWind"]);
@@ -1442,12 +1467,12 @@ namespace PolyAndOlly.EditorTools
                 plank.GetComponent<Renderer>().sharedMaterial = (i % 2 == 0) ? palette["Mat_Ch2_SnowWhite"] : palette["Mat_Ch2_LavenderMist"];
 
                 var ft = holder.AddComponent<OrigamiFoldingTile>();
-                ft.Configure(pivot, plank.GetComponent<Collider>());
+                AttachFracturedTileShards(ft, pivot, plank, palette);
             }
         }
 
         private static void BuildSlidingMonolith(
-            Transform parent, string name, Vector3 pos, Vector3 size, Quaternion rot, Vector3 slideOffset, float speed, float phase, Dictionary<string, Material> palette)
+            Transform parent, string name, Vector3 pos, Vector3 size, Quaternion rot, Vector3 slideOffset, float speed, float phase, Dictionary<string, Material> palette, bool useRedesignVisual = false)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -1455,23 +1480,42 @@ namespace PolyAndOlly.EditorTools
             go.transform.position = pos;
             go.transform.rotation = rot;
             go.transform.localScale = size;
-            go.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_IndigoCliff"];
 
-            var cap = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            cap.name = "SnowCapTrim";
-            cap.transform.SetParent(go.transform, false);
-            cap.transform.localPosition = new Vector3(0f, 0.52f, 0f);
-            cap.transform.localScale = new Vector3(1.02f, 0.08f, 1.05f);
-            UnityEngine.Object.DestroyImmediate(cap.GetComponent<Collider>());
-            cap.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_SnowWhite"];
+            var fbx = useRedesignVisual ? AssetDatabase.LoadAssetAtPath<GameObject>($"{PropFbxDir}/Ch2_SlideSlab_Redesign.fbx") : null;
+            if (fbx != null)
+            {
+                if (go.TryGetComponent<MeshRenderer>(out var rootMr)) rootMr.enabled = false;
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(fbx, go.transform);
+                vis.name = "SlideSlabVisual";
+                vis.transform.localPosition = Vector3.zero;
+                vis.transform.localRotation = Quaternion.identity;
+                vis.transform.localScale = new Vector3(
+                    size.x != 0f ? 1f / size.x : 1f,
+                    size.y != 0f ? 1f / size.y : 1f,
+                    size.z != 0f ? 1f / size.z : 1f);
+                foreach (var col in vis.GetComponentsInChildren<Collider>(true))
+                    UnityEngine.Object.DestroyImmediate(col);
+            }
+            else
+            {
+                go.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_IndigoCliff"];
 
-            var crystal = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            crystal.name = "FrostEdgeTrim";
-            crystal.transform.SetParent(go.transform, false);
-            crystal.transform.localPosition = Vector3.zero;
-            crystal.transform.localScale = new Vector3(1.04f, 0.20f, 1.04f);
-            UnityEngine.Object.DestroyImmediate(crystal.GetComponent<Collider>());
-            crystal.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_IceCyan"];
+                var cap = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cap.name = "SnowCapTrim";
+                cap.transform.SetParent(go.transform, false);
+                cap.transform.localPosition = new Vector3(0f, 0.52f, 0f);
+                cap.transform.localScale = new Vector3(1.02f, 0.08f, 1.05f);
+                UnityEngine.Object.DestroyImmediate(cap.GetComponent<Collider>());
+                cap.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_SnowWhite"];
+
+                var crystal = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                crystal.name = "FrostEdgeTrim";
+                crystal.transform.SetParent(go.transform, false);
+                crystal.transform.localPosition = Vector3.zero;
+                crystal.transform.localScale = new Vector3(1.04f, 0.20f, 1.04f);
+                UnityEngine.Object.DestroyImmediate(crystal.GetComponent<Collider>());
+                crystal.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_IceCyan"];
+            }
 
             // Visual track groove anchored statically under slide sweep
             var rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1506,6 +1550,7 @@ namespace PolyAndOlly.EditorTools
                 visual.transform.localPosition = new Vector3(0f, -size.y * 0.5f, 0f);
                 visual.transform.localRotation = Quaternion.identity;
                 visual.transform.localScale = new Vector3(size.x / 9.2f, size.y / 3.6f, size.z / 1.8f);
+                AttachFracturedIceVisual(go, visual, palette);
             }
             else
             {
@@ -1914,6 +1959,308 @@ namespace PolyAndOlly.EditorTools
             if (old != null) UnityEngine.Object.DestroyImmediate(old);
             var go = new GameObject(rootName);
             return go.transform;
+        }
+
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Wire Fractured Ice Boulders")]
+        public static string WireFracturedIceBouldersInScene()
+        {
+            const string ch2ScenePath = "Assets/Scenes/SC_Chapter2-Revisi.unity";
+            string previousScenePath = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == ch2ScenePath
+                ? UnityEngine.SceneManagement.SceneManager.GetActiveScene()
+                : UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ch2ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+
+            var palette = new Dictionary<string, Material>
+            {
+                { "Mat_Ch2_IceCyan", AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Chapter2/SnowValley/Mat_Ch2_IceCyan.mat") },
+                { "Mat_Ch2_SnowWhite", AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Chapter2/SnowValley/Mat_Ch2_SnowWhite.mat") },
+                { "Mat_Ch2_IndigoCliff", AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Chapter2/SnowValley/Mat_Ch2_IndigoCliff.mat") },
+                { "Mat_Ch2_ChevronGold", AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Chapter2/SnowValley/Mat_Ch2_ChevronGold.mat") },
+            };
+
+            int wired = 0;
+            foreach (var barrier in UnityEngine.Object.FindObjectsByType<BreakableOrigamiBarrier>(FindObjectsInactive.Include))
+            {
+                Transform visualT = barrier.transform.Find("CrackedBoulderVisual");
+                if (visualT == null)
+                {
+                    foreach (Transform t in barrier.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (t.name == "Ch2_CrackedIceBoulder_Mesh")
+                        {
+                            visualT = t.parent != null && t.parent != barrier.transform ? t.parent : t;
+                            break;
+                        }
+                    }
+                }
+                if (visualT == null) continue;
+
+                if (AttachFracturedIceVisual(barrier.gameObject, visualT.gameObject, palette))
+                {
+                    EditorUtility.SetDirty(barrier.gameObject);
+                    wired++;
+                }
+            }
+
+            if (wired > 0)
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            }
+
+            if (!string.IsNullOrEmpty(previousScenePath) && previousScenePath != ch2ScenePath && System.IO.File.Exists(previousScenePath))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene(previousScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            }
+
+            string summary = $"[Chapter2SnowObstaclesTool] Wired fractured ice boulders in SC_Chapter2-Revisi: {wired}";
+            Debug.Log(summary);
+            return summary;
+        }
+
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Refresh Blizzard Wind Flipbook VFX")]
+        public static string UpgradeBlizzardWindZonesInScene()
+        {
+            const string ch2ScenePath = "Assets/Scenes/SC_Chapter2-Revisi.unity";
+            string previousScenePath = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == ch2ScenePath
+                ? UnityEngine.SceneManagement.SceneManager.GetActiveScene()
+                : UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ch2ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+
+            Material windSpellMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/VFX/Mat_VFX_WindSpell.mat");
+            int refreshed = 0;
+            foreach (var wz in UnityEngine.Object.FindObjectsByType<PeriodicWindZoneObstacle>(FindObjectsInactive.Include))
+            {
+                if (!wz.UseWindSpellSheet) continue;
+                if (windSpellMat != null) wz.CustomWindSpellMaterial = windSpellMat;
+                wz.RefreshStylizedWindVisuals(windSpellMat);
+
+                foreach (var ps in wz.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    EditorUtility.SetDirty(ps);
+                    EditorUtility.SetDirty(ps.transform);
+                    var pr = ps.GetComponent<ParticleSystemRenderer>();
+                    if (pr != null) EditorUtility.SetDirty(pr);
+                    if (PrefabUtility.IsPartOfPrefabInstance(ps))
+                    {
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(ps);
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(ps.transform);
+                        if (pr != null) PrefabUtility.RecordPrefabInstancePropertyModifications(pr);
+                    }
+                }
+                EditorUtility.SetDirty(wz);
+                if (PrefabUtility.IsPartOfPrefabInstance(wz))
+                {
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(wz);
+                }
+                refreshed++;
+            }
+
+            if (refreshed > 0)
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            }
+
+            if (!string.IsNullOrEmpty(previousScenePath) && previousScenePath != ch2ScenePath && System.IO.File.Exists(previousScenePath))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene(previousScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            }
+
+            AssetDatabase.SaveAssets();
+            string summary = $"[Chapter2SnowObstaclesTool] Refreshed Blizzard Wind 4x2 flipbook VFX on {refreshed} wind zones.";
+            Debug.Log(summary);
+            return summary;
+        }
+
+        private static bool AttachFracturedIceVisual(GameObject wallGo, GameObject intactVisual, Dictionary<string, Material> palette)
+        {
+            if (wallGo == null || intactVisual == null) return false;
+
+            Transform existingFrac = wallGo.transform.Find("FracturedBoulderShards");
+            if (existingFrac != null) UnityEngine.Object.DestroyImmediate(existingFrac.gameObject);
+
+            var fractured = InstantiateSnowProp("Ch2_CrackedIceBoulder_Fractured", wallGo.transform, "FracturedBoulderShards",
+                Vector3.zero, Quaternion.identity, true, palette);
+            if (fractured == null) return false;
+
+            fractured.transform.localPosition = intactVisual.transform.localPosition;
+            fractured.transform.localRotation = intactVisual.transform.localRotation;
+            fractured.transform.localScale = intactVisual.transform.localScale;
+
+            var ctrl = GetOrAdd<IceBoulderFractureController>(wallGo);
+            ctrl.Configure(intactVisual, fractured);
+            EditorUtility.SetDirty(ctrl);
+            return true;
+        }
+
+        private static bool AttachFracturedTileShards(
+            OrigamiFoldingTile ft, Transform pivot, GameObject plank, Dictionary<string, Material> palette)
+        {
+            if (ft == null || pivot == null || plank == null) return false;
+
+            var old = pivot.Find("OrigamiSnowTile_Fractured");
+            if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+
+            var fractured = InstantiateSnowProp(
+                "Ch2_OrigamiSnowTile_Fractured", pivot, "OrigamiSnowTile_Fractured",
+                Vector3.zero, Quaternion.identity, true, palette);
+            if (fractured == null)
+            {
+                ft.Configure(pivot, plank.GetComponent<Collider>(), plank, null);
+                EditorUtility.SetDirty(ft);
+                return false;
+            }
+
+            fractured.transform.localPosition = Vector3.zero;
+            fractured.transform.localRotation = Quaternion.identity;
+            Vector3 ps = plank.transform.localScale;
+            fractured.transform.localScale = new Vector3(
+                Mathf.Max(0.1f, ps.x / 4.5f),
+                Mathf.Max(0.1f, ps.y / 0.42f),
+                Mathf.Max(0.1f, ps.z / 5.05f));
+
+            var plankRend = plank.GetComponent<Renderer>();
+            if (plankRend != null && plankRend.sharedMaterial != null)
+            {
+                foreach (var r in fractured.GetComponentsInChildren<Renderer>(true))
+                    r.sharedMaterial = plankRend.sharedMaterial;
+            }
+
+            ft.Configure(pivot, plank.GetComponent<Collider>(), plank, fractured);
+            EditorUtility.SetDirty(ft);
+            return true;
+        }
+
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Upgrade OrigamiSnowTile Fracture (In-Place)", priority = 25)]
+        public static void UpgradeOrigamiTilesInPlaceMenu()
+        {
+            int count = UpgradeOrigamiTilesInPlace();
+            MarkDirtyAndSave();
+            Debug.Log($"[Chapter2SnowObstaclesTool] Upgraded {count} OrigamiFoldingTile objects in-place.");
+        }
+
+        public static int UpgradeOrigamiTilesInPlace()
+        {
+            var palette = Chapter2SnowAtmosphereBuilder.BuildSnowMaterialPalette();
+            var tiles = UnityEngine.Object.FindObjectsByType<OrigamiFoldingTile>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            int updated = 0;
+            foreach (var ft in tiles)
+            {
+                if (ft == null) continue;
+                Transform pivot = ft.transform.Find("FoldPivot") ?? ft.transform;
+                Transform plankT = pivot.Find("OrigamiSnowTile") ?? ft.transform.Find("OrigamiSnowTile");
+                if (plankT == null) continue;
+
+                if (AttachFracturedTileShards(ft, pivot, plankT.gameObject, palette))
+                    updated++;
+            }
+            return updated;
+        }
+
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Upgrade Glider & BlizzardWindTurbin (In-Place)", priority = 29)]
+        public static void UpgradeGliderAndWindTurbinInPlaceMenu()
+        {
+            string res = UpgradeGliderAndWindTurbinInPlace();
+            MarkDirtyAndSave();
+            Debug.Log($"[Chapter2SnowObstaclesTool] {res}");
+        }
+
+        public static string UpgradeGliderAndWindTurbinInPlace()
+        {
+            var palette = Chapter2SnowAtmosphereBuilder.BuildSnowMaterialPalette();
+            var gliderPrefab = EnsureIntroGliderPrefab(palette, forceRebuild: true);
+
+            bool updatedGlider = false;
+            var gliderGo = GameObject.Find("Ch2_IntroGlider_Vehicle");
+            if (gliderGo != null)
+            {
+                Vector3 wPos = gliderGo.transform.position;
+                Quaternion wRot = gliderGo.transform.rotation;
+                Vector3 lScale = gliderGo.transform.localScale;
+
+                for (int i = gliderGo.transform.childCount - 1; i >= 0; i--)
+                    UnityEngine.Object.DestroyImmediate(gliderGo.transform.GetChild(i).gameObject);
+
+                var fbxAsset = AssetDatabase.LoadAssetAtPath<GameObject>($"{PropFbxDir}/Ch2_WoodenGlider.fbx");
+                if (fbxAsset != null)
+                {
+                    var inst = (GameObject)UnityEngine.Object.Instantiate(fbxAsset, gliderGo.transform, false);
+                    inst.name = "Ch2_WoodenGlider_Mesh";
+                    inst.transform.localPosition = Vector3.zero;
+                    inst.transform.localRotation = Quaternion.identity;
+                    inst.transform.localScale = Vector3.one;
+                    foreach (var col in inst.GetComponentsInChildren<Collider>(true))
+                        UnityEngine.Object.DestroyImmediate(col);
+                    RemapMaterials(inst, palette);
+                    updatedGlider = true;
+                }
+
+                gliderGo.transform.SetPositionAndRotation(wPos, wRot);
+                gliderGo.transform.localScale = lScale;
+                EditorUtility.SetDirty(gliderGo);
+            }
+
+            var skyIntro = UnityEngine.Object.FindAnyObjectByType<SkyDropPodIntro>(FindObjectsInactive.Include);
+            if (skyIntro != null)
+            {
+                var sso = new SerializedObject(skyIntro);
+                sso.FindProperty("hidePlayersUntilLanded").boolValue = true;
+                if (gliderPrefab != null) sso.FindProperty("customVehiclePrefab").objectReferenceValue = gliderPrefab;
+                if (gliderGo != null) sso.FindProperty("sceneVehicleAnchor").objectReferenceValue = gliderGo.transform;
+                sso.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(skyIntro);
+            }
+
+            bool updatedWind = false;
+            var beaconGo = GameObject.Find("Adv3_DualWindBeacon");
+            if (beaconGo != null)
+            {
+                Vector3 wPos = beaconGo.transform.position;
+                Quaternion wRot = beaconGo.transform.rotation;
+                Vector3 lScale = beaconGo.transform.localScale;
+
+                var oldWell = FindChildByPrefix(beaconGo.transform, "Ch2_BlizzardWindTurbin_Well");
+                if (oldWell != null) UnityEngine.Object.DestroyImmediate(oldWell.gameObject);
+                var oldBlades = FindChildByPrefix(beaconGo.transform, "Ch2_BlizzardWindTurbin_Blades");
+                if (oldBlades != null) UnityEngine.Object.DestroyImmediate(oldBlades.gameObject);
+
+                var windFbx = AssetDatabase.LoadAssetAtPath<GameObject>($"{PropFbxDir}/Ch2_BlizzardWindTurbin.fbx");
+                if (windFbx != null)
+                {
+                    var inst = (GameObject)UnityEngine.Object.Instantiate(windFbx, beaconGo.transform, false);
+                    inst.name = "__TempWindRoot__";
+                    inst.transform.localPosition = Vector3.zero;
+                    inst.transform.localRotation = Quaternion.identity;
+                    inst.transform.localScale = Vector3.one;
+                    foreach (var col in inst.GetComponentsInChildren<Collider>(true))
+                        UnityEngine.Object.DestroyImmediate(col);
+                    RemapMaterials(inst, palette);
+
+                    var newWell = FindChildByPrefix(inst.transform, "Ch2_BlizzardWindTurbin_Well");
+                    var newBlades = FindChildByPrefix(inst.transform, "Ch2_BlizzardWindTurbin_Blades");
+                    if (newWell != null) newWell.SetParent(beaconGo.transform, true);
+                    if (newBlades != null) newBlades.SetParent(beaconGo.transform, true);
+                    UnityEngine.Object.DestroyImmediate(inst);
+
+                    var gen = beaconGo.GetComponent<DualSlamWindGenerator>();
+                    if (gen != null && newBlades != null)
+                    {
+                        var gso = new SerializedObject(gen);
+                        gso.FindProperty("fanBlades").objectReferenceValue = newBlades;
+                        gso.ApplyModifiedPropertiesWithoutUndo();
+                        EditorUtility.SetDirty(gen);
+                    }
+                    updatedWind = (newWell != null && newBlades != null);
+                }
+
+                beaconGo.transform.SetPositionAndRotation(wPos, wRot);
+                beaconGo.transform.localScale = lScale;
+                EditorUtility.SetDirty(beaconGo);
+            }
+
+            return $"UpdatedGlider={updatedGlider}, UpdatedWindTurbin={updatedWind}";
         }
 
         private static void MarkDirtyAndSave()

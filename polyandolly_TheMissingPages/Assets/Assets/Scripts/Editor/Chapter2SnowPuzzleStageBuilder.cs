@@ -11,6 +11,7 @@ using Chapter1.StudyMonument;
 using Chapter2.CapsuleRide;
 using Chapter3.CapsuleRide;
 using PolyAndOlly.Puzzle;
+using PolyAndOlly.VFX;
 
 namespace PolyAndOlly.EditorTools
 {
@@ -109,10 +110,10 @@ namespace PolyAndOlly.EditorTools
             DestroyExisting("Stage_Puzzle_03_DualQACoaster");
 
             var (podF1, cpF1Start, _) = BuildStage1(palette, templatePod, templateGate, templateBtn);
-            BuildStage2(palette, templatePod, templateGate, templateBtn);
+            var (podF2, cpF2Start, _) = BuildStage2(palette, templatePod, templateGate, templateBtn);
             var (pod3A, pod3B, cpF3Start, _) = BuildStage3(palette, templatePod);
 
-            SetupStudyCircles(cpF1Start, podF1, cpF3Start, pod3A, pod3B);
+            SetupStudyCircles(cpF1Start, podF1, cpF2Start, podF2, cpF3Start, pod3A, pod3B);
         }
 
         private static (CapsulePodVehicle pod, SimpleCheckpoint cpStart, SimpleCheckpoint cpEnd) BuildStage1(
@@ -171,12 +172,12 @@ namespace PolyAndOlly.EditorTools
 
             var coop = root.AddComponent<CapsuleRideCoopManager>();
             ConfigureCoopManager(coop, pod, rows, shapes.ToList(),
-                new List<BangunRuangType> { BangunRuangType.Kerucut, BangunRuangType.Limas, BangunRuangType.Prisma, BangunRuangType.Bola },
+                new List<BangunRuangType>(),
                 btnsStart, btnsEnd);
             return (pod, cpStart, cpEnd);
         }
 
-        private static void BuildStage2(
+        private static (CapsulePodVehicle pod, SimpleCheckpoint cpStart, SimpleCheckpoint cpEnd) BuildStage2(
             Dictionary<string, Material> palette, GameObject templatePod, GameObject templateGate, GameObject templateBtn)
         {
             var root = new GameObject("Stage_Puzzle_02_CapsuleCoaster");
@@ -186,7 +187,7 @@ namespace PolyAndOlly.EditorTools
             var endPlat = CreateStationPlatform(root.transform, "End_Station_Platform", new Vector3(60f, 0.4f, 1430f + DZ_FASE2), new Vector3(20f, 0.4f, 18f), palette);
 
             var cpStart = CreateCheckpoint(startPlat.transform, "Checkpoint_5_Fase2Start", 5, Vector3.zero, new Vector3(-2.5f, 0.4f, -3.5f), new Vector3(2.5f, 0.4f, -3.5f));
-            CreateCheckpoint(endPlat.transform, "Checkpoint_6_Fase2End", 6, Vector3.zero, new Vector3(-2.5f, 0.4f, 0f), new Vector3(2.5f, 0.4f, 0f));
+            var cpEnd = CreateCheckpoint(endPlat.transform, "Checkpoint_6_Fase2End", 6, Vector3.zero, new Vector3(-2.5f, 0.4f, 0f), new Vector3(2.5f, 0.4f, 0f));
 
             var shapes = new[] { BangunRuangType.Bola, BangunRuangType.Kerucut, BangunRuangType.Limas };
             var btnsStart = SetupStationButtons(startPlat.transform, shapes, new[] { new Vector3(-3.0f, 0f, 0.5f), new Vector3(0f, 0f, 0.5f), new Vector3(3.0f, 0f, 0.5f) }, templateBtn, palette);
@@ -198,8 +199,9 @@ namespace PolyAndOlly.EditorTools
 
             var coop = root.AddComponent<CapsuleRideCoopManager>();
             ConfigureCoopManager(coop, pod, rows, shapes.ToList(),
-                new List<BangunRuangType> { BangunRuangType.Kubus, BangunRuangType.Balok, BangunRuangType.Tabung, BangunRuangType.Prisma },
+                new List<BangunRuangType>(),
                 btnsStart, btnsEnd);
+            return (pod, cpStart, cpEnd);
         }
 
         private static (CapsulePodVehicle podA, CapsulePodVehicle podB, SimpleCheckpoint cpStart, SimpleCheckpoint cpEnd) BuildStage3(
@@ -291,6 +293,7 @@ namespace PolyAndOlly.EditorTools
 
         private static void SetupStudyCircles(
             SimpleCheckpoint cpFase1Start, CapsulePodVehicle podFase1,
+            SimpleCheckpoint cpFase2Start, CapsulePodVehicle podFase2,
             SimpleCheckpoint cpFase3Start, CapsulePodVehicle pod3A, CapsulePodVehicle pod3B)
         {
             Sprite s1 = AssetDatabase.LoadAssetAtPath<Sprite>(Materi1Path);
@@ -300,8 +303,10 @@ namespace PolyAndOlly.EditorTools
 
             AttachStudyCircleToPhase(cpFase1Start.transform.parent, studyPrefab, "PhaseStudyCircle_Fase1",
                 new Vector3(18f, 0.52f, 272.2f + DZ_FASE1), 0, "Materi_Fase1", "MATERI BANGUN RUANG: KUBUS, BALOK, TABUNG", s1, podFase1);
+            AttachStudyCircleToPhase(cpFase2Start.transform.parent, studyPrefab, "PhaseStudyCircle_Fase2",
+                new Vector3(58f, 0.48f, 1346.8f), 1, "Materi_Fase2", "MATERI BANGUN RUANG: BOLA, KERUCUT, LIMAS SEGI EMPAT", s2, podFase2);
             AttachStudyCircleToPhase(cpFase3Start.transform.parent, studyPrefab, "PhaseStudyCircle_Fase3",
-                new Vector3(92f, 0.45f, 1755.5f + DZ_FASE3), 1, "Materi_Fase2", "MATERI BANGUN RUANG: BOLA, KERUCUT, LIMAS", s2, pod3A, pod3B);
+                new Vector3(92f, 0.45f, 1755.5f + DZ_FASE3), 2, "Materi_Fase3", "EVALUASI MATERI BANGUN RUANG", s2, pod3A, pod3B);
         }
 
         private static void AttachStudyCircleToPhase(
@@ -312,38 +317,7 @@ namespace PolyAndOlly.EditorTools
             go.name = name;
             go.transform.position = worldPos;
 
-            Material GetColorMat(string matName, Color col, float emission = 0f)
-            {
-                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                var m = new Material(sh) { name = matName };
-                m.color = col;
-                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
-                if (emission > 0.01f && m.HasProperty("_EmissionColor"))
-                {
-                    m.EnableKeyword("_EMISSION");
-                    m.SetColor("_EmissionColor", col * emission);
-                }
-                return m;
-            }
-
-            void StylePad(string padName, Color discCol, Color ringCol)
-            {
-                var pad = go.transform.Find(padName);
-                if (pad == null) return;
-                var dm = pad.Find("DiscMesh")?.GetComponent<Renderer>();
-                if (dm != null) dm.sharedMaterial = GetColorMat($"Mat_Disc_{padName}", discCol);
-                var rm = pad.Find("GlowRing")?.GetComponent<Renderer>();
-                if (rm != null)
-                {
-                    var mat = GetColorMat($"Mat_Ring_{padName}", ringCol, 1.4f);
-                    rm.sharedMaterial = mat;
-                    var cz = pad.GetComponent<CheckpointCircleZone>();
-                    if (cz != null) cz.ConfigureVisual(rm, ringCol, new Color(0.2f, 1.0f, 0.35f, 1f));
-                }
-            }
-
-            StylePad("CirclePad_Left", new Color(0.06f, 0.28f, 0.36f), new Color(0.10f, 0.85f, 1.0f));
-            StylePad("CirclePad_Right", new Color(0.36f, 0.22f, 0.06f), new Color(1.0f, 0.65f, 0.1f));
+            Chapter2RevisiStudyAndSinglePodSetup.ApplyChapter1DesignToStudyCircle(go);
 
             var ctrl = go.GetComponent<PhaseCheckpointGateController>();
             var so = new SerializedObject(ctrl);
@@ -369,6 +343,9 @@ namespace PolyAndOlly.EditorTools
             }
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            int missingSpreads = 0;
+            TearawayMateriUnityIntegrator.ApplyChapter2GateMaterial(ctrl, ref missingSpreads);
+
             foreach (var pod in pods)
             {
                 if (pod == null) continue;
@@ -387,6 +364,7 @@ namespace PolyAndOlly.EditorTools
             var so = new SerializedObject(track);
             so.FindProperty("laneOffsetDistance").floatValue = 2.5f;
             so.FindProperty("bakeResolution").intValue = 240;
+            so.FindProperty("showVisualTrackLines").boolValue = false;
             so.FindProperty("trackColor").colorValue = col;
 
             var wpProp = so.FindProperty("waypoints");
@@ -465,15 +443,70 @@ namespace PolyAndOlly.EditorTools
             pod.AllowManualDismount = false;
             pod.SetStationAnchor(startPos, go.transform.rotation, 0f);
 
-            foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                string n = mr.gameObject.name;
-                if (n.Contains("Canopy")) mr.sharedMaterial = palette["Mat_Ch2_IceCyan"];
-                else if (n.Contains("Thruster")) mr.sharedMaterial = palette["Mat_Ch2_LanternAmber"];
-                else if (n.Contains("Wing") || n.Contains("Base")) mr.sharedMaterial = palette["Mat_Ch2_ChevronGold"];
-                else mr.sharedMaterial = palette["Mat_Ch2_SnowWhite"];
-            }
+            ApplyMinecartVisualToPod(pod, palette);
             return pod;
+        }
+
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Upgrade Capsule Pods to Minecart (In-Place)", priority = 28)]
+        public static void UpgradeCapsulePodsToMinecartInPlaceMenu()
+        {
+            int count = UpgradeCapsulePodsToMinecartInPlace();
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Chapter2SnowPuzzleStageBuilder] Upgraded {count} Capsule_Pod_Fase* objects to Minecart in-place.");
+        }
+
+        public static int UpgradeCapsulePodsToMinecartInPlace()
+        {
+            var palette = Chapter2SnowAtmosphereBuilder.BuildSnowMaterialPalette();
+            var pods = UnityEngine.Object.FindObjectsByType<CapsulePodVehicle>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            int updated = 0;
+            foreach (var pod in pods)
+            {
+                if (pod == null) continue;
+                if (ApplyMinecartVisualToPod(pod, palette))
+                    updated++;
+            }
+            return updated;
+        }
+
+        private static bool ApplyMinecartVisualToPod(CapsulePodVehicle pod, Dictionary<string, Material> palette)
+        {
+            if (pod == null) return false;
+
+            string[] legacyVisualNames = { "Pod_Body", "Pod_Canopy", "Thruster_Left", "Thruster_Right", "Wing_Left", "Wing_Right", "MinecartVisual" };
+            foreach (var ln in legacyVisualNames)
+            {
+                var old = pod.transform.Find(ln);
+                if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+            }
+
+            var minecart = Chapter2SnowObstaclesTool.InstantiateSnowProp(
+                "Ch2_CapsuleMinecart", pod.transform, "MinecartVisual",
+                Vector3.zero, Quaternion.identity, true, palette);
+            if (minecart == null) return false;
+
+            minecart.transform.localPosition = Vector3.zero;
+            minecart.transform.localRotation = Quaternion.identity;
+            minecart.transform.localScale = Vector3.one;
+
+            foreach (var col in minecart.GetComponentsInChildren<Collider>(true))
+                UnityEngine.Object.DestroyImmediate(col);
+
+            var seat = pod.transform.Find("SeatPoint");
+            if (seat != null)
+            {
+                seat.localPosition = new Vector3(0f, 0.42f, -0.05f);
+                seat.localRotation = Quaternion.identity;
+                var pso = new SerializedObject(pod);
+                pso.FindProperty("seatPoint").objectReferenceValue = seat;
+                pso.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            EditorUtility.SetDirty(pod);
+            return true;
         }
 
         private static void LinkPartnerPods(CapsulePodVehicle pod, CapsulePodVehicle partner)
@@ -512,15 +545,26 @@ namespace PolyAndOlly.EditorTools
                 so.FindProperty("allowStepActivation").boolValue = true;
                 so.FindProperty("activationMode").enumValueIndex = (int)ButtonActivationMode.StepOrWalk;
                 so.ApplyModifiedPropertiesWithoutUndo();
+                btn.SetBangunRuang(shapes[i]);
                 btn.ShowWorldUI = false;
-                btn.RefreshShapeLabel();
+                btn.RefreshFloorTileLabel();
 
                 var litSh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
                 foreach (var mr in btnGO.GetComponentsInChildren<MeshRenderer>(true))
                 {
-                    if (mr.gameObject.name.Contains("Cap")) mr.sharedMaterial = new Material(litSh) { color = c };
-                    else if (mr.gameObject.name.Contains("Base") || mr.gameObject.name.Contains("Floor")) mr.sharedMaterial = palette["Mat_Ch2_IndigoCliff"];
+                    if (mr.gameObject.name.Contains("Cap"))
+                    {
+                        var capMat = new Material(litSh);
+                        capMat.color = c;
+                        if (capMat.HasProperty("_BaseColor")) capMat.SetColor("_BaseColor", c);
+                        mr.sharedMaterial = capMat;
+                    }
+                    else if (mr.gameObject.name.Contains("Base") || mr.gameObject.name.Contains("Floor"))
+                    {
+                        mr.sharedMaterial = palette["Mat_Ch2_IndigoCliff"];
+                    }
                 }
+                EditorUtility.SetDirty(btn);
                 list.Add(btn);
             }
             return list;
@@ -567,6 +611,7 @@ namespace PolyAndOlly.EditorTools
             so.FindProperty("pod1").objectReferenceValue = pod1;
             so.FindProperty("pod2").objectReferenceValue = null;
             so.FindProperty("useRandomizedGateRows").boolValue = true;
+            so.FindProperty("restrictAllLanesToAllowedShapes").boolValue = true;
             so.FindProperty("useDynamicLists").boolValue = true;
 
             void SetEnumList(string propName, List<BangunRuangType> items)
@@ -647,34 +692,306 @@ namespace PolyAndOlly.EditorTools
             rowGO.transform.position = c;
             rowGO.transform.rotation = Quaternion.LookRotation(fwd, Vector3.up);
 
-            var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            panel.name = $"Hologram_AnswerPanel_Row{rowIdx}";
+            var panel = new GameObject($"Hologram_AnswerPanel_Row{rowIdx}");
             panel.transform.SetParent(rowGO.transform, false);
-            panel.transform.localPosition = new Vector3(0f, 1.8f, 0f);
-            panel.transform.localScale = new Vector3(8.4f, 2.8f, 0.08f);
-            panel.GetComponent<Collider>().isTrigger = true;
-            panel.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_TrackRef"];
-
-            var txtGO = new GameObject("AnswerText_TMP");
-            txtGO.transform.SetParent(panel.transform, false);
-            txtGO.transform.localPosition = new Vector3(0f, 0f, -0.55f);
-            var tmp = txtGO.AddComponent<TextMeshPro>();
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.fontSize = 8f;
-            tmp.fontStyle = FontStyles.Bold;
-            tmp.color = Color.white;
-
             var ag = panel.AddComponent<Fase2AnswerGate>();
+
+            UpgradeSingleAnswerPanel(ag, palette);
+
             var so = new SerializedObject(ag);
             so.FindProperty("onLane").intValue = 1;
-            so.FindProperty("answerText").objectReferenceValue = tmp;
-            so.FindProperty("panelRenderer").objectReferenceValue = panel.GetComponent<Renderer>();
-            so.FindProperty("approachDistance").floatValue = 18f;
-            so.FindProperty("transitionDuration").floatValue = 0.5f;
             so.FindProperty("targetPod").objectReferenceValue = pod;
             so.ApplyModifiedPropertiesWithoutUndo();
             ag.SetAnswer(BangunRuangType.Kubus, 1);
             return ag;
+        }
+
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Upgrade AnswerPanels to Ice Barrier Fracture (In-Place)", priority = 26)]
+        public static void UpgradeAnswerPanelsInPlaceMenu()
+        {
+            int count = UpgradeAnswerPanelsInPlace();
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Chapter2SnowPuzzleStageBuilder] Upgraded {count} Fase2AnswerGate panels in-place.");
+        }
+
+        public static int UpgradeAnswerPanelsInPlace()
+        {
+            var palette = Chapter2SnowAtmosphereBuilder.BuildSnowMaterialPalette();
+            var gates = UnityEngine.Object.FindObjectsByType<Fase2AnswerGate>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            int updated = 0;
+            foreach (var ag in gates)
+            {
+                if (ag == null) continue;
+                if (UpgradeSingleAnswerPanel(ag, palette))
+                    updated++;
+            }
+            return updated;
+        }
+
+        private static bool UpgradeSingleAnswerPanel(Fase2AnswerGate ag, Dictionary<string, Material> palette)
+        {
+            if (ag == null) return false;
+            var panel = ag.gameObject;
+            var oldMf = panel.GetComponent<MeshFilter>();
+            var oldMr = panel.GetComponent<MeshRenderer>();
+            bool wasLegacyCube = (oldMf != null || oldMr != null);
+            if (wasLegacyCube)
+            {
+                panel.transform.localPosition = new Vector3(0f, 1.30f, 0f);
+                panel.transform.localRotation = Quaternion.identity;
+                panel.transform.localScale = Vector3.one;
+                if (oldMf != null) UnityEngine.Object.DestroyImmediate(oldMf);
+                if (oldMr != null) UnityEngine.Object.DestroyImmediate(oldMr);
+            }
+
+            var box = panel.GetComponent<BoxCollider>() ?? panel.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = Vector3.zero;
+            box.size = new Vector3(7.6f, 2.6f, 1.1f);
+
+            var oldIntact = panel.transform.Find("IceAnswerBarrierVisual");
+            Vector3 visLocalPos = oldIntact != null ? oldIntact.localPosition : Vector3.zero;
+            Quaternion visLocalRot = oldIntact != null ? oldIntact.localRotation : Quaternion.identity;
+            Vector3 visLocalScale = oldIntact != null ? oldIntact.localScale : Vector3.one;
+            if (oldIntact != null) UnityEngine.Object.DestroyImmediate(oldIntact.gameObject);
+
+            var oldShards = panel.transform.Find("FracturedAnswerShards");
+            Vector3 shLocalPos = oldShards != null ? oldShards.localPosition : Vector3.zero;
+            Quaternion shLocalRot = oldShards != null ? oldShards.localRotation : Quaternion.identity;
+            Vector3 shLocalScale = oldShards != null ? oldShards.localScale : Vector3.one;
+            if (oldShards != null) UnityEngine.Object.DestroyImmediate(oldShards.gameObject);
+
+            var intactVisual = Chapter2SnowObstaclesTool.InstantiateSnowProp(
+                "Ch2_IceAnswerBarrier", panel.transform, "IceAnswerBarrierVisual",
+                Vector3.zero, Quaternion.identity, true, palette);
+            if (intactVisual == null) return false;
+            intactVisual.transform.localPosition = visLocalPos;
+            intactVisual.transform.localRotation = visLocalRot;
+            intactVisual.transform.localScale = visLocalScale;
+
+            var intactRenderer = intactVisual.GetComponentInChildren<Renderer>(true);
+
+            var fracturedRoot = Chapter2SnowObstaclesTool.InstantiateSnowProp(
+                "Ch2_IceAnswerBarrier_Fractured", panel.transform, "FracturedAnswerShards",
+                Vector3.zero, Quaternion.identity, true, palette);
+            if (fracturedRoot == null) return false;
+            fracturedRoot.transform.localPosition = shLocalPos;
+            fracturedRoot.transform.localRotation = shLocalRot;
+            fracturedRoot.transform.localScale = shLocalScale;
+
+            var ctrl = panel.GetComponent<IceBoulderFractureController>() ?? panel.AddComponent<IceBoulderFractureController>();
+            ctrl.Configure(intactVisual, fracturedRoot);
+            ctrl.SetCrackTiming(0.02f, 0.06f);
+
+            Transform txtT = panel.transform.Find("AnswerText_TMP");
+            GameObject txtGO = txtT != null ? txtT.gameObject : new GameObject("AnswerText_TMP");
+            if (txtT == null) txtGO.transform.SetParent(panel.transform, false);
+            txtGO.transform.localPosition = new Vector3(0f, 0f, -0.62f);
+            txtGO.transform.localRotation = Quaternion.identity;
+            txtGO.transform.localScale = Vector3.one;
+
+            var tmp = txtGO.GetComponent<TextMeshPro>() ?? txtGO.AddComponent<TextMeshPro>();
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color = Color.white;
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMin = 3.5f;
+            tmp.fontSizeMax = 10.5f;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            var rt = tmp.GetComponent<RectTransform>();
+            if (rt != null) rt.sizeDelta = new Vector2(6.8f, 1.8f);
+
+            ag.ConfigureFracture(ctrl, intactVisual, intactRenderer, tmp, box);
+            EditorUtility.SetDirty(ag);
+            EditorUtility.SetDirty(ctrl);
+            EditorUtility.SetDirty(tmp);
+            return true;
+        }
+
+        [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Fix Fase 1-3 Curriculum & StudyCircle2 (In-Place)", priority = 27)]
+        public static void FixFase1To3CurriculumInPlaceMenu()
+        {
+            string report = FixFase1To3CurriculumInPlace();
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Chapter2SnowPuzzleStageBuilder] {report}");
+        }
+
+        public static string FixFase1To3CurriculumInPlace()
+        {
+            var palette = Chapter2SnowAtmosphereBuilder.BuildSnowMaterialPalette();
+            var litSh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            int btnsUpdated = 0;
+
+            void FixStageButtonsAndGates(string stageName, BangunRuangType[] allowed)
+            {
+                var stage = GameObject.Find(stageName);
+                if (stage == null) return;
+
+                foreach (var btn in stage.GetComponentsInChildren<ShapePressureButton>(true))
+                {
+                    BangunRuangType shape = btn.BangunRuangType;
+                    foreach (var s in allowed)
+                    {
+                        if (btn.gameObject.name.IndexOf(s.ToString(), StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            shape = s;
+                            break;
+                        }
+                    }
+
+                    Color c = BangunRuangMetadata.GetTemplateColor(shape);
+                    var bso = new SerializedObject(btn);
+                    bso.FindProperty("useBangunRuang").boolValue = true;
+                    bso.FindProperty("bangunRuangType").enumValueIndex = (int)shape;
+                    bso.FindProperty("idleShapeColor").colorValue = c;
+                    bso.FindProperty("allowStepActivation").boolValue = true;
+                    bso.FindProperty("activationMode").enumValueIndex = (int)ButtonActivationMode.StepOrWalk;
+                    bso.ApplyModifiedPropertiesWithoutUndo();
+
+                    btn.SetBangunRuang(shape);
+                    btn.ShowWorldUI = false;
+                    btn.RefreshFloorTileLabel();
+
+                    foreach (var mr in btn.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr.gameObject.name.Contains("Cap"))
+                        {
+                            var capMat = new Material(litSh);
+                            capMat.color = c;
+                            if (capMat.HasProperty("_BaseColor")) capMat.SetColor("_BaseColor", c);
+                            mr.sharedMaterial = capMat;
+                        }
+                        else if (mr.gameObject.name.Contains("Base") || mr.gameObject.name.Contains("Floor"))
+                        {
+                            mr.sharedMaterial = palette["Mat_Ch2_IndigoCliff"];
+                        }
+                    }
+                    EditorUtility.SetDirty(btn);
+                    btnsUpdated++;
+                }
+
+                var coop = stage.GetComponent<CapsuleRideCoopManager>();
+                if (coop != null)
+                {
+                    var cso = new SerializedObject(coop);
+                    cso.FindProperty("useRandomizedGateRows").boolValue = true;
+                    cso.FindProperty("restrictAllLanesToAllowedShapes").boolValue = true;
+                    cso.FindProperty("useDynamicLists").boolValue = true;
+                    var abProp = cso.FindProperty("allowedButtonShapes");
+                    abProp.ClearArray();
+                    for (int i = 0; i < allowed.Length; i++)
+                    {
+                        abProp.InsertArrayElementAtIndex(i);
+                        abProp.GetArrayElementAtIndex(i).enumValueIndex = (int)allowed[i];
+                    }
+                    cso.FindProperty("distractorShapes").ClearArray();
+                    cso.ApplyModifiedPropertiesWithoutUndo();
+                    coop.RestrictAllLanesToAllowedShapes = true;
+                    coop.ResolveReferences();
+                    coop.InitializePhase1();
+                    EditorUtility.SetDirty(coop);
+                }
+            }
+
+            FixStageButtonsAndGates("Stage_Puzzle_01_CapsuleCoaster", new[]
+            {
+                BangunRuangType.Kubus, BangunRuangType.Balok, BangunRuangType.Tabung
+            });
+            FixStageButtonsAndGates("Stage_Puzzle_02_CapsuleCoaster", new[]
+            {
+                BangunRuangType.Bola, BangunRuangType.Kerucut, BangunRuangType.Limas
+            });
+
+            int missingSpreads = 0;
+            // Ensure PhaseStudyCircle_Fase1 stays wired to Materi_Fase1 + Capsule_Pod_Fase1
+            var sc1Go = GameObject.Find("Stage_Puzzle_01_CapsuleCoaster/Start_Station_Platform/PhaseStudyCircle_Fase1");
+            if (sc1Go != null)
+            {
+                var sc1 = sc1Go.GetComponent<PhaseCheckpointGateController>();
+                TearawayMateriUnityIntegrator.ApplyChapter2GateMaterial(sc1, ref missingSpreads);
+                EditorUtility.SetDirty(sc1);
+            }
+
+            // Ensure PhaseStudyCircle_Fase2 exists on Stage_Puzzle_02 Start_Station_Platform and gates Capsule_Pod_Fase2
+            bool createdStudy2 = false;
+            var s2 = GameObject.Find("Stage_Puzzle_02_CapsuleCoaster");
+            if (s2 != null)
+            {
+                var startPlat2 = s2.transform.Find("Start_Station_Platform");
+                var pod2 = GameObject.Find("Stage_Puzzle_02_CapsuleCoaster/Capsule_Pod_Fase2")?.GetComponent<CapsulePodVehicle>();
+                var sc2T = startPlat2 != null ? startPlat2.Find("PhaseStudyCircle_Fase2") : null;
+                GameObject sc2Go = sc2T != null ? sc2T.gameObject : null;
+                if (sc2Go == null && startPlat2 != null)
+                {
+                    var studyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(StudyCirclePrefabPath);
+                    if (studyPrefab == null) studyPrefab = Chapter2RevisiStudyAndSinglePodSetup.CreateOrUpdateStudyCirclePrefab();
+                    sc2Go = (GameObject)PrefabUtility.InstantiatePrefab(studyPrefab, startPlat2);
+                    sc2Go.name = "PhaseStudyCircle_Fase2";
+                    sc2Go.transform.localPosition = new Vector3(0f, 0.08f, -3.2f);
+                    sc2Go.transform.localRotation = Quaternion.identity;
+                    sc2Go.transform.localScale = Vector3.one;
+                    Chapter2RevisiStudyAndSinglePodSetup.ApplyChapter1DesignToStudyCircle(sc2Go);
+                    createdStudy2 = true;
+                }
+
+                if (sc2Go != null)
+                {
+                    var sc2 = sc2Go.GetComponent<PhaseCheckpointGateController>();
+                    var sso = new SerializedObject(sc2);
+                    sso.FindProperty("phaseIndex").intValue = 1;
+                    var mp = sso.FindProperty("materiFase");
+                    mp.FindPropertyRelative("idMateri").stringValue = "Materi_Fase2";
+                    mp.FindPropertyRelative("judulMateri").stringValue = "MATERI BANGUN RUANG: BOLA, KERUCUT, LIMAS SEGI EMPAT";
+                    var lp = sso.FindProperty("lockedCapsules");
+                    lp.ClearArray();
+                    if (pod2 != null)
+                    {
+                        lp.InsertArrayElementAtIndex(0);
+                        lp.GetArrayElementAtIndex(0).objectReferenceValue = pod2;
+                    }
+                    sso.ApplyModifiedPropertiesWithoutUndo();
+                    TearawayMateriUnityIntegrator.ApplyChapter2GateMaterial(sc2, ref missingSpreads);
+                    EditorUtility.SetDirty(sc2);
+
+                    if (pod2 != null)
+                    {
+                        var pso = new SerializedObject(pod2);
+                        pso.FindProperty("requiredStudyGate").objectReferenceValue = sc2;
+                        pso.ApplyModifiedPropertiesWithoutUndo();
+                        pod2.RequiredStudyGate = sc2;
+                        pod2.SetLocked(true, "Materi Belum Dibaca");
+                        EditorUtility.SetDirty(pod2);
+                    }
+                }
+            }
+
+            // Ensure PhaseStudyCircle_Fase3 uses Evaluasi (phaseIndex=2, Materi_Fase3, all 6 spreads) without moving transform
+            var sc3Go = GameObject.Find("Stage_Puzzle_03_DualQACoaster/Fase3_Start_Platform/PhaseStudyCircle_Fase3");
+            if (sc3Go != null)
+            {
+                var sc3 = sc3Go.GetComponent<PhaseCheckpointGateController>();
+                var sso3 = new SerializedObject(sc3);
+                sso3.FindProperty("phaseIndex").intValue = 2;
+                var mp3 = sso3.FindProperty("materiFase");
+                mp3.FindPropertyRelative("idMateri").stringValue = "Materi_Fase3";
+                mp3.FindPropertyRelative("judulMateri").stringValue = "EVALUASI MATERI BANGUN RUANG";
+                sso3.ApplyModifiedPropertiesWithoutUndo();
+                TearawayMateriUnityIntegrator.ApplyChapter2GateMaterial(sc3, ref missingSpreads);
+                EditorUtility.SetDirty(sc3);
+            }
+
+            // Refresh Stage 3 AnswerPanels text (e.g. Limas -> LIMAS SEGI EMPAT) without moving anything
+            foreach (var ag in UnityEngine.Object.FindObjectsByType<Fase2AnswerGate>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (ag != null) { ag.UpdateVisualAppearance(); EditorUtility.SetDirty(ag); }
+            }
+
+            return $"ButtonsUpdated={btnsUpdated}, CreatedStudyCircle2={createdStudy2}, MissingSpreads={missingSpreads}";
         }
 
         private static void DestroyExisting(string goName)

@@ -97,6 +97,9 @@ namespace Chapter3.CapsuleRide
         [Range(0f, 1f)]
         [SerializeField] private float trackProgress = 0f;
 
+        [SerializeField] private Vector3 trackFollowOffset = Vector3.zero;
+        public Vector3 TrackFollowOffset { get => trackFollowOffset; set => trackFollowOffset = value; }
+
         [Header("Prompt & Audio")]
         [Tooltip("Objek visual prompt lawas (otomatis disembunyikan karena digantikan InteractableUI).")]
         [SerializeField] private GameObject mountPromptVisual;
@@ -111,6 +114,11 @@ namespace Chapter3.CapsuleRide
         [SerializeField] private AudioClip mountSound;
         [SerializeField] private AudioClip crashSound;
         [SerializeField] private AudioClip engineHumSound;
+
+        [Header("Gate Crash VFX (Fase 1 & Fase 2)")]
+        [SerializeField] private bool playGateCrashVfx = true;
+        [SerializeField] private GameObject gateCrashVfxPrefab;
+        [SerializeField] private float gateCrashVfxScale = 1.6f;
 
         [Header("Events")]
         public UnityEvent OnMounted = new UnityEvent();
@@ -250,7 +258,7 @@ namespace Chapter3.CapsuleRide
 
             if (track != null)
             {
-                Vector3 startPos = track.GetPointOnTrack(0f, (float)initialStartLane, out Vector3 startFwd);
+                Vector3 startPos = track.GetPointOnTrack(0f, (float)initialStartLane, out Vector3 startFwd) + trackFollowOffset;
                 _startStationPosition = startPos;
                 if (startFwd != Vector3.zero) _startStationRotation = Quaternion.LookRotation(startFwd);
                 else _startStationRotation = transform.rotation;
@@ -338,6 +346,10 @@ namespace Chapter3.CapsuleRide
             }
             else if (!isMounted)
             {
+                if (audioSource != null && audioSource.isPlaying && audioSource.loop)
+                {
+                    StopEngineAudioLoop();
+                }
                 if (_interactUI != null)
                 {
                     bool canMount = !isLocked && IsStudyMaterialCompleted;
@@ -525,7 +537,7 @@ namespace Chapter3.CapsuleRide
             if (IsMovementHold)
             {
                 _currentVisualLane = Mathf.MoveTowards(_currentVisualLane, currentLane, deltaTime * laneSwitchSpeed);
-                Vector3 holdPos = track.GetPointOnTrack(0f, _currentVisualLane, out Vector3 holdFwd);
+                Vector3 holdPos = track.GetPointOnTrack(0f, _currentVisualLane, out Vector3 holdFwd) + trackFollowOffset;
                 transform.position = holdPos;
                 if (holdFwd != Vector3.zero) transform.rotation = Quaternion.LookRotation(holdFwd);
                 if (_riderPlayer != null)
@@ -548,7 +560,7 @@ namespace Chapter3.CapsuleRide
             float progressDelta = (speed * deltaTime) / _cachedTrackLength;
             trackProgress = Mathf.Clamp01(trackProgress + progressDelta);
 
-            Vector3 targetPos = track.GetPointOnTrack(trackProgress, _currentVisualLane, out Vector3 forwardDir);
+            Vector3 targetPos = track.GetPointOnTrack(trackProgress, _currentVisualLane, out Vector3 forwardDir) + trackFollowOffset;
             transform.position = targetPos;
 
             if (forwardDir != Vector3.zero)
@@ -664,10 +676,7 @@ namespace Chapter3.CapsuleRide
             isMounted = false;
             _mountCooldownUntil = Time.time + mountCooldownDuration;
 
-            if (audioSource != null && audioSource.isPlaying)
-            {
-                audioSource.Stop();
-            }
+            StopEngineAudioLoop();
 
             if (_riderPlayer != null)
             {
@@ -737,10 +746,25 @@ namespace Chapter3.CapsuleRide
             StartCoroutine(CrashRoutine());
         }
 
+        private void StopEngineAudioLoop()
+        {
+            if (audioSource == null) return;
+            if (audioSource.isPlaying)
+            {
+                audioSource.Stop();
+            }
+            audioSource.loop = false;
+            if (audioSource.clip == engineHumSound)
+            {
+                audioSource.clip = null;
+            }
+        }
+
         private IEnumerator CrashRoutine()
         {
             _isCrashing = true;
 
+            StopEngineAudioLoop();
             if (audioSource != null && crashSound != null)
             {
                 audioSource.PlayOneShot(crashSound);
@@ -835,10 +859,11 @@ namespace Chapter3.CapsuleRide
                 Vector3 dropPos = transform.position + arrivalDropOffset;
                 Unmount(dropPos);
             }
+            StopEngineAudioLoop();
 
             if (track != null)
             {
-                Vector3 startPos = track.GetPointOnTrack(0f, (float)initialStartLane, out Vector3 startFwd);
+                Vector3 startPos = track.GetPointOnTrack(0f, (float)initialStartLane, out Vector3 startFwd) + trackFollowOffset;
                 _startStationPosition = startPos;
                 if (startFwd != Vector3.zero) _startStationRotation = Quaternion.LookRotation(startFwd);
             }
@@ -908,6 +933,8 @@ namespace Chapter3.CapsuleRide
                     if (diff.sqrMagnitude < 3.24f) // Radius 1.8m
                     {
                         Debug.LogWarning($"[CapsulePod] PROXIMITY CRASH! Menabrak gerbang '{gate.RequiredShape}' tertutup di Lajur {lane}!");
+                        Vector3 impactPos = Vector3.Lerp(transform.position, gate.transform.position, 0.30f) + Vector3.up * 0.95f;
+                        SpawnGateCrashVfx(impactPos);
                         Crash();
                         break;
                     }
@@ -927,8 +954,31 @@ namespace Chapter3.CapsuleRide
                 if (gate.OnLane == lane)
                 {
                     Debug.LogWarning($"[CapsulePod] CRASH! Kapsul menabrak gerbang '{gate.RequiredShape}' yang tertutup!");
+                    Vector3 impactPos = Vector3.Lerp(transform.position, gate.transform.position, 0.30f) + Vector3.up * 0.95f;
+                    SpawnGateCrashVfx(impactPos);
                     Crash();
                 }
+            }
+        }
+
+        public void SpawnGateCrashVfx(Vector3 worldPos)
+        {
+            if (!playGateCrashVfx) return;
+            GameObject prefab = gateCrashVfxPrefab != null
+                ? gateCrashVfxPrefab
+                : Resources.Load<GameObject>("VFX/Prefabs/VFX_Pod_GateCrashCloud");
+            if (prefab == null) return;
+
+            GameObject inst = Instantiate(prefab, worldPos, Quaternion.identity);
+            inst.transform.localScale = Vector3.one * Mathf.Max(0.25f, gateCrashVfxScale);
+            foreach (var ps in inst.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                ps.Clear(true);
+                ps.Play(true);
+            }
+            if (Application.isPlaying)
+            {
+                Destroy(inst, 2.5f);
             }
         }
 
@@ -938,6 +988,7 @@ namespace Chapter3.CapsuleRide
             {
                 Unmount(transform.position + Vector3.up * 0.5f);
             }
+            StopEngineAudioLoop();
             if (VehicleOperatingHUD.HasInstance)
             {
                 VehicleOperatingHUD.Instance.HideHUD();

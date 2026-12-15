@@ -120,6 +120,249 @@ namespace PolyAndOlly.VFX
                 paperMesh);
         }
 
+        public static void ConfigureAnimatedWindSpell(
+            ParticleSystem ps,
+            BoxCollider triggerBox,
+            Vector3 localWindDirection,
+            Material windSpellMat)
+        {
+            if (ps == null) return;
+
+            Material dummyWind = null;
+            Material paperMat = null;
+            Mesh leafMesh = null;
+            ResolveAssets(ref dummyWind, ref paperMat, ref leafMesh);
+
+            Vector3 dir = localWindDirection.sqrMagnitude > 0.0001f ? localWindDirection.normalized : Vector3.right;
+            Vector3 boxCenter = triggerBox != null ? triggerBox.center : new Vector3(0f, 1.5f, 0f);
+            Vector3 boxSize = triggerBox != null ? triggerBox.size : new Vector3(5.0f, 4.0f, 22.0f);
+
+            float travelSpan = Mathf.Max(4.0f,
+                Mathf.Abs(dir.x) * boxSize.x + Mathf.Abs(dir.y) * boxSize.y + Mathf.Abs(dir.z) * boxSize.z);
+            Vector3 lateralAxis = Vector3.Cross(Vector3.up, dir);
+            if (lateralAxis.sqrMagnitude < 0.001f) lateralAxis = Vector3.forward;
+            lateralAxis.Normalize();
+            float lateralSpan = Mathf.Max(3.5f,
+                Mathf.Abs(lateralAxis.x) * boxSize.x + Mathf.Abs(lateralAxis.z) * boxSize.z);
+            float heightSpan = Mathf.Clamp(boxSize.y * 0.65f, 1.4f, 3.0f);
+
+            // Spawn along upwind half of bridge and sweep across full width along local +Z (= dir).
+            ps.transform.localPosition = boxCenter - dir * (travelSpan * 0.34f) + Vector3.up * 0.15f;
+            ps.transform.localRotation = Quaternion.LookRotation(dir, Vector3.up);
+            ps.transform.localScale = Vector3.one;
+
+            var main = ps.main;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(5.2f, 7.2f);
+            float meanLifetime = Mathf.Clamp((travelSpan + 1.4f) / 6.2f, 0.88f, 1.18f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(meanLifetime * 0.88f, meanLifetime * 1.12f);
+            main.startSize = new ParticleSystem.MinMaxCurve(4.0f, 5.2f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(-0.08f, 0.08f);
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(0.90f, 0.97f, 1.0f, 0.95f),
+                new Color(1.0f, 1.0f, 1.0f, 1.0f));
+            main.maxParticles = 48;
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = Mathf.Clamp(lateralSpan * 0.72f, 12.0f, 18.0f);
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.position = new Vector3(0f, 0f, 0.25f);
+            shape.rotation = Vector3.zero;
+            shape.scale = new Vector3(lateralSpan * 0.88f, heightSpan * 0.72f, 1.4f);
+
+            // 4 columns x 2 rows (8-frame sheet): curveMultiplier MUST be 1.0f so animation plays 01..08!
+            var tsa = ps.textureSheetAnimation;
+            tsa.enabled = true;
+            tsa.mode = ParticleSystemAnimationMode.Grid;
+            tsa.numTilesX = 4;
+            tsa.numTilesY = 2;
+            tsa.animation = ParticleSystemAnimationType.WholeSheet;
+            tsa.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+            tsa.frameOverTime = new ParticleSystem.MinMaxCurve(1.0f, AnimationCurve.Linear(0f, 0f, 1f, 0.999f));
+            tsa.cycleCount = 1;
+
+            var colLife = ps.colorOverLifetime;
+            colLife.enabled = true;
+            var alphaGrad = new Gradient();
+            alphaGrad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[]
+                {
+                    new GradientAlphaKey(0f, 0f),
+                    new GradientAlphaKey(0.96f, 0.12f),
+                    new GradientAlphaKey(0.96f, 0.72f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            colLife.color = alphaGrad;
+
+            var sol = ps.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1.0f, new AnimationCurve(
+                new Keyframe(0f, 0.82f),
+                new Keyframe(0.55f, 1.04f),
+                new Keyframe(1f, 0.94f)));
+
+            ConfigureNoise(ps, 0.30f, 0.48f, 0.65f);
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            if (renderer != null)
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Billboard;
+                renderer.alignment = ParticleSystemRenderSpace.View;
+                renderer.flip = dir.x < 0f ? new Vector3(1f, 0f, 0f) : Vector3.zero;
+                if (windSpellMat != null) renderer.sharedMaterial = windSpellMat;
+            }
+
+            Transform leaves = ps.transform.Find("WindPaperLeaves");
+            if (leaves != null)
+            {
+                leaves.gameObject.SetActive(false);
+            }
+
+            ConfigurePaperDebrisChild(
+                ps.transform,
+                "BlizzardSnowWisps",
+                ParticleSystemShapeType.Box,
+                new Vector3(lateralSpan * 0.90f, heightSpan, 0.8f),
+                new ParticleSystem.MinMaxCurve(8.0f, 11.8f),
+                meanLifetime * 0.75f,
+                Mathf.Clamp(lateralSpan * 0.85f, 10f, 20f),
+                0f,
+                paperMat,
+                leafMesh,
+                snowyPalette: true);
+        }
+
+        public static void ConfigureVerticalWindSpell(
+            ParticleSystem ps,
+            BoxCollider updraftBox,
+            Material windSpellMat,
+            float emissionRate = 11.0f,
+            float simSpeed = 1.0f,
+            bool addPaperWisps = false)
+        {
+            if (ps == null) return;
+
+            Material dummyWind = null;
+            Material paperMat = null;
+            Mesh leafMesh = null;
+            ResolveAssets(ref dummyWind, ref paperMat, ref leafMesh);
+
+            ps.gameObject.SetActive(true);
+
+            float radius = updraftBox != null
+                ? Mathf.Clamp(Mathf.Min(updraftBox.size.x, updraftBox.size.z) * 0.34f, 2.2f, 4.2f)
+                : 3.2f;
+            float heightSpan = updraftBox != null ? updraftBox.size.y : 14.0f;
+
+            if (updraftBox != null)
+            {
+                Vector3 centerWorld = updraftBox.transform.TransformPoint(updraftBox.center);
+                Vector3 bottomWorld = centerWorld - Vector3.up * (heightSpan * 0.44f);
+                ps.transform.position = bottomWorld;
+            }
+            ps.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
+            ps.transform.localScale = Vector3.one;
+
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.simulationSpeed = Mathf.Max(0.25f, simSpeed);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(6.8f, 9.6f);
+            float meanLifetime = Mathf.Clamp((heightSpan * 0.92f) / 8.2f, 0.85f, 1.45f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(meanLifetime * 0.85f, meanLifetime * 1.12f);
+            main.startSize = new ParticleSystem.MinMaxCurve(3.4f, 4.6f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(-Mathf.PI * 0.5f - 0.08f, -Mathf.PI * 0.5f + 0.08f);
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(0.90f, 0.97f, 1.0f, 0.95f),
+                new Color(1.0f, 1.0f, 1.0f, 1.0f));
+            main.maxParticles = 48;
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = emissionRate;
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.position = Vector3.zero;
+            shape.rotation = Vector3.zero;
+            shape.radius = radius;
+
+            // Match ConfigureAnimatedWindSpell 4x2 (8-frame sheet) with curveMultiplier = 1.0f!
+            var tsa = ps.textureSheetAnimation;
+            tsa.enabled = true;
+            tsa.mode = ParticleSystemAnimationMode.Grid;
+            tsa.numTilesX = 4;
+            tsa.numTilesY = 2;
+            tsa.animation = ParticleSystemAnimationType.WholeSheet;
+            tsa.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+            tsa.frameOverTime = new ParticleSystem.MinMaxCurve(1.0f, AnimationCurve.Linear(0f, 0f, 1f, 0.999f));
+            tsa.cycleCount = 1;
+
+            var colLife = ps.colorOverLifetime;
+            colLife.enabled = true;
+            var alphaGrad = new Gradient();
+            alphaGrad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[]
+                {
+                    new GradientAlphaKey(0f, 0f),
+                    new GradientAlphaKey(0.96f, 0.12f),
+                    new GradientAlphaKey(0.96f, 0.72f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            colLife.color = alphaGrad;
+
+            var sol = ps.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.82f),
+                new Keyframe(0.55f, 1.04f),
+                new Keyframe(1f, 0.94f)));
+
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = false;
+            ConfigureNoise(ps, 0.28f, 0.45f, 0.65f);
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            if (renderer != null)
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Billboard;
+                renderer.alignment = ParticleSystemRenderSpace.View;
+                renderer.flip = Vector3.zero;
+                if (windSpellMat != null) renderer.sharedMaterial = windSpellMat;
+            }
+
+            Transform swirl = ps.transform.Find("UpdraftPaperSwirl");
+            if (swirl != null)
+            {
+                swirl.gameObject.SetActive(false);
+            }
+
+            if (addPaperWisps && paperMat != null && leafMesh != null)
+            {
+                ConfigurePaperDebrisChild(
+                    ps.transform,
+                    "BlizzardSnowWisps",
+                    ParticleSystemShapeType.Circle,
+                    new Vector3(radius * 0.90f, 0f, 0f),
+                    new ParticleSystem.MinMaxCurve(7.5f, 10.5f),
+                    meanLifetime * 0.85f,
+                    12f,
+                    1.8f,
+                    paperMat,
+                    leafMesh,
+                    snowyPalette: true);
+            }
+        }
+
         public static void ConfigureVerticalUpdraft(
             ParticleSystem ps,
             BoxCollider updraftBox,
@@ -258,7 +501,8 @@ namespace PolyAndOlly.VFX
             float rate,
             float orbitalZ,
             Material paperMat,
-            Mesh paperMesh)
+            Mesh paperMesh,
+            bool snowyPalette = false)
         {
             if (paperMat == null || paperMesh == null) return;
 
@@ -282,7 +526,7 @@ namespace PolyAndOlly.VFX
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.startSpeed = startSpeed;
             main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime * 0.85f, lifetime * 1.15f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.24f);
+            main.startSize = snowyPalette ? new ParticleSystem.MinMaxCurve(0.08f, 0.16f) : new ParticleSystem.MinMaxCurve(0.14f, 0.24f);
             main.startRotation3D = true;
             main.startRotationX = new ParticleSystem.MinMaxCurve(0f, 6.28f);
             main.startRotationY = new ParticleSystem.MinMaxCurve(0f, 6.28f);
@@ -291,12 +535,19 @@ namespace PolyAndOlly.VFX
 
             var colorGrad = new Gradient();
             colorGrad.SetKeys(
-                new[]
-                {
-                    new GradientColorKey(new Color(0.55f, 0.94f, 0.58f), 0f),
-                    new GradientColorKey(new Color(1.0f, 0.96f, 0.82f), 0.5f),
-                    new GradientColorKey(new Color(0.52f, 0.94f, 1.0f), 1f)
-                },
+                snowyPalette
+                    ? new[]
+                    {
+                        new GradientColorKey(new Color(0.95f, 0.99f, 1.00f), 0f),
+                        new GradientColorKey(new Color(0.76f, 0.94f, 1.00f), 0.5f),
+                        new GradientColorKey(new Color(1.00f, 1.00f, 1.00f), 1f)
+                    }
+                    : new[]
+                    {
+                        new GradientColorKey(new Color(0.55f, 0.94f, 0.58f), 0f),
+                        new GradientColorKey(new Color(1.00f, 0.96f, 0.82f), 0.5f),
+                        new GradientColorKey(new Color(0.52f, 0.94f, 1.00f), 1f)
+                    },
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
             main.startColor = new ParticleSystem.MinMaxGradient(colorGrad) { mode = ParticleSystemGradientMode.RandomColor };
 

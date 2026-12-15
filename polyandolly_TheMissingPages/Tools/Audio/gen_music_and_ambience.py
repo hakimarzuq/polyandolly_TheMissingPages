@@ -214,21 +214,30 @@ def build_two_stem_song(
             add_note_2pass(m_base, 2, 2, bass_p + 7, bar_start + 2.0, 0.75, 84, pass_beats)
             add_note_2pass(m_base, 2, 2, bass_p + 5, bar_start + 3.0, 0.45, 76, pass_beats)
 
-        # Warm fingerpicked / off-beat chord accompaniment
-        if style in ("jungle", "factory", "oompah"):
+        # Warm fingerpicked / alpine snow harp arpeggios / off-beat chord accompaniment
+        if style == "alpine_snow":
+            # Flowing wintry harp/celesta 8th-note snow-crystal arpeggio + gentle pizzicato pulse
+            arp_seq = (chord_ps[0], chord_ps[1 % len(chord_ps)], chord_ps[2 % len(chord_ps)], chord_ps[-1])
+            for step in range(8):
+                ap = arp_seq[step % len(arp_seq)]
+                add_note_2pass(m_base, 1, 1, ap, bar_start + step * 0.5, 0.55, 62 if step % 2 == 0 else 50, pass_beats)
+        elif style in ("jungle", "factory", "oompah"):
             for off in (0.5, 1.5, 2.5, 3.5):
                 add_chord_2pass(m_base, 1, 1, chord_ps, bar_start + off, 0.35, 68, pass_beats, strum_beats=0.02)
         else:
             add_chord_2pass(m_base, 1, 1, chord_ps, bar_start + 0.0, 1.8, 72, pass_beats, strum_beats=0.05)
             add_chord_2pass(m_base, 1, 1, chord_ps, bar_start + 2.0, 1.8, 66, pass_beats, strum_beats=0.05)
 
-        # Light organic percussion (Shaker/Cabasa + gentle Bongo/Woodblock) on Channel 9
+        # Light organic percussion (Shaker/Cabasa + Sleigh Bell/Bongo/Woodblock) on Channel 9
         for q in range(4):
-            add_note_2pass(m_base, 3, 9, 69 if q % 2 == 0 else 70, bar_start + q, 0.2, 54 if q % 2 == 0 else 44, pass_beats)  # Cabasa/Maracas
-            if style == "jungle":
-                add_note_2pass(m_base, 3, 9, 60 if q in (0, 2) else 61, bar_start + q + 0.5, 0.25, 62, pass_beats)  # Bongos
-            elif style == "factory":
-                add_note_2pass(m_base, 3, 9, 76 if q % 2 == 0 else 77, bar_start + q + 0.5, 0.2, 58, pass_beats)  # Woodblock
+            if style == "alpine_snow":
+                add_note_2pass(m_base, 3, 9, 83 if q in (0, 2) else 69, bar_start + q, 0.25, 48 if q in (0, 2) else 38, pass_beats)  # Soft Jingle/Sleigh Bell & Cabasa
+            else:
+                add_note_2pass(m_base, 3, 9, 69 if q % 2 == 0 else 70, bar_start + q, 0.2, 54 if q % 2 == 0 else 44, pass_beats)  # Cabasa/Maracas
+                if style == "jungle":
+                    add_note_2pass(m_base, 3, 9, 60 if q in (0, 2) else 61, bar_start + q + 0.5, 0.25, 62, pass_beats)  # Bongos
+                elif style == "factory":
+                    add_note_2pass(m_base, 3, 9, 76 if q % 2 == 0 else 77, bar_start + q + 0.5, 0.2, 58, pass_beats)  # Woodblock
 
     for bt, dur, p, vel in melody_notes:
         add_note_2pass(m_base, 0, 0, p, bt, dur, vel, pass_beats)
@@ -362,32 +371,37 @@ def gen_all_bgm(results: List[dict]) -> None:
         },
         {
             "name": "BGM_Ch2",
-            "bpm": 122.0,
+            "bpm": 108.0,
             "bars": 16,
-            "style": "oompah",
+            "style": "alpine_snow",
             "chords": [
-                (43, [55, 59, 62]),      # G
+                (41, [57, 60, 64, 67]),  # Fmaj9
+                (43, [59, 62, 67]),      # G6
+                (45, [57, 60, 64, 67]),  # Am7
+                (40, [55, 59, 62, 64]),  # Em7
+                (41, [57, 60, 65]),      # Fmaj
                 (48, [60, 64, 67]),      # C
-                (50, [62, 66, 69]),      # D
-                (43, [55, 59, 62]),      # G
-                (47, [59, 62, 67]),      # G/B
-                (48, [60, 64, 67]),      # C
-                (45, [57, 61, 64]),      # A7
-                (50, [62, 66, 69, 72]),  # D7
+                (45, [57, 60, 64, 67]),  # Am7
+                (43, [55, 60, 62, 67]),  # Gsus4
             ],
-            "root": 67,  # G4
+            "root": 72,  # C5 — Crystalline Alpine Hills / Snowy Mountain melody
             "scale": MAJOR,
             "melody": [
-                (0, 0.0, 0.45), (2, 0.5, 0.45), (4, 1.0, 0.45), (5, 1.5, 0.45), (4, 2.0, 0.9), (2, 3.0, 0.8),
-                (3, 4.0, 0.45), (2, 4.5, 0.45), (1, 5.0, 0.9), (2, 6.0, 0.9), (4, 7.0, 0.8),
-                (7, 8.0, 0.7), (6, 9.0, 0.45), (5, 9.5, 0.45), (4, 10.0, 0.9), (2, 11.0, 0.8),
-                (1, 12.0, 0.45), (2, 12.5, 0.45), (3, 13.0, 0.8), (4, 14.0, 1.5),
+                # Phrase A (Bars 1-4): Sweeping winter mountain theme on Flute (73)
+                (4, 0.0, 0.9), (7, 1.0, 0.9), (6, 2.0, 0.45), (5, 2.5, 0.45), (4, 3.0, 0.9),
+                (2, 4.0, 0.9), (4, 5.0, 0.9), (5, 6.0, 0.8), (4, 7.0, 0.9),
+                (2, 8.0, 0.9), (0, 9.0, 0.9), (2, 10.0, 0.45), (4, 10.5, 0.45), (5, 11.0, 0.9),
+                (4, 12.0, 1.4), (2, 13.5, 0.45), (1, 14.0, 1.7),
             ],
             "counter": [
-                (4, 1.0, 0.8), (5, 3.0, 0.8), (4, 5.0, 0.8), (2, 7.0, 0.8),
-                (7, 9.0, 0.8), (6, 11.0, 0.8), (5, 13.0, 0.8), (4, 15.0, 0.8),
+                # Crystalline Glockenspiel / Strings counter-melody for Snowy Action
+                (7, 0.5, 0.7), (9, 2.5, 0.7),
+                (6, 4.5, 0.7), (7, 6.5, 0.7),
+                (9, 8.5, 0.7), (7, 10.5, 0.7),
+                (6, 12.5, 0.7), (5, 14.5, 1.2),
             ],
-            "programs": {"lead_base": 40, "chord_base": 25, "bass": 58, "counter_act": 56, "pad_act": 105, "arp_act": 13},
+            # Flute (73) lead, Orchestral Harp (46) snow arps, Cello/Pizz (42/45) bass, Glockenspiel (9), String Ens (48), Celesta (8)
+            "programs": {"lead_base": 73, "chord_base": 46, "bass": 45, "counter_act": 9, "pad_act": 48, "arp_act": 8},
         },
         {
             "name": "BGM_Ch3",
@@ -519,13 +533,18 @@ def gen_all_ambience(results: List[dict]) -> None:
     amb1 = wrap_seamless_loop(room_reverb(mix_layers(*layers1), 0.5, 0.22), fade_sec=fade)[:int(round(dur * SR))]
     results.append(master_and_save(os.path.join(OUT_AMB, "AMB_Ch1_Jungle.wav"), amb1, target_lufs=-35.0, stereo=True, is_loop=True))
 
-    # 2. Ch2 Farmland — meadow breeze + gentle cricket shimmer
+    # 2. Ch2 Snowy Hills & Alpine Valley — crisp winter ridge wind + subtle icy pine shimmer (zero summer crickets!)
     rng2 = np.random.default_rng(9002)
-    wind = filter_bp(pink_noise(len(t), rng2), 200.0, 1100.0) * (0.7 + 0.3 * np.sin(2 * math.pi * 0.15 * t))
-    cricket_pulse = (0.5 + 0.5 * np.sin(2 * math.pi * 14.0 * t)) * (0.5 + 0.5 * np.sin(2 * math.pi * 0.6 * t))
-    cricket = np.sin(2 * math.pi * 4100.0 * t) * cricket_pulse * 0.06
-    amb2 = wrap_seamless_loop(stereo_pan(wind * 0.75 + cricket, 0.0), fade_sec=fade)[:int(round(dur * SR))]
-    results.append(master_and_save(os.path.join(OUT_AMB, "AMB_Ch2_Farmland.wav"), amb2, target_lufs=-35.0, stereo=True, is_loop=True))
+    wind_low = filter_bp(brown_noise(len(t), rng2), 85.0, 420.0) * (0.62 + 0.38 * np.sin(2 * math.pi * 0.14 * t))
+    wind_air = filter_bp(pink_noise(len(t), rng2), 450.0, 2100.0) * (0.45 + 0.55 * np.sin(2 * math.pi * 0.22 * t + 1.1))
+    layers2 = [(stereo_pan(wind_low * 0.80 + wind_air * 0.42, 0.0), 0.0)]
+    for k in range(5):
+        pos_s = 1.1 + k * 1.9
+        pan = -0.55 if k % 2 == 0 else 0.55
+        ice_chime = modal_resonator(mallet_impulse(int(round(0.24 * SR)), 0.5, rng=rng2), [(1046.5 + k * 196.0, 0.10, 0.5)])
+        layers2.append((stereo_pan(ice_chime * 0.10, pan), pos_s))
+    amb2 = wrap_seamless_loop(room_reverb(mix_layers(*layers2), 0.55, 0.22), fade_sec=fade)[:int(round(dur * SR))]
+    results.append(master_and_save(os.path.join(OUT_AMB, "AMB_Ch2_Farmland.wav"), amb2, target_lufs=-34.5, stereo=True, is_loop=True))
 
     # 3. Ch3 Factory — gentle distant machinery + subtle air valve puffs
     rng3 = np.random.default_rng(9003)

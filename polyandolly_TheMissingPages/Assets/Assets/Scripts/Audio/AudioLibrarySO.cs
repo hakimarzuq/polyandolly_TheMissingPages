@@ -143,10 +143,16 @@ namespace PolyAndOlly.Audio
         public SoundEventSO ch1ReunionGateOpen;
         public SoundEventSO ch1GlassTurnSwitch;
 
-        [Header("Chapter 2 — Capsule Ride")]
+        [Header("Chapter 2 — Capsule Ride, Ice Boulder & Glider")]
         public SoundEventSO ch2CapsuleLaneSwitch;
         public SoundEventSO ch2CapsuleBrake;
         public SoundEventSO ch2StationBell;
+        public SoundEventSO ch2IceBoulderCrack;
+        public SoundEventSO ch2IceBoulderShatter;
+        public SoundEventSO ch2BigDoorFall;
+        public SoundEventSO ch2BigDoorSlam;
+        public AudioClip ch2MinecartRailLoop;
+        public AudioClip ch2GliderSputterEngine;
 
         [Header("Chapter 3 — Net Build & Portal")]
         public SoundEventSO ch3NetFoldCrease;

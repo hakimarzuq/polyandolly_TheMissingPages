@@ -34,7 +34,7 @@ namespace Chapter2.CapsuleRide
                 case BangunRuangType.Kerucut: return "KERUCUT";
                 case BangunRuangType.Prisma: return "PRISMA SEGITIGA";
                 case BangunRuangType.Torus: return "TORUS";
-                case BangunRuangType.Limas: return "LIMAS";
+                case BangunRuangType.Limas: return "LIMAS SEGI EMPAT";
                 default: return type.ToString().ToUpperInvariant();
             }
         }

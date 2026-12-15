@@ -12,6 +12,7 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private float phaseOffset = 0f;
 
         private Vector3 _originLocalPos;
+        private Quaternion _originLocalRot = Quaternion.identity;
         private bool _cachedOrigin = false;
         private float _prevRaw = 0f;
         private int _prevDir = 0;
@@ -22,6 +23,7 @@ namespace Chapter1.AdventureObstacles
             cycleSpeed = speed;
             phaseOffset = phase;
             _originLocalPos = transform.localPosition;
+            _originLocalRot = transform.localRotation;
             _cachedOrigin = true;
         }
 
@@ -30,6 +32,7 @@ namespace Chapter1.AdventureObstacles
             if (!_cachedOrigin)
             {
                 _originLocalPos = transform.localPosition;
+                _originLocalRot = transform.localRotation;
                 _cachedOrigin = true;
             }
         }
@@ -40,13 +43,13 @@ namespace Chapter1.AdventureObstacles
             int dir = raw > _prevRaw ? 1 : (raw < _prevRaw ? -1 : _prevDir);
             if (Application.isPlaying && _prevDir != 0 && dir != _prevDir)
             {
-                PolyAndOlly.Audio.AudioManager.Library?.ch1SlidingBarrierMove?.PlayAt(transform.position, 0.65f);
+                PolyAndOlly.Audio.AudioManager.Library?.ch1SlidingBarrierMove?.PlayAt(transform.position, 0.85f);
             }
             _prevRaw = raw;
             _prevDir = dir;
 
             float smooth = Mathf.SmoothStep(0f, 1f, raw);
-            transform.localPosition = _originLocalPos + localSlideOffset * (smooth - 0.5f);
+            transform.localPosition = _originLocalPos + (_originLocalRot * localSlideOffset) * (smooth - 0.5f);
         }
     }
 }

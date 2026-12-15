@@ -21,6 +21,8 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private ParticleSystem updraftParticles;
         [SerializeField] private WindFanRibbonVisual ribbonVisual;
         [SerializeField] private TextMeshPro statusText;
+        [SerializeField] private bool useWindSpellSheet = false;
+        [SerializeField] private Material customWindSpellMaterial;
         [SerializeField] private float syncWindowSeconds = 1.8f;
         [SerializeField] private float updraftRiseSpeed = 14.5f;
         [SerializeField] private float landingClearY = 40.6f;
@@ -40,6 +42,8 @@ namespace Chapter1.AdventureObstacles
         private bool _isShowingIdleText = false;
 
         public bool IsActive => _isActive;
+        public bool UseWindSpellSheet { get => useWindSpellSheet; set => useWindSpellSheet = value; }
+        public Material CustomWindSpellMaterial { get => customWindSpellMaterial; set => customWindSpellMaterial = value; }
 
         public void Configure(
             SlamButton left,
@@ -71,6 +75,16 @@ namespace Chapter1.AdventureObstacles
         public void RefreshStylizedUpdraftVisuals(Material windRibbonMat = null, Material paperMeshMat = null, Mesh paperMesh = null)
         {
             if (updraftParticles == null) return;
+            if (useWindSpellSheet)
+            {
+                StylizedWindVfxHelper.ConfigureVerticalWindSpell(
+                    updraftParticles,
+                    updraftTrigger,
+                    customWindSpellMaterial != null ? customWindSpellMaterial : windRibbonMat,
+                    _isActive ? 16.0f : 8.5f,
+                    _isActive ? 1.35f : 0.90f);
+                return;
+            }
             StylizedWindVfxHelper.ConfigureVerticalUpdraft(
                 updraftParticles,
                 updraftTrigger,
@@ -83,7 +97,12 @@ namespace Chapter1.AdventureObstacles
         {
             if (updraftTrigger != null) updraftTrigger.isTrigger = true;
             if (ribbonVisual == null) ribbonVisual = GetComponentInChildren<WindFanRibbonVisual>(true);
-            if (ribbonVisual != null)
+            if (useWindSpellSheet && updraftParticles != null)
+            {
+                RefreshStylizedUpdraftVisuals();
+                if (!updraftParticles.isPlaying) updraftParticles.Play(true);
+            }
+            else if (ribbonVisual != null)
             {
                 ribbonVisual.ApplyImmediatePose(_isActive ? 1f : 0f);
                 if (updraftParticles != null)
@@ -122,6 +141,44 @@ namespace Chapter1.AdventureObstacles
                     }
                 }
             }
+
+            BindButtons();
+        }
+
+        private bool _buttonsBound = false;
+
+        private void OnEnable()
+        {
+            BindButtons();
+        }
+
+        private void OnDisable()
+        {
+            UnbindButtons();
+        }
+
+        private void BindButtons()
+        {
+            if (_buttonsBound) return;
+            if (leftButton != null)
+            {
+                leftButton.OnButtonPressed.RemoveListener(NotifyLeftSlammed);
+                leftButton.OnButtonPressed.AddListener(NotifyLeftSlammed);
+            }
+            if (rightButton != null)
+            {
+                rightButton.OnButtonPressed.RemoveListener(NotifyRightSlammed);
+                rightButton.OnButtonPressed.AddListener(NotifyRightSlammed);
+            }
+            _buttonsBound = true;
+        }
+
+        private void UnbindButtons()
+        {
+            if (!_buttonsBound) return;
+            if (leftButton != null) leftButton.OnButtonPressed.RemoveListener(NotifyLeftSlammed);
+            if (rightButton != null) rightButton.OnButtonPressed.RemoveListener(NotifyRightSlammed);
+            _buttonsBound = false;
         }
 
         public void NotifyLeftSlammed()
@@ -167,7 +224,12 @@ namespace Chapter1.AdventureObstacles
             {
                 ribbonVisual.SetTargetWindStrength(1.0f);
             }
-            else if (updraftParticles != null && !updraftParticles.isPlaying)
+            if (useWindSpellSheet && updraftParticles != null)
+            {
+                RefreshStylizedUpdraftVisuals();
+                if (!updraftParticles.isPlaying) updraftParticles.Play(true);
+            }
+            else if (ribbonVisual == null && updraftParticles != null && !updraftParticles.isPlaying)
             {
                 updraftParticles.Play(true);
             }

@@ -60,7 +60,7 @@ namespace Chapter3.CapsuleRide
         [SerializeField] private float pressSpeed = 12f;
 
         [Tooltip("Batas jarak horizontal (XZ) dari pusat tombol sebelum dianggap keluar dari box tombol (meter).")]
-        [SerializeField] private float boxHoldRadiusXZ = 1.45f;
+        [SerializeField] private float boxHoldRadiusXZ = 1.05f;
 
         [Tooltip("Izinkan aktivasi dengan diinjak biasa (berjalan). Default true.")]
         [SerializeField] private bool allowStepActivation = true;
@@ -137,11 +137,43 @@ namespace Chapter3.CapsuleRide
             bangunRuangType = type;
             showWorldUI = false;
             slamParticles = null;
-            if (shapeLabelText != null && shapeLabelText.gameObject.name.Contains("Tile_Label"))
+            if (shapeLabelText != null && (shapeLabelText.gameObject.name.Contains("Tile_Label") || shapeLabelText.gameObject.name == "Icon"))
             {
                 shapeLabelText = null;
             }
+            RefreshFloorTileLabel();
             if (showWorldUI) RefreshShapeLabel();
+        }
+
+        public void RefreshFloorTileLabel()
+        {
+            Transform tileLabelT = transform.Find("PlateCap/Icon")
+                ?? transform.Find("Icon")
+                ?? transform.Find("Button_Tile_Floor/Tile_Label_TMP");
+            if (tileLabelT == null) return;
+            TMP_Text tileTmp = tileLabelT.GetComponent<TMP_Text>();
+            if (tileTmp == null) return;
+
+            string rawName = useBangunRuang
+                ? BangunRuangMetadata.GetIndonesianName(bangunRuangType)
+                : GetShapeIndonesianName(shapeType);
+            string formatted = FormatFloorLabel(rawName);
+            tileTmp.enableAutoSizing = true;
+            tileTmp.fontSizeMin = 2.0f;
+            tileTmp.fontSizeMax = 5.5f;
+            tileTmp.alignment = TextAlignmentOptions.Center;
+            tileTmp.text = $"<b>{formatted}</b>";
+        }
+
+        private static string FormatFloorLabel(string rawName)
+        {
+            if (string.IsNullOrEmpty(rawName)) return rawName;
+            if (rawName.Length > 10 && rawName.Contains(" "))
+            {
+                int firstSpace = rawName.IndexOf(' ');
+                return rawName.Substring(0, firstSpace) + "\n" + rawName.Substring(firstSpace + 1);
+            }
+            return rawName;
         }
 
         public bool ShowWorldUI
@@ -182,9 +214,7 @@ namespace Chapter3.CapsuleRide
 
             if (buttonCap == null)
             {
-                Transform cap = transform.Find("ButtonCap");
-                if (cap == null) cap = transform.Find("Cap");
-                if (cap == null) cap = transform.Find("Visual");
+                Transform cap = transform.Find("PlateCap") ?? transform.Find("ButtonCap") ?? transform.Find("Cap") ?? transform.Find("Visual");
                 buttonCap = cap != null ? cap : transform;
             }
 
@@ -225,11 +255,9 @@ namespace Chapter3.CapsuleRide
             BoxCollider bc = GetComponent<BoxCollider>();
             if (bc != null && bc.isTrigger)
             {
-                if (bc.size.y < 2.0f)
-                {
-                    bc.center = new Vector3(bc.center.x, 1.0f, bc.center.z);
-                    bc.size = new Vector3(Mathf.Max(2.2f, bc.size.x), 2.2f, Mathf.Max(2.2f, bc.size.z));
-                }
+                // Pas di atas permukaan PlateCap (tidak terlalu tinggi/lebar agar tidak menyala sebelum terinjak!)
+                bc.center = new Vector3(0f, 0.22f, 0f);
+                bc.size = new Vector3(1.75f, 0.36f, 1.75f);
             }
         }
 
@@ -275,12 +303,14 @@ namespace Chapter3.CapsuleRide
         {
             if (playerObj == null || !playerObj.activeInHierarchy) return false;
 
-            Vector3 btnPos = transform.position;
+            Transform anchor = buttonCap != null ? buttonCap : transform;
+            Vector3 btnPos = anchor.position;
             Vector3 pPos = playerObj.transform.position;
             float dx = Mathf.Abs(pPos.x - btnPos.x);
             float dz = Mathf.Abs(pPos.z - btnPos.z);
+            float dy = pPos.y - btnPos.y;
 
-            return dx <= boxHoldRadiusXZ && dz <= boxHoldRadiusXZ;
+            return dx <= boxHoldRadiusXZ && dz <= boxHoldRadiusXZ && dy >= -0.60f && dy <= 0.45f;
         }
 
         private bool HasAnyValidPlayerInsideBox()
@@ -413,7 +443,9 @@ namespace Chapter3.CapsuleRide
         {
             if (idleShapeColor == default(Color) || idleShapeColor == Color.clear || idleShapeColor == Color.black)
             {
-                idleShapeColor = GetDefaultShapeColor(shapeType);
+                idleShapeColor = useBangunRuang
+                    ? BangunRuangMetadata.GetTemplateColor(bangunRuangType)
+                    : GetDefaultShapeColor(shapeType);
             }
 
             if (buttonRenderer != null)
@@ -430,7 +462,9 @@ namespace Chapter3.CapsuleRide
                         Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
                         _runtimeCapMaterial = new Material(litShader);
                     }
-                    _runtimeCapMaterial.name = $"Mat_ShapeCap_{shapeType}";
+                    _runtimeCapMaterial.name = useBangunRuang
+                        ? $"Mat_ShapeCap_{bangunRuangType}"
+                        : $"Mat_ShapeCap_{shapeType}";
                     buttonRenderer.material = _runtimeCapMaterial;
                 }
 
@@ -490,6 +524,8 @@ namespace Chapter3.CapsuleRide
         /// </summary>
         public void RefreshShapeLabel()
         {
+            RefreshFloorTileLabel();
+
             if (shapeLabelText != null && shapeLabelText.gameObject.name.Contains("Tile_Label"))
             {
                 shapeLabelText = null;
@@ -750,6 +786,14 @@ namespace Chapter3.CapsuleRide
         private void CheckPressInteraction(GameObject obj)
         {
             if (obj == null || !IsPlayerObject(obj)) return;
+
+            GameObject playerRoot = ResolvePlayerRoot(obj);
+            if (playerRoot != null && !IsPlayerStillInsideBox(playerRoot))
+            {
+                // Player masih di udara / belum menapak tepat di atas PlateCap -> jangan nyalakan dulu!
+                _playersInBox.Remove(playerRoot);
+                return;
+            }
 
             // 1. Cek apakah pemain sedang melakukan Ground Slam (PlayerSlam.cs)
             PlayerSlam slam = obj.GetComponent<PlayerSlam>() ?? obj.GetComponentInParent<PlayerSlam>();

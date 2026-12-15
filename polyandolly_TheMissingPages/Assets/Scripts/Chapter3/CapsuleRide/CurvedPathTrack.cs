@@ -28,6 +28,9 @@ namespace Chapter3.CapsuleRide
         [SerializeField] private float fallbackTrackLength = 60f;
 
         [Header("Gizmos")]
+        [Tooltip("Tampilkan garis bantu neon LineRenderer di atas rel (Chapter 2 memakai rel 3D fisik sehingga bisa dimatikan).")]
+        [SerializeField] private bool showVisualTrackLines = true;
+
         [Tooltip("Warna garis bantu rel di Scene View.")]
         [SerializeField] private Color trackColor = Color.cyan;
 
@@ -108,12 +111,33 @@ namespace Chapter3.CapsuleRide
             }
         }
 
+        public void SetShowVisualTrackLines(bool show)
+        {
+            showVisualTrackLines = show;
+            EnsureVisualTrackLines();
+        }
+
         /// <summary>
         /// Membangun/memperbarui 3 garis lajur visual (LineRenderer) Kiri, Tengah, dan Kanan
         /// agar jalur kapsul selalu terlihat jelas di Scene View maupun Game View.
         /// </summary>
         public void EnsureVisualTrackLines()
         {
+            string[] laneNames = { "TrackLine_Lane0_Left", "TrackLine_Lane1_Center", "TrackLine_Lane2_Right" };
+            if (!showVisualTrackLines)
+            {
+                for (int l = 0; l < laneNames.Length; l++)
+                {
+                    Transform lineTr = transform.Find(laneNames[l]);
+                    if (lineTr != null)
+                    {
+                        var lr = lineTr.GetComponent<LineRenderer>();
+                        if (lr != null) lr.enabled = false;
+                    }
+                }
+                return;
+            }
+
             if (waypoints == null || waypoints.Count < 2) return;
             for (int i = 0; i < waypoints.Count; i++)
             {
@@ -129,7 +153,6 @@ namespace Chapter3.CapsuleRide
                 new Color(1.0f, 0.78f, 0.15f, 1.0f)  // Lajur 2 (Kanan) - Gold
             };
 
-            string[] laneNames = { "TrackLine_Lane0_Left", "TrackLine_Lane1_Center", "TrackLine_Lane2_Right" };
             int sampleCount = 161;
 
             Shader lineShader = Shader.Find("Universal Render Pipeline/Unlit")
@@ -153,6 +176,7 @@ namespace Chapter3.CapsuleRide
 
                 LineRenderer lr = lineGo.GetComponent<LineRenderer>();
                 if (lr == null) lr = lineGo.AddComponent<LineRenderer>();
+                lr.enabled = true;
 
                 lr.useWorldSpace = true;
                 lr.alignment = LineAlignment.View;

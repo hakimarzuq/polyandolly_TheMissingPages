@@ -1,18 +1,14 @@
-using System.Collections;
 using UnityEngine;
 using TMPro;
 using Chapter3.CapsuleRide;
+using PolyAndOlly.VFX;
 
 namespace Chapter2.CapsuleRide
 {
     /// <summary>
-    /// Gerbang Jawaban untuk Fase 2 (Panel Tunggal Hologram Menutupi 3 Jalur).
-    /// Berupa satu panel digital lebar polos (tanpa tiang penopang atau lengan mekanik) yang menutupi
-    /// seluruh koridor ketiga lajur (Lajur Kiri, Tengah, Kanan).
-    /// 
-    /// Menampilkan teks nama bangun ruang jawaban yang harus dicari oleh partner (misal: "KUBUS").
-    /// Ketika kapsul pemain mendekat (approachDistance <= 18m), material panel bertransisi secara halus
-    /// menjadi hologram transparan bercahaya, sehingga kapsul dapat meluncur menembusnya dengan mulus.
+    /// Gerbang Jawaban untuk Fase 3 Dual Coaster (Panel Es Ch2_IceAnswerBarrier Menutupi 3 Jalur).
+    /// Tetap padat dan menampilkan teks jawaban hingga ditabrak kapsul pemain,
+    /// lalu retak dan hancur berkeping-keping (Voronoi fracture) dengan suara es pecah Ch2_CrackedIceBoulder.
     /// </summary>
     public class Fase2AnswerGate : MonoBehaviour
     {
@@ -21,29 +17,29 @@ namespace Chapter2.CapsuleRide
         [SerializeField] private BangunRuangType currentAnswerShape = BangunRuangType.Kubus;
 
         [Header("Mechanical Arm (Legacy Support)")]
-        [SerializeField] private Transform barrierArm; // Nullable pada desain panel tunggal hologram
+        [SerializeField] private Transform barrierArm;
 
-        [Header("Hologram Panel Visuals")]
+        [Header("Ice Answer Barrier Visuals")]
         [SerializeField] private TMP_Text answerText;
         [SerializeField] private Renderer panelRenderer;
-        [SerializeField] private float initialSolidAlpha = 0.85f;
-        [SerializeField] private float transparentHologramAlpha = 0.12f;
+        [SerializeField] private IceBoulderFractureController iceFracture;
+        [SerializeField] private GameObject intactBarrierVisual;
+        [SerializeField] private Collider barrierTriggerCollider;
 
-        [Header("Approach Detection & Hologram Transition (Vanish Configuration)")]
+        [Header("Impact Fracture Detection")]
         [SerializeField] private GateVanishMode vanishMode = GateVanishMode.Jarak;
-        [Tooltip("Jarak deteksi pendekatan (meter) saat mode Jarak aktif.")]
         [SerializeField] private float approachDistance = 18f;
-        [Tooltip("Waktu sebelum kapsul tiba saat panel jawaban mulai menghilang (detik) saat mode Waktu aktif.")]
         [SerializeField] private float vanishLeadTime = 2.4f;
         [SerializeField] private float transitionDuration = 0.5f;
+        [Tooltip("Jarak tabrak kapsul (meter) untuk memicu retak dan hancur seketika.")]
+        [SerializeField] private float impactTriggerDistance = 2.6f;
         [SerializeField] private CapsulePodVehicle targetPod;
 
-        [Header("Audio")]
+        [Header("Audio (Legacy Fallback)")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip openSound;
 
         private bool _isOpen = false;
-        private Coroutine _animCoroutine;
         private Material _runtimePanelMat;
         private Color _shapeTemplateColor = Color.cyan;
 
@@ -59,21 +55,11 @@ namespace Chapter2.CapsuleRide
         public float VanishLeadTime => vanishLeadTime;
         public float TransitionDuration => transitionDuration;
 
-        /// <summary>
-        /// Menghitung jarak efektif pemicu transisi berdasarkan mode (Jarak atau Waktu * Speed).
-        /// </summary>
         public float GetEffectiveTriggerDistance()
         {
-            if (vanishMode == GateVanishMode.Waktu && targetPod != null)
-            {
-                return Mathf.Max(0.5f, vanishLeadTime * targetPod.Speed);
-            }
-            return Mathf.Max(0.5f, approachDistance);
+            return Mathf.Max(0.8f, impactTriggerDistance);
         }
 
-        /// <summary>
-        /// Mengatur konfigurasi jarak/waktu menghilang dari manager sentral.
-        /// </summary>
         public void ApplyVanishSettings(GateVanishMode mode, float distance, float leadTime, float fadeDuration)
         {
             vanishMode = mode;
@@ -82,100 +68,93 @@ namespace Chapter2.CapsuleRide
             transitionDuration = Mathf.Max(0.05f, fadeDuration);
         }
 
+        public void ConfigureFracture(IceBoulderFractureController fracture, GameObject intactVisual, Renderer rend, TMP_Text txt, Collider col)
+        {
+            iceFracture = fracture;
+            intactBarrierVisual = intactVisual;
+            panelRenderer = rend;
+            answerText = txt;
+            barrierTriggerCollider = col;
+        }
+
         private void Awake()
         {
             if (barrierArm == null)
-            {
                 barrierArm = transform.Find("Gate_Arm") ?? transform.Find("Arm_Pivot");
-            }
-
             if (answerText == null)
+                answerText = GetComponentInChildren<TMP_Text>(true);
+            if (iceFracture == null)
+                iceFracture = GetComponent<IceBoulderFractureController>();
+            if (intactBarrierVisual == null)
             {
-                answerText = GetComponentInChildren<TMP_Text>();
+                var found = transform.Find("IceAnswerBarrierVisual");
+                intactBarrierVisual = found != null ? found.gameObject : gameObject;
             }
-
-            if (panelRenderer == null)
-            {
-                panelRenderer = GetComponent<Renderer>();
-                if (panelRenderer == null && barrierArm != null)
-                {
-                    var p = barrierArm.Find("Gate_Panel") ?? barrierArm.Find("AnswerPanel");
-                    if (p != null) panelRenderer = p.GetComponent<Renderer>();
-                }
-            }
-
+            if (panelRenderer == null && intactBarrierVisual != null)
+                panelRenderer = intactBarrierVisual.GetComponentInChildren<Renderer>(true);
+            if (barrierTriggerCollider == null)
+                barrierTriggerCollider = GetComponent<Collider>();
             if (audioSource == null)
-            {
                 audioSource = GetComponent<AudioSource>();
-            }
 
-            SetupHologramMaterial();
+            if (iceFracture != null)
+                iceFracture.SetCrackTiming(0.02f, 0.06f);
+
+            FitAnswerTextBounds();
             UpdateVisualAppearance();
         }
 
         private void Start()
         {
-            SetupHologramMaterial();
+            FitAnswerTextBounds();
             UpdateVisualAppearance();
         }
 
-        private void SetupHologramMaterial()
+        private void FitAnswerTextBounds()
         {
-            if (panelRenderer == null) return;
-
-            if (_runtimePanelMat == null)
+            if (answerText == null) return;
+            var rt = answerText.rectTransform;
+            if (rt != null)
             {
-                _runtimePanelMat = Application.isPlaying ? panelRenderer.material : panelRenderer.sharedMaterial;
-                if (_runtimePanelMat != null && !Application.isPlaying)
-                {
-                    _runtimePanelMat = new Material(_runtimePanelMat);
-                    panelRenderer.sharedMaterial = _runtimePanelMat;
-                }
+                rt.sizeDelta = new Vector2(6.8f, 1.8f);
             }
-
-            if (_runtimePanelMat != null)
-            {
-                // Konfigurasi material agar siap melakukan rendering transparan URP
-                _runtimePanelMat.SetFloat("_Surface", 1); // Transparent
-                _runtimePanelMat.SetFloat("_Blend", 0);   // Alpha
-                _runtimePanelMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                _runtimePanelMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                _runtimePanelMat.SetFloat("_ZWrite", 0);
-                _runtimePanelMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-                _runtimePanelMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                _runtimePanelMat.EnableKeyword("_EMISSION");
-            }
+            answerText.alignment = TextAlignmentOptions.Center;
+            answerText.textWrappingMode = TextWrappingModes.NoWrap;
+            answerText.enableAutoSizing = true;
+            answerText.fontSizeMin = 3.5f;
+            answerText.fontSizeMax = 10.5f;
         }
 
         private void Update()
         {
             if (_isOpen || targetPod == null) return;
 
-            // Periksa jarak ke kapsul pemain yang melaju di rel ini
             Vector3 diff = targetPod.transform.position - transform.position;
-            float dist = diff.magnitude;
+            if (Mathf.Abs(diff.y) > 3.2f) return;
 
-            float triggerDist = GetEffectiveTriggerDistance();
-
-            // Pastikan kapsul berada di sisi pendekatan (belum lewat) dan dalam radius pemicu
-            float forwardDot = Vector3.Dot(diff, transform.forward);
-            if (dist <= triggerDist && forwardDot <= 1.5f)
+            Vector3 flatDiff = new Vector3(diff.x, 0f, diff.z);
+            float dist = flatDiff.magnitude;
+            if (dist <= Mathf.Max(0.8f, impactTriggerDistance))
             {
-                TriggerOpenAnimation();
+                TriggerImpactFracture(targetPod.transform.position);
             }
         }
 
-        /// <summary>
-        /// Mengatur target pod yang dipantau gerbang ini untuk deteksi kedekatan.
-        /// </summary>
+        private void OnTriggerEnter(Collider other)
+        {
+            if (_isOpen || other == null) return;
+            var pod = other.GetComponent<CapsulePodVehicle>() ?? other.GetComponentInParent<CapsulePodVehicle>();
+            if (pod != null && (targetPod == null || pod == targetPod))
+            {
+                TriggerImpactFracture(pod.transform.position);
+            }
+        }
+
         public void SetTargetPod(CapsulePodVehicle pod)
         {
             targetPod = pod;
         }
 
-        /// <summary>
-        /// Mengatur jawaban bangun ruang yang ditampilkan di gerbang ini.
-        /// </summary>
         public void SetAnswer(BangunRuangType shape, int lane = -1)
         {
             currentAnswerShape = shape;
@@ -183,9 +162,6 @@ namespace Chapter2.CapsuleRide
             UpdateVisualAppearance();
         }
 
-        /// <summary>
-        /// Memperbarui teks dan warna visual panel gerbang sesuai template bangun ruang.
-        /// </summary>
         public void UpdateVisualAppearance()
         {
             string shapeName = BangunRuangMetadata.GetIndonesianName(currentAnswerShape);
@@ -201,107 +177,73 @@ namespace Chapter2.CapsuleRide
             {
                 if (_runtimePanelMat == null)
                 {
-                    SetupHologramMaterial();
+                    _runtimePanelMat = Application.isPlaying ? panelRenderer.material : panelRenderer.sharedMaterial;
+                    if (_runtimePanelMat != null && !Application.isPlaying)
+                    {
+                        _runtimePanelMat = new Material(_runtimePanelMat);
+                        panelRenderer.sharedMaterial = _runtimePanelMat;
+                    }
                 }
 
                 if (_runtimePanelMat != null)
                 {
-                    Color panelCol = new Color(_shapeTemplateColor.r * 0.4f, _shapeTemplateColor.g * 0.6f, _shapeTemplateColor.b * 0.8f, _isOpen ? transparentHologramAlpha : initialSolidAlpha);
-                    _runtimePanelMat.color = panelCol;
+                    // Tetap solid/opaque bergaya es Ch2_CrackedIceBoulder dengan aksen warna bentuk tipis
+                    Color icyTint = Color.Lerp(new Color(0.56f, 0.86f, 0.96f, 1f), _shapeTemplateColor, 0.32f);
+                    icyTint.a = 1f;
+                    _runtimePanelMat.color = icyTint;
                     if (_runtimePanelMat.HasProperty("_BaseColor"))
-                    {
-                        _runtimePanelMat.SetColor("_BaseColor", panelCol);
-                    }
+                        _runtimePanelMat.SetColor("_BaseColor", icyTint);
                     if (_runtimePanelMat.HasProperty("_EmissionColor"))
-                    {
-                        _runtimePanelMat.SetColor("_EmissionColor", _shapeTemplateColor * 0.35f);
-                    }
+                        _runtimePanelMat.SetColor("_EmissionColor", _shapeTemplateColor * 0.14f);
                 }
             }
         }
 
-        /// <summary>
-        /// Memicu transisi material ke hologram transparan saat kapsul mendekat.
-        /// </summary>
         public void TriggerOpenAnimation()
+        {
+            Vector3 impactOrigin = targetPod != null ? targetPod.transform.position : (transform.position - transform.forward * 2f);
+            TriggerImpactFracture(impactOrigin);
+        }
+
+        public void TriggerImpactFracture(Vector3 impactOrigin)
         {
             if (_isOpen) return;
             _isOpen = true;
 
-            if (audioSource != null && openSound != null)
-            {
-                audioSource.PlayOneShot(openSound);
-            }
-
-            if (_animCoroutine != null) StopCoroutine(_animCoroutine);
-            _animCoroutine = StartCoroutine(AnimateHologramFade());
-        }
-
-        private IEnumerator AnimateHologramFade()
-        {
-            float elapsed = 0f;
-            float dur = Mathf.Max(0.1f, transitionDuration);
-
-            Color baseTint = new Color(_shapeTemplateColor.r * 0.4f, _shapeTemplateColor.g * 0.6f, _shapeTemplateColor.b * 0.8f, 1.0f);
-            Color neonEmission = new Color(0.2f, 0.9f, 1.0f) * 1.5f;
-
-            Color textStartCol = answerText != null ? answerText.color : Color.white;
-            Color textHoloCol = new Color(textStartCol.r, textStartCol.g, textStartCol.b, 0.4f);
-
-            while (elapsed < dur)
-            {
-                elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / dur);
-
-                float currentAlpha = Mathf.Lerp(initialSolidAlpha, transparentHologramAlpha, t);
-                Color currentPanelColor = new Color(baseTint.r, baseTint.g, baseTint.b, currentAlpha);
-                Color currentEmission = Color.Lerp(_shapeTemplateColor * 0.35f, neonEmission, Mathf.Sin(t * Mathf.PI));
-
-                if (_runtimePanelMat != null)
-                {
-                    _runtimePanelMat.color = currentPanelColor;
-                    if (_runtimePanelMat.HasProperty("_BaseColor")) _runtimePanelMat.SetColor("_BaseColor", currentPanelColor);
-                    if (_runtimePanelMat.HasProperty("_EmissionColor")) _runtimePanelMat.SetColor("_EmissionColor", currentEmission);
-                }
-
-                if (answerText != null)
-                {
-                    answerText.color = Color.Lerp(textStartCol, textHoloCol, t);
-                }
-
-                yield return null;
-            }
-
-            // Keadaan akhir hologram
-            Color finalPanelColor = new Color(baseTint.r, baseTint.g, baseTint.b, transparentHologramAlpha);
-            Color finalEmission = _shapeTemplateColor * 0.25f;
-
-            if (_runtimePanelMat != null)
-            {
-                _runtimePanelMat.color = finalPanelColor;
-                if (_runtimePanelMat.HasProperty("_BaseColor")) _runtimePanelMat.SetColor("_BaseColor", finalPanelColor);
-                if (_runtimePanelMat.HasProperty("_EmissionColor")) _runtimePanelMat.SetColor("_EmissionColor", finalEmission);
-            }
+            if (barrierTriggerCollider != null)
+                barrierTriggerCollider.enabled = false;
 
             if (answerText != null)
+                answerText.gameObject.SetActive(false);
+
+            if (iceFracture == null)
+                iceFracture = GetComponent<IceBoulderFractureController>();
+
+            if (iceFracture != null)
             {
-                answerText.color = textHoloCol;
+                iceFracture.SetCrackTiming(0.02f, 0.06f);
+                iceFracture.TriggerFracture(impactOrigin);
+                return;
             }
 
-            _animCoroutine = null;
+            if (panelRenderer != null) panelRenderer.enabled = false;
+            if (audioSource != null && openSound != null) audioSource.PlayOneShot(openSound);
         }
 
-        /// <summary>
-        /// Mengembalikan gerbang ke kondisi tertutup (material solid, teks penuh).
-        /// </summary>
         public void ResetGate()
         {
             _isOpen = false;
-            if (_animCoroutine != null)
-            {
-                StopCoroutine(_animCoroutine);
-                _animCoroutine = null;
-            }
+            if (barrierTriggerCollider != null)
+                barrierTriggerCollider.enabled = true;
+
+            if (iceFracture != null)
+                iceFracture.ResetFracture();
+
+            if (panelRenderer != null)
+                panelRenderer.enabled = true;
+
+            if (answerText != null)
+                answerText.gameObject.SetActive(true);
 
             UpdateVisualAppearance();
         }

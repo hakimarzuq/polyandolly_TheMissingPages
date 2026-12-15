@@ -33,6 +33,8 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private ParticleSystem windParticles;
         [SerializeField] private Renderer windStripeRenderer;
         [SerializeField] private TextMeshPro statusText;
+        [SerializeField] private bool useWindSpellSheet = false;
+        [SerializeField] private Material customWindSpellMaterial;
         [SerializeField] private List<Transform> sideFanRotors = new List<Transform>();
         [SerializeField] private float sideRotorActiveSpinSpeed = 540f;
         [SerializeField] private float sideRotorCalmSpinSpeed = 75f;
@@ -51,6 +53,8 @@ namespace Chapter1.AdventureObstacles
         public float PhaseOffset { get => phaseOffset; set => phaseOffset = value; }
         public bool AlwaysActive { get => alwaysActive; set => alwaysActive = value; }
         public float WindPushSpeed { get => windPushSpeed; set => windPushSpeed = value; }
+        public bool UseWindSpellSheet { get => useWindSpellSheet; set => useWindSpellSheet = value; }
+        public Material CustomWindSpellMaterial { get => customWindSpellMaterial; set => customWindSpellMaterial = value; }
 
         public void ConfigureVisuals(ParticleSystem particles, Renderer stripeRend, TextMeshPro label)
         {
@@ -64,6 +68,15 @@ namespace Chapter1.AdventureObstacles
         {
             if (windParticles == null) return;
             if (_triggerBox == null) _triggerBox = GetComponent<BoxCollider>();
+            if (useWindSpellSheet)
+            {
+                StylizedWindVfxHelper.ConfigureAnimatedWindSpell(
+                    windParticles,
+                    _triggerBox,
+                    localWindDirection,
+                    customWindSpellMaterial != null ? customWindSpellMaterial : windRibbonMat);
+                return;
+            }
             StylizedWindVfxHelper.ConfigureHorizontalWind(
                 windParticles,
                 _triggerBox,

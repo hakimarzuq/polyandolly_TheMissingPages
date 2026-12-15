@@ -211,6 +211,53 @@ namespace PolyAndOlly.EditorTools
                 return initiallyFalse && firstTrue && staysTrue && resetClean;
             });
 
+            // 9. Ch2_CrackedIceBoulder_Fractured.fbx has 18 shards & IceBoulderFractureController works cleanly
+            Check("Ch2_CrackedIceBoulder_Fractured FBX & IceBoulderFractureController swap/reset", () =>
+            {
+                GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/TearawaySnowKit/Models/Props/Ch2_CrackedIceBoulder_Fractured.fbx");
+                if (fbx == null) return false;
+                var host = new GameObject("_TestIceBoulder");
+                var intact = new GameObject("CrackedBoulderVisual");
+                intact.transform.SetParent(host.transform, false);
+                var frac = UnityEngine.Object.Instantiate(fbx, host.transform);
+                frac.name = "FracturedBoulderShards";
+                var ctrl = host.AddComponent<IceBoulderFractureController>();
+                ctrl.Configure(intact, frac);
+                bool ready = ctrl.ShardCount == 18 && intact.activeSelf && !frac.activeSelf;
+                ctrl.TriggerFracture(Vector3.back * 2f);
+                bool broken = !intact.activeSelf && frac.activeSelf;
+                ctrl.ResetFracture();
+                bool resetOk = intact.activeSelf && !frac.activeSelf;
+                UnityEngine.Object.DestroyImmediate(host);
+                return ready && broken && resetOk;
+            });
+
+            // 10. Animated WindSpell sheet uses 4x2 grid with non-zero frameOverTime multiplier
+            Check("PeriodicWindZoneObstacle AnimatedWindSpell configures 4x2 animated flipbook", () =>
+            {
+                Material windSpellMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/VFX/Mat_VFX_WindSpell.mat");
+                if (windSpellMat == null) return false;
+                var go = new GameObject("_TestBlizzardWind");
+                var box = go.AddComponent<BoxCollider>();
+                box.size = new Vector3(5f, 4f, 22f);
+                var psGO = new GameObject("WindParticles");
+                psGO.transform.SetParent(go.transform, false);
+                var ps = psGO.AddComponent<ParticleSystem>();
+                var wz = go.AddComponent<PeriodicWindZoneObstacle>();
+                wz.LocalWindDirection = Vector3.right;
+                wz.UseWindSpellSheet = true;
+                wz.CustomWindSpellMaterial = windSpellMat;
+                wz.ConfigureVisuals(ps, null, null);
+                var tsa = ps.textureSheetAnimation;
+                bool ok = tsa.enabled &&
+                          tsa.numTilesX == 4 &&
+                          tsa.numTilesY == 2 &&
+                          tsa.frameOverTime.curveMultiplier >= 0.99f &&
+                          ps.colorOverLifetime.enabled;
+                UnityEngine.Object.DestroyImmediate(go);
+                return ok;
+            });
+
             string summary = $"[GameFeelAndVFXTests] Passed={passed}, Failed={failed}\n{sb}";
             Debug.Log(summary);
             if (failed > 0) throw new Exception($"GameFeelAndVFXTests had {failed} failures!\n{summary}");
