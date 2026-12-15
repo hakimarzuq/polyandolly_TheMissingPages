@@ -401,7 +401,8 @@ namespace Chapter4.Printer
 
                     bool interactPressed = PolyAndOlly.Lobby.PlayerActionMapping.IsInteractPressed(src, pad);
 
-                    if (src == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1 && kb != null && kb.xKey.wasPressedThisFrame)
+                    if (!PolyAndOlly.Lobby.PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI() &&
+                        src == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile1 && kb != null && kb.xKey.wasPressedThisFrame)
 
                     {
 

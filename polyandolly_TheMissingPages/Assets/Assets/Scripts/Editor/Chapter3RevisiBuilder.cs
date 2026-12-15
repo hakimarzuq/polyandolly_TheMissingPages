@@ -1659,7 +1659,7 @@ namespace Chapter3.Editor
                     spMat.FindPropertyRelative("idMateri").stringValue = idMateri;
                     spMat.FindPropertyRelative("judulMateri").stringValue = judulMateri;
                     spMat.FindPropertyRelative("jumlahHalaman").intValue = 1;
-                    spMat.FindPropertyRelative("tombolGeserKiriKanan").boolValue = false;
+                    spMat.FindPropertyRelative("tombolGeserKiriKanan").boolValue = true;
                     spMat.FindPropertyRelative("masukKeJurnal").boolValue = true;
                     SerializedProperty pagesArr = spMat.FindPropertyRelative("gambarHalaman");
                     pagesArr.arraySize = 1;

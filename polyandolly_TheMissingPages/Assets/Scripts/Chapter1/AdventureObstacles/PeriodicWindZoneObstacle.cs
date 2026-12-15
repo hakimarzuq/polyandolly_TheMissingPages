@@ -127,10 +127,10 @@ namespace Chapter1.AdventureObstacles
             var lib = PolyAndOlly.Audio.AudioManager.Library;
             if (lib != null && lib.ch1WindZoneLoop != null)
             {
-                _windLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch1WindZoneLoop, 0f, 8f, 32f, 1.0f);
+                _windLoopSource = PolyAndOlly.Audio.AudioManager.EnsureWorldLoopSource(gameObject, lib.ch1WindZoneLoop, 0f, 6f, 24f, 1.0f);
                 if (_isWindActive && _windLoopSource != null)
                 {
-                    _windLoopSource.volume = 0.45f;
+                    _windLoopSource.volume = 0.20f;
                     _windLoopSource.Play();
                 }
             }
@@ -158,7 +158,7 @@ namespace Chapter1.AdventureObstacles
 
             if (_windLoopSource != null)
             {
-                float targetVol = !_isWindActive ? 0f : (_shieldedThisStep ? 0.22f : 0.45f);
+                float targetVol = !_isWindActive ? 0f : (_shieldedThisStep ? 0.10f : 0.20f);
                 if (_isWindActive && !_windLoopSource.isPlaying) _windLoopSource.Play();
                 _windLoopSource.volume = Mathf.MoveTowards(_windLoopSource.volume, targetVol, Time.deltaTime * 2.2f);
                 if (!_isWindActive && _windLoopSource.volume <= 0.01f && _windLoopSource.isPlaying)

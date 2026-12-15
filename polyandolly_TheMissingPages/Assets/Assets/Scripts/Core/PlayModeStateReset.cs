@@ -24,6 +24,9 @@ namespace PolyAndOlly.Core
             Cameras.DynamicSplitScreen.ResetInstance();
             Chapter1.BridgePatching.GeometricShapeInspectorUI.ResetDiscoveredShapes();
             Chapter1.StudyMonument.StudyJournalManager.ResetStaticState();
+            Chapter1.StudyMonument.GeometryStudyGuideUI.ResetStaticState();
+            PolyAndOlly.UI.TutorialGuideUI.ResetStaticState();
+            PlayerActionMapping.ResetStaticState();
 
             Debug.Log("<color=cyan>[PlayModeStateReset]</color> Successfully reset all static session and singleton states on entering Play Mode.");
         }

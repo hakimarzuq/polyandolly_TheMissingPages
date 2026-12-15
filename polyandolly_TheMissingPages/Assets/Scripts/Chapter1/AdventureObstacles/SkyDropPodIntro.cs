@@ -431,6 +431,12 @@ namespace Chapter1.AdventureObstacles
                 if (poly != null) poly.transform.position = polyLandPos;
                 if (olly != null) olly.transform.position = ollyLandPos;
 
+                if (hidePlayersUntilLanded)
+                {
+                    SetCharacterVisualsVisible(poly, true);
+                    SetCharacterVisualsVisible(olly, true);
+                }
+
                 // Bebaskan kontrol & fisika karakter segera tepat saat menyentuh lantai gua
                 LockCharacterForDrop(poly, false);
                 LockCharacterForDrop(olly, false);
@@ -469,7 +475,9 @@ namespace Chapter1.AdventureObstacles
             }
             finally
             {
-                // Jaminan keamanan agar karakter tidak pernah terkunci bila intro dihentikan paksa
+                // Jaminan keamanan agar karakter tidak pernah terkunci atau tak terlihat bila intro dihentikan paksa
+                SetCharacterVisualsVisible(poly, true);
+                SetCharacterVisualsVisible(olly, true);
                 LockCharacterForDrop(poly, false);
                 LockCharacterForDrop(olly, false);
                 if (fallLoopSrc != null) Destroy(fallLoopSrc);

@@ -331,7 +331,7 @@ namespace Chapter2.Catapult
                     }
 
                     // 2. Fallback komprehensif New Input System & Legacy Input
-                    if (!mountPressed)
+                    if (!mountPressed && !PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI())
                     {
                         var kb = UnityEngine.InputSystem.Keyboard.current;
                         if (kb != null)

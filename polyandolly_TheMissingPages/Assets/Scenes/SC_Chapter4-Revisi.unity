@@ -7518,10 +7518,10 @@ RectTransform:
   - {fileID: 1962775674}
   m_Father: {fileID: 1354761148}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 79.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &53209800
 MonoBehaviour:
@@ -12166,10 +12166,10 @@ RectTransform:
   - {fileID: 1117750470}
   m_Father: {fileID: 1354761148}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 604.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &91118067
 MonoBehaviour:
@@ -12838,10 +12838,10 @@ RectTransform:
   - {fileID: 886979006}
   m_Father: {fileID: 2013873919}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 254.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &96892958
 MonoBehaviour:
@@ -22867,7 +22867,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -22880,7 +22880,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -25911,6 +25911,7 @@ MonoBehaviour:
   audioSource: {fileID: 207024039}
   transitionSound: {fileID: 8300000, guid: 97c27c93e51d1fc4fa8f55f8f4cc2628, type: 3}
   activePortalEffect: {fileID: 0}
+  statusLabel: {fileID: 0}
 --- !u!65 &207024037
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -35717,7 +35718,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -35730,7 +35731,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -42677,12 +42678,12 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 3.6
+  m_fontSize: 3.1
   m_fontSizeBase: 3.6
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -52081,10 +52082,10 @@ RectTransform:
   - {fileID: 1938842660}
   m_Father: {fileID: 165426744}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 429.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &425570706
 MonoBehaviour:
@@ -52269,10 +52270,10 @@ RectTransform:
   - {fileID: 1250553882}
   m_Father: {fileID: 1590338938}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 429.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &427406892
 MonoBehaviour:
@@ -52828,7 +52829,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -52841,7 +52842,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -54082,7 +54083,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -57599,10 +57600,10 @@ RectTransform:
   - {fileID: 1428846453}
   m_Father: {fileID: 587252764}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 254.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &460008159
 MonoBehaviour:
@@ -58025,7 +58026,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -58464,10 +58465,10 @@ RectTransform:
   - {fileID: 927518517}
   m_Father: {fileID: 938713247}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 429.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &469293936
 MonoBehaviour:
@@ -59826,7 +59827,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -59839,7 +59840,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -60167,7 +60168,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -60180,7 +60181,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -64678,7 +64679,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -65367,10 +65368,10 @@ RectTransform:
   - {fileID: 312132919}
   m_Father: {fileID: 2013873919}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 604.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &518807505
 MonoBehaviour:
@@ -69137,6 +69138,7 @@ MonoBehaviour:
   audioSource: {fileID: 549541725}
   transitionSound: {fileID: 8300000, guid: 97c27c93e51d1fc4fa8f55f8f4cc2628, type: 3}
   activePortalEffect: {fileID: 0}
+  statusLabel: {fileID: 0}
 --- !u!65 &549541723
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -70213,7 +70215,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -70226,7 +70228,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -72633,7 +72635,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -72646,7 +72648,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -75008,10 +75010,10 @@ RectTransform:
   - {fileID: 1378983664}
   m_Father: {fileID: 938713247}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 254.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &603056838
 MonoBehaviour:
@@ -77950,10 +77952,10 @@ RectTransform:
   - {fileID: 1583066746}
   m_Father: {fileID: 587252764}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 79.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &630687244
 MonoBehaviour:
@@ -80694,7 +80696,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -80707,7 +80709,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -81977,7 +81979,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -81990,7 +81992,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -87642,7 +87644,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -87655,7 +87657,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -109159,7 +109161,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -109172,7 +109174,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -124535,10 +124537,10 @@ RectTransform:
   - {fileID: 1093775080}
   m_Father: {fileID: 2013873919}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 79.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1038058283
 MonoBehaviour:
@@ -124644,7 +124646,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -124657,7 +124659,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -127052,6 +127054,7 @@ MonoBehaviour:
   audioSource: {fileID: 1060509408}
   transitionSound: {fileID: 8300000, guid: 97c27c93e51d1fc4fa8f55f8f4cc2628, type: 3}
   activePortalEffect: {fileID: 0}
+  statusLabel: {fileID: 0}
 --- !u!65 &1060509406
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -127891,6 +127894,7 @@ MonoBehaviour:
   audioSource: {fileID: 1065845499}
   transitionSound: {fileID: 8300000, guid: 97c27c93e51d1fc4fa8f55f8f4cc2628, type: 3}
   activePortalEffect: {fileID: 0}
+  statusLabel: {fileID: 0}
 --- !u!65 &1065845497
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -133134,7 +133138,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -133147,7 +133151,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -138069,7 +138073,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -138082,7 +138086,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -142769,7 +142773,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -143147,7 +143151,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -144849,7 +144853,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6506770521777019487, guid: 04b9885a63ecb4b4c9a83bf4f0f63fa0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 1.21
       objectReference: {fileID: 0}
     - target: {fileID: 6506770521777019487, guid: 04b9885a63ecb4b4c9a83bf4f0f63fa0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -144857,7 +144861,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6506770521777019487, guid: 04b9885a63ecb4b4c9a83bf4f0f63fa0, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 18.5
+      value: -1.99
       objectReference: {fileID: 0}
     - target: {fileID: 6506770521777019487, guid: 04b9885a63ecb4b4c9a83bf4f0f63fa0, type: 3}
       propertyPath: m_LocalRotation.w
@@ -152584,10 +152588,10 @@ RectTransform:
   - {fileID: 1131551050}
   m_Father: {fileID: 1354761148}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 254.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1257936977
 MonoBehaviour:
@@ -154668,10 +154672,10 @@ RectTransform:
   - {fileID: 1680091708}
   m_Father: {fileID: 587252764}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 604.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1276572718
 MonoBehaviour:
@@ -158958,10 +158962,10 @@ RectTransform:
   - {fileID: 1272925911}
   m_Father: {fileID: 2013873919}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 429.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1320798077
 MonoBehaviour:
@@ -159326,10 +159330,10 @@ RectTransform:
   - {fileID: 490903667}
   m_Father: {fileID: 1354761148}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 429.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1323749646
 MonoBehaviour:
@@ -162178,7 +162182,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -162191,7 +162195,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -167379,7 +167383,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -167392,7 +167396,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -169886,7 +169890,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -169899,7 +169903,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -175820,10 +175824,10 @@ RectTransform:
   - {fileID: 1149284139}
   m_Father: {fileID: 938713247}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 604.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1454088270
 MonoBehaviour:
@@ -178355,7 +178359,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2212914643993320308, guid: 2bb0c91a3f652154d86d8cd14c07351b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -2.55
       objectReference: {fileID: 0}
     - target: {fileID: 2212914643993320308, guid: 2bb0c91a3f652154d86d8cd14c07351b, type: 3}
       propertyPath: m_LocalPosition.y
@@ -178363,7 +178367,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2212914643993320308, guid: 2bb0c91a3f652154d86d8cd14c07351b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 18.5
+      value: -1.53
       objectReference: {fileID: 0}
     - target: {fileID: 2212914643993320308, guid: 2bb0c91a3f652154d86d8cd14c07351b, type: 3}
       propertyPath: m_LocalRotation.w
@@ -183187,10 +183191,10 @@ RectTransform:
   - {fileID: 656144079}
   m_Father: {fileID: 1590338938}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 604.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1524934592
 MonoBehaviour:
@@ -190474,10 +190478,10 @@ RectTransform:
   - {fileID: 782763924}
   m_Father: {fileID: 165426744}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 254.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1583992589
 MonoBehaviour:
@@ -193880,6 +193884,7 @@ MonoBehaviour:
   audioSource: {fileID: 1611331947}
   transitionSound: {fileID: 8300000, guid: 97c27c93e51d1fc4fa8f55f8f4cc2628, type: 3}
   activePortalEffect: {fileID: 0}
+  statusLabel: {fileID: 0}
 --- !u!65 &1611331946
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -194626,10 +194631,10 @@ RectTransform:
   - {fileID: 1621290649}
   m_Father: {fileID: 165426744}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 604.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1617283264
 MonoBehaviour:
@@ -199805,10 +199810,10 @@ RectTransform:
   - {fileID: 567146583}
   m_Father: {fileID: 587252764}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 429.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1635729254
 MonoBehaviour:
@@ -205196,7 +205201,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -205209,7 +205214,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -206624,7 +206629,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -206637,7 +206642,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -207374,7 +207379,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -207387,7 +207392,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -208257,7 +208262,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -208270,7 +208275,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -209408,7 +209413,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -209421,7 +209426,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -211608,10 +211613,10 @@ RectTransform:
   - {fileID: 700984433}
   m_Father: {fileID: 165426744}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 79.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1738940881
 MonoBehaviour:
@@ -214661,10 +214666,10 @@ RectTransform:
   - {fileID: 1657399408}
   m_Father: {fileID: 938713247}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 79.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1768660412
 MonoBehaviour:
@@ -216160,6 +216165,7 @@ MonoBehaviour:
   audioSource: {fileID: 1782996657}
   transitionSound: {fileID: 8300000, guid: 97c27c93e51d1fc4fa8f55f8f4cc2628, type: 3}
   activePortalEffect: {fileID: 0}
+  statusLabel: {fileID: 0}
 --- !u!65 &1782996655
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -220906,7 +220912,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -220919,7 +220925,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -223850,7 +223856,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -223863,7 +223869,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -228680,7 +228686,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -228693,7 +228699,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -231003,7 +231009,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -231016,7 +231022,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -231883,7 +231889,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -231896,7 +231902,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -235052,12 +235058,12 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 3.6
+  m_fontSize: 3.1
   m_fontSizeBase: 3.6
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -235792,7 +235798,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -235805,7 +235811,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -236817,7 +236823,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -245379,10 +245385,10 @@ RectTransform:
   - {fileID: 2090570411}
   m_Father: {fileID: 1590338938}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 254.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2031606888
 MonoBehaviour:
@@ -247162,7 +247168,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -247175,7 +247181,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -247732,6 +247738,7 @@ MonoBehaviour:
   audioSource: {fileID: 2050591972}
   transitionSound: {fileID: 8300000, guid: 97c27c93e51d1fc4fa8f55f8f4cc2628, type: 3}
   activePortalEffect: {fileID: 0}
+  statusLabel: {fileID: 0}
 --- !u!65 &2050591970
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -248741,7 +248748,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283906084
   m_fontColor: {r: 0.14, g: 0.22, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -248754,7 +248761,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -256521,10 +256528,10 @@ RectTransform:
   - {fileID: 29550605}
   m_Father: {fileID: 1590338938}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 79.5, y: -59.799988}
-  m_SizeDelta: {x: 159, y: 119.599976}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2120513247
 MonoBehaviour:

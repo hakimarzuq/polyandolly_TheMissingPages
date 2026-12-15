@@ -441,13 +441,25 @@ namespace PolyAndOlly.EditorTools
             var npcStart = GameObject.Find("NPC_Tutorial_Ch2_Start");
             if (npcStart != null)
             {
-                npcStart.transform.position = new Vector3(9.5f, 1.25f, 71.0f);
-                npcStart.transform.rotation = Quaternion.Euler(0f, -120f, 0f);
+                npcStart.transform.position = new Vector3(0.0f, 1.45f, -126.0f);
+                npcStart.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            }
+            var npcFase1 = GameObject.Find("NPC_Tutorial_Ch2_Fase1");
+            if (npcFase1 != null)
+            {
+                npcFase1.transform.position = new Vector3(12.8f, 0.40f, 484.8f);
+                npcFase1.transform.rotation = Quaternion.Euler(0f, 145f, 0f);
+            }
+            var npcFase2 = GameObject.Find("NPC_Tutorial_Ch2_Fase2");
+            if (npcFase2 != null)
+            {
+                npcFase2.transform.position = new Vector3(52.2f, 0.40f, 1345.0f);
+                npcFase2.transform.rotation = Quaternion.Euler(0f, 140f, 0f);
             }
             var npcFase3 = GameObject.Find("NPC_Tutorial_Ch2_Fase3");
             if (npcFase3 != null)
             {
-                npcFase3.transform.position = new Vector3(82.0f, 1.45f, 2236.0f);
+                npcFase3.transform.position = new Vector3(82.0f, 1.34f, 2236.0f);
                 npcFase3.transform.rotation = Quaternion.Euler(0f, -140f, 0f);
             }
         }

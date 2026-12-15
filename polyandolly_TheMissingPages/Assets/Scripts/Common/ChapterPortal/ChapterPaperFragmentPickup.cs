@@ -264,14 +264,14 @@ namespace PolyAndOlly.ChapterFlow
                 Gamepad pad = p.GetEffectiveGamepad();
                 bool pressed = PlayerActionMapping.IsInteractPressed(src, pad);
 
-                if (!pressed)
+                if (!pressed && !PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI())
                 {
                     Keyboard kb = Keyboard.current;
                     if (kb != null && (kb.eKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame))
                         pressed = true;
                 }
 
-                if (!pressed)
+                if (!pressed && !PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI())
                 {
                     for (int g = 0; g < Gamepad.all.Count; g++)
                     {

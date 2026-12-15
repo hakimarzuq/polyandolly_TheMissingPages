@@ -46,6 +46,7 @@ namespace Chapter4.Floor2
         private void Update()
         {
             if (_isSolved || _uiOpen) return;
+            if (PolyAndOlly.Lobby.PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI()) return;
 
             if (_isPlayerNear)
             {

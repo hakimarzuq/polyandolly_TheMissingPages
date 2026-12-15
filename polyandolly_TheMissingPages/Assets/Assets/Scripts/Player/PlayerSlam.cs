@@ -321,6 +321,16 @@ namespace PolyAndOlly.Player
                 return false;
             }
 
+            if (PolyAndOlly.Lobby.PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI())
+            {
+                return false;
+            }
+
+            if (playerController != null && (playerController.IsMovementLocked || playerController.IsMountedVehicle))
+            {
+                return false;
+            }
+
             // Pengecekan Udara: Karakter harus sedang tidak menginjak tanah (!isGrounded)
             bool isGrounded = false;
             if (playerController != null)

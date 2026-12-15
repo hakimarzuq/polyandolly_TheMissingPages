@@ -87,6 +87,39 @@ namespace PolyAndOlly.UI
         private static AudioClip _sharedPopClip;
         private InputSourceType? _lastInteractingSource;
         private Gamepad _lastInteractingGamepad;
+        private BasePlayerController _activeSessionPlayer;
+
+        /// <summary>
+        /// Returns true if any manifested TutorialNpc is currently within Interact range and facing of the given player,
+        /// allowing OllyTelekinesis and other X-bound puzzles to yield Interact priority cleanly.
+        /// </summary>
+        public static bool IsAnyNpcClaimingInteract(BasePlayerController player)
+        {
+            if (player == null || !player.gameObject.activeInHierarchy || player.IsMountedVehicle) return false;
+
+            var npcs = PolyAndOlly.Core.RuntimeEntityRegistry.GetTutorialNpcs();
+            Vector3 pPos = player.transform.position;
+            Vector3 pFwd = player.transform.forward;
+
+            for (int i = 0; i < npcs.Count; i++)
+            {
+                var npc = npcs[i];
+                if (npc == null || !npc.enabled || !npc.gameObject.activeInHierarchy) continue;
+                if (npc.useProximityPopIn && !npc._isManifested) continue;
+
+                Vector3 toNpc = npc.transform.position - pPos;
+                toNpc.y = 0f;
+                float dSqr = toNpc.sqrMagnitude;
+                if (dSqr <= npc.interactDistance * npc.interactDistance && dSqr > 0.001f)
+                {
+                    if (Vector3.Dot(pFwd, toNpc.normalized) >= 0.20f)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
 
         public string NpcTitle { get => npcTitle; set => npcTitle = value; }
         public List<TutorialPage> Pages => pages;
@@ -262,6 +295,8 @@ namespace PolyAndOlly.UI
             }
 
             // 2. Deteksi input interaksi saat pemain berada dekat & menghadap ke NPC
+            if (PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI()) return;
+
             float interactDistSqr = interactDistance * interactDistance;
             for (int i = 0; i < players.Count; i++)
             {
@@ -299,9 +334,11 @@ namespace PolyAndOlly.UI
 
         public void OpenTutorialUI(BasePlayerController player, InputSourceType initialSource, Gamepad initialPad)
         {
+            _activeSessionPlayer = player;
             _lastInteractingSource = initialSource;
             _lastInteractingGamepad = initialPad;
             ActiveInputDeviceTracker.ReportInputSource(initialSource, initialPad);
+            PlayerActionMapping.NotifyUIInteractionConsumed(0.25f);
 
             if (useProximityPopIn && !_isManifested)
             {
@@ -309,31 +346,51 @@ namespace PolyAndOlly.UI
             }
 
             bool hasStudy = studyMaterial != null && studyMaterial.HasMaterial;
-            if ((showStudyMaterialOnly || pages == null || pages.Count == 0) && hasStudy)
+            bool hasDialogPages = !showStudyMaterialOnly && pages != null && pages.Count > 0;
+            if (!hasDialogPages && hasStudy)
             {
-                OpenStudyMaterialOrFinish();
+                OpenStudyMaterialOrFinish(allowBackToDialog: false);
                 return;
             }
 
-            TutorialGuideUI.Instance.Open(npcTitle, pages, player, HandleTextDialogClosed, initialSource, initialPad);
+            TutorialGuideUI.Instance.Open(
+                npcTitle,
+                pages,
+                player,
+                HandleDialogClosed,
+                initialSource,
+                initialPad,
+                startAtLastPage: false,
+                hasNextMateri: hasStudy,
+                onProceedToMateri: hasStudy ? HandleProceedFromDialogToMateri : (System.Action)null);
         }
 
-        private void HandleTextDialogClosed()
+        private void HandleProceedFromDialogToMateri()
         {
-            // Inherit any live device switch that happened while reading the dialogue
+            _lastInteractingSource = ActiveInputDeviceTracker.LastActiveSource;
+            _lastInteractingGamepad = ActiveInputDeviceTracker.LastActiveGamepad;
+            OpenStudyMaterialOrFinish(allowBackToDialog: true);
+        }
+
+        private void ReopenDialogFromMateri()
+        {
             _lastInteractingSource = ActiveInputDeviceTracker.LastActiveSource;
             _lastInteractingGamepad = ActiveInputDeviceTracker.LastActiveGamepad;
 
-            if (studyMaterial != null && studyMaterial.HasMaterial)
-            {
-                OpenStudyMaterialOrFinish();
-                return;
-            }
-
-            HandleDialogClosed();
+            bool hasStudy = studyMaterial != null && studyMaterial.HasMaterial;
+            TutorialGuideUI.Instance.Open(
+                npcTitle,
+                pages,
+                _activeSessionPlayer,
+                HandleDialogClosed,
+                _lastInteractingSource,
+                _lastInteractingGamepad,
+                startAtLastPage: true,
+                hasNextMateri: hasStudy,
+                onProceedToMateri: hasStudy ? HandleProceedFromDialogToMateri : (System.Action)null);
         }
 
-        private void OpenStudyMaterialOrFinish()
+        private void OpenStudyMaterialOrFinish(bool allowBackToDialog)
         {
             GeometryStudyGuideUI studyUI = GeometryStudyGuideUI.Instance;
             if (studyUI == null)
@@ -343,7 +400,13 @@ namespace PolyAndOlly.UI
 
             if (studyUI != null && studyMaterial != null && studyMaterial.HasMaterial)
             {
-                studyUI.OpenWithConfig(studyMaterial, studyPhaseIndex, HandleDialogClosed, _lastInteractingSource, _lastInteractingGamepad);
+                studyUI.OpenWithConfig(
+                    studyMaterial,
+                    studyPhaseIndex,
+                    HandleDialogClosed,
+                    _lastInteractingSource,
+                    _lastInteractingGamepad,
+                    allowBackToDialog ? ReopenDialogFromMateri : (System.Action)null);
             }
             else
             {

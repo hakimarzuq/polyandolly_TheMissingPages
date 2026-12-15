@@ -134,7 +134,7 @@ namespace PolyAndOlly.EditorTools
                 gustSrc.loop = true;
                 gustSrc.playOnAwake = true;
                 gustSrc.spatialBlend = 0f;
-                gustSrc.volume = 0.14f;
+                gustSrc.volume = 0.06f;
                 gustSrc.outputAudioMixerGroup = ambGroup;
             }
 

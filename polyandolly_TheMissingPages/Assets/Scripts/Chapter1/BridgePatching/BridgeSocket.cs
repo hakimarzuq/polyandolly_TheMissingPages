@@ -209,6 +209,8 @@ namespace Chapter1.BridgePatching
 
         private bool CheckSnapInputPressed()
         {
+            if (PolyAndOlly.Lobby.PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI()) return false;
+
             var olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             Gamepad activePad = olly != null ? olly.GetEffectiveGamepad() : (Gamepad.all.Count > 0 ? Gamepad.all[0] : Gamepad.current);
 

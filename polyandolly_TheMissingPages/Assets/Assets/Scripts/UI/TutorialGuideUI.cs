@@ -59,12 +59,15 @@ namespace PolyAndOlly.UI
         private InputSourceType _activeSource = InputSourceType.KeyboardProfile1;
         private Gamepad _activePad = null;
         private Action _onClosedCallback;
+        private bool _hasNextMateri = false;
+        private Action _onProceedToMateriCallback;
         private float _openTime = 0f;
         private bool _stickHorizEngaged = false;
         private float _stickHorizRepeatTimer = 0f;
         private InputSourceType _lastRenderedSource = (InputSourceType)(-1);
         private int _lastRenderedPage = -1;
         private int _lastRenderedTotal = -1;
+        private bool _lastRenderedHasNextMateri = false;
 
         // UI Element References
         private Canvas _canvas;
@@ -90,6 +93,19 @@ namespace PolyAndOlly.UI
         private Button _nextButton;
 
         public static bool IsOpen => _instance != null && _instance.isOpen;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ResetStaticState()
+        {
+            if (_instance != null)
+            {
+                _instance.isOpen = false;
+                _instance._hasNextMateri = false;
+                _instance._onClosedCallback = null;
+                _instance._onProceedToMateriCallback = null;
+            }
+            _instance = null;
+        }
 
         private void Awake()
         {
@@ -123,9 +139,9 @@ namespace PolyAndOlly.UI
             // Hindari input instan pada frame pembukaan
             if (Time.unscaledTime - _openTime < 0.25f) return;
 
-            // 1. Input Tutup (Escape/Backspace di keyboard atau B/Circle di gamepad mana saja)
+            // 1. Input Tutup (Esc di Keyboard atau B/Circle di Gamepad mana saja)
             Keyboard kb = Keyboard.current;
-            if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame))
+            if (kb != null && kb.escapeKey.wasPressedThisFrame)
             {
                 InputSourceType kbSrc = (_activeSource == InputSourceType.KeyboardProfile2)
                     ? InputSourceType.KeyboardProfile2
@@ -146,7 +162,7 @@ namespace PolyAndOlly.UI
                 }
             }
 
-            // 2. Navigasi Kanan / Kiri dinamis (D-Pad / L-Stick / A-D / Panah Kiri-Kanan)
+            // 2. Navigasi Kanan / Kiri dinamis & selaras (A-D / Panah Kiri-Kanan / D-Pad / L-Stick)
             int horizDir = PlayerActionMapping.PollHorizontalNavigation(
                 ref _stickHorizEngaged,
                 ref _stickHorizRepeatTimer,
@@ -168,34 +184,6 @@ namespace PolyAndOlly.UI
                     NextPageOrClose();
                 }
                 return;
-            }
-
-            // 3. Fallback aksi Lanjut/Tutup via tombol Interact siapa pun (E, '/', Num0, atau X Gamepad)
-            if (kb != null)
-            {
-                if (kb.eKey.wasPressedThisFrame)
-                {
-                    SetActiveSource(InputSourceType.KeyboardProfile1, null);
-                    NextPageOrClose();
-                    return;
-                }
-                if (kb.slashKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame)
-                {
-                    SetActiveSource(InputSourceType.KeyboardProfile2, null);
-                    NextPageOrClose();
-                    return;
-                }
-            }
-
-            for (int i = 0; i < Gamepad.all.Count; i++)
-            {
-                Gamepad g = Gamepad.all[i];
-                if (g != null && g.buttonWest.wasPressedThisFrame)
-                {
-                    SetActiveSource(InputSourceType.GamepadDevice, g);
-                    NextPageOrClose();
-                    return;
-                }
             }
         }
 
@@ -225,7 +213,10 @@ namespace PolyAndOlly.UI
             BasePlayerController triggeringPlayer = null,
             Action onClosed = null,
             InputSourceType? initialSource = null,
-            Gamepad initialPad = null)
+            Gamepad initialPad = null,
+            bool startAtLastPage = false,
+            bool hasNextMateri = false,
+            Action onProceedToMateri = null)
         {
             if (isOpen) return;
             EnsureUIHierarchy();
@@ -236,15 +227,19 @@ namespace PolyAndOlly.UI
             _currentPages = (pages != null && pages.Count > 0)
                 ? pages
                 : new List<TutorialPage> { new TutorialPage("Info", "Tidak ada petunjuk tersedia.") };
-            _currentPageIndex = 0;
+            _currentPageIndex = startAtLastPage ? (_currentPages.Count - 1) : 0;
             _triggeringPlayer = triggeringPlayer;
             _onClosedCallback = onClosed;
+            _hasNextMateri = hasNextMateri && onProceedToMateri != null;
+            _onProceedToMateriCallback = onProceedToMateri;
             _openTime = Time.unscaledTime;
             _stickHorizEngaged = false;
             _stickHorizRepeatTimer = 0f;
             _lastRenderedSource = (InputSourceType)(-1);
             _lastRenderedPage = -1;
             _lastRenderedTotal = -1;
+
+            PlayerActionMapping.NotifyUIInteractionConsumed(0.20f);
 
             InputSourceType resolvedSource = initialSource ?? ActiveInputDeviceTracker.ResolveEffectiveSource(triggeringPlayer);
             Gamepad resolvedPad = initialPad;
@@ -286,6 +281,10 @@ namespace PolyAndOlly.UI
                 PolyAndOlly.Audio.AudioManager.Library?.uiDialogClose?.Play();
             }
             isOpen = false;
+            _hasNextMateri = false;
+            _onProceedToMateriCallback = null;
+
+            PlayerActionMapping.NotifyUIInteractionConsumed(0.25f);
 
             if (_canvasGroup != null)
             {
@@ -302,6 +301,31 @@ namespace PolyAndOlly.UI
             cb?.Invoke();
         }
 
+        private void TransitionToMateri()
+        {
+            if (!isOpen) return;
+            if (Application.isPlaying)
+            {
+                PolyAndOlly.Audio.AudioManager.Library?.uiPageTurn?.Play();
+            }
+            isOpen = false;
+            PlayerActionMapping.NotifyUIInteractionConsumed(0.20f);
+
+            if (_canvasGroup != null)
+            {
+                _canvasGroup.alpha = 0f;
+                _canvasGroup.interactable = false;
+                _canvasGroup.blocksRaycasts = false;
+            }
+            if (_canvas != null) _canvas.enabled = false;
+
+            // Keep players locked seamlessly across dialog -> study book transition; do NOT invoke _onClosedCallback yet
+            var proceedCb = _onProceedToMateriCallback;
+            _onProceedToMateriCallback = null;
+            _onClosedCallback = null;
+            proceedCb?.Invoke();
+        }
+
         public void NextPageOrClose()
         {
             if (!isOpen) return;
@@ -312,9 +336,9 @@ namespace PolyAndOlly.UI
                 if (Application.isPlaying) PolyAndOlly.Audio.AudioManager.Library?.uiPageTurn?.Play();
                 RenderCurrentPage();
             }
-            else
+            else if (_hasNextMateri && _onProceedToMateriCallback != null)
             {
-                Close();
+                TransitionToMateri();
             }
         }
 
@@ -402,7 +426,8 @@ namespace PolyAndOlly.UI
             if (!force
                 && _lastRenderedSource == _activeSource
                 && _lastRenderedPage == _currentPageIndex
-                && _lastRenderedTotal == totalPages)
+                && _lastRenderedTotal == totalPages
+                && _lastRenderedHasNextMateri == _hasNextMateri)
             {
                 return;
             }
@@ -410,30 +435,34 @@ namespace PolyAndOlly.UI
             _lastRenderedSource = _activeSource;
             _lastRenderedPage = _currentPageIndex;
             _lastRenderedTotal = totalPages;
+            _lastRenderedHasNextMateri = _hasNextMateri;
 
             PlayerActionMapping.GetPageNavigationLabels(_activeSource, out string prevKey, out string nextKey, out string closeKey);
 
-            bool isGamepad = (_activeSource == InputSourceType.GamepadDevice);
             bool isLast = (_currentPageIndex >= totalPages - 1);
-            string nextLabel = isLast ? "Tutup" : "Kanan";
-            PromptColorVariant nextVariant = isLast ? PromptColorVariant.Green : PromptColorVariant.Cobalt;
-
-            _footerKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
-                _promptPillRect,
-                nextKey,
-                nextLabel,
-                nextVariant,
-                56f,
-                20f,
-                20f,
-                out float nextWidth,
-                "TutorialDialog/dialog_prompt_pill");
-
-            _promptFooterText = _footerKeyCapRefs.actionText;
-            _promptPillRect.sizeDelta = new Vector2(nextWidth, 56f);
-            if (_nextButton != null && _footerKeyCapRefs.actionTagImage != null)
+            bool showRightPill = !isLast || _hasNextMateri;
+            float nextWidth = 0f;
+            _promptPillRect.gameObject.SetActive(showRightPill);
+            if (showRightPill)
             {
-                _nextButton.targetGraphic = _footerKeyCapRefs.actionTagImage;
+                string nextLabel = isLast ? "Materi" : "Kanan";
+                _footerKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
+                    _promptPillRect,
+                    nextKey,
+                    nextLabel,
+                    PromptColorVariant.Cobalt,
+                    56f,
+                    20f,
+                    20f,
+                    out nextWidth,
+                    "TutorialDialog/dialog_prompt_pill");
+
+                _promptFooterText = _footerKeyCapRefs.actionText;
+                _promptPillRect.sizeDelta = new Vector2(nextWidth, 56f);
+                if (_nextButton != null && _footerKeyCapRefs.actionTagImage != null)
+                {
+                    _nextButton.targetGraphic = _footerKeyCapRefs.actionTagImage;
+                }
             }
 
             // Tombol Kiri (Sebelumnya) berada tepat di sebelah kiri tombol Kanan saat halaman > 0
@@ -453,7 +482,7 @@ namespace PolyAndOlly.UI
                         20f,
                         out float prevWidth,
                         "TutorialDialog/dialog_prompt_pill");
-                    _prevPillRect.anchoredPosition = new Vector2(-(46f + nextWidth + 14f), 4f);
+                    _prevPillRect.anchoredPosition = new Vector2(showRightPill ? -(46f + nextWidth + 14f) : -46f, 4f);
                     _prevPillRect.sizeDelta = new Vector2(prevWidth, 56f);
                     if (_prevButton != null && _prevKeyCapRefs.actionTagImage != null)
                     {

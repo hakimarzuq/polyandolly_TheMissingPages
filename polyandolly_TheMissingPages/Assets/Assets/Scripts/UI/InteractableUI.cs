@@ -447,6 +447,12 @@ namespace PolyAndOlly.UI
         /// </summary>
         private void EvaluateVisibilityConditions()
         {
+            if (PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI())
+            {
+                isVisible = false;
+                return;
+            }
+
             BasePlayerController activeTarget = null;
             Vector3 myPos = transform.position;
 

@@ -210,7 +210,7 @@ namespace PolyAndOlly.Lobby
 
                 case InputSourceType.KeyboardProfile2:
 
-                    return "Move: Arrows | Sprint: R-Shift | Jump: Enter/R-Ctrl | Interact: / atau Num0 | Slam: . atau Num1 | TK Grab: F | TK XY: IJKL/Num8246 | TK Z: O/U/Num97";
+                    return "Move: Arrows | Sprint: R-Shift | Jump: Enter/R-Ctrl | Interact: / | Slam: . atau Num1 | TK Grab: F | TK XY: IJKL/Num8246 | TK Z: O/U/Num97";
 
                 case InputSourceType.GamepadDevice:
 
@@ -265,6 +265,55 @@ namespace PolyAndOlly.Lobby
     {
 
         #region Dynamic Action Key Glyphs
+
+        private static int _consumedUIActionFrame = -1;
+        private static float _gameplayActionCooldownUntil = -1f;
+        private static float _lastConsumedRecordedTime = -1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ResetStaticState()
+        {
+            _consumedUIActionFrame = -1;
+            _gameplayActionCooldownUntil = -1f;
+            _lastConsumedRecordedTime = -1f;
+        }
+
+        /// <summary>
+        /// Marks the current frame (plus a short unscaled grace window) as consumed by dialogue/study UI
+        /// so Interact (X/E//) or Close (B/Esc) presses cannot leak into puzzles or Ground Slam.
+        /// </summary>
+        public static void NotifyUIInteractionConsumed(float cooldownSeconds = 0.25f)
+        {
+            float now = Time.unscaledTime;
+            if (now < _lastConsumedRecordedTime)
+            {
+                ResetStaticState();
+            }
+            _lastConsumedRecordedTime = now;
+            _consumedUIActionFrame = Time.frameCount;
+            _gameplayActionCooldownUntil = Mathf.Max(_gameplayActionCooldownUntil, now + cooldownSeconds);
+        }
+
+        /// <summary>
+        /// Returns true while TutorialGuideUI or GeometryStudyGuideUI is open, or during the short post-open/close grace window.
+        /// </summary>
+        public static bool IsGameplayBlockedByDialogueOrStudyUI()
+        {
+            if (PolyAndOlly.UI.TutorialGuideUI.IsOpen) return true;
+            var study = Chapter1.StudyMonument.GeometryStudyGuideUI.Instance;
+            if (study != null && study.IsOpen) return true;
+
+            float now = Time.unscaledTime;
+            if (now < _lastConsumedRecordedTime)
+            {
+                // Play Mode restarted without domain reload before ResetStaticState ran
+                ResetStaticState();
+                return false;
+            }
+            if (Time.frameCount <= _consumedUIActionFrame) return true;
+            if (now < _gameplayActionCooldownUntil) return true;
+            return false;
+        }
 
 
 
@@ -439,7 +488,7 @@ namespace PolyAndOlly.Lobby
         {
             actualSource = InputSourceType.KeyboardProfile1;
             actualPad = null;
-            if (player == null) return false;
+            if (player == null || IsGameplayBlockedByDialogueOrStudyUI()) return false;
 
             InputSourceType configuredSrc = player.GetEffectiveInputSource();
             Gamepad configuredPad = player.GetEffectiveGamepad();
@@ -474,7 +523,7 @@ namespace PolyAndOlly.Lobby
                         actualSource = InputSourceType.KeyboardProfile1;
                         return true;
                     }
-                    if (kb.slashKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame)
+                    if (kb.slashKey.wasPressedThisFrame)
                     {
                         actualSource = InputSourceType.KeyboardProfile2;
                         return true;
@@ -1008,6 +1057,7 @@ namespace PolyAndOlly.Lobby
 
         public static bool IsInteractPressed(InputSourceType type, Gamepad pad = null)
         {
+            if (IsGameplayBlockedByDialogueOrStudyUI()) return false;
             Keyboard kb = Keyboard.current;
 
             switch (type)
@@ -1017,8 +1067,8 @@ namespace PolyAndOlly.Lobby
                     return (kb != null && kb.eKey.wasPressedThisFrame);
 
                 case InputSourceType.KeyboardProfile2:
-                    // Interact: Slash (/) atau Numpad 0 (terpisah dari F Telekinesis & Right Shift Sprint)
-                    return (kb != null && (kb.slashKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
+                    // Interact: Slash (/)
+                    return (kb != null && kb.slashKey.wasPressedThisFrame);
 
                 case InputSourceType.GamepadDevice:
                     if (pad == null) return false;
@@ -1026,7 +1076,7 @@ namespace PolyAndOlly.Lobby
                     return pad.buttonWest.wasPressedThisFrame;
 
                 default:
-                    bool kbAny = (kb != null && (kb.eKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame));
+                    bool kbAny = (kb != null && (kb.eKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame));
                     bool padAny = (pad != null && pad.buttonWest.wasPressedThisFrame);
                     return kbAny || padAny;
             }
@@ -1034,6 +1084,7 @@ namespace PolyAndOlly.Lobby
 
         public static bool IsSlamPressed(InputSourceType type, Gamepad pad = null)
         {
+            if (IsGameplayBlockedByDialogueOrStudyUI()) return false;
             Keyboard kb = Keyboard.current;
 
             switch (type)
@@ -1062,6 +1113,7 @@ namespace PolyAndOlly.Lobby
 
         public static bool IsTelekinesisGrabPressed(InputSourceType type, Gamepad pad = null)
         {
+            if (IsGameplayBlockedByDialogueOrStudyUI()) return false;
             Keyboard kb = Keyboard.current;
 
             switch (type)
@@ -1349,9 +1401,9 @@ namespace PolyAndOlly.Lobby
 
                     {
 
-                        if (kb.leftArrowKey.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) return -1;
+                        if (kb.leftArrowKey.wasPressedThisFrame) return -1;
 
-                        if (kb.rightArrowKey.wasPressedThisFrame || kb.numpad6Key.wasPressedThisFrame) return 1;
+                        if (kb.rightArrowKey.wasPressedThisFrame) return 1;
 
                     }
 

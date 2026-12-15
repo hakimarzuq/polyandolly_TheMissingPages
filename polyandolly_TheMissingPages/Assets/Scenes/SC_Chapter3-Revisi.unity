@@ -61208,7 +61208,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9114157781048906828, guid: b621b51e92221af41b22569af0c113da, type: 3}
       propertyPath: studyMaterial.tombolGeserKiriKanan
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 9114157781048906828, guid: b621b51e92221af41b22569af0c113da, type: 3}
       propertyPath: studyMaterial.gambarHalaman.Array.size
@@ -95619,8 +95619,8 @@ MonoBehaviour:
   baseWindAngleDeg: 18
   directionSwingDeg: 22
   windGustAudioSource: {fileID: 522800380}
-  minGustVol: 0.04
-  maxGustVol: 0.34
+  minGustVol: 0.015
+  maxGustVol: 0.11
   hawks:
   - {fileID: 969057616}
   - {fileID: 1721052608}
@@ -115005,7 +115005,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 34e1d4316c4e30044b1142f5e8c3c306, type: 3}
   m_PlayOnAwake: 1
-  m_Volume: 0.14
+  m_Volume: 0.06
   m_Pitch: 1
   Loop: 1
   Mute: 0
@@ -139366,6 +139366,8 @@ MonoBehaviour:
   windParticles: {fileID: 1591664324}
   windStripeRenderer: {fileID: 0}
   statusText: {fileID: 0}
+  useWindSpellSheet: 0
+  customWindSpellMaterial: {fileID: 0}
   sideFanRotors:
   - {fileID: 1924211218}
   sideRotorActiveSpinSpeed: 540
@@ -196584,6 +196586,8 @@ MonoBehaviour:
   windParticles: {fileID: 2123411612}
   windStripeRenderer: {fileID: 0}
   statusText: {fileID: 0}
+  useWindSpellSheet: 0
+  customWindSpellMaterial: {fileID: 0}
   sideFanRotors:
   - {fileID: 1426759429}
   sideRotorActiveSpinSpeed: 540
@@ -209663,7 +209667,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9114157781048906828, guid: b621b51e92221af41b22569af0c113da, type: 3}
       propertyPath: studyMaterial.tombolGeserKiriKanan
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 9114157781048906828, guid: b621b51e92221af41b22569af0c113da, type: 3}
       propertyPath: studyMaterial.gambarHalaman.Array.size
@@ -274932,6 +274936,8 @@ MonoBehaviour:
   windParticles: {fileID: 1693636203}
   windStripeRenderer: {fileID: 0}
   statusText: {fileID: 0}
+  useWindSpellSheet: 0
+  customWindSpellMaterial: {fileID: 0}
   sideFanRotors:
   - {fileID: 352103751}
   sideRotorActiveSpinSpeed: 540
@@ -345671,6 +345677,7 @@ MonoBehaviour:
   solvedLocalEuler: {x: 0, y: 0, z: 0}
   moveSpeed: 3.2
   enableTargetColliderOnSolve: 0
+  playHeavyDoorDropAudio: 0
   statusText: {fileID: 50037337}
   slots:
   - plateRoot: {fileID: 1830943097}
@@ -398432,6 +398439,8 @@ MonoBehaviour:
   windParticles: {fileID: 270138644}
   windStripeRenderer: {fileID: 0}
   statusText: {fileID: 0}
+  useWindSpellSheet: 0
+  customWindSpellMaterial: {fileID: 0}
   sideFanRotors:
   - {fileID: 299816988}
   sideRotorActiveSpinSpeed: 540
@@ -447235,7 +447244,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9114157781048906828, guid: b621b51e92221af41b22569af0c113da, type: 3}
       propertyPath: studyMaterial.tombolGeserKiriKanan
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 9114157781048906828, guid: b621b51e92221af41b22569af0c113da, type: 3}
       propertyPath: studyMaterial.gambarHalaman.Array.size

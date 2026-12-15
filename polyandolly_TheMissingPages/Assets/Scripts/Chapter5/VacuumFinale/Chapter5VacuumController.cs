@@ -1462,6 +1462,7 @@ namespace Chapter5.VacuumFinale
 
         private static bool IsPlayerPressingInteract(BasePlayerController player)
         {
+            if (PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI()) return false;
             InputSourceType src = player.GetEffectiveInputSource();
             Gamepad pad = player.GetEffectiveGamepad();
             if (PlayerActionMapping.IsInteractPressed(src, pad)) return true;

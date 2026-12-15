@@ -545,21 +545,21 @@ namespace PolyAndOlly.EditorTools
                 if (id == "Ch3_Materi_Fase1" || title.IndexOf("Bengkel", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     var list = new List<Sprite> { LoadSpread("Ch3/Ch3_01_Fase1_JaringBalok.png", ref missing) };
-                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch3_Materi_Fase1", "MATERI FASE 1: BAHAN TANGGA", list, false, true, 0);
+                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch3_Materi_Fase1", "MATERI FASE 1: BAHAN TANGGA", list, true, true, 0);
                     triggers++; spritesTotal += list.Count;
                     report.AppendLine($"    - {npc.name} ({title}): {list.Count} spread assigned.");
                 }
                 else if (id == "Ch3_Materi_Fase2" || title.IndexOf("Jembatan", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     var list = new List<Sprite> { LoadSpread("Ch3/Ch3_02_Fase2_JembatanTabungBalok.png", ref missing) };
-                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch3_Materi_Fase2", "MATERI FASE 2: BAHAN JEMBATAN", list, false, true, 1);
+                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch3_Materi_Fase2", "MATERI FASE 2: BAHAN JEMBATAN", list, true, true, 1);
                     triggers++; spritesTotal += list.Count;
                     report.AppendLine($"    - {npc.name} ({title}): {list.Count} spread assigned.");
                 }
                 else if (id == "Ch3_Materi_Fase3" || title.IndexOf("Istana", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     var list = new List<Sprite> { LoadSpread("Ch3/Ch3_03_Fase3_BlueprintIstanaKerajaan.png", ref missing) };
-                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch3_Materi_Fase3", "MATERI FASE 3: BAHAN ISTANA KERAJAAN", list, false, true, 2);
+                    AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch3_Materi_Fase3", "MATERI FASE 3: BAHAN ISTANA KERAJAAN", list, true, true, 2);
                     triggers++; spritesTotal += list.Count;
                     report.AppendLine($"    - {npc.name} ({title}): {list.Count} spread assigned.");
                 }

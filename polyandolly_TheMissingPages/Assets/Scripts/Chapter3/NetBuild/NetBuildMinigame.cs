@@ -155,7 +155,7 @@ namespace Chapter3.NetBuild
 
         private void CheckPlayerStartInteractions()
         {
-            if (!_foldingUnlocked || TutorialGuideUI.IsOpen) return;
+            if (!_foldingUnlocked || PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI()) return;
 
             if (_cachedPlayers == null || _cachedPlayers.Length == 0)
             {

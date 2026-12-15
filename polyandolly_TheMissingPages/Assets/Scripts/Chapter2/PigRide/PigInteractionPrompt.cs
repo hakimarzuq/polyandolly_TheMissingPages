@@ -205,6 +205,7 @@ namespace Chapter2.PigRide
         private bool CheckInteractInputPressed()
         {
             if (!_isPlayerNear) return false;
+            if (PolyAndOlly.Lobby.PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI()) return false;
             if (pigController != null && (pigController.IsMounted || pigController.IsFinished)) return false;
 
             // HANYA tombol [X] di Gamepad (buttonWest) atau [E] / [X] di Keyboard!

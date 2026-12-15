@@ -483,6 +483,8 @@ namespace Chapter3.HouseAssembly
 
         private bool CheckSnapInputPressed()
         {
+            if (PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI()) return false;
+
             var olly = PolyAndOlly.Core.RuntimeEntityRegistry.GetOlly();
             if (olly != null)
             {

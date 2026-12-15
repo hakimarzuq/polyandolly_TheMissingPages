@@ -1302,8 +1302,7 @@ namespace PolyAndOlly.Player
         private static bool IsBlockingUIOpen()
         {
             if (Time.timeScale == 0f) return true;
-            if (TutorialGuideUI.IsOpen) return true;
-            if (Chapter1.StudyMonument.GeometryStudyGuideUI.Instance != null && Chapter1.StudyMonument.GeometryStudyGuideUI.Instance.IsOpen) return true;
+            if (PolyAndOlly.Lobby.PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI()) return true;
             if (PauseMenuController.Instance != null && PauseMenuController.Instance.IsPaused) return true;
             return false;
         }
@@ -1317,7 +1316,10 @@ namespace PolyAndOlly.Player
                 Gamepad pad = (playerController != null) ? playerController.GetEffectiveGamepad() : null;
                 if (pad != null && pad.buttonWest.wasPressedThisFrame)
                 {
-                    TryPickupObject();
+                    if (!TutorialNpc.IsAnyNpcClaimingInteract(playerController))
+                    {
+                        TryPickupObject();
+                    }
                     return;
                 }
                 if (pad != null && pad.buttonNorth.wasPressedThisFrame)
@@ -1346,7 +1348,10 @@ namespace PolyAndOlly.Player
                 {
                     if (context.control == gpad.buttonWest)
                     {
-                        TryPickupObject();
+                        if (!TutorialNpc.IsAnyNpcClaimingInteract(playerController))
+                        {
+                            TryPickupObject();
+                        }
                     }
                     else if (context.control == gpad.buttonNorth)
                     {
@@ -1443,7 +1448,8 @@ namespace PolyAndOlly.Player
             // 1. Telekinesis Pick Up (X / buttonWest) & Drop (Y / buttonNorth)
             if (!isHolding)
             {
-                if (PolyAndOlly.Lobby.PlayerActionMapping.IsTelekinesisGrabPressed(src, pad))
+                if (!TutorialNpc.IsAnyNpcClaimingInteract(playerController) &&
+                    PolyAndOlly.Lobby.PlayerActionMapping.IsTelekinesisGrabPressed(src, pad))
                 {
                     TryPickupObject();
                 }

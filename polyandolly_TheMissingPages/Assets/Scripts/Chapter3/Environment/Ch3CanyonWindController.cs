@@ -21,8 +21,8 @@ namespace Chapter3.Environment
 
         [Header("Audio Gust Coupling")]
         [SerializeField] private AudioSource windGustAudioSource;
-        [SerializeField] private float minGustVol = 0.04f;
-        [SerializeField] private float maxGustVol = 0.34f;
+        [SerializeField] private float minGustVol = 0.015f;
+        [SerializeField] private float maxGustVol = 0.11f;
 
         [Header("Soaring Origami Hawks")]
         [SerializeField] private List<Transform> hawks = new List<Transform>();

@@ -296,7 +296,7 @@ namespace Chapter3.NetFolding
                     Gamepad pad = p.GetEffectiveGamepad();
 
                     bool interactPressed = PlayerActionMapping.IsInteractPressed(src, pad);
-                    if (!interactPressed)
+                    if (!interactPressed && !PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI())
                     {
                         Gamepad activePad = pad != null ? pad : Gamepad.current;
                         if (activePad != null && (activePad.buttonWest.wasPressedThisFrame || activePad.buttonSouth.wasPressedThisFrame))
