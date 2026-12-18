@@ -501,8 +501,10 @@ namespace PolyAndOlly.EditorTools
             var turbinGO = InstantiateSnowProp("Ch2_BlizzardWindTurbin", root, "Adv3_DualWindBeacon", turbinF.Center, turbinF.YawRot, false, palette);
             Vector3 btnLPos = turbinF.Offset(-4.8f); btnLPos.y = Chapter2LaneSymmetry.SnapFloorY(btnLPos.x, btnLPos.z, 8.0f);
             Vector3 btnRPos = turbinF.Offset(+4.8f); btnRPos.y = Chapter2LaneSymmetry.SnapFloorY(btnRPos.x, btnRPos.z, 8.0f);
-            var btnL = CreateSlamButtonActor(root, "Adv3_DualBtn_L", btnLPos, true, palette);
-            var btnR = CreateSlamButtonActor(root, "Adv3_DualBtn_R", btnRPos, true, palette);
+            var btnL = CreateSlamButtonActor(root, "Adv3_DualBtn_L", btnLPos, false, palette);
+            var btnR = CreateSlamButtonActor(root, "Adv3_DualBtn_R", btnRPos, false, palette);
+            btnL.ConfigureBehavior(false, true, 1.15f);
+            btnR.ConfigureBehavior(false, true, 1.15f);
 
             var updraftCol = new GameObject("UpdraftTrigger").AddComponent<BoxCollider>();
             updraftCol.transform.SetParent(turbinGO.transform, false);
@@ -512,17 +514,19 @@ namespace PolyAndOlly.EditorTools
 
             var gen = turbinGO.AddComponent<DualSlamWindGenerator>();
             var blades = FindChildByPrefix(turbinGO.transform, "Ch2_BlizzardWindTurbin_Blades");
-            gen.Configure(btnL, btnR, blades, updraftCol, null, null, 15.0f, new Vector3(4.5f, 0f, 12.5f), 2.3f, 12.0f);
+            gen.Configure(btnL, btnR, blades, updraftCol, null, null, 15.0f, new Vector3(4.5f, 0f, 12.5f), 1.15f, 16.5f);
 
             var ringAim = Chapter2LaneSymmetry.FrameBetween(new Vector3(60f, 13f, 2162f), new Vector3(72f, 13f, 2206f));
             for (int r = 0; r < 5; r++)
             {
                 float t = r / 4f;
-                CreateSkyRing(root, $"Adv3_SkyBoostRing_{r + 1}",
+                string ringName = $"Adv3_SkyBoostRing_{r + 1}";
+                CreateSkyRing(root, ringName,
                     new Vector3(Mathf.Lerp(60f, 72f, t), 13.0f + Mathf.Sin(t * Mathf.PI) * 3.2f, 2162f + r * 11f),
                     Quaternion.Euler(46f, ringAim.YawDeg, 0f),
                     (r % 2 == 0) ? palette["Mat_Ch2_CoralCyan"] : palette["Mat_Ch2_ChevronGold"]);
             }
+            gen.ConfigureNaturalWindThrow(new Vector3(82.0f, 3.8f, 2224.0f), 16.5f);
         }
 
         // =========================================================================
@@ -911,14 +915,35 @@ namespace PolyAndOlly.EditorTools
             // 1. West Ledge (Poly, X=41): Low Arch Crawl (0.333x) -> Plate drops Olly's East Barrier (Z=2046)
             InstantiateFrostArchBeam(root.transform, "Conduit_West_FrostArch", new Vector3(41f, 8.0f, 2036f), Quaternion.identity, false, 1.22f, 8.6f, palette);
 
-            var eastGate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            eastGate.name = "Conduit_East_BarrierGate";
-            eastGate.transform.SetParent(root.transform, false);
-            eastGate.transform.position = new Vector3(63f, 10.2f, 2046f);
-            eastGate.transform.localScale = new Vector3(8.8f, 4.4f, 1.0f);
-            eastGate.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_IceCyan"];
-            var eastGateAnim = eastGate.AddComponent<AnimatedBridgeOrLadder>();
-            eastGateAnim.Configure(eastGate.transform, new Vector3(63f, 3.8f, 2046f), Vector3.zero, delayCollider: false);
+            GameObject eastGate;
+            var castleGatePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Chapter2/PF_Ch2_CastleBarrierGate.prefab")
+                ?? AssetDatabase.LoadAssetAtPath<GameObject>("Assets/TearawaySnowKit/Models/Props/Ch2_CastleBarrierGate.fbx");
+            AnimatedBridgeOrLadder eastGateAnim;
+            if (castleGatePrefab != null)
+            {
+                eastGate = (GameObject)PrefabUtility.InstantiatePrefab(castleGatePrefab, root.transform);
+                eastGate.name = "Conduit_East_BarrierGate";
+                eastGate.transform.position = new Vector3(63f, 8.0f, 2046f);
+                eastGate.transform.localScale = new Vector3(0.85f, 0.90f, 1.0f);
+                var shutter = eastGate.transform.Find("Ch2_CastleBarrierGate_Root/Gate_ShutterDoor")
+                    ?? eastGate.transform.Find("Gate_ShutterDoor");
+                eastGateAnim = eastGate.GetComponent<AnimatedBridgeOrLadder>() ?? eastGate.AddComponent<AnimatedBridgeOrLadder>();
+                if (shutter != null)
+                {
+                    eastGateAnim.ConfigureGateShutter(shutter, shutter.localPosition, Vector3.zero, new Vector3(1f, 1f, 0.04f));
+                }
+            }
+            else
+            {
+                eastGate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                eastGate.name = "Conduit_East_BarrierGate";
+                eastGate.transform.SetParent(root.transform, false);
+                eastGate.transform.position = new Vector3(63f, 10.2f, 2046f);
+                eastGate.transform.localScale = new Vector3(8.8f, 4.4f, 1.0f);
+                eastGate.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_IceCyan"];
+                eastGateAnim = eastGate.AddComponent<AnimatedBridgeOrLadder>();
+                eastGateAnim.Configure(eastGate.transform, new Vector3(63f, 3.8f, 2046f), Vector3.zero, delayCollider: false);
+            }
 
             float pWest1Y = Chapter2LaneSymmetry.MaxFloorY(41f, 2045f, 1.2f, 8.0f) + 0.06f;
             BuildSinglePlateBridge(root.transform, "Conduit_WestOpensEastGate",
@@ -956,18 +981,6 @@ namespace PolyAndOlly.EditorTools
                 signText: "Pecahkan Es & Injak ■\n<size=72%>Turunkan jembatan es timur!</size>",
                 palette: palette, useHorizontalSlideExtend: true,
                 signRot: Quaternion.Euler(0f, 14f, 0f));
-
-            // 4. Final reunion gate opened by SlamButton on East X=63 at Z=2116
-            var reunionGate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            reunionGate.name = "Conduit_FinalReunionGate";
-            reunionGate.transform.SetParent(root.transform, false);
-            reunionGate.transform.position = new Vector3(56f, 10.2f, 2134f);
-            reunionGate.transform.localScale = new Vector3(13.5f, 4.4f, 1.0f);
-            reunionGate.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_IndigoCliff"];
-            var reAnim = reunionGate.AddComponent<AnimatedBridgeOrLadder>();
-            reAnim.Configure(reunionGate.transform, new Vector3(56f, 3.6f, 2134f), Vector3.zero, delayCollider: false);
-            var endBtn = CreateSlamButtonActor(root.transform, "Conduit_EastFinalSlamBtn", new Vector3(63f, 8.0f, 2116f), true, palette);
-            UnityEventTools.AddVoidPersistentListener(endBtn.OnButtonPressed, reAnim.Activate);
         }
 
         private static void BuildPatternTilesFromCh1(

@@ -35,8 +35,11 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private Transform targetBridge;
         [SerializeField] private Vector3 solvedLocalPosition;
         [SerializeField] private Vector3 solvedLocalEuler;
+        [SerializeField] private bool useSolvedScale = false;
+        [SerializeField] private Vector3 solvedLocalScale = Vector3.one;
         [SerializeField] private float moveSpeed = 3.2f;
         [SerializeField] private bool enableTargetColliderOnSolve = false;
+        [SerializeField] private bool disableTargetColliderOnSolve = false;
         [SerializeField] private bool playHeavyDoorDropAudio = false;
 
         [Header("Clue Sign & Slots")]
@@ -46,6 +49,7 @@ namespace Chapter1.AdventureObstacles
 
         private Vector3 _initialTargetLocalPos;
         private Quaternion _initialTargetLocalRot;
+        private Vector3 _initialTargetLocalScale = Vector3.one;
         private Quaternion _solvedTargetLocalRot;
         private bool _isSolved = false;
         private int _seqIndex = 0;
@@ -95,12 +99,13 @@ namespace Chapter1.AdventureObstacles
             {
                 _initialTargetLocalPos = targetBridge.localPosition;
                 _initialTargetLocalRot = targetBridge.localRotation;
+                _initialTargetLocalScale = targetBridge.localScale;
                 _solvedTargetLocalRot = Quaternion.Euler(solvedLocalEuler);
                 if (!_isHeavyDoorDrop)
                 {
                     foreach (Transform child in targetBridge.GetComponentsInChildren<Transform>(true))
                     {
-                        if (child != null && (child.name.Contains("DoorPanel") || child.name.Contains("Drawbridge")))
+                        if (child != null && (child.name.Contains("DoorPanel") || child.name.Contains("Drawbridge") || child.name.Contains("ShutterDoor")))
                         {
                             _isHeavyDoorDrop = true;
                             break;
@@ -142,6 +147,10 @@ namespace Chapter1.AdventureObstacles
                     float smooth = Mathf.SmoothStep(0f, 1f, _solveProgress);
                     targetBridge.localPosition = Vector3.Lerp(_initialTargetLocalPos, solvedLocalPosition, smooth);
                     targetBridge.localRotation = Quaternion.Slerp(_initialTargetLocalRot, _solvedTargetLocalRot, smooth);
+                    if (useSolvedScale)
+                    {
+                        targetBridge.localScale = Vector3.Lerp(_initialTargetLocalScale, solvedLocalScale, smooth);
+                    }
                     if (_isHeavyDoorDrop && !_hasPlayedDoorSlamAudio && _solveProgress >= 0.96f && Application.isPlaying)
                     {
                         _hasPlayedDoorSlamAudio = true;
@@ -151,6 +160,10 @@ namespace Chapter1.AdventureObstacles
                     if (enableTargetColliderOnSolve && _solveProgress >= 0.75f)
                     {
                         SetTargetColliders(true);
+                    }
+                    if (disableTargetColliderOnSolve && _solveProgress >= 0.45f)
+                    {
+                        SetTargetColliders(false);
                     }
                 }
                 return;

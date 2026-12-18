@@ -80,8 +80,8 @@ namespace PolyAndOlly.Puzzle
         {
             if (buttonVisual == null)
             {
-                // Look for a child named "Visual", "Cap", "Button", or use self
-                Transform childVisual = transform.Find("Visual") ?? transform.Find("Cap") ?? transform.Find("Button");
+                // Look for a child named "PlateCap", "Visual", "Cap", "Button", or use self
+                Transform childVisual = transform.Find("PlateCap") ?? transform.Find("Visual") ?? transform.Find("Cap") ?? transform.Find("Button");
                 buttonVisual = childVisual != null ? childVisual : transform;
             }
 

@@ -107,6 +107,9 @@ namespace Chapter3.CapsuleRide
         [Tooltip("Titik duduk penumpang di dalam kapsul.")]
         [SerializeField] private Transform seatPoint;
 
+        [Tooltip("Jika true, sembunyikan mesh karakter selama naik kapsul. Untuk Minecart terbuka, biarkan false agar player terlihat.")]
+        [SerializeField] private bool hideRiderVisuals = false;
+
         [Tooltip("Offset vertikal badge InteractableUI di atas kapsul.")]
         [SerializeField] private Vector3 promptBadgeOffset = new Vector3(0f, 0.35f, 0f);
 
@@ -542,8 +545,9 @@ namespace Chapter3.CapsuleRide
                 if (holdFwd != Vector3.zero) transform.rotation = Quaternion.LookRotation(holdFwd);
                 if (_riderPlayer != null)
                 {
-                    _riderPlayer.transform.position = transform.position;
-                    _riderPlayer.transform.rotation = transform.rotation;
+                    Transform anchor = seatPoint != null ? seatPoint : transform;
+                    _riderPlayer.transform.position = anchor.position;
+                    _riderPlayer.transform.rotation = anchor.rotation;
                 }
                 return;
             }
@@ -571,8 +575,9 @@ namespace Chapter3.CapsuleRide
             // Selaraskan posisi pemain dengan kapsul agar Cinemachine Virtual Camera mengikuti wahana
             if (_riderPlayer != null)
             {
-                _riderPlayer.transform.position = transform.position;
-                _riderPlayer.transform.rotation = transform.rotation;
+                Transform anchor = seatPoint != null ? seatPoint : transform;
+                _riderPlayer.transform.position = anchor.position;
+                _riderPlayer.transform.rotation = anchor.rotation;
             }
 
             // Cek tabrakan gerbang tertutup di lajur aktif
@@ -635,12 +640,20 @@ namespace Chapter3.CapsuleRide
                 riderRb.detectCollisions = false;
             }
 
-            // Sembunyikan visual renderer karakter selama di dalam kapsul agar tidak glitch
-            _riderRenderers = resolvedPlayerObj.GetComponentsInChildren<Renderer>();
-            for (int i = 0; i < _riderRenderers.Length; i++)
+            // Sembunyikan visual renderer karakter hanya jika opsi hideRiderVisuals diaktifkan
+            if (hideRiderVisuals)
             {
-                if (_riderRenderers[i] != null) _riderRenderers[i].enabled = false;
+                _riderRenderers = resolvedPlayerObj.GetComponentsInChildren<Renderer>();
+                for (int i = 0; i < _riderRenderers.Length; i++)
+                {
+                    if (_riderRenderers[i] != null) _riderRenderers[i].enabled = false;
+                }
             }
+            else
+            {
+                _riderRenderers = null;
+            }
+            SnapRiderPosition();
 
             if (_interactUI != null) _interactUI.enabled = false;
             if (mountPromptVisual != null) mountPromptVisual.SetActive(false);

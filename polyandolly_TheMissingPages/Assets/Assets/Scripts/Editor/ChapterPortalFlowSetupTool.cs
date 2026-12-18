@@ -23,7 +23,11 @@ namespace PolyAndOlly.EditorTools
         private const string MatDir = "Assets/Materials/ChapterFlow";
         private const string MeshArchPath = "Assets/Assets/Meshes/Chapter3Revisi/Mesh_CastleArchDoorway.asset";
         private const string MeshMortarPath = "Assets/Assets/Meshes/Chapter3Revisi/Mesh_CastleArchMortarBacking.asset";
+        private const string Ch1PortalFbxPath = "Assets/Prefabs/ChapterFlow/Meshes/Ch1_Portal_JungleRoots.fbx";
+        private const string Ch2PortalFbxPath = "Assets/Prefabs/ChapterFlow/Meshes/Ch2_Portal_Snow.fbx";
         private const string VortexTexPath = "Assets/Assets/Textures/Chapter3/Tex_CastlePortalVortex.png";
+        private const string Ch1ScenePath = "Assets/Scenes/SC_Chapter1-Revisi.unity";
+        private const string Ch2ScenePath = "Assets/Scenes/SC_Chapter2-Revisi.unity";
         private const string Ch3ScenePath = "Assets/Scenes/SC_Chapter3-Revisi.unity";
 
         [MenuItem("Tools/Poly & Olly/Chapter Portal Flow/Build Base Prefabs & All 5 Biome Variants", priority = 10)]
@@ -149,6 +153,120 @@ namespace PolyAndOlly.EditorTools
             Debug.Log("<color=green>[ChapterPortalFlowSetupTool]</color> Loop Portal & Potongan Kertas berhasil dipasang di SC_Chapter3-Revisi.unity!");
         }
 
+        [MenuItem("Tools/Poly & Olly/Chapter Portal Flow/Install Tropical Portal In SC_Chapter1-Revisi", priority = 21)]
+        public static void InstallVictoryPortalInChapter1Scene()
+        {
+            BuildAllPrefabsAndVariants();
+
+            Scene scene = EditorSceneManager.OpenScene(Ch1ScenePath, OpenSceneMode.Single);
+            var plat4 = GameObject.Find("Platform_4_Finish");
+            if (plat4 == null)
+            {
+                Debug.LogError("[ChapterPortalFlowSetupTool] Platform_4_Finish tidak ditemukan di SC_Chapter1-Revisi.unity!");
+                return;
+            }
+
+            // Hapus silinder kuning lama
+            var oldPortal = plat4.transform.Find("VictoryPortal_To_Chapter2") ?? GameObject.Find("VictoryPortal_To_Chapter2")?.transform;
+            if (oldPortal != null) Object.DestroyImmediate(oldPortal.gameObject);
+
+            var gatePrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{VariantPrefabDir}/PF_PortalGate_Jungle_Ch1.prefab");
+            var gateGo = (GameObject)PrefabUtility.InstantiatePrefab(gatePrefab, plat4.transform);
+            gateGo.name = "VictoryPortal_To_Chapter2";
+            gateGo.transform.localPosition = new Vector3(0f, 0f, 5.2f);
+            gateGo.transform.localRotation = Quaternion.identity;
+            gateGo.transform.localScale = Vector3.one * 1.65f;
+
+            var portalGate = gateGo.GetComponent<ChapterPortalGate>();
+            if (portalGate != null)
+            {
+                var soGate = new SerializedObject(portalGate);
+                soGate.FindProperty("startDormant").boolValue = false;
+                soGate.FindProperty("targetSceneName").stringValue = "SC_Chapter2-Revisi";
+                soGate.FindProperty("requireBothPlayers").boolValue = false;
+                soGate.FindProperty("statusLabel").objectReferenceValue = null;
+                soGate.ApplyModifiedPropertiesWithoutUndo();
+                portalGate.ActivatePortalImmediate();
+                EditorUtility.SetDirty(portalGate);
+            }
+
+            // Tetap nonaktif sampai Checkpoint_4 tercapai (sesuai GlassBridgeManager)
+            gateGo.SetActive(false);
+
+            var gbm = Object.FindFirstObjectByType<Chapter1.GlassBridge.GlassBridgeManager>();
+            if (gbm != null)
+            {
+                var soMgr = new SerializedObject(gbm);
+                soMgr.FindProperty("victoryPortal").objectReferenceValue = gateGo;
+                soMgr.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(gbm);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("<color=green>[ChapterPortalFlowSetupTool]</color> Portal Akar Tropis (PF_PortalGate_Jungle_Ch1) berhasil dipasang di SC_Chapter1-Revisi.unity!");
+        }
+
+        [MenuItem("Tools/Poly & Olly/Chapter Portal Flow/Install Snow Portal In SC_Chapter2-Revisi", priority = 22)]
+        public static void InstallEndPortalInChapter2Scene()
+        {
+            BuildAllPrefabsAndVariants();
+
+            Scene scene = EditorSceneManager.OpenScene(Ch2ScenePath, OpenSceneMode.Single);
+            var zone4 = GameObject.Find("Zone_Adventure_04_FrostMeltFinale");
+            Transform parentTf = zone4 != null ? zone4.transform : null;
+
+            Vector3 portalPos = new Vector3(92.00f, 2.40f, 3158.00f);
+            Quaternion portalRot = Quaternion.identity;
+
+            var oldBorder = GameObject.Find("Ch2_BorderGate_ToCh3");
+            if (oldBorder != null)
+            {
+                portalPos = oldBorder.transform.position;
+                portalRot = oldBorder.transform.rotation;
+                if (parentTf == null) parentTf = oldBorder.transform.parent;
+                Object.DestroyImmediate(oldBorder);
+            }
+            DestroyIfExists("Portal_To_Chapter3");
+
+            var gatePrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{VariantPrefabDir}/PF_PortalGate_Snow_Ch2.prefab");
+            var gateGo = (GameObject)PrefabUtility.InstantiatePrefab(gatePrefab, parentTf);
+            gateGo.name = "Portal_To_Chapter3";
+            gateGo.transform.position = portalPos;
+            gateGo.transform.rotation = portalRot;
+            gateGo.transform.localScale = Vector3.one * 2.6f;
+
+            var glow = gateGo.transform.Find("Portal_GlowLight")?.GetComponent<Light>();
+            if (glow != null)
+            {
+                glow.range = 24f;
+                glow.intensity = 6.5f;
+            }
+            var statusLbl = gateGo.transform.Find("Portal_StatusLabel");
+            if (statusLbl != null)
+            {
+                statusLbl.localPosition = new Vector3(0f, 3.55f, -0.45f);
+                statusLbl.localScale = Vector3.one * 0.65f;
+            }
+
+            var portalGate = gateGo.GetComponent<ChapterPortalGate>();
+            if (portalGate != null)
+            {
+                var soGate = new SerializedObject(portalGate);
+                soGate.FindProperty("startDormant").boolValue = false;
+                soGate.FindProperty("targetSceneName").stringValue = "SC_Chapter3-Revisi";
+                soGate.FindProperty("requireBothPlayers").boolValue = false;
+                soGate.FindProperty("statusLabel").objectReferenceValue = null;
+                soGate.ApplyModifiedPropertiesWithoutUndo();
+                portalGate.ActivatePortalImmediate();
+                EditorUtility.SetDirty(portalGate);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("<color=green>[ChapterPortalFlowSetupTool]</color> Portal Salju (PF_PortalGate_Snow_Ch2) berhasil dipasang di SC_Chapter2-Revisi.unity!");
+        }
+
         private static GameObject BuildPaperFragmentPrefab(string path, string name, ChapterPortalBiome biome, string defaultFragmentId)
         {
             var palette = ChapterPortalBiomePalette.GetDefault(biome);
@@ -242,29 +360,34 @@ namespace PolyAndOlly.EditorTools
 
             var stt = root.AddComponent<SceneTransitionTrigger>();
             stt.TargetSceneName = nextScene;
-            stt.RequireBothPlayers = true;
+            bool bothPlayers = biome != ChapterPortalBiome.Jungle_Ch1 && biome != ChapterPortalBiome.Snow_Ch2;
+            stt.RequireBothPlayers = bothPlayers;
 
             BuildArchVisual(root, biome, palette, out GameObject frameRoot, out GameObject vortexRoot, out Renderer vortexDiscRend, out Renderer archBaseRend, out Light light);
 
-            // Label dunia di atas keystone gerbang (menghadap -Z ke arah pemain datang)
-            GameObject lblGo = new GameObject("Portal_StatusLabel");
-            lblGo.transform.SetParent(root.transform, false);
-            lblGo.transform.localPosition = new Vector3(0f, 3.55f, -0.18f);
-            lblGo.transform.localRotation = Quaternion.identity;
-            var tmp = lblGo.AddComponent<TextMeshPro>();
-            tmp.text = "<color=#CFD8DC>BUTUH POTONGAN KERTAS</color>";
-            tmp.fontSize = 3.2f;
-            tmp.fontStyle = FontStyles.Bold;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.color = Color.white;
-            var rt = lblGo.GetComponent<RectTransform>();
-            if (rt != null) rt.sizeDelta = new Vector2(8f, 1.2f);
+            TextMeshPro tmp = null;
+            if (bothPlayers)
+            {
+                // Label dunia di atas keystone gerbang (menghadap -Z ke arah pemain datang)
+                GameObject lblGo = new GameObject("Portal_StatusLabel");
+                lblGo.transform.SetParent(root.transform, false);
+                lblGo.transform.localPosition = new Vector3(0f, 3.55f, -0.18f);
+                lblGo.transform.localRotation = Quaternion.identity;
+                tmp = lblGo.AddComponent<TextMeshPro>();
+                tmp.text = "<color=#CFD8DC>BUTUH POTONGAN KERTAS</color>";
+                tmp.fontSize = 3.2f;
+                tmp.fontStyle = FontStyles.Bold;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                tmp.color = Color.white;
+                var rt = lblGo.GetComponent<RectTransform>();
+                if (rt != null) rt.sizeDelta = new Vector2(8f, 1.2f);
+            }
 
             var gate = root.AddComponent<ChapterPortalGate>();
             gate.ConfigureReferences(
                 biome, nextScene, frameRoot, vortexRoot, vortexDiscRend, archBaseRend,
-                light, tmp, stt, trigCol, dormantAtStart: true, hideFrame: false, bothPlayers: true);
+                light, tmp, stt, trigCol, dormantAtStart: bothPlayers, hideFrame: false, bothPlayers: bothPlayers);
 
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
@@ -356,60 +479,92 @@ namespace PolyAndOlly.EditorTools
             Object.DestroyImmediate(vortexRoot.GetComponent<Collider>());
             vortexRoot.AddComponent<CastlePortalVortexSpinner>();
 
-            // Stone arch frame
-            GameObject stoneFrame = new GameObject("Arch_Stone_Frame");
-            stoneFrame.transform.SetParent(frameRoot.transform, false);
+            // Stone arch frame: pakai model Blender organik untuk Ch.1 (Tropical Roots) & Ch.2 (Snow)
+            string customFbxPath = biome == ChapterPortalBiome.Jungle_Ch1
+                ? Ch1PortalFbxPath
+                : (biome == ChapterPortalBiome.Snow_Ch2 ? Ch2PortalFbxPath : null);
+            GameObject customFbx = !string.IsNullOrEmpty(customFbxPath)
+                ? AssetDatabase.LoadAssetAtPath<GameObject>(customFbxPath)
+                : null;
 
-            int jambRows = 4;
-            float rowH = springH / jambRows;
-            for (int side = -1; side <= 1; side += 2)
+            if (customFbx != null)
             {
-                for (int r = 0; r < jambRows; r++)
-                {
-                    bool alt = ((r + (side > 0 ? 1 : 0)) % 2) == 0;
-                    float w = alt ? 0.50f : 0.44f;
-                    float d = alt ? 0.44f : 0.38f;
-                    float x = side * (innerHalfW + w * 0.45f);
-                    float y = (r + 0.5f) * rowH;
+                GameObject biomeMeshGo = (GameObject)Object.Instantiate(customFbx, frameRoot.transform, false);
+                biomeMeshGo.name = customFbx.name + "_Model";
+                biomeMeshGo.transform.localPosition = Vector3.zero;
+                // Pertahankan rotasi bawaan FBX (-90, 0, 0) agar gerbang berdiri tegak, tidak tiduran!
+                biomeMeshGo.transform.localRotation = customFbx.transform.localRotation;
+                biomeMeshGo.transform.localScale = customFbx.transform.localScale;
 
-                    GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    block.name = $"JambStone_{(side < 0 ? "L" : "R")}_{r}";
-                    block.transform.SetParent(stoneFrame.transform, false);
-                    block.transform.localPosition = new Vector3(x, y, -0.08f);
-                    block.transform.localScale = new Vector3(w, rowH * 0.94f, d);
-                    block.GetComponent<Renderer>().sharedMaterial = alt ? stoneMatA : stoneMatB;
-                    Object.DestroyImmediate(block.GetComponent<Collider>());
+                // Hapus preview vortex statis dari Blender agar memakai Portal_Vortex_Disc berputar milik Unity
+                foreach (var t in biomeMeshGo.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t != null && t.name.Contains("VortexPreview"))
+                    {
+                        Object.DestroyImmediate(t.gameObject);
+                    }
+                }
+                foreach (var c in biomeMeshGo.GetComponentsInChildren<Collider>(true))
+                {
+                    if (c != null) Object.DestroyImmediate(c);
                 }
             }
-
-            int archCount = 9;
-            float archMidR = innerHalfW + 0.24f;
-            float archThick = 0.48f;
-            float arcLen = (Mathf.PI * archMidR) / archCount;
-            for (int i = 0; i < archCount; i++)
+            else
             {
-                float t = (i + 0.5f) / archCount;
-                float ang = t * Mathf.PI;
-                bool key = (i == archCount / 2);
-                float rC = key ? archMidR + 0.04f : archMidR;
+                GameObject stoneFrame = new GameObject("Arch_Stone_Frame");
+                stoneFrame.transform.SetParent(frameRoot.transform, false);
 
-                GameObject blk = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                blk.name = key ? "ArchStone_Keystone" : $"ArchStone_{i}";
-                blk.transform.SetParent(stoneFrame.transform, false);
-                blk.transform.localPosition = new Vector3(Mathf.Cos(ang) * rC, springH + Mathf.Sin(ang) * rC, key ? -0.11f : -0.08f);
-                blk.transform.localRotation = Quaternion.Euler(0f, 0f, (ang * Mathf.Rad2Deg) - 90f);
-                blk.transform.localScale = new Vector3(arcLen * (key ? 1.06f : 0.96f), archThick * (key ? 1.18f : 1f), key ? 0.50f : 0.42f);
-                blk.GetComponent<Renderer>().sharedMaterial = (i % 2 == 0) ? stoneMatA : stoneMatB;
-                Object.DestroyImmediate(blk.GetComponent<Collider>());
-            }
+                int jambRows = 4;
+                float rowH = springH / jambRows;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    for (int r = 0; r < jambRows; r++)
+                    {
+                        bool alt = ((r + (side > 0 ? 1 : 0)) % 2) == 0;
+                        float w = alt ? 0.50f : 0.44f;
+                        float d = alt ? 0.44f : 0.38f;
+                        float x = side * (innerHalfW + w * 0.45f);
+                        float y = (r + 0.5f) * rowH;
 
-            if (mortarMesh != null)
-            {
-                GameObject mortarGo = new GameObject("Arch_Mortar_Backing");
-                mortarGo.transform.SetParent(stoneFrame.transform, false);
-                mortarGo.transform.localPosition = new Vector3(0f, 0f, 0.04f);
-                mortarGo.AddComponent<MeshFilter>().sharedMesh = mortarMesh;
-                mortarGo.AddComponent<MeshRenderer>().sharedMaterial = mortarMat;
+                        GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        block.name = $"JambStone_{(side < 0 ? "L" : "R")}_{r}";
+                        block.transform.SetParent(stoneFrame.transform, false);
+                        block.transform.localPosition = new Vector3(x, y, -0.08f);
+                        block.transform.localScale = new Vector3(w, rowH * 0.94f, d);
+                        block.GetComponent<Renderer>().sharedMaterial = alt ? stoneMatA : stoneMatB;
+                        Object.DestroyImmediate(block.GetComponent<Collider>());
+                    }
+                }
+
+                int archCount = 9;
+                float archMidR = innerHalfW + 0.24f;
+                float archThick = 0.48f;
+                float arcLen = (Mathf.PI * archMidR) / archCount;
+                for (int i = 0; i < archCount; i++)
+                {
+                    float t = (i + 0.5f) / archCount;
+                    float ang = t * Mathf.PI;
+                    bool key = (i == archCount / 2);
+                    float rC = key ? archMidR + 0.04f : archMidR;
+
+                    GameObject blk = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    blk.name = key ? "ArchStone_Keystone" : $"ArchStone_{i}";
+                    blk.transform.SetParent(stoneFrame.transform, false);
+                    blk.transform.localPosition = new Vector3(Mathf.Cos(ang) * rC, springH + Mathf.Sin(ang) * rC, key ? -0.11f : -0.08f);
+                    blk.transform.localRotation = Quaternion.Euler(0f, 0f, (ang * Mathf.Rad2Deg) - 90f);
+                    blk.transform.localScale = new Vector3(arcLen * (key ? 1.06f : 0.96f), archThick * (key ? 1.18f : 1f), key ? 0.50f : 0.42f);
+                    blk.GetComponent<Renderer>().sharedMaterial = (i % 2 == 0) ? stoneMatA : stoneMatB;
+                    Object.DestroyImmediate(blk.GetComponent<Collider>());
+                }
+
+                if (mortarMesh != null)
+                {
+                    GameObject mortarGo = new GameObject("Arch_Mortar_Backing");
+                    mortarGo.transform.SetParent(stoneFrame.transform, false);
+                    mortarGo.transform.localPosition = new Vector3(0f, 0f, 0.04f);
+                    mortarGo.AddComponent<MeshFilter>().sharedMesh = mortarMesh;
+                    mortarGo.AddComponent<MeshRenderer>().sharedMaterial = mortarMat;
+                }
             }
 
             GameObject lightGo = new GameObject("Portal_GlowLight");

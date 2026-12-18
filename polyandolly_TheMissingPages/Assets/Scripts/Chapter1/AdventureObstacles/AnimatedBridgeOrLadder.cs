@@ -10,8 +10,11 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private Transform movingPart;
         [SerializeField] private Vector3 activeLocalPosition;
         [SerializeField] private Vector3 activeLocalEuler;
+        [SerializeField] private bool useActiveScale = false;
+        [SerializeField] private Vector3 activeLocalScale = Vector3.one;
         [SerializeField] private float moveSpeed = 3.5f;
         [SerializeField] private bool disableColliderUntilActive = true;
+        [SerializeField] private bool disableColliderOnActivate = false;
         [SerializeField] private Collider solidCollider;
 
         [Header("Slide / Movement Info (Inspector)")]
@@ -22,6 +25,7 @@ namespace Chapter1.AdventureObstacles
         private Quaternion _targetRot;
         [SerializeField, HideInInspector] private Vector3 _initialLocalPosition;
         [SerializeField, HideInInspector] private Quaternion _initialLocalRotation = Quaternion.identity;
+        [SerializeField, HideInInspector] private Vector3 _initialLocalScale = Vector3.one;
 
         public Vector3 ActiveLocalPosition { get => activeLocalPosition; set { activeLocalPosition = value; SyncSlideInfo(); } }
         public Vector3 ActiveLocalEuler { get => activeLocalEuler; set => activeLocalEuler = value; }
@@ -63,9 +67,30 @@ namespace Chapter1.AdventureObstacles
             {
                 _initialLocalPosition = movingPart.localPosition;
                 _initialLocalRotation = movingPart.localRotation;
+                _initialLocalScale = movingPart.localScale;
                 solidCollider = movingPart.GetComponentInChildren<Collider>();
                 if (solidCollider != null && disableColliderUntilActive) solidCollider.enabled = false;
             }
+        }
+
+        public void ConfigureGateShutter(Transform shutterPart, Vector3 targetPos, Vector3 targetEuler, Vector3 targetScale)
+        {
+            movingPart = shutterPart;
+            activeLocalPosition = targetPos;
+            activeLocalEuler = targetEuler;
+            useActiveScale = true;
+            activeLocalScale = targetScale;
+            disableColliderUntilActive = false;
+            disableColliderOnActivate = true;
+            if (movingPart != null)
+            {
+                _initialLocalPosition = movingPart.localPosition;
+                _initialLocalRotation = movingPart.localRotation;
+                _initialLocalScale = movingPart.localScale;
+                solidCollider = movingPart.GetComponentInChildren<Collider>();
+                if (solidCollider != null) solidCollider.enabled = true;
+            }
+            SyncSlideInfo();
         }
 
         private void Awake()
@@ -73,6 +98,7 @@ namespace Chapter1.AdventureObstacles
             if (movingPart == null) movingPart = transform;
             _initialLocalPosition = movingPart.localPosition;
             _initialLocalRotation = movingPart.localRotation;
+            _initialLocalScale = movingPart.localScale;
             if (solidCollider == null && movingPart != null) solidCollider = movingPart.GetComponentInChildren<Collider>();
             if (disableColliderUntilActive && solidCollider != null && !_isActivated)
             {
@@ -86,7 +112,7 @@ namespace Chapter1.AdventureObstacles
             if (_isActivated) return;
             _isActivated = true;
             _targetRot = Quaternion.Euler(activeLocalEuler);
-            if (solidCollider != null) solidCollider.enabled = true;
+            if (solidCollider != null) solidCollider.enabled = !disableColliderOnActivate;
             if (Application.isPlaying)
             {
                 PolyAndOlly.Audio.AudioManager.Library?.ch1BridgeCreak?.PlayAt(movingPart != null ? movingPart.position : transform.position, 0.86f);
@@ -100,6 +126,7 @@ namespace Chapter1.AdventureObstacles
             {
                 movingPart.localPosition = _initialLocalPosition;
                 movingPart.localRotation = _initialLocalRotation;
+                movingPart.localScale = _initialLocalScale;
             }
             if (solidCollider != null)
             {
@@ -112,6 +139,10 @@ namespace Chapter1.AdventureObstacles
             if (!_isActivated || movingPart == null) return;
             movingPart.localPosition = Vector3.Lerp(movingPart.localPosition, activeLocalPosition, Time.deltaTime * moveSpeed);
             movingPart.localRotation = Quaternion.Slerp(movingPart.localRotation, _targetRot, Time.deltaTime * moveSpeed);
+            if (useActiveScale)
+            {
+                movingPart.localScale = Vector3.Lerp(movingPart.localScale, activeLocalScale, Time.deltaTime * moveSpeed);
+            }
         }
     }
 }

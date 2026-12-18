@@ -1,0 +1,253 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &8066605316832738946
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1502801593786768096, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_Name
+      value: PF_Ch2_Plate_DualBtn_L
+      objectReference: {fileID: 0}
+    - target: {fileID: 1502801593786768096, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_TagString
+      value: SlamButton
+      objectReference: {fileID: 0}
+    - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6476665256125843445, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_text
+      value: '<b>TOMBOL
+
+        KIRI</b>'
+      objectReference: {fileID: 0}
+    - target: {fileID: 6754114233919345214, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b85714511feac143ad17007dcaa0c3b, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1502801593786768096, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3693727795270209653}
+    - targetCorrespondingSourceObject: {fileID: 1502801593786768096, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1338068997751307248}
+    - targetCorrespondingSourceObject: {fileID: 1502801593786768096, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6522489825811167277}
+  m_SourcePrefab: {fileID: 100100000, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+--- !u!4 &3369171112439453534 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4698351220188883420, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+  m_PrefabInstance: {fileID: 8066605316832738946}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &3623490942326779068 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 6754114233919345214, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+  m_PrefabInstance: {fileID: 8066605316832738946}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8874713439429895266 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1502801593786768096, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+  m_PrefabInstance: {fileID: 8066605316832738946}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &3693727795270209653
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8874713439429895266}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.75, y: 0.5, z: 1.75}
+  m_Center: {x: 0, y: 0.25, z: 0}
+--- !u!82 &1338068997751307248
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8874713439429895266}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &6522489825811167277
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8874713439429895266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6af64b8528d96b4b8d2eaeb6a35dbd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PolyAndOlly.Puzzle.SlamButton
+  buttonVisual: {fileID: 3369171112439453534}
+  pressDepth: 0.06
+  pressSpeed: 12
+  oneTimeUse: 0
+  autoReset: 1
+  resetDelay: 1.15
+  resetSpeed: 6
+  allowStepActivation: 0
+  onButtonPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  onButtonReset:
+    m_PersistentCalls:
+      m_Calls: []
+  audioSource: {fileID: 1338068997751307248}
+  pressSound: {fileID: 8300000, guid: ca9dd27c7460784478b07acbef75d69f, type: 3}
+  resetSound: {fileID: 8300000, guid: 8866c5e839d88d84dbba11c13bb9499f, type: 3}
+  pressParticles: {fileID: 0}
+  buttonRenderer: {fileID: 3623490942326779068}
+  normalMaterial: {fileID: 2100000, guid: 3b85714511feac143ad17007dcaa0c3b, type: 2}
+  pressedMaterial: {fileID: 0}
+  useZ0PlateColorFeedback: 1
+  idleGlowColor: {r: 0.2, g: 0.88, b: 1, a: 1}
+  pressedGlowColor: {r: 0.25, g: 0.96, b: 0.45, a: 1}
+  requireFootNearSurface: 1
+  showDebugLogs: 1

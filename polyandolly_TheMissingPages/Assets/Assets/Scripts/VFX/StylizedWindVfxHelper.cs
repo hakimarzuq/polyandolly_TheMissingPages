@@ -244,7 +244,8 @@ namespace PolyAndOlly.VFX
             Material windSpellMat,
             float emissionRate = 11.0f,
             float simSpeed = 1.0f,
-            bool addPaperWisps = false)
+            bool addPaperWisps = false,
+            bool playOnAwake = false)
         {
             if (ps == null) return;
 
@@ -271,11 +272,11 @@ namespace PolyAndOlly.VFX
 
             var main = ps.main;
             main.loop = true;
-            main.playOnAwake = true;
+            main.playOnAwake = playOnAwake;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.simulationSpeed = Mathf.Max(0.25f, simSpeed);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(6.8f, 9.6f);
-            float meanLifetime = Mathf.Clamp((heightSpan * 0.92f) / 8.2f, 0.85f, 1.45f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(8.2f, 11.4f);
+            float meanLifetime = Mathf.Clamp((heightSpan * 0.96f) / 9.2f, 0.95f, 1.55f);
             main.startLifetime = new ParticleSystem.MinMaxCurve(meanLifetime * 0.85f, meanLifetime * 1.12f);
             main.startSize = new ParticleSystem.MinMaxCurve(3.4f, 4.6f);
             main.startRotation = new ParticleSystem.MinMaxCurve(-Mathf.PI * 0.5f - 0.08f, -Mathf.PI * 0.5f + 0.08f);
@@ -288,12 +289,15 @@ namespace PolyAndOlly.VFX
             emission.enabled = true;
             emission.rateOverTime = emissionRate;
 
+            // Cone emits along local +Z (= straight UP +Y when rotated -90 X), unlike Circle which shoots radially sideways!
             var shape = ps.shape;
             shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 3.5f;
+            shape.radius = radius;
+            shape.radiusThickness = 0.85f;
             shape.position = Vector3.zero;
             shape.rotation = Vector3.zero;
-            shape.radius = radius;
 
             // Match ConfigureAnimatedWindSpell 4x2 (8-frame sheet) with curveMultiplier = 1.0f!
             var tsa = ps.textureSheetAnimation;
@@ -351,7 +355,7 @@ namespace PolyAndOlly.VFX
                 ConfigurePaperDebrisChild(
                     ps.transform,
                     "BlizzardSnowWisps",
-                    ParticleSystemShapeType.Circle,
+                    ParticleSystemShapeType.Cone,
                     new Vector3(radius * 0.90f, 0f, 0f),
                     new ParticleSystem.MinMaxCurve(7.5f, 10.5f),
                     meanLifetime * 0.85f,
@@ -400,8 +404,10 @@ namespace PolyAndOlly.VFX
 
             var shape = ps.shape;
             shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 4.5f;
             shape.radius = radius;
+            shape.radiusThickness = 0.85f;
 
             // Column axis is local +Z when rotated (-90, 0, 0), so orbitalZ creates a vertical thermal helix.
             var vel = ps.velocityOverLifetime;
@@ -428,7 +434,7 @@ namespace PolyAndOlly.VFX
             ConfigurePaperDebrisChild(
                 ps.transform,
                 "UpdraftPaperSwirl",
-                ParticleSystemShapeType.Circle,
+                ParticleSystemShapeType.Cone,
                 new Vector3(radius * 0.92f, 0f, 0f),
                 new ParticleSystem.MinMaxCurve(9.5f, 13.0f),
                 meanLifetime * 1.12f,
@@ -561,6 +567,12 @@ namespace PolyAndOlly.VFX
             if (shapeType == ParticleSystemShapeType.Circle)
             {
                 shape.radius = shapeScaleOrRadius.x;
+            }
+            else if (shapeType == ParticleSystemShapeType.Cone)
+            {
+                shape.angle = 5.0f;
+                shape.radius = shapeScaleOrRadius.x;
+                shape.radiusThickness = 0.85f;
             }
             else
             {

@@ -27,7 +27,7 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private Transform sceneVehicleAnchor;
         [SerializeField] private bool sharedSingleVehicleMode = false;
         [SerializeField] private bool keepVehicleAfterLanding = false;
-        [SerializeField] private bool hidePlayersUntilLanded = true;
+        [SerializeField] private bool hidePlayersUntilLanded = false;
         [SerializeField] private Vector3 approachOffset = new Vector3(-16f, 24f, -38f);
         [SerializeField] private Vector3 polySeatLocalOffset = new Vector3(-0.62f, 0.92f, 0.45f);
         [SerializeField] private Vector3 ollySeatLocalOffset = new Vector3(0.62f, 0.92f, -0.35f);

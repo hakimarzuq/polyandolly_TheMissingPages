@@ -1,6 +1,8 @@
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using PolyAndOlly.Audio;
 using PolyAndOlly.Player;
 using PolyAndOlly.Puzzle;
 using PolyAndOlly.VFX;
@@ -23,10 +25,21 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private TextMeshPro statusText;
         [SerializeField] private bool useWindSpellSheet = false;
         [SerializeField] private Material customWindSpellMaterial;
-        [SerializeField] private float syncWindowSeconds = 1.8f;
+        [SerializeField] private float syncWindowSeconds = 1.15f;
         [SerializeField] private float updraftRiseSpeed = 14.5f;
         [SerializeField] private float landingClearY = 40.6f;
         [SerializeField] private Vector3 forwardCarryOffset = new Vector3(0f, 0f, 7.5f);
+
+        [Header("Guided SkyBoostRing Flight (Legacy Optional)")]
+        [SerializeField] private List<Transform> boostRingWaypoints = new List<Transform>();
+        [SerializeField] private Vector3 flightLandingPosition = new Vector3(82.0f, 4.3f, 2224.0f);
+        [SerializeField] private float flightDurationSeconds = 2.65f;
+        [SerializeField] private float windLaunchExtraHeight = 3.8f;
+
+        [Header("Natural Ballistic Wind Launch (Adv3 -> SnowDeck_05)")]
+        [SerializeField] private bool useNaturalBallisticThrow = false;
+        [SerializeField] private Vector3 naturalThrowTarget = new Vector3(82.0f, 3.8f, 2224.0f);
+        [SerializeField] private float naturalThrowUpSpeed = 16.5f;
 
         private float _leftSlamTime = -100f;
         private float _rightSlamTime = -100f;
@@ -37,6 +50,8 @@ namespace Chapter1.AdventureObstacles
         private bool _hasInnerRotorBasePos;
         private readonly Collider[] _overlapBuffer = new Collider[32];
         private readonly HashSet<BasePlayerController> _processedPlayers = new HashSet<BasePlayerController>();
+        private readonly Dictionary<BasePlayerController, float> _flightCooldownUntil = new Dictionary<BasePlayerController, float>();
+        private readonly HashSet<BasePlayerController> _flyingPlayers = new HashSet<BasePlayerController>();
         private string _cachedIdleText;
         private float _cachedIdleSyncWindow = -1f;
         private bool _isShowingIdleText = false;
@@ -72,6 +87,21 @@ namespace Chapter1.AdventureObstacles
             RefreshStylizedUpdraftVisuals();
         }
 
+        public void ConfigureBoostFlight(List<Transform> rings, Vector3 landingPos, float durationSeconds = 2.65f)
+        {
+            boostRingWaypoints = rings ?? new List<Transform>();
+            flightLandingPosition = landingPos;
+            flightDurationSeconds = Mathf.Max(0.8f, durationSeconds);
+        }
+
+        public void ConfigureNaturalWindThrow(Vector3 targetPos, float upSpeed = 16.5f)
+        {
+            useNaturalBallisticThrow = true;
+            boostRingWaypoints.Clear();
+            naturalThrowTarget = targetPos;
+            naturalThrowUpSpeed = Mathf.Max(6f, upSpeed);
+        }
+
         public void RefreshStylizedUpdraftVisuals(Material windRibbonMat = null, Material paperMeshMat = null, Mesh paperMesh = null)
         {
             if (updraftParticles == null) return;
@@ -82,7 +112,9 @@ namespace Chapter1.AdventureObstacles
                     updraftTrigger,
                     customWindSpellMaterial != null ? customWindSpellMaterial : windRibbonMat,
                     _isActive ? 16.0f : 8.5f,
-                    _isActive ? 1.35f : 0.90f);
+                    _isActive ? 1.35f : 0.90f,
+                    addPaperWisps: true,
+                    playOnAwake: false);
                 return;
             }
             StylizedWindVfxHelper.ConfigureVerticalUpdraft(
@@ -100,7 +132,8 @@ namespace Chapter1.AdventureObstacles
             if (useWindSpellSheet && updraftParticles != null)
             {
                 RefreshStylizedUpdraftVisuals();
-                if (!updraftParticles.isPlaying) updraftParticles.Play(true);
+                if (_isActive && !updraftParticles.isPlaying) updraftParticles.Play(true);
+                else if (!_isActive && updraftParticles.isPlaying) updraftParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
             else if (ribbonVisual != null)
             {
@@ -197,8 +230,9 @@ namespace Chapter1.AdventureObstacles
         {
             if (_isActive) return;
 
+            bool bothSlammed = _leftSlamTime >= 0f && _rightSlamTime >= 0f;
             float delta = Mathf.Abs(_leftSlamTime - _rightSlamTime);
-            if (delta <= syncWindowSeconds)
+            if (bothSlammed && delta <= syncWindowSeconds)
             {
                 ActivateGenerator();
             }
@@ -332,6 +366,26 @@ namespace Chapter1.AdventureObstacles
                 var p = hit.GetComponent<BasePlayerController>() ?? hit.GetComponentInParent<BasePlayerController>();
                 if (p == null || !_processedPlayers.Add(p)) continue;
 
+                if (useNaturalBallisticThrow)
+                {
+                    if (!_flyingPlayers.Contains(p) &&
+                        (!_flightCooldownUntil.TryGetValue(p, out float until) || Time.time >= until))
+                    {
+                        StartCoroutine(NaturalBallisticThrowRoutine(p));
+                    }
+                    continue;
+                }
+
+                if (boostRingWaypoints != null && boostRingWaypoints.Count > 0)
+                {
+                    if (!_flyingPlayers.Contains(p) &&
+                        (!_flightCooldownUntil.TryGetValue(p, out float until) || Time.time >= until))
+                    {
+                        StartCoroutine(FlyThroughRingsRoutine(p));
+                    }
+                    continue;
+                }
+
                 Rigidbody rb = p.RigidbodyComponent ?? p.GetComponent<Rigidbody>();
                 if (rb == null) continue;
 
@@ -359,6 +413,212 @@ namespace Chapter1.AdventureObstacles
                         Mathf.Max(curVel.z, fullCarry.z)));
                 }
             }
+        }
+
+        private IEnumerator NaturalBallisticThrowRoutine(BasePlayerController player)
+        {
+            if (player == null) yield break;
+            _flyingPlayers.Add(player);
+
+            Rigidbody rb = player.RigidbodyComponent ?? player.GetComponent<Rigidbody>();
+            if (rb == null)
+            {
+                _flyingPlayers.Remove(player);
+                yield break;
+            }
+
+            Vector3 startPos = player.transform.position;
+            float lateralOffset = player.Type == PlayerType.Poly ? -1.1f : 1.1f;
+            Vector3 goalPos = naturalThrowTarget + new Vector3(lateralOffset, 0f, 0f);
+
+            float g = Mathf.Abs(Physics.gravity.y);
+            if (g < 0.1f) g = 9.81f;
+            float vy0 = Mathf.Max(8f, naturalThrowUpSpeed);
+            float disc = vy0 * vy0 + 2f * g * (startPos.y - goalPos.y);
+            float flightT = (vy0 + Mathf.Sqrt(Mathf.Max(0.01f, disc))) / g;
+            flightT = Mathf.Max(0.8f, flightT);
+
+            float vx = (goalPos.x - startPos.x) / flightT;
+            float vz = (goalPos.z - startPos.z) / flightT;
+
+            try
+            {
+                player.IsMovementLocked = false;
+                player.isGrounded = false;
+                rb.isKinematic = false;
+                rb.useGravity = true;
+                player.ApplyKnockback(new Vector3(vx, vy0, vz), 0.16f);
+
+                VFXManager.Play(VFXId.BouncySuperLaunch, startPos + Vector3.up * 0.4f, Vector3.up, 1.35f);
+                AudioManager.Library?.ch1WindGeneratorSpinUp?.PlayAt(startPos, 0.72f, 1.12f);
+
+                Vector3 horizDir = new Vector3(vx, 0f, vz);
+                if (horizDir.sqrMagnitude > 0.001f)
+                {
+                    player.transform.rotation = Quaternion.LookRotation(horizDir.normalized);
+                }
+
+                float elapsed = 0f;
+                var waitFixed = new WaitForFixedUpdate();
+                while (elapsed < flightT + 0.65f && player != null)
+                {
+                    elapsed += Time.fixedDeltaTime;
+                    if (elapsed > 0.45f && player.IsGrounded)
+                    {
+                        break;
+                    }
+                    // Gunakan ApplyKnockback window agar BasePlayerController.HandleMovement tidak men-nol-kan X/Z sebelum Physics.Simulate(),
+                    // sementara gravitasi Y berjalan natural membentuk parabola mulus hingga mendarat di SnowDeck_05.
+                    Vector3 cur = player.GetLinearVelocity();
+                    player.ApplyKnockback(new Vector3(vx, cur.y, vz), 0.12f);
+                    yield return waitFixed;
+                }
+            }
+            finally
+            {
+                if (player != null)
+                {
+                    player.IsMovementLocked = false;
+                    player.ResetJumps();
+                    _flightCooldownUntil[player] = Time.time + 1.0f;
+                    _flyingPlayers.Remove(player);
+                }
+            }
+        }
+
+        private IEnumerator FlyThroughRingsRoutine(BasePlayerController player)
+        {
+            if (player == null) yield break;
+            _flyingPlayers.Add(player);
+
+            Rigidbody rb = player.RigidbodyComponent ?? player.GetComponent<Rigidbody>();
+            bool prevKinematic = rb != null && rb.isKinematic;
+            bool prevGravity = rb == null || rb.useGravity;
+
+            var path = new List<Vector3>();
+            Vector3 startPos = player.transform.position;
+            Vector3 turbineCenter = updraftTrigger != null
+                ? updraftTrigger.transform.TransformPoint(updraftTrigger.center)
+                : (transform.position + Vector3.up * 4.5f);
+            Vector3 liftTop = new Vector3(
+                Mathf.Lerp(startPos.x, turbineCenter.x, 0.45f),
+                Mathf.Max(startPos.y + windLaunchExtraHeight, turbineCenter.y - 1.0f),
+                Mathf.Lerp(startPos.z, turbineCenter.z, 0.45f));
+
+            path.Add(startPos);
+            path.Add(liftTop);
+            for (int i = 0; i < boostRingWaypoints.Count; i++)
+            {
+                if (boostRingWaypoints[i] != null) path.Add(boostRingWaypoints[i].position);
+            }
+            float lateralOffset = player.Type == PlayerType.Poly ? -1.0f : 1.0f;
+            path.Add(flightLandingPosition + new Vector3(lateralOffset, 0.45f, 0f));
+
+            int nextRingIdx = 2; // first BoostRing index inside path
+            try
+            {
+                player.IsMovementLocked = true;
+                player.IsMountedVehicle = true;
+                player.isGrounded = false;
+                if (rb != null)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.useGravity = false;
+                    rb.isKinematic = true;
+                }
+
+                VFXManager.Play(VFXId.BouncySuperLaunch, startPos + Vector3.up * 0.5f, Vector3.up, 1.3f);
+                AudioManager.Library?.ch1WindGeneratorSpinUp?.PlayAt(startPos, 0.7f, 1.15f);
+
+                float elapsed = 0f;
+                float dur = Mathf.Max(0.8f, flightDurationSeconds);
+                var waitFixed = new WaitForFixedUpdate();
+
+                while (elapsed < dur && player != null)
+                {
+                    elapsed += Time.fixedDeltaTime;
+                    float u = Mathf.Clamp01(elapsed / dur);
+                    // Slight ease-in/out so takeoff rises gracefully and landing settles softly
+                    float curvedU = Mathf.SmoothStep(0f, 1f, u);
+                    Vector3 targetPos = EvaluatePolylineCatmullRom(path, curvedU);
+                    Vector3 tangent = EvaluatePolylineCatmullRom(path, Mathf.Min(1f, curvedU + 0.02f)) - targetPos;
+
+                    if (rb != null)
+                    {
+                        rb.MovePosition(targetPos);
+                    }
+                    else
+                    {
+                        player.transform.position = targetPos;
+                    }
+
+                    Vector3 horizDir = new Vector3(tangent.x, 0f, tangent.z);
+                    if (horizDir.sqrMagnitude > 0.001f)
+                    {
+                        player.transform.rotation = Quaternion.Slerp(
+                            player.transform.rotation,
+                            Quaternion.LookRotation(horizDir.normalized),
+                            Time.fixedDeltaTime * 10f);
+                    }
+
+                    if (nextRingIdx < path.Count - 1)
+                    {
+                        float ringU = (float)nextRingIdx / (path.Count - 1);
+                        if (curvedU >= ringU - 0.03f)
+                        {
+                            Vector3 rp = path[nextRingIdx];
+                            VFXManager.Play(VFXId.DoubleJumpRing, rp, tangent.sqrMagnitude > 0.001f ? tangent.normalized : Vector3.forward, 1.3f);
+                            AudioManager.Library?.sharedCircleZoneStep?.PlayAt(rp, 0.65f, 1.0f + (nextRingIdx - 2) * 0.08f);
+                            nextRingIdx++;
+                        }
+                    }
+
+                    yield return waitFixed;
+                }
+            }
+            finally
+            {
+                if (rb != null)
+                {
+                    rb.isKinematic = prevKinematic;
+                    rb.useGravity = prevGravity;
+                    if (!rb.isKinematic)
+                    {
+                        rb.linearVelocity = new Vector3(1.2f, -1.2f, 2.8f);
+                    }
+                }
+                if (player != null)
+                {
+                    player.IsMountedVehicle = false;
+                    player.IsMovementLocked = false;
+                    player.ResetJumps();
+                    _flightCooldownUntil[player] = Time.time + 1.0f;
+                    _flyingPlayers.Remove(player);
+                }
+            }
+        }
+
+        private static Vector3 EvaluatePolylineCatmullRom(List<Vector3> pts, float t)
+        {
+            if (pts == null || pts.Count == 0) return Vector3.zero;
+            if (pts.Count == 1) return pts[0];
+            int segCount = pts.Count - 1;
+            float scaled = Mathf.Clamp01(t) * segCount;
+            int idx = Mathf.Min(Mathf.FloorToInt(scaled), segCount - 1);
+            float u = scaled - idx;
+
+            Vector3 p0 = pts[Mathf.Max(0, idx - 1)];
+            Vector3 p1 = pts[idx];
+            Vector3 p2 = pts[idx + 1];
+            Vector3 p3 = pts[Mathf.Min(pts.Count - 1, idx + 2)];
+
+            float u2 = u * u;
+            float u3 = u2 * u;
+            return 0.5f * (
+                (2f * p1) +
+                (-p0 + p2) * u +
+                (2f * p0 - 5f * p1 + 4f * p2 - p3) * u2 +
+                (-p0 + 3f * p1 - 3f * p2 + p3) * u3);
         }
     }
 }

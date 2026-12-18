@@ -207,6 +207,8 @@ namespace Chapter1.GlassBridge
                     if (victoryPortal != null)
                     {
                         victoryPortal.SetActive(true);
+                        var gate = victoryPortal.GetComponent<PolyAndOlly.ChapterFlow.ChapterPortalGate>();
+                        if (gate != null) gate.ActivatePortal();
                     }
                 });
             }
@@ -216,7 +218,12 @@ namespace Chapter1.GlassBridge
 
             if (IsFinished || currentPhaseIndex >= TotalPhases)
             {
-                if (victoryPortal != null) victoryPortal.SetActive(true);
+                if (victoryPortal != null)
+                {
+                    victoryPortal.SetActive(true);
+                    var gate = victoryPortal.GetComponent<PolyAndOlly.ChapterFlow.ChapterPortalGate>();
+                    if (gate != null) gate.ActivatePortal();
+                }
             }
         }
 
