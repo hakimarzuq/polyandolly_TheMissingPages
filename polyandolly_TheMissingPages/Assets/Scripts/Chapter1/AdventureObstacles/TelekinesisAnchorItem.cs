@@ -13,7 +13,7 @@ namespace Chapter1.AdventureObstacles
     public class TelekinesisAnchorItem : MonoBehaviour
     {
         [SerializeField] private Transform snapTarget;
-        [SerializeField] private float snapRadius = 2.0f;
+        [SerializeField] private float snapRadius = 3.6f;
         [SerializeField] private bool returnHomeOnRelease = true;
         [SerializeField] private bool keepKinematicWhenReleased = true;
         [SerializeField] private bool lockYOnSnap = true;
@@ -21,6 +21,7 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private UnityEvent onSnapped = new UnityEvent();
 
         private Rigidbody _rb;
+        private PolyAndOlly.UI.InteractableUI _interactUI;
         [SerializeField, HideInInspector] private Vector3 _homePosition;
         [SerializeField, HideInInspector] private Quaternion _homeRotation = Quaternion.identity;
         private bool _isHeld = false;
@@ -37,20 +38,32 @@ namespace Chapter1.AdventureObstacles
             return Vector3.Distance(transform.position, _homePosition) >= minDistance;
         }
 
+        private Vector3 GetEffectiveOrbWorldPosition()
+        {
+            var col = GetComponent<Collider>();
+            if (col != null) return col.bounds.center;
+            var rend = GetComponentInChildren<Renderer>();
+            if (rend != null) return rend.bounds.center;
+            return transform.position;
+        }
+
         private bool IsWithinSnapRange()
         {
             if (snapTarget == null) return false;
-            Vector2 xzObj = new Vector2(transform.position.x, transform.position.z);
+            Vector3 orbPos = GetEffectiveOrbWorldPosition();
+            Vector2 xzObj = new Vector2(orbPos.x, orbPos.z);
+            Vector2 xzRoot = new Vector2(transform.position.x, transform.position.z);
             Vector2 xzTgt = new Vector2(snapTarget.position.x, snapTarget.position.z);
-            float xzDist = Vector2.Distance(xzObj, xzTgt);
-            float yDiff = Mathf.Abs(transform.position.y - snapTarget.position.y);
-            return xzDist <= snapRadius && yDiff <= 3.8f;
+            float xzDist = Mathf.Min(Vector2.Distance(xzObj, xzTgt), Vector2.Distance(xzRoot, xzTgt));
+            float yDiff = Mathf.Min(Mathf.Abs(orbPos.y - snapTarget.position.y), Mathf.Abs(transform.position.y - snapTarget.position.y));
+            float effectiveRad = Mathf.Max(snapRadius, 4.2f);
+            return xzDist <= effectiveRad && yDiff <= 6.0f;
         }
 
         public void Configure(Transform target, float radius, bool returnHome = true, bool lockKinematic = true, bool proximitySnap = true)
         {
             snapTarget = target;
-            snapRadius = radius;
+            snapRadius = Mathf.Max(radius, 3.6f);
             returnHomeOnRelease = returnHome;
             keepKinematicWhenReleased = lockKinematic;
             allowProximitySnap = proximitySnap;
@@ -68,11 +81,30 @@ namespace Chapter1.AdventureObstacles
                 _rb.isKinematic = true;
                 _rb.useGravity = false;
             }
+            EnsurePromptUI();
+        }
+
+        private void EnsurePromptUI()
+        {
+            if (!gameObject.CompareTag("Telekinesable"))
+            {
+                gameObject.tag = "Telekinesable";
+            }
+            _interactUI = PolyAndOlly.UI.InteractableUI.EnsureAttached(
+                gameObject, PolyAndOlly.Lobby.ActionPromptType.TelekinesisGrab, "Angkat Inti Cryo", 6.5f);
+            if (_interactUI != null)
+            {
+                _interactUI.TargetPlayer = PolyAndOlly.UI.PromptTargetPlayer.OllyOnly;
+                _interactUI.MaxDistance = 6.5f;
+                _interactUI.PromptOffset = new Vector3(0f, 1.85f, 0f);
+                _interactUI.enabled = !_isSnapped;
+            }
         }
 
         public void OnTelekinesisGrab()
         {
             if (_isSnapped) return;
+            StopAllCoroutines();
             _isHeld = true;
         }
 
@@ -81,7 +113,8 @@ namespace Chapter1.AdventureObstacles
             _isHeld = false;
             if (_isSnapped) return;
 
-            if (allowProximitySnap && IsWithinSnapRange())
+            StopAllCoroutines();
+            if (snapTarget != null && (IsWithinSnapRange() || Vector3.Distance(transform.position, snapTarget.position) <= Mathf.Max(snapRadius + 0.8f, 4.4f)))
             {
                 SnapIntoTarget();
                 return;
@@ -152,6 +185,7 @@ namespace Chapter1.AdventureObstacles
 
             transform.position = snapTarget.position;
             transform.rotation = snapTarget.rotation;
+            if (_interactUI != null) _interactUI.enabled = false;
             if (Application.isPlaying)
             {
                 PolyAndOlly.Audio.AudioManager.Library?.sharedSocketSnap?.PlayAt(transform.position, 0.88f);

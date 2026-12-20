@@ -25,6 +25,7 @@ namespace PolyAndOlly.EditorTools
         private const string MeshMortarPath = "Assets/Assets/Meshes/Chapter3Revisi/Mesh_CastleArchMortarBacking.asset";
         private const string Ch1PortalFbxPath = "Assets/Prefabs/ChapterFlow/Meshes/Ch1_Portal_JungleRoots.fbx";
         private const string Ch2PortalFbxPath = "Assets/Prefabs/ChapterFlow/Meshes/Ch2_Portal_Snow.fbx";
+        private const string Ch3PortalFbxPath = "Assets/Prefabs/ChapterFlow/Meshes/Ch3_Portal_AridCanyon.fbx";
         private const string VortexTexPath = "Assets/Assets/Textures/Chapter3/Tex_CastlePortalVortex.png";
         private const string Ch1ScenePath = "Assets/Scenes/SC_Chapter1-Revisi.unity";
         private const string Ch2ScenePath = "Assets/Scenes/SC_Chapter2-Revisi.unity";
@@ -479,10 +480,12 @@ namespace PolyAndOlly.EditorTools
             Object.DestroyImmediate(vortexRoot.GetComponent<Collider>());
             vortexRoot.AddComponent<CastlePortalVortexSpinner>();
 
-            // Stone arch frame: pakai model Blender organik untuk Ch.1 (Tropical Roots) & Ch.2 (Snow)
+            // Stone arch frame: pakai model Blender organik untuk Ch.1 (Tropical Roots), Ch.2 (Snow), & Ch.3 (Arid Canyon)
             string customFbxPath = biome == ChapterPortalBiome.Jungle_Ch1
                 ? Ch1PortalFbxPath
-                : (biome == ChapterPortalBiome.Snow_Ch2 ? Ch2PortalFbxPath : null);
+                : (biome == ChapterPortalBiome.Snow_Ch2
+                    ? Ch2PortalFbxPath
+                    : (biome == ChapterPortalBiome.AridCanyon_Ch3 ? Ch3PortalFbxPath : null));
             GameObject customFbx = !string.IsNullOrEmpty(customFbxPath)
                 ? AssetDatabase.LoadAssetAtPath<GameObject>(customFbxPath)
                 : null;

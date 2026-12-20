@@ -14,11 +14,13 @@ namespace Chapter1.AdventureObstacles
     [RequireComponent(typeof(BoxCollider))]
     public class PeriodicWindZoneObstacle : MonoBehaviour
     {
-        [Header("Wind Timing & Force")]
+        [Header("Wind Timing & Force (Editable in Inspector)")]
         [SerializeField] private Vector3 localWindDirection = Vector3.right;
         [SerializeField] private bool alwaysActive = true;
-        [SerializeField] private float windPushSpeed = 7.4f;
-        [SerializeField] private float windForce = 18.0f;
+        [Tooltip("Kecepatan dorong konstan angin ke pemain (m/s). Bisa diatur bebas di Inspector.")]
+        [SerializeField] private float windPushSpeed = 10.5f;
+        [Tooltip("Tambahan gaya akselerasi angin (ForceMode.Acceleration) yang mendorong pemain. Bisa diatur bebas di Inspector.")]
+        [SerializeField] private float windForce = 34.0f;
         [SerializeField] private float activeDuration = 3.2f;
         [SerializeField] private float calmDuration = 2.4f;
         [SerializeField] private float phaseOffset = 0f;

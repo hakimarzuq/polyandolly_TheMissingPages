@@ -21,6 +21,10 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private GameObject roofCoverRoot;
         [SerializeField] private List<Transform> roofBuildLayers = new List<Transform>();
 
+        [Header("Prebuilt Mode (Digabung Fase 1 Ch4)")]
+        [Tooltip("Jika true, dinding batu sumur (Well_StoneWall) sudah terbangun sejak awal sehingga pemain langsung menghitung luas penutup.")]
+        [SerializeField] private bool startWithPrebuiltWall = false;
+
         [Header("Colliders & Guides")]
         [SerializeField] private GameObject stoneWallColliderRoot;
         [SerializeField] private GameObject roofCoverColliderRoot;
@@ -81,6 +85,12 @@ namespace Chapter4.AreaPerimeter
             dimensionStakes = stakes ?? new List<AnimatedGardenPlot.DimensionStakeRef>();
 
             CacheRestTransforms();
+            ResetToInitialState();
+        }
+
+        public void ConfigurePrebuiltWallMode(bool prebuilt)
+        {
+            startWithPrebuiltWall = prebuilt;
             ResetToInitialState();
         }
 
@@ -146,18 +156,27 @@ namespace Chapter4.AreaPerimeter
                 _activeRoutine = null;
             }
 
-            _wallBuilt = false;
+            _wallBuilt = startWithPrebuiltWall;
             _roofBuilt = false;
 
             if (waterHoleRoot != null) waterHoleRoot.SetActive(true);
 
-            ResetLayerList(wallBuildLayers, false);
-            if (stoneWallRoot != null) stoneWallRoot.SetActive(false);
+            if (startWithPrebuiltWall)
+            {
+                if (stoneWallRoot != null) stoneWallRoot.SetActive(true);
+                ResetLayerList(wallBuildLayers, true);
+                if (stoneWallColliderRoot != null) stoneWallColliderRoot.SetActive(true);
+            }
+            else
+            {
+                ResetLayerList(wallBuildLayers, false);
+                if (stoneWallRoot != null) stoneWallRoot.SetActive(false);
+                if (stoneWallColliderRoot != null) stoneWallColliderRoot.SetActive(false);
+            }
 
             ResetLayerList(roofBuildLayers, false);
             if (roofCoverRoot != null) roofCoverRoot.SetActive(false);
 
-            if (stoneWallColliderRoot != null) stoneWallColliderRoot.SetActive(false);
             if (roofCoverColliderRoot != null) roofCoverColliderRoot.SetActive(false);
 
             if (dimensionStakes != null)

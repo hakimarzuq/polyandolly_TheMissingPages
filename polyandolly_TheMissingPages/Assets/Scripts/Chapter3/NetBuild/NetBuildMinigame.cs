@@ -29,6 +29,8 @@ namespace Chapter3.NetBuild
             public float penaltyUntil = 0f;
             public bool isCompleted = false;
             public int startFrame = -1;
+            public bool waitForInteractRelease = true;
+            public bool lockedMovementByMinigame = false;
         }
 
         [Header("Timing Calibration")]
@@ -36,6 +38,7 @@ namespace Chapter3.NetBuild
         [SerializeField] private float greenZoneTolerance = 0.07f;
         [SerializeField] private float orangeZoneTolerance = 0.25f;
         [SerializeField] private int greenHitsRequired = 3;
+        [SerializeField] private float postHitCooldown = 0.72f;
         [SerializeField] private float missPenaltyDuration = 1.0f;
         [SerializeField] private float maxInteractionDistance = 5.5f;
 
@@ -217,6 +220,29 @@ namespace Chapter3.NetBuild
             }
         }
 
+        public bool IsPlayerInSession(BasePlayerController player)
+        {
+            return player != null && _activeSessions.ContainsKey(player);
+        }
+
+        public bool IsPlayerClaimingInteract(BasePlayerController player)
+        {
+            if (player == null || !player.gameObject.activeInHierarchy || player.IsMountedVehicle) return false;
+            if (_activeSessions.ContainsKey(player)) return true;
+            if (!_isActive || !_foldingUnlocked) return false;
+
+            float radiusSqr = maxInteractionDistance * maxInteractionDistance;
+            for (int i = 0; i < _registeredItems.Count; i++)
+            {
+                NetBuildItem it = _registeredItems[i];
+                if (it == null || !it.gameObject.activeInHierarchy || it.IsCompleted || IsItemBeingFolded(it)) continue;
+                Vector3 diff = player.transform.position - it.transform.position;
+                float distSqr = diff.x * diff.x + diff.z * diff.z;
+                if (distSqr <= radiusSqr && Mathf.Abs(diff.y) <= 3.5f) return true;
+            }
+            return false;
+        }
+
         public bool IsItemBeingFolded(NetBuildItem item)
         {
             if (item == null) return false;
@@ -230,18 +256,31 @@ namespace Chapter3.NetBuild
         public void StartSession(BasePlayerController player, NetBuildItem item)
         {
             float initialTarget = PickRandomTargetCenter(-1f);
+            bool prevLocked = player.IsMovementLocked;
+            player.IsMovementLocked = true;
+            var rb = player.GetComponent<Rigidbody>();
+            if (rb != null && !rb.isKinematic)
+            {
+#if UNITY_6000_0_OR_NEWER
+                rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+#else
+                rb.velocity = new Vector3(0f, rb.velocity.y, 0f);
+#endif
+            }
 
             ActiveSession session = new ActiveSession
             {
                 player = player,
                 item = item,
                 currentStep = 0,
-                needleNormalized = 0f,
+                needleNormalized = initialTarget >= 0.5f ? 0f : 1f,
                 targetCenterNormalized = initialTarget,
-                movingRight = true,
+                movingRight = initialTarget >= 0.5f,
                 penaltyUntil = 0f,
                 isCompleted = false,
-                startFrame = Time.frameCount
+                startFrame = Time.frameCount,
+                waitForInteractRelease = true,
+                lockedMovementByMinigame = !prevLocked
             };
 
             _activeSessions[player] = session;
@@ -253,13 +292,19 @@ namespace Chapter3.NetBuild
                 hudGo.AddComponent<NetFoldingSplitScreenHUD>();
             }
 
+            InputSourceType src = player.GetEffectiveInputSource();
+            string keyBadge = src == InputSourceType.GamepadDevice
+                ? "[X]"
+                : (src == InputSourceType.KeyboardProfile2 ? "[/]" : "[E]");
+
             NetFoldingSplitScreenHUD.Instance.ShowHUD(
                 player.Type,
-                "Rangkai Jaring",
+                string.Empty,
                 session.currentStep,
                 greenHitsRequired,
                 greenZoneTolerance,
-                orangeZoneTolerance
+                orangeZoneTolerance,
+                keyBadge
             );
             NetFoldingSplitScreenHUD.Instance.SetTargetCenter(
                 player.Type,
@@ -267,14 +312,9 @@ namespace Chapter3.NetBuild
                 greenZoneTolerance,
                 orangeZoneTolerance
             );
-
-            InputSourceType src = player.GetEffectiveInputSource();
-            string keyBadge = (src == InputSourceType.GamepadDevice)
-                ? "[X]"
-                : (src == InputSourceType.KeyboardProfile2 ? "[F / Num0]" : "[E]");
             NetFoldingSplitScreenHUD.Instance.SetPromptHint(
                 player.Type,
-                $"<color=#FFDF59><b>{keyBadge}</b></color> Zona Hijau Acak: Cepat (3x) • Oranye: Sedang • Merah: Dikit"
+                $"<color=#FFDF59><b>{keyBadge}</b></color> Lipat di Zona Hijau"
             );
 
             if (item.Net != null)
@@ -372,6 +412,18 @@ namespace Chapter3.NetBuild
                     continue;
                 }
 
+                // Wajib lepas tombol setelah tekan (anti-spam [X])
+                if (session.waitForInteractRelease)
+                {
+                    if (!PlayerActionMapping.IsInteractHeld(src, pad))
+                    {
+                        session.waitForInteractRelease = false;
+                    }
+                    continue;
+                }
+
+                if (inPenalty) continue;
+
                 bool hitPressed = PlayerActionMapping.IsInteractPressed(src, pad);
                 if (hitPressed)
                 {
@@ -386,7 +438,7 @@ namespace Chapter3.NetBuild
             if (p == null) return;
 
             if (Time.time < session.penaltyUntil) return;
-            session.penaltyUntil = Time.time + 0.35f;
+            session.waitForInteractRelease = true;
 
             float offsetFromTarget = Mathf.Abs(session.needleNormalized - session.targetCenterNormalized);
             float gain;
@@ -400,6 +452,7 @@ namespace Chapter3.NetBuild
                 gain = 100f / greenHitsRequired;
                 feedbackLabel = $"SEMPURNA! (+{gain:F1}%)";
                 feedbackColor = Color.green;
+                session.penaltyUntil = Time.time + Mathf.Max(0.45f, postHitCooldown);
                 if (audioSource != null && perfectHitSound != null) audioSource.PlayOneShot(perfectHitSound);
             }
             else if (offsetFromTarget <= orangeZoneTolerance)
@@ -407,6 +460,7 @@ namespace Chapter3.NetBuild
                 gain = 100f / (greenHitsRequired * 2f);
                 feedbackLabel = $"SEDANG (+{gain:F1}%)";
                 feedbackColor = Color.yellow;
+                session.penaltyUntil = Time.time + Mathf.Max(0.45f, postHitCooldown);
                 if (audioSource != null && normalHitSound != null) audioSource.PlayOneShot(normalHitSound);
             }
             else
@@ -414,6 +468,7 @@ namespace Chapter3.NetBuild
                 gain = 100f / (greenHitsRequired * 4f);
                 feedbackLabel = $"DIKIT (+{gain:F1}%)";
                 feedbackColor = new Color(1f, 0.45f, 0.35f);
+                session.penaltyUntil = Time.time + Mathf.Max(0.6f, missPenaltyDuration);
                 if (audioSource != null)
                 {
                     if (normalHitSound != null) audioSource.PlayOneShot(normalHitSound);
@@ -451,10 +506,13 @@ namespace Chapter3.NetBuild
             }
             else
             {
-                // Pindahkan posisi zona hijau secara acak (Kiri / Tengah / Kanan) untuk hit berikutnya
+                // Pindahkan posisi zona hijau secara acak & reset jarum ke ujung berlawanan agar anti-spam [X]
                 session.targetCenterNormalized = PickRandomTargetCenter(session.targetCenterNormalized);
+                session.needleNormalized = session.targetCenterNormalized >= 0.5f ? 0f : 1f;
+                session.movingRight = session.targetCenterNormalized >= 0.5f;
                 if (NetFoldingSplitScreenHUD.HasInstance)
                 {
+                    NetFoldingSplitScreenHUD.Instance.UpdateNeedle(p.Type, session.needleNormalized);
                     NetFoldingSplitScreenHUD.Instance.SetTargetCenter(
                         p.Type,
                         session.targetCenterNormalized,
@@ -516,6 +574,11 @@ namespace Chapter3.NetBuild
 
             if (_activeSessions.TryGetValue(player, out ActiveSession session))
             {
+                if (session.lockedMovementByMinigame)
+                {
+                    player.IsMovementLocked = false;
+                }
+
                 if (NetFoldingSplitScreenHUD.HasInstance)
                 {
                     NetFoldingSplitScreenHUD.Instance.HideHUD(player.Type);

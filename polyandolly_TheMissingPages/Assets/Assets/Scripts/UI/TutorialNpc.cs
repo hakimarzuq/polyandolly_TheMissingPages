@@ -90,8 +90,8 @@ namespace PolyAndOlly.UI
         private BasePlayerController _activeSessionPlayer;
 
         /// <summary>
-        /// Returns true if any manifested TutorialNpc is currently within Interact range and facing of the given player,
-        /// allowing OllyTelekinesis and other X-bound puzzles to yield Interact priority cleanly.
+        /// Returns true if any manifested TutorialNpc is currently within Interact range of the given player,
+        /// isolating X-bound abilities (Poly Shrink, Olly Telekinesis, etc.) so X strictly interacts with Mr. Kalkulator.
         /// </summary>
         public static bool IsAnyNpcClaimingInteract(BasePlayerController player)
         {
@@ -99,7 +99,6 @@ namespace PolyAndOlly.UI
 
             var npcs = PolyAndOlly.Core.RuntimeEntityRegistry.GetTutorialNpcs();
             Vector3 pPos = player.transform.position;
-            Vector3 pFwd = player.transform.forward;
 
             for (int i = 0; i < npcs.Count; i++)
             {
@@ -109,13 +108,10 @@ namespace PolyAndOlly.UI
 
                 Vector3 toNpc = npc.transform.position - pPos;
                 toNpc.y = 0f;
-                float dSqr = toNpc.sqrMagnitude;
-                if (dSqr <= npc.interactDistance * npc.interactDistance && dSqr > 0.001f)
+                float isolationRadius = npc.interactDistance + 0.55f;
+                if (toNpc.sqrMagnitude <= isolationRadius * isolationRadius && Mathf.Abs(player.transform.position.y - npc.transform.position.y) <= 3.5f)
                 {
-                    if (Vector3.Dot(pFwd, toNpc.normalized) >= 0.20f)
-                    {
-                        return true;
-                    }
+                    return true;
                 }
             }
             return false;
@@ -306,16 +302,12 @@ namespace PolyAndOlly.UI
                 Vector3 toNpc = transform.position - p.transform.position;
                 toNpc.y = 0f;
                 float dSqr = toNpc.sqrMagnitude;
-                if (dSqr <= interactDistSqr && dSqr > 0.001f)
+                if (dSqr <= interactDistSqr && Mathf.Abs(p.transform.position.y - transform.position.y) <= 3.5f)
                 {
-                    float dot = Vector3.Dot(p.transform.forward, toNpc.normalized);
-                    if (dot >= 0.20f)
+                    if (PlayerActionMapping.TryDetectPlayerInteractPress(p, out InputSourceType actualSrc, out Gamepad actualPad))
                     {
-                        if (PlayerActionMapping.TryDetectPlayerInteractPress(p, out InputSourceType actualSrc, out Gamepad actualPad))
-                        {
-                            OpenTutorialUI(p, actualSrc, actualPad);
-                            break;
-                        }
+                        OpenTutorialUI(p, actualSrc, actualPad);
+                        break;
                     }
                 }
             }

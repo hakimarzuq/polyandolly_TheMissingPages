@@ -158,9 +158,10 @@ namespace Chapter3.CapsuleRide
                 ? BangunRuangMetadata.GetIndonesianName(bangunRuangType)
                 : GetShapeIndonesianName(shapeType);
             string formatted = FormatFloorLabel(rawName);
+            bool isPlateIcon = tileLabelT.name == "Icon";
             tileTmp.enableAutoSizing = true;
-            tileTmp.fontSizeMin = 2.0f;
-            tileTmp.fontSizeMax = 5.5f;
+            tileTmp.fontSizeMin = isPlateIcon ? 0.50f : 2.0f;
+            tileTmp.fontSizeMax = isPlateIcon ? 2.45f : 5.5f;
             tileTmp.alignment = TextAlignmentOptions.Center;
             tileTmp.text = $"<b>{formatted}</b>";
         }

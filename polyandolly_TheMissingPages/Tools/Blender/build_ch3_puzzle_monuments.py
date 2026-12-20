@@ -25,7 +25,7 @@ _BLENDER_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(_BLENDER_DIR, "..", ".."))
 BLEND_PATH = os.path.join(PROJECT_ROOT, "Tools", "Blender", "ch3_puzzle_monuments.blend")
 EXPORT_DIR = os.path.join(PROJECT_ROOT, "Assets", "TearawayCanyonKit", "Models", "Monuments")
-RENDER_DIR = r"C:\Users\T\.gemini\antigravity\brain\d0f784cc-f5c5-44f0-afa5-2595eac1f67e"
+RENDER_DIR = r"C:\Users\kurai\.gemini\antigravity\brain\2faaa39e-0e3b-4a90-bae8-031a5d1f84ed"
 
 
 def clear_scene():
@@ -336,7 +336,45 @@ def build_canyon_ramp_stairs(col, mats, location=(0, 0, 0)):
     for sx in (-1.0, 1.0):
         bx = sx * (deck_w * 0.5 + 0.62)
         add_banner_panel(bm_b, (bx, 5.28, z_top + 4.45), 0.96, 2.55, thickness=0.12, m_cloth=0, m_gold=1)
-    finalize(bm_b, f"{name}_Banners", [mats["crimson_cloth"], mats["chevron_gold"]], col, parent=root)
+    finalize_banner = finalize(bm_b, f"{name}_Banners", [mats["crimson_cloth"], mats["chevron_gold"]], col, parent=root)
+
+    # Articulated Hinged Drawbridge Doors (Entrance South & Exit North) — bottom hinge @ y = +/-8.6m, z = 0m!
+    # Vertical plank door height = 10.2m so when lowered (-90/+90 deg) it spans the 8.4m canyon gap with 1.8m overlap!
+    door_mats = [mats["cedar_wood"], mats["terracotta_dark"], mats["chevron_gold"]]
+    for door_tag, hy, sy in (("Entrance", -8.6, -1.0), ("Exit", 8.6, 1.0)):
+        bm_d = bmesh.new()
+        dw = 7.0
+        dh = 10.2
+        dt = 0.46
+        # Main vertical oak planks
+        num_planks = 8
+        pw = dw / num_planks
+        for pi in range(num_planks):
+            px = -dw * 0.5 + (pi + 0.5) * pw
+            add_box(bm_d, (px, 0.0, dh * 0.5), (pw * 0.94, dt, dh), mat_idx=0)
+        # Horizontal iron strap bars & rivets
+        for bz in (0.45, dh * 0.5, dh - 0.55):
+            add_box(bm_d, (0.0, sy * (dt * 0.5 + 0.04), bz), (dw + 0.16, 0.12, 0.34), mat_idx=1)
+        # Diagonal cedar X-brace on exterior face
+        brace_len = math.sqrt((dw * 0.72) ** 2 + (dh * 0.66) ** 2)
+        brace_ang = math.atan2(dh * 0.66, dw * 0.72)
+        for sign_b in (-1.0, 1.0):
+            add_box(bm_d, (0.0, sy * (dt * 0.5 + 0.06), dh * 0.5), (brace_len, 0.14, 0.36), mat_idx=0, rot_euler=(0.0, sign_b * brace_ang, 0.0))
+        # Bottom hinge barrels & upper iron rings for chains
+        for sx in (-1.0, 1.0):
+            add_prism(bm_d, (sx * 2.8, 0.0, 0.0), 0.38, 0.38, 0.95, segs=10, mat_idx=1, rot_euler=(0.0, math.radians(90), 0.0))
+            add_box(bm_d, (sx * 2.85, sy * (dt * 0.5 + 0.12), dh - 0.55), (0.34, 0.28, 0.42), mat_idx=2)
+            # Decorative chain segments running from upper door ring partway toward hinge
+            for ci in range(8):
+                t_c = ci / 7.0
+                cz_c = dh - 0.65 - t_c * 3.8
+                add_box(bm_d, (sx * 2.85, sy * (dt * 0.5 + 0.22), cz_c), (0.16, 0.16, 0.32), mat_idx=1)
+        door_obj = finalize(bm_d, f"Ch3_Citadel_Door_{door_tag}", door_mats, col, parent=root)
+        door_obj.location = (0.0, hy, 0.0)
+        # Showcase Entrance door partially lowered (~42 deg) in Blender GUI preview so drawbridge chains/bridge pose is clear; reset 0 before export!
+        if door_tag == "Entrance" and os.environ.get("CH3_DO_EXPORT", "0") != "1":
+            door_obj.rotation_euler = (math.radians(-42.0), 0.0, 0.0)
+
     return root
 
 
@@ -433,7 +471,45 @@ def build_canyon_bridge(col, mats, location=(0, 0, 0)):
     for py in (-4.8, 4.8):
         for sx in (-1.0, 1.0):
             add_banner_panel(bm_b, (sx * (outer_w * 0.5 + 0.90), py, -0.85), 1.05, 3.10, thickness=0.14, rot_z=math.radians(90), m_cloth=0, m_gold=1)
-    finalize(bm_b, f"{name}_Banners", [mats["crimson_cloth"], mats["chevron_gold"]], col, parent=root)
+    finalize_banner = finalize(bm_b, f"{name}_Banners", [mats["crimson_cloth"], mats["chevron_gold"]], col, parent=root)
+
+    # Articulated Hinged Drawbridge Doors (Entrance South & Exit North) — bottom hinge @ y = +/-8.6m, z = 0m!
+    # Vertical plank door height = 10.2m so when lowered (-90/+90 deg) it spans the 8.4m canyon gap with 1.8m overlap!
+    door_mats = [mats["cedar_wood"], mats["terracotta_dark"], mats["chevron_gold"]]
+    for door_tag, hy, sy in (("Entrance", -8.6, -1.0), ("Exit", 8.6, 1.0)):
+        bm_d = bmesh.new()
+        dw = 7.0
+        dh = 10.2
+        dt = 0.46
+        # Main vertical oak planks
+        num_planks = 8
+        pw = dw / num_planks
+        for pi in range(num_planks):
+            px = -dw * 0.5 + (pi + 0.5) * pw
+            add_box(bm_d, (px, 0.0, dh * 0.5), (pw * 0.94, dt, dh), mat_idx=0)
+        # Horizontal iron strap bars & rivets
+        for bz in (0.45, dh * 0.5, dh - 0.55):
+            add_box(bm_d, (0.0, sy * (dt * 0.5 + 0.04), bz), (dw + 0.16, 0.12, 0.34), mat_idx=1)
+        # Diagonal cedar X-brace on exterior face
+        brace_len = math.sqrt((dw * 0.72) ** 2 + (dh * 0.66) ** 2)
+        brace_ang = math.atan2(dh * 0.66, dw * 0.72)
+        for sign_b in (-1.0, 1.0):
+            add_box(bm_d, (0.0, sy * (dt * 0.5 + 0.06), dh * 0.5), (brace_len, 0.14, 0.36), mat_idx=0, rot_euler=(0.0, sign_b * brace_ang, 0.0))
+        # Bottom hinge barrels & upper iron rings for chains
+        for sx in (-1.0, 1.0):
+            add_prism(bm_d, (sx * 2.8, 0.0, 0.0), 0.38, 0.38, 0.95, segs=10, mat_idx=1, rot_euler=(0.0, math.radians(90), 0.0))
+            add_box(bm_d, (sx * 2.85, sy * (dt * 0.5 + 0.12), dh - 0.55), (0.34, 0.28, 0.42), mat_idx=2)
+            # Decorative chain segments running from upper door ring partway toward hinge
+            for ci in range(8):
+                t_c = ci / 7.0
+                cz_c = dh - 0.65 - t_c * 3.8
+                add_box(bm_d, (sx * 2.85, sy * (dt * 0.5 + 0.22), cz_c), (0.16, 0.16, 0.32), mat_idx=1)
+        door_obj = finalize(bm_d, f"Ch3_Citadel_Door_{door_tag}", door_mats, col, parent=root)
+        door_obj.location = (0.0, hy, 0.0)
+        # Showcase Entrance door partially lowered (~42 deg) in Blender GUI preview so drawbridge chains/bridge pose is clear; reset 0 before export!
+        if door_tag == "Entrance" and os.environ.get("CH3_DO_EXPORT", "0") != "1":
+            door_obj.rotation_euler = (math.radians(-42.0), 0.0, 0.0)
+
     return root
 
 
@@ -507,31 +583,36 @@ def build_citadel_castle(col, mats, location=(0, 0, 0)):
         for my in (-2.4, 2.4):
             add_box(bm, (wx + sx * 1.32, my, 3.85), (0.22, 1.05, 2.30), mat_idx=7)
 
-    # D. South & North Grand Arched Gatehouse Facades (WIDE OPEN 7.2m x 7.8m WALK-THROUGH!)
+    # D. South & North Grand Arched Gatehouse Facades + Pulley Brackets (for Hinged Drawbridge Gates!)
     for sy in (-1.0, 1.0):
-        gy = sy * tx
+        gy = sy * 7.8
         # Twin inner flanking piers cleanly clear of X=-3.6..+3.6!
         for sx in (-1.0, 1.0):
             px = sx * 4.55
-            add_box(bm, (px, gy, 0.60 + base_d * 0.5), (2.40, 3.30, 2.40), mat_idx=3)
-            add_box(bm, (px, gy, 4.60), (2.05, 2.90, 6.80), mat_idx=0)
-            add_box(bm, (px, gy + sy * 1.48, 4.55), (0.38, 0.22, 3.60), mat_idx=7)
-            add_box(bm, (px, gy, 8.05), (2.30, 3.12, 0.36), mat_idx=6)
+            add_box(bm, (px, gy, 0.60 + base_d * 0.5), (2.40, 3.60, 2.40), mat_idx=3)
+            add_box(bm, (px, gy, 4.90), (2.05, 3.10, 7.40), mat_idx=0)
+            add_box(bm, (px, gy + sy * 1.56, 4.85), (0.38, 0.22, 3.80), mat_idx=7)
+            add_box(bm, (px, gy, 8.65), (2.30, 3.30, 0.36), mat_idx=6)
+            # Pulley bracket + grooved wheel overlooking canyon chasm (matching drawbridge ref!)
+            pux = sx * 2.85
+            puy = gy + sy * 1.95
+            add_box(bm, (pux, puy - sy * 0.45, 9.65), (0.44, 1.20, 0.55), mat_idx=5)
+            add_prism(bm, (pux, puy + sy * 0.10, 9.65), 0.46, 0.46, 0.24, segs=12, mat_idx=3, rot_euler=(0.0, math.radians(90), 0.0))
             # Grounded guardian brazier flanking both entrances (South & North!)
             bx = sx * 5.05
             by = gy + sy * 2.35
             add_box(bm, (bx, by, 0.72), (1.36, 1.36, 1.44), mat_idx=3, taper_top=0.90)
             add_brazier_on_pylon(bm, (bx, by, 1.44), scale=0.88)
 
-        # Monumental segmented voussoir arch overhead (clearance up to Z_bl=7.8m!)
-        add_arch_voussoirs(bm, (0.0, gy, 4.10), 3.72, 3.05, 0.96, 11, 0, 6, axis="Y")
-        # Upper gatehouse lintel wall sealing seamlessly above arch into Keep terrace
-        add_box(bm, (0.0, gy, 8.60), (11.4, 3.05, 1.60), mat_idx=2)
-        add_box(bm, (0.0, gy + sy * 1.56, 8.05), (9.8, 0.30, 0.36), mat_idx=6)
-        add_box(bm, (0.0, gy, 9.65), (11.8, 3.25, 0.56), mat_idx=0)
+        # Monumental segmented voussoir arch overhead
+        add_arch_voussoirs(bm, (0.0, gy, 4.40), 3.72, 3.15, 0.96, 11, 0, 6, axis="Y")
+        # Raised upper gatehouse lintel wall so 10.2m drawbridge doors seat cleanly when closed!
+        add_box(bm, (0.0, gy, 9.45), (11.4, 3.25, 2.20), mat_idx=2)
+        add_box(bm, (0.0, gy + sy * 1.66, 8.70), (9.8, 0.30, 0.36), mat_idx=6)
+        add_box(bm, (0.0, gy, 10.75), (11.8, 3.45, 0.56), mat_idx=0)
         # Royal sun medallion proud clear ahead of South & North lintel gold trims
-        add_box(bm, (0.0, gy + sy * 1.74, 8.85), (1.72, 0.30, 1.72), mat_idx=6, rot_euler=(0.0, math.radians(45), 0.0))
-        add_box(bm, (0.0, gy + sy * 1.94, 8.85), (0.88, 0.22, 0.88), mat_idx=7, rot_euler=(0.0, math.radians(45), 0.0))
+        add_box(bm, (0.0, gy + sy * 1.84, 9.65), (1.72, 0.30, 1.72), mat_idx=6, rot_euler=(0.0, math.radians(45), 0.0))
+        add_box(bm, (0.0, gy + sy * 2.04, 9.65), (0.88, 0.22, 0.88), mat_idx=7, rot_euler=(0.0, math.radians(45), 0.0))
 
     # E. Vaulted Walk-Through Corridor Ceiling Slab (supports Central Keep safely at Z_bl = 8.2m!)
     add_box(bm, (0.0, 0.0, 8.30), (12.2, 13.6, 1.05), mat_idx=1)
@@ -577,7 +658,45 @@ def build_citadel_castle(col, mats, location=(0, 0, 0)):
     add_box(bm_b, (1.15, 0.0, 22.05), (2.20, 0.12, 1.12), mat_idx=0)
     add_box(bm_b, (0.95, 0.08, 22.05), (0.62, 0.06, 0.62), mat_idx=1, rot_euler=(0.0, math.radians(45), 0.0))
     add_box(bm_b, (0.95, -0.08, 22.05), (0.62, 0.06, 0.62), mat_idx=1, rot_euler=(0.0, math.radians(45), 0.0))
-    finalize(bm_b, f"{name}_Banners", [mats["crimson_cloth"], mats["chevron_gold"]], col, parent=root)
+    finalize_banner = finalize(bm_b, f"{name}_Banners", [mats["crimson_cloth"], mats["chevron_gold"]], col, parent=root)
+
+    # Articulated Hinged Drawbridge Doors (Entrance South & Exit North) — bottom hinge @ y = +/-8.6m, z = 0m!
+    # Vertical plank door height = 10.2m so when lowered (-90/+90 deg) it spans the 8.4m canyon gap with 1.8m overlap!
+    door_mats = [mats["cedar_wood"], mats["terracotta_dark"], mats["chevron_gold"]]
+    for door_tag, hy, sy in (("Entrance", -8.6, -1.0), ("Exit", 8.6, 1.0)):
+        bm_d = bmesh.new()
+        dw = 7.0
+        dh = 10.2
+        dt = 0.46
+        # Main vertical oak planks
+        num_planks = 8
+        pw = dw / num_planks
+        for pi in range(num_planks):
+            px = -dw * 0.5 + (pi + 0.5) * pw
+            add_box(bm_d, (px, 0.0, dh * 0.5), (pw * 0.94, dt, dh), mat_idx=0)
+        # Horizontal iron strap bars & rivets
+        for bz in (0.45, dh * 0.5, dh - 0.55):
+            add_box(bm_d, (0.0, sy * (dt * 0.5 + 0.04), bz), (dw + 0.16, 0.12, 0.34), mat_idx=1)
+        # Diagonal cedar X-brace on exterior face
+        brace_len = math.sqrt((dw * 0.72) ** 2 + (dh * 0.66) ** 2)
+        brace_ang = math.atan2(dh * 0.66, dw * 0.72)
+        for sign_b in (-1.0, 1.0):
+            add_box(bm_d, (0.0, sy * (dt * 0.5 + 0.06), dh * 0.5), (brace_len, 0.14, 0.36), mat_idx=0, rot_euler=(0.0, sign_b * brace_ang, 0.0))
+        # Bottom hinge barrels & upper iron rings for chains
+        for sx in (-1.0, 1.0):
+            add_prism(bm_d, (sx * 2.8, 0.0, 0.0), 0.38, 0.38, 0.95, segs=10, mat_idx=1, rot_euler=(0.0, math.radians(90), 0.0))
+            add_box(bm_d, (sx * 2.85, sy * (dt * 0.5 + 0.12), dh - 0.55), (0.34, 0.28, 0.42), mat_idx=2)
+            # Decorative chain segments running from upper door ring partway toward hinge
+            for ci in range(8):
+                t_c = ci / 7.0
+                cz_c = dh - 0.65 - t_c * 3.8
+                add_box(bm_d, (sx * 2.85, sy * (dt * 0.5 + 0.22), cz_c), (0.16, 0.16, 0.32), mat_idx=1)
+        door_obj = finalize(bm_d, f"Ch3_Citadel_Door_{door_tag}", door_mats, col, parent=root)
+        door_obj.location = (0.0, hy, 0.0)
+        # Showcase Entrance door partially lowered (~42 deg) in Blender GUI preview so drawbridge chains/bridge pose is clear; reset 0 before export!
+        if door_tag == "Entrance" and os.environ.get("CH3_DO_EXPORT", "0") != "1":
+            door_obj.rotation_euler = (math.radians(-42.0), 0.0, 0.0)
+
     return root
 
 
@@ -685,6 +804,7 @@ def render_previews():
     shoot("blender_monument_ramp.png", (-52.5, -21.0, 9.5), (-34.0, 0.5, 2.8))
     shoot("blender_monument_bridge.png", (30.5, -28.0, 6.5), (0.0, 0.0, -5.5))
     shoot("blender_monument_castle.png", (65.5, -34.0, 15.0), (42.0, 0.0, 8.8))
+    shoot("ch3_citadel_drawbridge_preview.png", (52.5, -26.0, 10.5), (42.0, -7.5, 4.5))
     shoot("blender_monuments_lineup.png", (4.0, -88.0, 26.0), (4.0, 0.0, 3.5))
 
 
@@ -704,9 +824,10 @@ def main():
     col_ref = get_or_create_collection("Showcase_Ground_Only")
     finalize(bm_g, "RefGround_Castle", [mats["sand_flap"]], col_ref)
 
-    for m in (ramp, bridge, castle):
-        audit_monument(m)
-        export_monument_fbx(m)
+    if os.environ.get("CH3_DO_EXPORT", "0") == "1":
+        for m in (ramp, bridge, castle):
+            audit_monument(m)
+            export_monument_fbx(m)
 
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
     print(f"[SAVE] {BLEND_PATH}")

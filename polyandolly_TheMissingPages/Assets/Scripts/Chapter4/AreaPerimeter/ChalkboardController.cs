@@ -108,8 +108,16 @@ namespace Chapter4.AreaPerimeter
             }
 
             if (headerText != null) headerText.sortingOrder = 10;
-            if (formulaText != null) formulaText.sortingOrder = 10;
-            if (feedbackText != null) feedbackText.sortingOrder = 10;
+            if (formulaText != null)
+            {
+                formulaText.sortingOrder = 10;
+                formulaText.alignment = TextAlignmentOptions.TopLeft;
+            }
+            if (feedbackText != null)
+            {
+                feedbackText.sortingOrder = 10;
+                feedbackText.alignment = TextAlignmentOptions.TopLeft;
+            }
             if (blueprintAnswerText != null) blueprintAnswerText.sortingOrder = 10;
         }
 

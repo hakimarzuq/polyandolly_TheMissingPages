@@ -52,15 +52,14 @@ namespace Chapter5.Ending
         [TextArea(4, 7)]
         [SerializeField] private string victoryRecapBody =
             "• Chapter 1: Jembatan Kaca & Pengenalan Bangun Datar\n" +
-            "• Chapter 2: Wahana Kapsul & Sifat-Sifat Bangun Datar\n" +
-            "• Chapter 3: Jaring-Jaring Bangun Ruang & Pabrik Konstruksi\n" +
-            "• Chapter 4: Keliling dan Luas Kebun, Sumur, & Kolam Ikan Desa\n" +
-            "• Chapter 5: Luas Permukaan & Volume + Klimaks Vacuum Co-op Pohon Raksasa";
+            "• Chapter 2: Wahana Kapsul & Bangun Ruang 3D\n" +
+            "• Chapter 3: Jaring-Jaring Bangun Ruang & Ngarai Gurun\n" +
+            "• Chapter 4: Keliling, Luas, Menara Kincir Tabung, & Klimaks Vacuum Pohon Raksasa";
         [TextArea(2, 4)]
         [SerializeField] private string victoryClosingBox =
-            "Buku The Missing Pages kini telah utuh kembali berkat kerja sama\nPoly dan Olly menghitung bangun ruang & mengoperasikan Mesin Vacuum!";
+            "Buku The Missing Pages kini telah utuh kembali berkat kerja sama\nPoly dan Olly menghitung bangun datar & ruang serta mengoperasikan Mesin Vacuum!";
         [SerializeField] private string btnReplayFromChapter1 = "Main Lagi dari Chapter 1";
-        [SerializeField] private string btnReplayChapter5 = "Ulangi Chapter 5";
+        [SerializeField] private string btnReplayChapter5 = "Ulangi Chapter 4";
         [SerializeField] private string btnBackToMainMenu = "Kembali ke Menu Utama";
 
         private bool _isGameCompleted = false;
@@ -461,9 +460,9 @@ namespace Chapter5.Ending
                 string.IsNullOrEmpty(btnReplayFromChapter1) ? "Main Lagi dari Chapter 1" : btnReplayFromChapter1,
                 -452f, -268f, 425f, 104f, () => SceneManager.LoadScene(SceneTransitionTrigger.ResolveNextSceneName("SC_Chapter1-Revisi")));
 
-            Button bCh5 = CreateVictoryButton("Btn_ReplayCh5", cardObj.transform, spBtnBlue,
-                string.IsNullOrEmpty(btnReplayChapter5) ? "Ulangi Chapter 5" : btnReplayChapter5,
-                0f, -268f, 425f, 104f, () => SceneManager.LoadScene(SceneTransitionTrigger.ResolveNextSceneName("SC_Chapter5-Revisi")));
+            Button bCh4 = CreateVictoryButton("Btn_ReplayCh4", cardObj.transform, spBtnBlue,
+                string.IsNullOrEmpty(btnReplayChapter5) ? "Ulangi Chapter 4" : btnReplayChapter5,
+                0f, -268f, 425f, 104f, () => SceneManager.LoadScene(SceneManager.GetActiveScene().name));
 
             Button bMenu = CreateVictoryButton("Btn_MainMenu", cardObj.transform, spBtnRed,
                 string.IsNullOrEmpty(btnBackToMainMenu) ? "Kembali ke Menu Utama" : btnBackToMainMenu,
@@ -471,7 +470,7 @@ namespace Chapter5.Ending
 
             _victoryNavigator = _victoryOverlay.AddComponent<MenuNavigator>();
             var field = typeof(MenuNavigator).GetField("menuButtons", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (field != null) field.SetValue(_victoryNavigator, new List<Button> { bCh1, bCh5, bMenu });
+            if (field != null) field.SetValue(_victoryNavigator, new List<Button> { bCh1, bCh4, bMenu });
             var scaleField = typeof(MenuNavigator).GetField("useScaleHighlight", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             if (scaleField != null) scaleField.SetValue(_victoryNavigator, true);
             var colorField = typeof(MenuNavigator).GetField("useColorHighlight", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

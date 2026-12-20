@@ -25,36 +25,16 @@ namespace PolyAndOlly.EditorTools
     {
         private const string CapsuleBangunRuangPrefabPath = "Assets/Assets/Prefabs/CapsuleRide/Capsule_Ride_Section_BangunRuang.prefab";
         private const string StudyCirclePrefabPath = "Assets/Assets/Prefabs/StudyMonument/PhaseStudyCircle_System.prefab";
-        private const string Materi1Path = "Assets/Assets/Prefabs/materi/materi_bangun_ruang1.png";
-        private const string Materi2Path = "Assets/Assets/Prefabs/materi/materi_bangun_ruang2.png";
+        private const string Materi1Path = "Assets/Assets/Prefabs/materi/ch_2/bangunruang_1.jpg";
+        private const string Materi2Path = "Assets/Assets/Prefabs/materi/ch_2/bangunruang_2.jpg";
 
-        public const float DZ_FASE1 = 210f; // Stage 1: Z = 490 .. 900
-        public const float DZ_FASE2 = 340f; // Stage 2: Z = 1350 .. 1770
-        public const float DZ_FASE3 = 480f; // Stage 3: Z = 2240 .. 2810
+        public const float DZ_FASE1 = 210f;
+        public const float DZ_FASE2 = 340f;
+        public const float DZ_FASE3 = 480f;
 
-        public static readonly Vector3[] Fase1CoasterWaypoints =
-        {
-            new Vector3(18f, 0.4f, 280f + DZ_FASE1), new Vector3(18f, 0.4f, 300f + DZ_FASE1),
-            new Vector3(48f, 10.5f, 355f + DZ_FASE1), new Vector3(-10f, 1.8f, 420f + DZ_FASE1), new Vector3(40f, 16.5f, 490f + DZ_FASE1),
-            new Vector3(4f, 2.8f, 560f + DZ_FASE1), new Vector3(32f, 11.0f, 622f + DZ_FASE1),
-            new Vector3(20f, 0.4f, 672f + DZ_FASE1), new Vector3(20f, 0.4f, 690f + DZ_FASE1),
-        };
-
-        public static readonly Vector3[] Fase2CoasterWaypoints =
-        {
-            new Vector3(58f, 0.4f, 1010f + DZ_FASE2), new Vector3(58f, 0.4f, 1030f + DZ_FASE2),
-            new Vector3(90f, 17.5f, 1085f + DZ_FASE2), new Vector3(24f, -0.6f, 1150f + DZ_FASE2), new Vector3(84f, 14.0f, 1218f + DZ_FASE2),
-            new Vector3(32f, 2.5f, 1290f + DZ_FASE2), new Vector3(76f, 12.0f, 1358f + DZ_FASE2),
-            new Vector3(60f, 0.4f, 1410f + DZ_FASE2), new Vector3(60f, 0.4f, 1430f + DZ_FASE2),
-        };
-
-        public static readonly Vector3[] Fase3CenterWaypoints =
-        {
-            new Vector3(92f, 0.4f, 1760f + DZ_FASE3), new Vector3(92f, 0.4f, 1780f + DZ_FASE3),
-            new Vector3(56f, 12.5f, 1848f + DZ_FASE3), new Vector3(124f, 2.5f, 1922f + DZ_FASE3), new Vector3(62f, 21.5f, 2000f + DZ_FASE3),
-            new Vector3(118f, 4.0f, 2080f + DZ_FASE3), new Vector3(72f, 16.0f, 2162f + DZ_FASE3), new Vector3(112f, 5.5f, 2238f + DZ_FASE3),
-            new Vector3(92f, 1.4f, 2308f + DZ_FASE3), new Vector3(92f, 1.4f, 2330f + DZ_FASE3),
-        };
+        public static Vector3[] Fase1CoasterWaypoints => Chapter2GridSymmetry.Fase1TrackWaypoints;
+        public static Vector3[] Fase2CoasterWaypoints => Chapter2GridSymmetry.Fase2TrackWaypoints;
+        public static Vector3[] Fase3CenterWaypoints => Chapter2GridSymmetry.Fase3CenterTrackWaypoints;
 
         [MenuItem("Tools/Poly & Olly/Chapter 2 Snow Valley/Rebuild Puzzle Stages Only (01..03)", priority = 21)]
         public static void RebuildAllPuzzleStagesMenu()
@@ -121,58 +101,31 @@ namespace PolyAndOlly.EditorTools
         {
             var root = new GameObject("Stage_Puzzle_01_CapsuleCoaster");
             var track = SetupTrack(root.transform, "Curved_Capsule_Track_F1", Fase1CoasterWaypoints, new Color(0.45f, 0.90f, 1.0f));
+            InstantiateWoodenTrestleFbx(root.transform, "Coaster1_TrestleBridge", "Ch2_Coaster_Fase1", track, isDualTrack: false, palette);
 
-            // Widened Station Platforms separating Pod/Track center (X=18/20) from Right Button Console Wing (Y=0.48 top avoids SnowDeck/IcePatch/Pier Z-fighting!)
-            var startPlat = CreateStationPlatform(root.transform, "Start_Station_Platform", new Vector3(22.5f, 0.48f, 279f + DZ_FASE1), new Vector3(32f, 0.50f, 22f), palette);
-            var endPlat = CreateStationPlatform(root.transform, "End_Station_Platform", new Vector3(24.0f, 0.48f, 691f + DZ_FASE1), new Vector3(32f, 0.50f, 22f), palette);
+            // Station Platforms aligned strictly along +X (Yaw 90 deg) matching P_F1_Start & P_F1_End
+            Quaternion rotF1 = Quaternion.Euler(0f, 90f, 0f);
+            var startPlat = CreateStationPlatform(root.transform, "Start_Station_Platform", new Vector3(162f, 4.04f, 190f), rotF1, new Vector3(24f, 0.08f, 24f), palette);
+            var endPlat = CreateStationPlatform(root.transform, "End_Station_Platform", new Vector3(590f, 4.04f, 190f), rotF1, new Vector3(24f, 0.08f, 24f), palette);
 
             var cpStart = CreateCheckpoint(startPlat.transform, "Checkpoint_2_Fase1Start", 2,
-                new Vector3(-4.5f, 0f, -2.5f), new Vector3(-2.6f, 0.4f, 0f), new Vector3(2.6f, 0.4f, 0f));
+                new Vector3(0f, 0.1f, -3.0f), new Vector3(-2.6f, 0.4f, -1.5f), new Vector3(2.6f, 0.4f, -1.5f));
             var cpEnd = CreateCheckpoint(endPlat.transform, "Checkpoint_3_Fase1End", 3,
-                new Vector3(-4.0f, 0f, 3.5f), new Vector3(-2.6f, 0.4f, 0f), new Vector3(2.6f, 0.4f, 0f));
+                new Vector3(0f, 0.1f, 3.0f), new Vector3(-2.6f, 0.4f, 0f), new Vector3(2.6f, 0.4f, 0f));
 
             var shapes = new[] { BangunRuangType.Kubus, BangunRuangType.Balok, BangunRuangType.Tabung };
-            // Button spacing = 4.3m center-to-center (width 2.6m, hold radius 1.45m) -> X = 24.5, 28.8, 33.1 on Right Console Wing
-            var btnsStart = SetupStationButtons(startPlat.transform, shapes,
-                new[] { new Vector3(2.0f, 0f, 2.5f), new Vector3(6.3f, 0f, 2.5f), new Vector3(10.6f, 0f, 2.5f) }, templateBtn, palette);
-            var btnsEnd = SetupStationButtons(endPlat.transform, shapes,
-                new[] { new Vector3(2.5f, 0f, -1.5f), new Vector3(6.8f, 0f, -1.5f), new Vector3(11.1f, 0f, -1.5f) }, templateBtn, palette);
+            var distractors = new List<BangunRuangType> { BangunRuangType.Bola, BangunRuangType.Kerucut, BangunRuangType.Limas, BangunRuangType.Prisma };
+            Vector3[] btnOffsets = { new Vector3(6.2f, 0f, -4.4f), new Vector3(6.2f, 0f, 0f), new Vector3(6.2f, 0f, 4.4f) };
+            var btnsStart = SetupStationButtons(startPlat.transform, shapes, btnOffsets, templateBtn, palette);
+            var btnsEnd = SetupStationButtons(endPlat.transform, shapes, btnOffsets, templateBtn, palette);
 
-            float[] gateDists = { 65f, 130f, 195f, 260f, 325f, 390f };
+            float[] gateDists = { 56f, 118f, 180f, 242f, 304f, 356f };
             var rows = SetupCoasterGateRows(root.transform, track, gateDists, templateGate);
             var pod = SpawnPod(root.transform, "Capsule_Pod_Fase1", track, cpStart, templatePod, 1, palette);
 
-            // Pod crystal headlight + subterranean cavern glow lights so 3D shape gates shine clearly inside Ch2_IceCavern_Coaster1
-            var headLightGo = new GameObject("Pod_Headlight");
-            headLightGo.transform.SetParent(pod.transform, false);
-            headLightGo.transform.localPosition = new Vector3(0f, 1.35f, 1.45f);
-            headLightGo.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
-            var spot = headLightGo.AddComponent<Light>();
-            spot.type = LightType.Spot;
-            spot.color = new Color(0.55f, 0.94f, 1.0f);
-            spot.range = 42f;
-            spot.spotAngle = 68f;
-            spot.intensity = 14f;
-            spot.shadows = LightShadows.None;
-
-            for (int i = 0; i < 10; i++)
-            {
-                float t = 0.08f + (i / 9f) * 0.84f;
-                Vector3 lp = track.GetPointOnTrack(t, 1f, out _) + Vector3.up * 9.5f;
-                var lGo = new GameObject($"Coaster1_CavernLight_{i + 1}");
-                lGo.transform.SetParent(root.transform, false);
-                lGo.transform.position = lp;
-                var pl = lGo.AddComponent<Light>();
-                pl.type = LightType.Point;
-                pl.color = (i % 2 == 0) ? new Color(0.32f, 0.88f, 1.0f) : new Color(1.0f, 0.72f, 0.34f);
-                pl.range = 38f;
-                pl.intensity = 9.5f;
-                pl.shadows = LightShadows.None;
-            }
-
             var coop = root.AddComponent<CapsuleRideCoopManager>();
             ConfigureCoopManager(coop, pod, rows, shapes.ToList(),
-                new List<BangunRuangType>(),
+                distractors,
                 btnsStart, btnsEnd);
             return (pod, cpStart, cpEnd);
         }
@@ -182,24 +135,31 @@ namespace PolyAndOlly.EditorTools
         {
             var root = new GameObject("Stage_Puzzle_02_CapsuleCoaster");
             var track = SetupTrack(root.transform, "Curved_Capsule_Track_F2", Fase2CoasterWaypoints, new Color(1.0f, 0.72f, 0.24f));
+            InstantiateWoodenTrestleFbx(root.transform, "Coaster2_TrestleBridge", "Ch2_Coaster_Fase2", track, isDualTrack: false, palette);
 
-            var startPlat = CreateStationPlatform(root.transform, "Start_Station_Platform", new Vector3(58f, 0.4f, 1010f + DZ_FASE2), new Vector3(18f, 0.4f, 18f), palette);
-            var endPlat = CreateStationPlatform(root.transform, "End_Station_Platform", new Vector3(60f, 0.4f, 1430f + DZ_FASE2), new Vector3(20f, 0.4f, 18f), palette);
+            // Station Platforms aligned strictly along -X (Yaw -90 deg) matching P_F2_Start (Y=2) & elevated P_F2_End (Y=12)
+            Quaternion rotF2 = Quaternion.Euler(0f, -90f, 0f);
+            var startPlat = CreateStationPlatform(root.transform, "Start_Station_Platform", new Vector3(376f, 2.04f, 502f), rotF2, new Vector3(24f, 0.08f, 24f), palette);
+            var endPlat = CreateStationPlatform(root.transform, "End_Station_Platform", new Vector3(-52f, 12.04f, 502f), rotF2, new Vector3(24f, 0.08f, 24f), palette);
 
-            var cpStart = CreateCheckpoint(startPlat.transform, "Checkpoint_5_Fase2Start", 5, Vector3.zero, new Vector3(-2.5f, 0.4f, -3.5f), new Vector3(2.5f, 0.4f, -3.5f));
-            var cpEnd = CreateCheckpoint(endPlat.transform, "Checkpoint_6_Fase2End", 6, Vector3.zero, new Vector3(-2.5f, 0.4f, 0f), new Vector3(2.5f, 0.4f, 0f));
+            var cpStart = CreateCheckpoint(startPlat.transform, "Checkpoint_5_Fase2Start", 5,
+                new Vector3(0f, 0.1f, -3.0f), new Vector3(-2.6f, 0.4f, -1.5f), new Vector3(2.6f, 0.4f, -1.5f));
+            var cpEnd = CreateCheckpoint(endPlat.transform, "Checkpoint_6_Fase2End", 6,
+                new Vector3(0f, 0.1f, 3.0f), new Vector3(-2.6f, 0.4f, 0f), new Vector3(2.6f, 0.4f, 0f));
 
             var shapes = new[] { BangunRuangType.Bola, BangunRuangType.Kerucut, BangunRuangType.Limas };
-            var btnsStart = SetupStationButtons(startPlat.transform, shapes, new[] { new Vector3(-3.0f, 0f, 0.5f), new Vector3(0f, 0f, 0.5f), new Vector3(3.0f, 0f, 0.5f) }, templateBtn, palette);
-            var btnsEnd = SetupStationButtons(endPlat.transform, shapes, new[] { new Vector3(-3.0f, 0f, 0.5f), new Vector3(0f, 0f, 0.5f), new Vector3(3.0f, 0f, 0.5f) }, templateBtn, palette);
+            var distractors = new List<BangunRuangType> { BangunRuangType.Kubus, BangunRuangType.Balok, BangunRuangType.Tabung, BangunRuangType.Prisma };
+            Vector3[] btnOffsets = { new Vector3(6.2f, 0f, -4.4f), new Vector3(6.2f, 0f, 0f), new Vector3(6.2f, 0f, 4.4f) };
+            var btnsStart = SetupStationButtons(startPlat.transform, shapes, btnOffsets, templateBtn, palette);
+            var btnsEnd = SetupStationButtons(endPlat.transform, shapes, btnOffsets, templateBtn, palette);
 
-            float[] gateDists = { 68f, 136f, 204f, 272f, 340f, 408f };
+            float[] gateDists = { 55f, 115f, 175f, 235f, 295f, 345f };
             var rows = SetupCoasterGateRows(root.transform, track, gateDists, templateGate);
             var pod = SpawnPod(root.transform, "Capsule_Pod_Fase2", track, cpStart, templatePod, 1, palette);
 
             var coop = root.AddComponent<CapsuleRideCoopManager>();
             ConfigureCoopManager(coop, pod, rows, shapes.ToList(),
-                new List<BangunRuangType>(),
+                distractors,
                 btnsStart, btnsEnd);
             return (pod, cpStart, cpEnd);
         }
@@ -208,17 +168,22 @@ namespace PolyAndOlly.EditorTools
             Dictionary<string, Material> palette, GameObject templatePod)
         {
             var root = new GameObject("Stage_Puzzle_03_DualQACoaster");
-            Vector3[] wpsA = Fase3CenterWaypoints.Select(p => p + new Vector3(-5.5f, 0f, 0f)).ToArray();
-            Vector3[] wpsB = Fase3CenterWaypoints.Select(p => p + new Vector3(5.5f, 0f, 0f)).ToArray();
+            Vector3[] wpsA = Fase3CenterWaypoints.Select(p => p + new Vector3(-8.0f, 0f, 0f)).ToArray();
+            Vector3[] wpsB = Fase3CenterWaypoints.Select(p => p + new Vector3(8.0f, 0f, 0f)).ToArray();
 
             var trackA = SetupTrack(root.transform, "Track_Fase3_PlayerA", wpsA, new Color(0.45f, 0.90f, 1.0f));
             var trackB = SetupTrack(root.transform, "Track_Fase3_PlayerB", wpsB, new Color(1.0f, 0.72f, 0.24f));
+            InstantiateWoodenTrestleFbx(root.transform, "Coaster3A_TrestleBridge", "Ch2_Coaster_Fase3_A", trackA, isDualTrack: true, palette);
+            InstantiateWoodenTrestleFbx(root.transform, "Coaster3B_TrestleBridge", "Ch2_Coaster_Fase3_B", trackB, isDualTrack: true, palette);
 
-            var startPlat = CreateStationPlatform(root.transform, "Fase3_Start_Platform", new Vector3(92f, 0.4f, 1760f + DZ_FASE3), new Vector3(24f, 0.4f, 18f), palette);
-            var finalPlat = CreateStationPlatform(root.transform, "Final_Station_Platform", new Vector3(92f, 1.4f, 2330f + DZ_FASE3), new Vector3(24f, 0.4f, 22f), palette);
+            // Stations aligned strictly along +Z (Yaw 0 deg) matching P_F3_Start & P_F3_End
+            var startPlat = CreateStationPlatform(root.transform, "Fase3_Start_Platform", new Vector3(96f, 24.04f, 942f), Quaternion.identity, new Vector3(30f, 0.08f, 32f), palette);
+            var finalPlat = CreateStationPlatform(root.transform, "Final_Station_Platform", new Vector3(96f, 18.04f, 1432f), Quaternion.identity, new Vector3(30f, 0.08f, 22f), palette);
 
-            var cpStart = CreateCheckpoint(startPlat.transform, "Checkpoint_8_Fase3Start", 8, Vector3.zero, new Vector3(-3.0f, 0.4f, -3.5f), new Vector3(3.0f, 0.4f, -3.5f));
-            var cpEnd = CreateCheckpoint(finalPlat.transform, "Checkpoint_9_Fase3End", 9, new Vector3(0f, 0.4f, 2f), new Vector3(-3.0f, 0.4f, -2f), new Vector3(3.0f, 0.4f, -2f));
+            var cpStart = CreateCheckpoint(startPlat.transform, "Checkpoint_8_Fase3Start", 8,
+                new Vector3(0f, 0.1f, -3.5f), new Vector3(-3.0f, 0.4f, -3.5f), new Vector3(3.0f, 0.4f, -3.5f));
+            var cpEnd = CreateCheckpoint(finalPlat.transform, "Checkpoint_9_Fase3End", 9,
+                new Vector3(0f, 0.1f, 2f), new Vector3(-3.0f, 0.4f, -2f), new Vector3(3.0f, 0.4f, -2f));
 
             var podA = SpawnPod(root.transform, "Capsule_Pod_Fase3_A", trackA, cpStart, templatePod, 1, palette);
             var podB = SpawnPod(root.transform, "Capsule_Pod_Fase3_B", trackB, cpStart, templatePod, 1, palette);
@@ -226,7 +191,7 @@ namespace PolyAndOlly.EditorTools
             LinkPartnerPods(podA, podB);
             LinkPartnerPods(podB, podA);
 
-            float[] qaDists = { 74f, 148f, 222f, 296f, 370f, 444f, 518f, 592f };
+            float[] qaDists = { 54f, 108f, 162f, 216f, 270f, 324f, 378f, 424f };
             float lenA = Mathf.Max(1f, trackA.TotalLength);
             var qaRows = new List<Fase2RowConfig>();
 
@@ -302,11 +267,11 @@ namespace PolyAndOlly.EditorTools
             if (studyPrefab == null) studyPrefab = Chapter2RevisiStudyAndSinglePodSetup.CreateOrUpdateStudyCirclePrefab();
 
             AttachStudyCircleToPhase(cpFase1Start.transform.parent, studyPrefab, "PhaseStudyCircle_Fase1",
-                new Vector3(18f, 0.52f, 272.2f + DZ_FASE1), 0, "Materi_Fase1", "MATERI BANGUN RUANG: KUBUS, BALOK, TABUNG", s1, podFase1);
+                new Vector3(153.5f, 4.12f, 190f), 0, "Materi_Fase1", "MATERI BANGUN RUANG: KUBUS, BALOK, TABUNG", s1, podFase1);
             AttachStudyCircleToPhase(cpFase2Start.transform.parent, studyPrefab, "PhaseStudyCircle_Fase2",
-                new Vector3(58f, 0.48f, 1346.8f), 1, "Materi_Fase2", "MATERI BANGUN RUANG: BOLA, KERUCUT, LIMAS SEGI EMPAT", s2, podFase2);
+                new Vector3(384.5f, 2.12f, 502f), 1, "Materi_Fase2", "MATERI BANGUN RUANG: BOLA, KERUCUT, LIMAS SEGI EMPAT", s2, podFase2);
             AttachStudyCircleToPhase(cpFase3Start.transform.parent, studyPrefab, "PhaseStudyCircle_Fase3",
-                new Vector3(92f, 0.45f, 1755.5f + DZ_FASE3), 2, "Materi_Fase3", "EVALUASI MATERI BANGUN RUANG", s2, pod3A, pod3B);
+                new Vector3(96f, 24.12f, 932f), 2, "Materi_Fase3", "EVALUASI MATERI BANGUN RUANG", s2, pod3A, pod3B);
         }
 
         private static void AttachStudyCircleToPhase(
@@ -383,18 +348,169 @@ namespace PolyAndOlly.EditorTools
             return track;
         }
 
-        private static GameObject CreateStationPlatform(Transform parent, string name, Vector3 pos, Vector3 scale, Dictionary<string, Material> palette)
+        private static GameObject CreateStationPlatform(Transform parent, string name, Vector3 pos, Quaternion rot, Vector3 scale, Dictionary<string, Material> palette)
         {
             var plat = new GameObject(name);
             plat.transform.SetParent(parent, false);
             plat.transform.position = pos;
+            plat.transform.rotation = rot;
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Platform_Floor";
             floor.transform.SetParent(plat.transform, false);
             floor.transform.localPosition = new Vector3(0f, -scale.y * 0.5f, 0f);
             floor.transform.localScale = scale;
-            floor.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_WinterWood"];
+            floor.GetComponent<Renderer>().sharedMaterial = palette["Mat_Ch2_Solid_CoasterDeckLight"];
             return plat;
+        }
+
+        private static void InstantiateWoodenTrestleFbx(
+            Transform parent, string instanceName, string fbxBaseName, CurvedPathTrack track, bool isDualTrack, Dictionary<string, Material> palette)
+        {
+            const string OrthoDir = "Assets/TearawaySnowKit/Models/Orthogonal";
+            var bridgeAsset = AssetDatabase.LoadAssetAtPath<GameObject>($"{OrthoDir}/{fbxBaseName}.fbx");
+            if (bridgeAsset == null)
+            {
+                BuildStraightTrestleBridge(parent, instanceName, track, isDualTrack, palette);
+                return;
+            }
+
+            var root = new GameObject(instanceName).transform;
+            root.SetParent(parent, false);
+
+            var bridgeGo = (GameObject)PrefabUtility.InstantiatePrefab(bridgeAsset, root);
+            bridgeGo.name = fbxBaseName;
+            bridgeGo.transform.position = Vector3.zero;
+            bridgeGo.transform.rotation = Quaternion.identity;
+            Chapter2SnowObstaclesTool.RemapMaterials(bridgeGo, palette);
+            foreach (var col in bridgeGo.GetComponentsInChildren<Collider>(true))
+                UnityEngine.Object.DestroyImmediate(col);
+
+            var pylonAsset = AssetDatabase.LoadAssetAtPath<GameObject>($"{OrthoDir}/{fbxBaseName}_Pylons.fbx");
+            if (pylonAsset != null)
+            {
+                var pylonGo = (GameObject)PrefabUtility.InstantiatePrefab(pylonAsset, root);
+                pylonGo.name = $"{fbxBaseName}_Pylons";
+                pylonGo.transform.position = Vector3.zero;
+                pylonGo.transform.rotation = Quaternion.identity;
+                Chapter2SnowObstaclesTool.RemapMaterials(pylonGo, palette);
+                foreach (var col in pylonGo.GetComponentsInChildren<Collider>(true))
+                    UnityEngine.Object.DestroyImmediate(col);
+            }
+        }
+
+        private static void BuildStraightTrestleBridge(
+            Transform parent, string bridgeName, CurvedPathTrack track, bool isDualTrack, Dictionary<string, Material> palette)
+        {
+            if (track == null || track.TotalLength < 5f) return;
+            var root = new GameObject(bridgeName).transform;
+            root.SetParent(parent, false);
+
+            Material deckA = palette.TryGetValue("Mat_Ch2_Solid_CoasterDeckLight", out var da) ? da : null;
+            Material deckB = palette.TryGetValue("Mat_Ch2_Solid_CoasterDeckDark", out var db) ? db : deckA;
+            Material timber = palette.TryGetValue("Mat_Ch2_Solid_CoasterTimber", out var tm) ? tm : deckA;
+            Material timberDark = palette.TryGetValue("Mat_Ch2_Solid_CoasterTimberDark", out var tmd) ? tmd : timber;
+            Material railBlue = palette.TryGetValue("Mat_Ch2_Solid_RailBlue", out var rb) ? rb : timber;
+            Material railGreen = palette.TryGetValue("Mat_Ch2_Solid_RailGreen", out var rg) ? rg : timber;
+            Material railRed = palette.TryGetValue("Mat_Ch2_Solid_RailRed", out var rr) ? rr : timber;
+
+            float halfDeckW = isDualTrack ? 4.4f : 5.2f;
+            float totalLen = track.TotalLength;
+            int plankCount = Mathf.Max(20, Mathf.RoundToInt(totalLen / 3.2f));
+            float stepLen = totalLen / plankCount;
+
+            for (int i = 0; i < plankCount; i++)
+            {
+                float t0 = (float)i / plankCount;
+                float t1 = (float)(i + 1) / plankCount;
+                float tmVal = (t0 + t1) * 0.5f;
+                Vector3 p0 = track.GetPointOnTrack(t0, 1, out _);
+                Vector3 p1 = track.GetPointOnTrack(t1, 1, out _);
+                Vector3 pm = track.GetPointOnTrack(tmVal, 1, out Vector3 fwd);
+                Vector3 segVec = (p1 - p0);
+                float segDist = Mathf.Max(0.2f, segVec.magnitude);
+                Quaternion segRot = Quaternion.LookRotation(segVec.normalized, Vector3.up);
+                Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
+
+                // Deck plank (alternating light/dark solid wood slats)
+                var plank = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                plank.name = $"DeckPlank_{i}";
+                plank.transform.SetParent(root, false);
+                plank.transform.position = pm + Vector3.up * -0.18f;
+                plank.transform.rotation = segRot;
+                plank.transform.localScale = new Vector3(halfDeckW * 2f, 0.28f, segDist * 0.96f);
+                plank.GetComponent<Renderer>().sharedMaterial = (i % 2 == 0) ? deckA : deckB;
+                UnityEngine.Object.DestroyImmediate(plank.GetComponent<Collider>());
+
+                // Side wooden safety stringers
+                foreach (float sx in new[] { -halfDeckW + 0.18f, halfDeckW - 0.18f })
+                {
+                    var curb = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    curb.name = $"Curb_{i}";
+                    curb.transform.SetParent(root, false);
+                    curb.transform.position = pm + right * sx + Vector3.up * 0.16f;
+                    curb.transform.rotation = segRot;
+                    curb.transform.localScale = new Vector3(0.30f, 0.42f, segDist * 1.02f);
+                    curb.GetComponent<Renderer>().sharedMaterial = timber;
+                    UnityEngine.Object.DestroyImmediate(curb.GetComponent<Collider>());
+                }
+
+                // Track rails on deck
+                if (isDualTrack)
+                {
+                    foreach (float rx in new[] { -0.95f, 0.95f })
+                    {
+                        var rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        rail.name = $"DualRail_{i}";
+                        rail.transform.SetParent(root, false);
+                        rail.transform.position = pm + right * rx + Vector3.up * 0.05f;
+                        rail.transform.rotation = segRot;
+                        rail.transform.localScale = new Vector3(0.18f, 0.12f, segDist * 1.02f);
+                        rail.GetComponent<Renderer>().sharedMaterial = railBlue;
+                        UnityEngine.Object.DestroyImmediate(rail.GetComponent<Collider>());
+                    }
+                }
+                else
+                {
+                    Material[] laneMats = { railBlue, railGreen, railRed };
+                    for (int lane = 0; lane < 3; lane++)
+                    {
+                        float lx = (lane - 1) * 2.5f;
+                        var rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        rail.name = $"LaneRail_{lane}_{i}";
+                        rail.transform.SetParent(root, false);
+                        rail.transform.position = pm + right * lx + Vector3.up * 0.05f;
+                        rail.transform.rotation = segRot;
+                        rail.transform.localScale = new Vector3(0.28f, 0.12f, segDist * 1.02f);
+                        rail.GetComponent<Renderer>().sharedMaterial = laneMats[lane];
+                        UnityEngine.Object.DestroyImmediate(rail.GetComponent<Collider>());
+                    }
+                }
+
+                // Trestle pylon bent every ~24m descending solidly to chasm floor (-68m)
+                if (i % Mathf.Max(4, Mathf.RoundToInt(24f / Mathf.Max(0.5f, stepLen))) == 2)
+                {
+                    float h = pm.y - (-68.0f);
+                    foreach (float px in new[] { -halfDeckW * 0.72f, halfDeckW * 0.72f })
+                    {
+                        var post = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        post.name = $"PylonPost_{i}";
+                        post.transform.SetParent(root, false);
+                        post.transform.position = new Vector3(pm.x + right.x * px, -68.0f + h * 0.5f, pm.z + right.z * px);
+                        post.transform.localScale = new Vector3(0.75f, h, 0.75f);
+                        post.GetComponent<Renderer>().sharedMaterial = timberDark;
+                        UnityEngine.Object.DestroyImmediate(post.GetComponent<Collider>());
+                    }
+
+                    var capBeam = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    capBeam.name = $"PylonCap_{i}";
+                    capBeam.transform.SetParent(root, false);
+                    capBeam.transform.position = pm + Vector3.up * -0.58f;
+                    capBeam.transform.rotation = Quaternion.LookRotation(fwd, Vector3.up);
+                    capBeam.transform.localScale = new Vector3(halfDeckW * 1.92f, 0.55f, 0.85f);
+                    capBeam.GetComponent<Renderer>().sharedMaterial = timber;
+                    UnityEngine.Object.DestroyImmediate(capBeam.GetComponent<Collider>());
+                }
+            }
         }
 
         private static SimpleCheckpoint CreateCheckpoint(Transform parent, string name, int index, Vector3 localPos, Vector3 p1Pos, Vector3 p2Pos)
@@ -438,6 +554,8 @@ namespace PolyAndOlly.EditorTools
             so.FindProperty("stationCheckpoint").objectReferenceValue = cp;
             so.FindProperty("initialStartLane").intValue = lane;
             so.FindProperty("allowManualDismount").boolValue = false;
+            var hideProp = so.FindProperty("hideRiderVisuals");
+            if (hideProp != null) hideProp.boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
             pod.InitialStartLane = lane;
             pod.AllowManualDismount = false;
@@ -498,10 +616,12 @@ namespace PolyAndOlly.EditorTools
             var seat = pod.transform.Find("SeatPoint");
             if (seat != null)
             {
-                seat.localPosition = new Vector3(0f, 0.42f, -0.05f);
+                seat.localPosition = new Vector3(0f, 0.58f, -0.05f);
                 seat.localRotation = Quaternion.identity;
                 var pso = new SerializedObject(pod);
                 pso.FindProperty("seatPoint").objectReferenceValue = seat;
+                var hideProp = pso.FindProperty("hideRiderVisuals");
+                if (hideProp != null) hideProp.boolValue = false;
                 pso.ApplyModifiedPropertiesWithoutUndo();
             }
 
@@ -611,8 +731,29 @@ namespace PolyAndOlly.EditorTools
             so.FindProperty("pod1").objectReferenceValue = pod1;
             so.FindProperty("pod2").objectReferenceValue = null;
             so.FindProperty("useRandomizedGateRows").boolValue = true;
-            so.FindProperty("restrictAllLanesToAllowedShapes").boolValue = true;
+            so.FindProperty("restrictAllLanesToAllowedShapes").boolValue = false;
             so.FindProperty("useDynamicLists").boolValue = true;
+
+            var catProp = so.FindProperty("shapeVisualCatalog");
+            if (catProp != null)
+            {
+                catProp.ClearArray();
+                int idxCat = 0;
+                foreach (BangunRuangType bt in new[]
+                {
+                    BangunRuangType.Kubus, BangunRuangType.Balok, BangunRuangType.Tabung,
+                    BangunRuangType.Bola, BangunRuangType.Kerucut, BangunRuangType.Limas, BangunRuangType.Prisma
+                })
+                {
+                    var pf = AssetDatabase.LoadAssetAtPath<GameObject>(BangunRuangMetadata.GetFbxAssetPath(bt));
+                    if (pf == null) continue;
+                    catProp.InsertArrayElementAtIndex(idxCat);
+                    var el = catProp.GetArrayElementAtIndex(idxCat);
+                    el.FindPropertyRelative("shapeType").enumValueIndex = (int)bt;
+                    el.FindPropertyRelative("prefab").objectReferenceValue = pf;
+                    idxCat++;
+                }
+            }
 
             void SetEnumList(string propName, List<BangunRuangType> items)
             {
@@ -738,7 +879,7 @@ namespace PolyAndOlly.EditorTools
             var oldMf = panel.GetComponent<MeshFilter>();
             var oldMr = panel.GetComponent<MeshRenderer>();
             bool wasLegacyCube = (oldMf != null || oldMr != null);
-            if (wasLegacyCube)
+            if (wasLegacyCube || panel.transform.childCount == 0)
             {
                 panel.transform.localPosition = new Vector3(0f, 1.30f, 0f);
                 panel.transform.localRotation = Quaternion.identity;
@@ -747,7 +888,7 @@ namespace PolyAndOlly.EditorTools
                 if (oldMr != null) UnityEngine.Object.DestroyImmediate(oldMr);
             }
 
-            var box = panel.GetComponent<BoxCollider>() ?? panel.AddComponent<BoxCollider>();
+            var box = Chapter2SnowObstaclesTool.GetOrAdd<BoxCollider>(panel);
             box.isTrigger = true;
             box.center = Vector3.zero;
             box.size = new Vector3(7.6f, 2.6f, 1.1f);
@@ -782,7 +923,7 @@ namespace PolyAndOlly.EditorTools
             fracturedRoot.transform.localRotation = shLocalRot;
             fracturedRoot.transform.localScale = shLocalScale;
 
-            var ctrl = panel.GetComponent<IceBoulderFractureController>() ?? panel.AddComponent<IceBoulderFractureController>();
+            var ctrl = Chapter2SnowObstaclesTool.GetOrAdd<IceBoulderFractureController>(panel);
             ctrl.Configure(intactVisual, fracturedRoot);
             ctrl.SetCrackTiming(0.02f, 0.06f);
 
@@ -793,7 +934,7 @@ namespace PolyAndOlly.EditorTools
             txtGO.transform.localRotation = Quaternion.identity;
             txtGO.transform.localScale = Vector3.one;
 
-            var tmp = txtGO.GetComponent<TextMeshPro>() ?? txtGO.AddComponent<TextMeshPro>();
+            var tmp = Chapter2SnowObstaclesTool.GetOrAdd<TextMeshPro>(txtGO);
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.fontStyle = FontStyles.Bold;
             tmp.color = Color.white;

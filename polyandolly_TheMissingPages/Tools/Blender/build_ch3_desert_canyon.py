@@ -24,7 +24,7 @@ import build_ch3_canyon_props as canyon_props
 
 PROJECT_ROOT = os.path.abspath(os.path.join(_BLENDER_DIR, "..", ".."))
 BLEND_PATH = os.path.join(PROJECT_ROOT, "Tools", "Blender", "ch3_desert_canyon_kit.blend")
-RENDER_DIR = r"C:\Users\T\.gemini\antigravity\brain\d0f784cc-f5c5-44f0-afa5-2595eac1f67e"
+RENDER_DIR = r"C:\Users\kurai\.gemini\antigravity\brain\2faaa39e-0e3b-4a90-bae8-031a5d1f84ed"
 
 WORLD_FLOOR_Z = -68.0
 SKIRT_DEPTH = 72.0  # fallback nominal depth (all cliffs now plunge down to WORLD_FLOOR_Z!)
@@ -143,6 +143,17 @@ def finalize(bm, name, mat_list, col, parent=None, recalc=True):
     col.objects.link(obj)
     if parent is not None:
         obj.parent = parent
+    return obj
+
+
+def finalize_centered(bm, name, mat_list, col, origin_world, parent=None, recalc=True):
+    ox, oy, oz = origin_world
+    for v in bm.verts:
+        v.co.x -= ox
+        v.co.y -= oy
+        v.co.z -= oz
+    obj = finalize(bm, name, mat_list, col, parent=parent, recalc=recalc)
+    obj.location = (ox, oy, oz)
     return obj
 
 
@@ -742,8 +753,9 @@ def add_deck_step_stack(bm, centers, half_ws, fwd_xy, right_xy, yaw, start_plaza
 LIP_ABUTMENTS = {}
 
 
-def build_chunk_mesh(name, segments, plazas, mats, col, parent, rng, all_plazas=None, hump_map=None, stepped_set=None, pad_map=None, gallery_indices=None):
-    bm = bmesh.new()
+def build_chunk_mesh(name, segments, plazas, mats, col, parent, rng, all_plazas=None, hump_map=None, stepped_set=None, pad_map=None, gallery_indices=None, plaza_names=None):
+    chunk_root = create_empty(name, col)
+    chunk_root.parent = parent
     mat_list = [
         mats["sandstone_light"],   # 0: arid top
         mats["terracotta"],        # 1: upper cliff strata
@@ -758,23 +770,32 @@ def build_chunk_mesh(name, segments, plazas, mats, col, parent, rng, all_plazas=
     pad_map = pad_map or {}
     gallery_indices = gallery_indices or set()
     for idx, (p0, p1, hw) in enumerate(segments):
-        tag = f"{name}_S{idx}"
+        seg_bm = bmesh.new()
+        tag = f"{name}_Seg{idx}"
         add_cliff_ribbon(
-            bm, p0, p1, hw, rng, mat_list,
+            seg_bm, p0, p1, hw, rng, mat_list,
             all_plazas=all_plazas,
             humps=hump_map.get(idx),
             stepped_descent=(idx in stepped_set),
             seg_tag=tag,
             walkable_pads=pad_map.get(idx),
         )
+        cx = 0.5 * (p0[0] + p1[0])
+        cy = 0.5 * (p0[1] + p1[1])
+        cz = 0.5 * (p0[2] + p1[2])
+        finalize_centered(seg_bm, tag, mat_list, col, (cx, cy, cz), parent=chunk_root)
+
     for pidx, (c_xyz, rx, ry) in enumerate(plazas):
+        pl_bm = bmesh.new()
         is_hoodoo = (max(rx, ry) <= 6.2)
-        add_cliff_plaza(bm, c_xyz, rx, ry, rng=rng, is_hoodoo=is_hoodoo)
+        add_cliff_plaza(pl_bm, c_xyz, rx, ry, rng=rng, is_hoodoo=is_hoodoo)
         if pidx in gallery_indices:
-            add_arena_gallery_rim(bm, c_xyz, rx, ry, rng)
+            add_arena_gallery_rim(pl_bm, c_xyz, rx, ry, rng)
         else:
-            add_corner_rock_stack(bm, c_xyz, rx, ry, rng, is_hoodoo=is_hoodoo)
-    return finalize(bm, name, mat_list, col, parent=parent)
+            add_corner_rock_stack(pl_bm, c_xyz, rx, ry, rng, is_hoodoo=is_hoodoo)
+        p_name = plaza_names[pidx] if (plaza_names and pidx < len(plaza_names)) else f"{name}_Plaza{pidx}"
+        finalize_centered(pl_bm, p_name, mat_list, col, c_xyz, parent=chunk_root)
+    return chunk_root
 
 
 # ==============================================================================
@@ -862,14 +883,14 @@ ADV2_HUMPS = {
 ADV2_PADS = {}
 
 FASE3_PLAZAS = [
-    ((66, 986, 42.0), 28.0, 70.0),   # Grand Citadel Plateau (X=38..94, Y=916..1056, +16/+214 shift)
+    ((66, 957.0, 42.0), 28.0, 41.0),   # South Workspace Plaza (Y=916..998.0) -> 8.4m Jurang 1 (998.0..1006.4)
+    ((66, 1015.0, 42.0), 14.5, 8.6),   # Isolated Castle Island between 2 Chasms (Y=1006.4..1023.6) -> 8.4m Jurang 2 (1023.6..1032.0)
 ]
 FASE3_GALLERY = {0}
 
 ADV3_SEGMENTS = [
-    # 90m Twin Shockwave (1084/1112) -> G1 (66,1156) -> W1 Hoodoos (44,22) -> 44m ridge (-2..-46) -> QS Corner (-56,1156) -> QS (1166..1182)
-    # -> HubA (-56,1214) -> W2 ZigZag Hoodoos -> HubB (-56,1288) -> Mirage (-45..-29) -> S3 (-29..-9) -> W3 Hoodoo (4,1312) -> Victory (0,1356)!
-    ((66, 1056, 42.0),  (66, 1146, 42.5),  6.8),
+    # Castle exit drawbridge lands at Y=1032.0 -> 1146 -> Corner G1 -> ...
+    ((66, 1032.0, 42.0),  (66, 1146, 42.5),  6.8),
     ((-2, 1156, 45.2),  (-46, 1156, 46.0), 6.4),
     ((-56, 1182, 47.8), (-56, 1204, 48.0), 6.6),
     ((-29, 1288, 51.2), (-9, 1288, 51.8),  6.6),
@@ -1094,7 +1115,10 @@ def _add_faceted_crag_mesa(bm, center, size, mat_idx, taper_top, yaw, seed_rng, 
 
 
 def build_distant_mesas(col, mats, parent, rng):
-    bm = bmesh.new()
+    mesas_root = create_empty("Ch3_DistantMesas_Ring", col)
+    mesas_root.parent = parent
+    mesa_mats = [mats["mesa_far"], mats["terracotta_dark"], mats["moss_stone"]]
+    mesa_idx = 1
     for y_pos in range(-170, 1500, 108):
         cx = _route_center_x(y_pos)
         for side in (-1.0, 1.0):
@@ -1106,20 +1130,25 @@ def build_distant_mesas(col, mats, parent, rng):
             mh = rng.uniform(86.0, 184.0)
             yaw = rng.uniform(-0.32, 0.32)
             base_z = -80.0
-            # Lower terraced faceted rock plinth solidly rooted below canyon floor (-80m)
-            _add_faceted_crag_mesa(bm, (mx, y_pos, base_z + mh * 0.34), (mw * 1.38, md * 1.38, mh * 0.68), 0, 0.86, yaw, rng, cuts=2, disp_xy=0.11, disp_z=0.03)
-            # Sculpted crag peak deeply seated inside plinth (zero overhang / mushroom silhouettes!)
+            m_bm = bmesh.new()
+            _add_faceted_crag_mesa(m_bm, (mx, y_pos, base_z + mh * 0.34), (mw * 1.38, md * 1.38, mh * 0.68), 0, 0.86, yaw, rng, cuts=2, disp_xy=0.11, disp_z=0.03)
             crown_mat = 0 if rng.random() < 0.72 else 1
-            _add_faceted_crag_mesa(bm, (mx + rng.uniform(-2, 2), y_pos, base_z + mh * 0.64), (mw * 0.78, md * 0.78, mh * 0.56), crown_mat, 0.64, yaw * 0.6, rng, cuts=2, disp_xy=0.14, disp_z=0.06)
+            _add_faceted_crag_mesa(m_bm, (mx + rng.uniform(-2, 2), y_pos, base_z + mh * 0.64), (mw * 0.78, md * 0.78, mh * 0.56), crown_mat, 0.64, yaw * 0.6, rng, cuts=2, disp_xy=0.14, disp_z=0.06)
             if y_pos > 1180:
-                _add_faceted_crag_mesa(bm, (mx, y_pos, base_z + mh * 0.90 + 0.8), (mw * 0.56, md * 0.56, 3.0), 2, 0.88, yaw * 0.6, rng, cuts=1, disp_xy=0.08, disp_z=0.03)
-            # Broadly grounded canyon rock buttress spires plunging straight into floor (-82m!)
+                _add_faceted_crag_mesa(m_bm, (mx, y_pos, base_z + mh * 0.90 + 0.8), (mw * 0.56, md * 0.56, 3.0), 2, 0.88, yaw * 0.6, rng, cuts=1, disp_xy=0.08, disp_z=0.03)
+            finalize_centered(m_bm, f"Ch3_Mesa_{mesa_idx:02d}", mesa_mats, col, (mx, y_pos, base_z + mh * 0.45), parent=mesas_root)
+            mesa_idx += 1
+
             if rng.random() < 0.80:
                 bw = rng.uniform(18.0, 28.0)
                 bx = (min(-112.0, cx - rng.uniform(96.0, 128.0)) if side < 0 else max(124.0, cx + rng.uniform(96.0, 128.0)))
                 bh = rng.uniform(68.0, 102.0)
-                _add_faceted_crag_mesa(bm, (bx, y_pos + rng.uniform(-34, 34), -82.0 + bh * 0.5), (bw, rng.uniform(18, 28), bh), 0, 0.56, rng.uniform(-0.35, 0.35), rng, cuts=2, disp_xy=0.11, disp_z=0.05)
-    return finalize(bm, "Ch3_DistantMesas_Ring", [mats["mesa_far"], mats["terracotta_dark"], mats["moss_stone"]], col, parent=parent)
+                bz_y = y_pos + rng.uniform(-34, 34)
+                b_bm = bmesh.new()
+                _add_faceted_crag_mesa(b_bm, (bx, bz_y, -82.0 + bh * 0.5), (bw, rng.uniform(18, 28), bh), 0, 0.56, rng.uniform(-0.35, 0.35), rng, cuts=2, disp_xy=0.11, disp_z=0.05)
+                finalize_centered(b_bm, f"Ch3_MesaSpire_{mesa_idx:02d}", mesa_mats, col, (bx, bz_y, -82.0 + bh * 0.5), parent=mesas_root)
+                mesa_idx += 1
+    return mesas_root
 
 
 def run_self_audit(col_land):
@@ -1149,7 +1178,7 @@ def run_self_audit(col_land):
     mesa_in_route = 0
     gorge_core_max_z = -999.0
     for o in meshes:
-        if o.name == "Ch3_DistantMesas_Ring":
+        if o.name.startswith("Ch3_Mesa_"):
             for v in o.data.vertices:
                 wv = o.matrix_world @ v.co
                 if wv.length < 30.0:
@@ -1217,6 +1246,7 @@ def render_previews():
     shoot("ch3_stack_adv1_pads.png", (-96, 178, 34), (-56, 214, 15.6))
     shoot("ch3_stack_adv2_wind100m.png", (-68, 548, 66), (26, 620, 28.0))
     shoot("ch3_stack_adv3_victory.png", (-112, 1218, 86), (-8, 1326, 52.0))
+    shoot("ch3_fase3_dual_chasm_preview.png", (108, 976, 66), (66, 1015, 42.0))
 
 
 def main():
@@ -1243,7 +1273,8 @@ def main():
     build_chunk_mesh("Ch3_Terrain_Adv2", ADV2_SEGMENTS, ADV2_PLAZAS, mats, col_land, root_env, rng,
                      all_plazas=all_plazas, hump_map=ADV2_HUMPS, pad_map=ADV2_PADS)
     build_chunk_mesh("Ch3_Arena_Fase3", [], FASE3_PLAZAS, mats, col_land, root_env, rng,
-                     all_plazas=all_plazas, gallery_indices=FASE3_GALLERY)
+                     all_plazas=all_plazas, gallery_indices=FASE3_GALLERY,
+                     plaza_names=["Ch3_Arena_Fase3_SouthPlaza", "Ch3_Arena_Fase3_CastleIsland"])
     build_chunk_mesh("Ch3_Terrain_Adv3", ADV3_SEGMENTS, ADV3_PLAZAS, mats, col_land, root_env, rng,
                      all_plazas=all_plazas, hump_map=ADV3_HUMPS, pad_map=ADV3_PADS, gallery_indices=ADV3_GALLERY)
     build_oasis_water_pockets(col_land, mats, root_env)
@@ -1253,6 +1284,7 @@ def main():
     # Showcase kit props
     canyon_props.build_all_showcase_props(col_kit, mats, helpers)
 
+    bpy.context.view_layer.update()
     run_self_audit(col_land)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
     print(f"[SAVE] Saved master kit to {BLEND_PATH}")

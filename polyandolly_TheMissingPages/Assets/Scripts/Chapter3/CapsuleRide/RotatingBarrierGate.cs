@@ -30,8 +30,9 @@ namespace Chapter3.CapsuleRide
         [SerializeField] private Collider barrierCollider; // Solid physical blocker
         [SerializeField] private Collider hazardTrigger; // Deadly hazard trigger
         [SerializeField] private Transform gatePanel; // Visual penutup gerbang
-        [SerializeField] private float openAngle = 90f; // Rotasi ke atas (local Z-axis)
-        [SerializeField] private float rotateSpeed = 6f;
+        [SerializeField] private bool useTopHingeDoor = false; // True untuk pintu gantung Gate2 (rotasi -90° sumbu X kebelakang)
+        [SerializeField] private float openAngle = 90f; // Rotasi terbuka (sumbu Z untuk palang lama, atau -X untuk pintu gantung)
+        [SerializeField] private float rotateSpeed = 8f;
 
         [Header("Visual Indicators & Appearance")]
         [SerializeField] private Renderer barrierRenderer;
@@ -62,13 +63,25 @@ namespace Chapter3.CapsuleRide
             bangunRuangType = type;
         }
 
-        public void ConfigureRuntimeShape(BangunRuangType newShape, int newLane, bool isStaticLocked)
+        public void ConfigureDoorHinge(bool topHinge, float swingAngle = 90f, float speed = 8.5f)
+        {
+            useTopHingeDoor = topHinge;
+            openAngle = swingAngle;
+            rotateSpeed = speed;
+            _closedRot = Quaternion.identity;
+            _openRot = useTopHingeDoor ? Quaternion.Euler(-Mathf.Abs(openAngle), 0f, 0f) : Quaternion.Euler(0f, 0f, openAngle);
+        }
+
+        public void ConfigureRuntimeShape(BangunRuangType newShape, int newLane, bool isStaticLocked, GameObject runtimePrefabOverride = null)
         {
             useBangunRuang = true;
             bangunRuangType = newShape;
             onLane = newLane;
             isStaticLockedGate = isStaticLocked;
-            shapeColor = isStaticLocked ? new Color(0.75f, 0.15f, 0.18f, 1.0f) : BangunRuangMetadata.GetTemplateColor(newShape);
+            // Warna bangun ruang selalu menampilkan identitas bentuknya (di Gate2 papan kayu tetap alami, solid-color bentuk jadi pembeda)
+            shapeColor = useTopHingeDoor
+                ? BangunRuangMetadata.GetTemplateColor(newShape)
+                : (isStaticLocked ? new Color(0.75f, 0.15f, 0.18f, 1.0f) : BangunRuangMetadata.GetTemplateColor(newShape));
 
             if (barrierArm == null)
             {
@@ -83,20 +96,29 @@ namespace Chapter3.CapsuleRide
                 Transform existingModel = barrierArm.Find("Model_BangunRuang");
                 if (existingModel != null)
                 {
+                    existingModel.name = "__OldModel_Destroy";
+                    existingModel.SetParent(null, false);
                     if (Application.isPlaying) Destroy(existingModel.gameObject);
                     else DestroyImmediate(existingModel.gameObject);
                 }
 
+                GameObject fbxAsset = runtimePrefabOverride;
 #if UNITY_EDITOR
-                string fbxPath = BangunRuangMetadata.GetFbxAssetPath(newShape);
-                GameObject fbxAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+                if (fbxAsset == null)
+                {
+                    string fbxPath = BangunRuangMetadata.GetFbxAssetPath(newShape);
+                    fbxAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+                }
+#endif
                 if (fbxAsset != null)
                 {
                     GameObject modelGO = Instantiate(fbxAsset, barrierArm);
                     modelGO.name = "Model_BangunRuang";
-                    modelGO.transform.localPosition = new Vector3(1.35f, -1.05f, 0f);
+                    modelGO.transform.localPosition = useTopHingeDoor
+                        ? new Vector3(0f, -1.55f, 0f)
+                        : new Vector3(1.35f, -1.05f, 0f);
                     modelGO.transform.localRotation = BangunRuangMetadata.GetDefaultLocalRotation(newShape);
-                    modelGO.transform.localScale = BangunRuangMetadata.GetDefaultLocalScale(newShape);
+                    modelGO.transform.localScale = BangunRuangMetadata.GetDefaultLocalScale(newShape) * (useTopHingeDoor ? 0.92f : 1.0f);
 
                     var waveAnim = modelGO.AddComponent<BangunRuangWaveFloat>();
                     waveAnim.LaneIndex = newLane;
@@ -108,7 +130,6 @@ namespace Chapter3.CapsuleRide
                         else DestroyImmediate(c);
                     }
                 }
-#endif
             }
 
             SetupVisualAppearance();
@@ -127,9 +148,11 @@ namespace Chapter3.CapsuleRide
                 barrierArm = transform.Find("Gate_Arm") ?? transform.Find("Arm_Pivot");
             }
 
-            // Pastikan rotasi tertutup dan terbuka murni mengikuti rotasi local gerbang (localRotation identity -> local Z openAngle)
+            // Pastikan rotasi tertutup dan terbuka mengikuti tipe engsel (top-hinge pintu Gate2 berayun -90° sumbu X kebelakang)
             _closedRot = Quaternion.identity;
-            _openRot = Quaternion.Euler(0f, 0f, openAngle);
+            _openRot = useTopHingeDoor
+                ? Quaternion.Euler(-Mathf.Abs(openAngle), 0f, 0f)
+                : Quaternion.Euler(0f, 0f, openAngle);
 
             if (barrierArm != null)
             {
@@ -184,13 +207,13 @@ namespace Chapter3.CapsuleRide
                 shapeColor = ShapePressureButton.GetDefaultShapeColor(requiredShape);
             }
 
-            if (barrierArm != null && barrierRenderer == null)
+            if (barrierArm != null && barrierRenderer == null && !useTopHingeDoor)
             {
                 Transform panelTr = barrierArm.Find("Gate_Panel") ?? barrierArm.Find("Barrier_Arm_Visual");
                 if (panelTr != null) barrierRenderer = panelTr.GetComponent<Renderer>();
             }
 
-            if (barrierRenderer != null && _runtimeArmMat == null)
+            if (barrierRenderer != null && _runtimeArmMat == null && !useTopHingeDoor)
             {
                 Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
                 _runtimeArmMat = new Material(litShader);

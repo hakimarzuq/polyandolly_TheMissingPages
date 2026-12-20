@@ -213,7 +213,8 @@ namespace PolyAndOlly.Player
                 {
                     GameObject obj = targets[i];
                     if (obj == null) continue;
-                    InteractableUI.EnsureAttached(obj, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+                    var ui = InteractableUI.EnsureAttached(obj, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+                    if (ui != null) ui.TargetPlayer = PolyAndOlly.UI.PromptTargetPlayer.OllyOnly;
                 }
 
                 // 2. Component-based discovery across puzzle elements
@@ -801,7 +802,8 @@ namespace PolyAndOlly.Player
                 var ufoTile = rb.GetComponent<Chapter4.Tiles.UfoFloorTile>() ?? rb.GetComponentInParent<Chapter4.Tiles.UfoFloorTile>();
                 if (ensurePrompts && ufoTile == null)
                 {
-                    InteractableUI.EnsureAttached(rb.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+                    var ui = InteractableUI.EnsureAttached(rb.gameObject, ActionPromptType.TelekinesisGrab, "", detectionRadius);
+                    if (ui != null) ui.TargetPlayer = PolyAndOlly.UI.PromptTargetPlayer.OllyOnly;
                 }
 
                 // Chapter 1: Snapped BridgeStone & RampBlock (allow unsnap only when explicitly grabbing after cooldown)
@@ -1316,7 +1318,8 @@ namespace PolyAndOlly.Player
                 Gamepad pad = (playerController != null) ? playerController.GetEffectiveGamepad() : null;
                 if (pad != null && pad.buttonWest.wasPressedThisFrame)
                 {
-                    if (!TutorialNpc.IsAnyNpcClaimingInteract(playerController))
+                    if (!TutorialNpc.IsAnyNpcClaimingInteract(playerController) &&
+                        !Chapter4.Catapult.CatapultPhaseController.IsPlayerClaimingInteract(playerController))
                     {
                         TryPickupObject();
                     }
@@ -1348,7 +1351,8 @@ namespace PolyAndOlly.Player
                 {
                     if (context.control == gpad.buttonWest)
                     {
-                        if (!TutorialNpc.IsAnyNpcClaimingInteract(playerController))
+                        if (!TutorialNpc.IsAnyNpcClaimingInteract(playerController) &&
+                            !Chapter4.Catapult.CatapultPhaseController.IsPlayerClaimingInteract(playerController))
                         {
                             TryPickupObject();
                         }
@@ -1449,6 +1453,7 @@ namespace PolyAndOlly.Player
             if (!isHolding)
             {
                 if (!TutorialNpc.IsAnyNpcClaimingInteract(playerController) &&
+                    !Chapter4.Catapult.CatapultPhaseController.IsPlayerClaimingInteract(playerController) &&
                     PolyAndOlly.Lobby.PlayerActionMapping.IsTelekinesisGrabPressed(src, pad))
                 {
                     TryPickupObject();

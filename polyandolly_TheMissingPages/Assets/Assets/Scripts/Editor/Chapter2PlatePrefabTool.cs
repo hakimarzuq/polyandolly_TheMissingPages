@@ -369,7 +369,11 @@ namespace PolyAndOlly.EditorTools
             soNew.FindProperty("buttonRenderer").objectReferenceValue = capTf != null ? capTf.GetComponent<Renderer>() : null;
             soNew.FindProperty("audioSource").objectReferenceValue = newAudio;
             soNew.FindProperty("idleShapeColor").colorValue = gateIdleColor;
+            soNew.FindProperty("showWorldUI").boolValue = false;
+            soNew.FindProperty("shapeLabelText").objectReferenceValue = null;
+            soNew.FindProperty("slamParticles").objectReferenceValue = null;
             soNew.ApplyModifiedPropertiesWithoutUndo();
+            newBtn.RefreshFloorTileLabel();
 
             refMap[oldGo] = newGo;
             refMap[oldGo.transform] = newGo.transform;

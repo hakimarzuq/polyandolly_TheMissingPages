@@ -18,12 +18,21 @@ namespace Chapter1.AdventureObstacles
         [SerializeField] private float endPauseSeconds = 2.5f;
         [SerializeField] private TextMeshPro raftLabel;
 
+        [Header("Departure Rules (Inspector)")]
+        [Tooltip("Jika aktif, cukup 1 pemain yang naik untuk memulai hitungan mundur keberangkatan.")]
+        [SerializeField] private bool allowSinglePlayerDeparture = true;
+        [Tooltip("Delay (detik) sebelum rakit berangkat ketika baru ada 1 pemain di atasnya.")]
+        [SerializeField] private float singlePlayerDepartDelaySeconds = 5.0f;
+        [Tooltip("Jika kedua pemain sudah naik bersamaan, rakit langsung berangkat tanpa menunggu sisa delay.")]
+        [SerializeField] private bool departImmediatelyWhenBothBoard = true;
+
         private Rigidbody _rb;
         private Vector3 _startPos;
         private Vector3 _endPos;
         private Vector3 _targetPos;
         private bool _isWaitingAtEnd = false;
         private float _waitTimer = 0f;
+        private float _soloWaitTimer = 0f;
         private bool _journeyActive = false;
         private readonly HashSet<BasePlayerController> _riders = new HashSet<BasePlayerController>();
         private readonly HashSet<BasePlayerController> _prevRiders = new HashSet<BasePlayerController>();
@@ -54,15 +63,43 @@ namespace Chapter1.AdventureObstacles
             if (!_journeyActive)
             {
                 int count = CountDistinctPlayersOnBoard(out bool hasPoly, out bool hasOlly);
-                if (raftLabel != null)
+                bool bothOnBoard = hasPoly && hasOlly;
+                bool shouldDepart = false;
+
+                if (bothOnBoard && departImmediatelyWhenBothBoard)
                 {
-                    raftLabel.text = (hasPoly && hasOlly)
-                        ? "<color=#7CFF6B>BERANGKAT!</color>"
-                        : $"<color=#FFF176>NAIK BERDUA ({count}/2)</color>";
+                    _soloWaitTimer = 0f;
+                    shouldDepart = true;
+                }
+                else if (allowSinglePlayerDeparture ? count >= 1 : bothOnBoard)
+                {
+                    _soloWaitTimer += Time.fixedDeltaTime;
+                    float delay = Mathf.Max(0f, singlePlayerDepartDelaySeconds);
+                    if (_soloWaitTimer >= delay)
+                    {
+                        _soloWaitTimer = 0f;
+                        shouldDepart = true;
+                    }
+                    else if (raftLabel != null)
+                    {
+                        int secs = Mathf.Max(1, Mathf.CeilToInt(delay - _soloWaitTimer));
+                        raftLabel.text = $"<color=#FFF176>BERANGKAT {secs}s ({count}/2)</color>";
+                    }
+                }
+                else
+                {
+                    _soloWaitTimer = 0f;
+                    if (raftLabel != null)
+                    {
+                        raftLabel.text = allowSinglePlayerDeparture
+                            ? $"<color=#FFF176>NAIK RAKIT ({count}/2)</color>"
+                            : $"<color=#FFF176>NAIK BERDUA ({count}/2)</color>";
+                    }
                 }
 
-                if (hasPoly && hasOlly)
+                if (shouldDepart)
                 {
+                    if (raftLabel != null) raftLabel.text = "<color=#7CFF6B>BERANGKAT!</color>";
                     _journeyActive = true;
                     if (Application.isPlaying)
                     {
@@ -96,6 +133,7 @@ namespace Chapter1.AdventureObstacles
                     if (_targetPos == _endPos)
                     {
                         _journeyActive = false;
+                        _soloWaitTimer = 0f;
                     }
                     else if (_waterLoopSource != null && !_waterLoopSource.isPlaying)
                     {

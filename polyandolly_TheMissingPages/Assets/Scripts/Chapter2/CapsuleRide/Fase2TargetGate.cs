@@ -37,8 +37,11 @@ namespace Chapter2.CapsuleRide
         [SerializeField] private int onLane = 1;
 
         [Header("Visual & Model Structure")]
-        [SerializeField] private Transform barrierArm; // Fallback legacy (bisa null pada desain melayang polos)
+        [SerializeField] private Transform barrierArm; // Gate_Arm top-hinge pivot matching Gate_Row5_Lane1
         [SerializeField] private Transform modelHolder;
+        [SerializeField] private bool useTopHingeDoor = true;
+        [SerializeField] private float doorOpenAngle = 90f;
+        [SerializeField] private float doorRotateSpeed = 8.5f;
         [SerializeField] private ParticleSystem successParticles;
         [SerializeField] private AudioClip successSound;
         [SerializeField] private AudioClip wrongCrashSound;
@@ -62,6 +65,7 @@ namespace Chapter2.CapsuleRide
         private bool _isDestroyedOrPassed = false;
         private bool _isHologramActive = false;
         private GameObject _currentModelInstance;
+        private Quaternion _targetArmLocalRot = Quaternion.identity;
         private Coroutine _openCoroutine;
         private Coroutine _hologramCoroutine;
         private List<Material> _runtimeMaterials = new List<Material>();
@@ -124,6 +128,11 @@ namespace Chapter2.CapsuleRide
 
         private void Update()
         {
+            if (useTopHingeDoor && barrierArm != null)
+            {
+                barrierArm.localRotation = Quaternion.Slerp(barrierArm.localRotation, _targetArmLocalRot, Time.deltaTime * doorRotateSpeed);
+            }
+
             if (_isDestroyedOrPassed || modelHolder == null) return;
 
             // Deteksi pendekatan kapsul untuk objek yang BENAR
@@ -199,6 +208,7 @@ namespace Chapter2.CapsuleRide
             onLane = lane;
             _isDestroyedOrPassed = false;
             _isHologramActive = false;
+            _targetArmLocalRot = Quaternion.identity;
 
             EnsureComponents();
 
@@ -363,6 +373,11 @@ namespace Chapter2.CapsuleRide
             if (_isHologramActive || !isCorrectTarget) return;
             _isHologramActive = true;
 
+            if (useTopHingeDoor && barrierArm != null)
+            {
+                _targetArmLocalRot = Quaternion.Euler(-Mathf.Abs(doorOpenAngle), 0f, 0f);
+            }
+
             if (hologramTransitionSound != null)
             {
                 if (PolyAndOlly.Audio.AudioManager.Instance != null)
@@ -479,9 +494,16 @@ namespace Chapter2.CapsuleRide
                     AudioSource.PlayClipAtPoint(successSound, transform.position, 1.0f);
             }
 
-            // Animasi lenyap halus (scale down) agar kapsul meluncur mulus
-            if (_openCoroutine != null) StopCoroutine(_openCoroutine);
-            _openCoroutine = StartCoroutine(AnimateVanishShape());
+            // Animasi ayun pintu 90 derajat ke belakang (sama seperti Gate_Row5_Lane1) atau lenyap fallback
+            if (useTopHingeDoor && barrierArm != null)
+            {
+                _targetArmLocalRot = Quaternion.Euler(-Mathf.Abs(doorOpenAngle), 0f, 0f);
+            }
+            else
+            {
+                if (_openCoroutine != null) StopCoroutine(_openCoroutine);
+                _openCoroutine = StartCoroutine(AnimateVanishShape());
+            }
 
             Debug.Log($"<color=lime>[Fase2TargetGate]</color> BENAR! Kapsul memilih target '{shapeType}' yang tepat di Lajur {onLane}! Lolos aman melalui hologram.");
             OnCorrectHit?.Invoke(this);
@@ -529,6 +551,7 @@ namespace Chapter2.CapsuleRide
         {
             _isDestroyedOrPassed = false;
             _isHologramActive = false;
+            _targetArmLocalRot = Quaternion.identity;
 
             if (_openCoroutine != null)
             {
@@ -551,6 +574,7 @@ namespace Chapter2.CapsuleRide
                 if (waveAnim != null) waveAnim.ResetToAnchor();
             }
 
+            _targetArmLocalRot = Quaternion.identity;
             if (barrierArm != null) barrierArm.localRotation = Quaternion.identity;
 
             // Kembalikan seluruh material ke kondisi solid

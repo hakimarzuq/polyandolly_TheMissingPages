@@ -2,31 +2,53 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using Chapter1.Common;
+using Chapter4.Catapult;
+using Chapter5.SurfaceVolume;
+using Chapter5.VacuumFinale;
+using Chapter5.Ending;
 
 namespace Chapter4.AreaPerimeter
 {
     /// <summary>
-    /// Manajer sentral 3 fase Chapter 4 Revisi (Keliling & Luas).
+    /// Manajer sentral 4 fase Chapter 4 Revisi (Keliling & Luas + Menara Kincir & Klimaks Vacuum Finale).
     /// Mendukung teleport non-sekuensial Developer Mode antar checkpoint, menyembunyikan HUD pojok kiri atas setelah selesai menghitung Luas,
-    /// serta membuka Terowongan ke Chapter 5 Revisi setelah seluruh fase selesai.
+    /// membuka Jembatan ke Pulau 4 setelah Fase 3 selesai, serta mengalirkan daya kincir ke Mesin Vacuum saat Fase 4 selesai.
     /// </summary>
     [DisallowMultipleComponent]
     public class Chapter4PhaseController : MonoBehaviour
     {
         public static Chapter4PhaseController Instance { get; private set; }
 
-        [Header("3 Phases")]
+        [Header("3 Phases Awal (Kebun, Sumur, Kolam Segitiga)")]
         [SerializeField] private List<Chapter4PhaseInstance> phases = new List<Chapter4PhaseInstance>();
 
         [Header("Checkpoints per Fase")]
         [SerializeField] private SimpleCheckpoint checkpointPhase1;
         [SerializeField] private SimpleCheckpoint checkpointPhase2;
         [SerializeField] private SimpleCheckpoint checkpointPhase3;
+        [SerializeField] private SimpleCheckpoint checkpointPhase4;
 
-        [Header("Terowongan Final ke Chapter 5 Revisi")]
+        [Header("Jembatan Gerbang Fase 3 -> Pulau 4")]
         [SerializeField] private GameObject portalToChapter5;
         [SerializeField] private GameObject tunnelLockBarrier;
         [SerializeField] private TextMeshPro tunnelStatusText;
+
+        [Header("Fase 1b (Sumur Desa di Pulau 1)")]
+        [SerializeField] private Chapter4PhaseInstance phase1Well;
+        [SerializeField] private GameObject bridge1To2Barrier;
+
+        [Header("Fase 2 (Jembatan Atap Prisma Segitiga)")]
+        [SerializeField] private Chapter5PhaseInstance phase2Bridge;
+
+        [Header("Fase 3 (Katapel Pelontar Bola Kardus ke Pulau 4)")]
+        [SerializeField] private CatapultPhaseController phase3Catapult;
+
+        [Header("Fase 4 (Menara Kincir & Klimaks Vacuum Finale)")]
+        [SerializeField] private Chapter5PhaseInstance phase4Windmill;
+        [SerializeField] private Chapter5VacuumPowerCable vacuumPowerCable;
+        [SerializeField] private Chapter5VacuumController vacuumController;
+        [SerializeField] private TheMissingPagesItem missingPagesItem;
+        [SerializeField] private VictoryEndingManager victoryEndingManager;
 
         [Header("HUD Overlay")]
         [SerializeField] private bool showHUD = false;
@@ -34,13 +56,31 @@ namespace Chapter4.AreaPerimeter
         private int _activePhaseIndex = 0;
         private Vector3 _barrierClosedLocalPos;
         private bool _barrierInitPosRecorded;
+        private bool _bridge1BarrierOpened;
+        private Vector3 _bridge1BarrierClosedPos;
+        private bool _bridge1PosRecorded;
         private bool _tunnelUnlocked;
         private Coroutine _barrierRoutine;
+
+        public void ConfigureRedesignedPhases(
+            Chapter4PhaseInstance wellOnIsland1,
+            Chapter5PhaseInstance coveredBridgePhase2,
+            CatapultPhaseController catapultPhase3,
+            GameObject barrier1To2 = null)
+        {
+            phase1Well = wellOnIsland1;
+            phase2Bridge = coveredBridgePhase2;
+            phase3Catapult = catapultPhase3;
+            bridge1To2Barrier = barrier1To2;
+        }
 
         public int ActivePhaseIndex => _activePhaseIndex;
         public Chapter4PhaseInstance ActivePhase =>
             (phases != null && _activePhaseIndex >= 0 && _activePhaseIndex < phases.Count) ? phases[_activePhaseIndex] : null;
         public bool IsHudCurrentlyShowing => false;
+        public Chapter5PhaseInstance Phase4Windmill => phase4Windmill;
+        public Chapter5VacuumController VacuumController => vacuumController;
+        public VictoryEndingManager VictoryEndingManager => victoryEndingManager;
 
         public void ConfigureController(
             List<Chapter4PhaseInstance> phaseList,
@@ -58,6 +98,22 @@ namespace Chapter4.AreaPerimeter
             portalToChapter5 = portal;
             tunnelLockBarrier = lockBarrier;
             tunnelStatusText = statusText;
+        }
+
+        public void ConfigurePhase4Finale(
+            SimpleCheckpoint cp4,
+            Chapter5PhaseInstance windmillPhase,
+            Chapter5VacuumPowerCable cable,
+            Chapter5VacuumController vacuum,
+            TheMissingPagesItem sacredPages,
+            VictoryEndingManager ending)
+        {
+            checkpointPhase4 = cp4;
+            phase4Windmill = windmillPhase;
+            vacuumPowerCable = cable;
+            vacuumController = vacuum;
+            missingPagesItem = sacredPages;
+            victoryEndingManager = ending;
         }
 
         private void Awake()
@@ -88,6 +144,12 @@ namespace Chapter4.AreaPerimeter
                 _barrierInitPosRecorded = true;
                 tunnelLockBarrier.SetActive(true);
                 SetBarrierCollidersEnabled(true);
+            }
+            if (bridge1To2Barrier != null)
+            {
+                _bridge1BarrierClosedPos = bridge1To2Barrier.transform.localPosition;
+                _bridge1PosRecorded = true;
+                bridge1To2Barrier.SetActive(true);
             }
 
             BindListeners();
@@ -136,6 +198,37 @@ namespace Chapter4.AreaPerimeter
                 checkpointPhase3.OnCheckpointActivated.RemoveListener(HandleCp3);
                 checkpointPhase3.OnCheckpointActivated.AddListener(HandleCp3);
             }
+            if (checkpointPhase4 != null)
+            {
+                checkpointPhase4.OnCheckpointActivated.RemoveListener(HandleCp4);
+                checkpointPhase4.OnCheckpointActivated.AddListener(HandleCp4);
+            }
+            if (phase1Well != null)
+            {
+                phase1Well.OnPhaseStateChanged -= HandlePhaseStateChanged;
+                phase1Well.OnPhaseStateChanged += HandlePhaseStateChanged;
+                phase1Well.OnPhaseCompleted -= HandleWellOnIsland1Completed;
+                phase1Well.OnPhaseCompleted += HandleWellOnIsland1Completed;
+            }
+            if (phase2Bridge != null)
+            {
+                phase2Bridge.OnPhaseStateChanged -= HandlePhase2BridgeStateChanged;
+                phase2Bridge.OnPhaseStateChanged += HandlePhase2BridgeStateChanged;
+            }
+            if (phase3Catapult != null)
+            {
+                phase3Catapult.OnPhaseStateChanged -= HandlePhase3CatapultStateChanged;
+                phase3Catapult.OnPhaseStateChanged += HandlePhase3CatapultStateChanged;
+                phase3Catapult.OnPhaseCompleted -= HandlePhase3CatapultCompleted;
+                phase3Catapult.OnPhaseCompleted += HandlePhase3CatapultCompleted;
+            }
+            if (phase4Windmill != null)
+            {
+                phase4Windmill.OnPhaseStateChanged -= HandlePhase4StateChanged;
+                phase4Windmill.OnPhaseStateChanged += HandlePhase4StateChanged;
+                phase4Windmill.OnPhaseCompleted -= HandlePhase4Completed;
+                phase4Windmill.OnPhaseCompleted += HandlePhase4Completed;
+            }
         }
 
         private void UnbindListeners()
@@ -152,16 +245,122 @@ namespace Chapter4.AreaPerimeter
             if (checkpointPhase1 != null) checkpointPhase1.OnCheckpointActivated.RemoveListener(HandleCp1);
             if (checkpointPhase2 != null) checkpointPhase2.OnCheckpointActivated.RemoveListener(HandleCp2);
             if (checkpointPhase3 != null) checkpointPhase3.OnCheckpointActivated.RemoveListener(HandleCp3);
+            if (checkpointPhase4 != null) checkpointPhase4.OnCheckpointActivated.RemoveListener(HandleCp4);
+            if (phase1Well != null)
+            {
+                phase1Well.OnPhaseStateChanged -= HandlePhaseStateChanged;
+                phase1Well.OnPhaseCompleted -= HandleWellOnIsland1Completed;
+            }
+            if (phase2Bridge != null)
+            {
+                phase2Bridge.OnPhaseStateChanged -= HandlePhase2BridgeStateChanged;
+            }
+            if (phase3Catapult != null)
+            {
+                phase3Catapult.OnPhaseStateChanged -= HandlePhase3CatapultStateChanged;
+                phase3Catapult.OnPhaseCompleted -= HandlePhase3CatapultCompleted;
+            }
+            if (phase4Windmill != null)
+            {
+                phase4Windmill.OnPhaseStateChanged -= HandlePhase4StateChanged;
+                phase4Windmill.OnPhaseCompleted -= HandlePhase4Completed;
+            }
         }
 
         private void HandleCp1() => NotifyEnteredPhase(0);
         private void HandleCp2() => NotifyEnteredPhase(1);
         private void HandleCp3() => NotifyEnteredPhase(2);
+        private void HandleCp4() => NotifyEnteredPhase(3);
 
         public void NotifyEnteredPhase(int phaseIdx)
         {
-            if (phases == null || phaseIdx < 0 || phaseIdx >= phases.Count) return;
+            int maxIdx = phase4Windmill != null ? Mathf.Max(3, phases != null ? phases.Count : 3) : (phases != null ? phases.Count - 1 : 0);
+            if (phaseIdx < 0 || phaseIdx > maxIdx) return;
             _activePhaseIndex = phaseIdx;
+        }
+
+        private void HandlePhase2BridgeStateChanged(Chapter5PhaseInstance phase)
+        {
+            if (phase == null) return;
+            if (phase.CurrentState != Chapter5PhaseState.LockedByNpc &&
+                phase.CurrentState != Chapter5PhaseState.Completed)
+            {
+                _activePhaseIndex = 1;
+            }
+        }
+
+        private void HandlePhase3CatapultStateChanged(CatapultPhaseController catapult)
+        {
+            if (catapult == null) return;
+            if (catapult.CurrentState != CatapultPhaseState.LockedByNpc &&
+                catapult.CurrentState != CatapultPhaseState.Completed)
+            {
+                _activePhaseIndex = 2;
+            }
+        }
+
+        private void HandlePhase3CatapultCompleted(CatapultPhaseController catapult)
+        {
+            if (IsTunnelUnlocked())
+            {
+                UnlockAndLiftTunnelBarrier();
+            }
+            RefreshTunnelStatusLabel();
+        }
+
+        private void HandleWellOnIsland1Completed(Chapter4PhaseInstance wellPhase)
+        {
+            if (bridge1To2Barrier != null && !_bridge1BarrierOpened)
+            {
+                _bridge1BarrierOpened = true;
+                StartCoroutine(LiftSimpleBarrierRoutine(bridge1To2Barrier, _bridge1BarrierClosedPos));
+            }
+            RefreshTunnelStatusLabel();
+        }
+
+        private System.Collections.IEnumerator LiftSimpleBarrierRoutine(GameObject barrier, Vector3 closedPos)
+        {
+            if (barrier == null) yield break;
+            foreach (var col in barrier.GetComponentsInChildren<Collider>(true))
+                if (col != null) col.enabled = false;
+            Vector3 target = closedPos + Vector3.up * 2.8f;
+            float dur = 0.8f;
+            float elapsed = 0f;
+            while (elapsed < dur)
+            {
+                elapsed += Time.deltaTime;
+                float u = Mathf.Clamp01(elapsed / dur);
+                barrier.transform.localPosition = Vector3.LerpUnclamped(closedPos, target, 1f - Mathf.Pow(1f - u, 3f));
+                yield return null;
+            }
+            barrier.transform.localPosition = target;
+        }
+
+        private void HandlePhase4StateChanged(Chapter5PhaseInstance phase)
+        {
+            if (phase == null) return;
+            if (phase.CurrentState != Chapter5PhaseState.LockedByNpc &&
+                phase.CurrentState != Chapter5PhaseState.Completed)
+            {
+                _activePhaseIndex = 3;
+            }
+        }
+
+        private void HandlePhase4Completed(Chapter5PhaseInstance phase)
+        {
+            if (phase == null) return;
+            if (vacuumPowerCable != null)
+            {
+                vacuumPowerCable.ActivatePowerFlow(() =>
+                {
+                    if (vacuumController != null)
+                        vacuumController.EnablePowerFromWindmill();
+                });
+            }
+            else if (vacuumController != null)
+            {
+                vacuumController.EnablePowerFromWindmill();
+            }
         }
 
         private void HandlePhaseStateChanged(Chapter4PhaseInstance phase)
@@ -190,6 +389,12 @@ namespace Chapter4.AreaPerimeter
         {
             if (phase == null) return;
 
+            // Saat Kebun di Pulau 1 selesai, otomatis buka tantangan Penutup Sumur di Pulau 1!
+            if (phase.PhaseIndex == 0 && phase1Well != null && !phase1Well.IsNpcUnlocked)
+            {
+                phase1Well.UnlockPhaseByNpc();
+            }
+
             if (IsTunnelUnlocked())
             {
                 if (portalToChapter5 != null) portalToChapter5.SetActive(true);
@@ -201,12 +406,12 @@ namespace Chapter4.AreaPerimeter
 
         public bool IsTunnelUnlocked()
         {
+            if (phase3Catapult != null) return phase3Catapult.IsCompleted;
             if (phases == null || phases.Count == 0) return true;
             if (AreAllPhasesCompleted()) return true;
 
-            // Terowongan Chapter 5 tepat berada di belakang Fase 3 (Kolam Ikan Segitiga)
-            Chapter4PhaseInstance pondPhase = phases[phases.Count - 1];
-            return pondPhase != null && pondPhase.CurrentState == PhaseProgressState.Completed;
+            Chapter4PhaseInstance lastPhase = phases[phases.Count - 1];
+            return lastPhase != null && lastPhase.CurrentState == PhaseProgressState.Completed;
         }
 
         public bool AreAllPhasesCompleted()
@@ -284,7 +489,7 @@ namespace Chapter4.AreaPerimeter
             if (tunnelStatusText == null) return;
             if (IsTunnelUnlocked() || tunnelLockBarrier == null)
             {
-                tunnelStatusText.text = "<color=#7CFF7C>TEROWONGAN TERBUKA!\nMasuk ke dalam untuk menuju Chapter 5 Revisi!</color>";
+                tunnelStatusText.text = "<color=#7CFF7C>JEMBATAN TERBUKA!\nLintasi jembatan menuju Menara Kincir Utama (Fase 4)!</color>";
             }
             else
             {

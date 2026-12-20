@@ -30,51 +30,13 @@ namespace PolyAndOlly.EditorTools
         {
             if (!Directory.Exists(MatDir)) Directory.CreateDirectory(MatDir);
 
-            Shader paperShader = Shader.Find(TearawayShaderName) ?? Shader.Find("Universal Render Pipeline/Lit");
             Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             Shader frostIceShader = Shader.Find(FrostIceShaderName) ?? Shader.Find(WaterShaderName) ?? litShader;
 
-            Texture2D albedoTex = AssetDatabase.LoadAssetAtPath<Texture2D>(CardboardAlbedoPath);
-            Texture2D normalTex = AssetDatabase.LoadAssetAtPath<Texture2D>(CardboardNormalPath);
-
             Color indigoShadow = new Color(0.27f, 0.23f, 0.41f, 1f);
             Color frostRim = new Color(0.86f, 0.90f, 1.0f, 1f);
-            Color warmRim = new Color(1.0f, 0.80f, 0.56f, 1f);
 
-            Material MakePaperMat(string name, Color col, float smoothness = 0.16f, float translucency = 0.36f, float edgeStrength = 0.40f, Color? edgeCol = null, float tiling = 0.60f)
-            {
-                string path = $"{MatDir}/{name}.mat";
-                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-                bool isNew = (m == null);
-                if (isNew) m = new Material(paperShader) { name = name };
-                else if (m.shader != paperShader) m.shader = paperShader;
-
-                m.color = col;
-                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
-                if (m.HasProperty("_BaseMap") && albedoTex != null) m.SetTexture("_BaseMap", albedoTex);
-                if (m.HasProperty("_BumpMap") && normalTex != null)
-                {
-                    m.SetTexture("_BumpMap", normalTex);
-                    m.EnableKeyword("_NORMALMAP");
-                }
-                if (m.HasProperty("_EnableNormalMap")) m.SetFloat("_EnableNormalMap", normalTex != null ? 1f : 0f);
-                if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 1.15f);
-                if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
-                if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
-                if (m.HasProperty("_Tiling")) m.SetFloat("_Tiling", tiling);
-                if (m.HasProperty("_BlendSharpness")) m.SetFloat("_BlendSharpness", 4.0f);
-                if (m.HasProperty("_ShadowTint")) m.SetColor("_ShadowTint", indigoShadow);
-                if (m.HasProperty("_ShadowTintStrength")) m.SetFloat("_ShadowTintStrength", 0.44f);
-                if (m.HasProperty("_Translucency")) m.SetFloat("_Translucency", translucency);
-                if (m.HasProperty("_EdgeColor")) m.SetColor("_EdgeColor", edgeCol ?? frostRim);
-                if (m.HasProperty("_EdgeStrength")) m.SetFloat("_EdgeStrength", edgeStrength);
-
-                if (isNew) AssetDatabase.CreateAsset(m, path);
-                else EditorUtility.SetDirty(m);
-                return m;
-            }
-
-            Material MakeLitMat(string name, Color col, float smoothness = 0.28f, Color? emission = null, float alpha = 1.0f)
+            Material MakeLitMat(string name, Color col, float smoothness = 0.22f, Color? emission = null, float alpha = 1.0f)
             {
                 string path = $"{MatDir}/{name}.mat";
                 var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -86,6 +48,8 @@ namespace PolyAndOlly.EditorTools
                 if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
                 if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
                 if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+                if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
+                if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null);
 
                 if (alpha < 0.99f)
                 {
@@ -110,11 +74,20 @@ namespace PolyAndOlly.EditorTools
                     m.EnableKeyword("_EMISSION");
                     m.SetColor("_EmissionColor", emission.Value);
                 }
+                else if (m.HasProperty("_EmissionColor"))
+                {
+                    m.DisableKeyword("_EMISSION");
+                    m.SetColor("_EmissionColor", Color.black);
+                }
 
                 if (isNew) AssetDatabase.CreateAsset(m, path);
                 else EditorUtility.SetDirty(m);
                 return m;
             }
+
+            // Opsi A (D-004): 100% Solid Color URP/Lit flat-shaded palette
+            Material MakeSolidSurfaceMat(string name, Color col, float smoothness = 0.20f)
+                => MakeLitMat(name, col, smoothness);
 
             Material MakeWaterMat(string name)
             {
@@ -147,60 +120,70 @@ namespace PolyAndOlly.EditorTools
 
             return new Dictionary<string, Material>
             {
-                // Tearaway Cardboard & Paper Surfaces (muted plum-slate & soft winter snow matching reference)
-                ["Mat_Ch2_SnowWhite"] = MakePaperMat("Mat_Ch2_SnowWhite", new Color(0.90f, 0.91f, 0.96f), 0.14f, 0.44f, 0.36f, frostRim, 0.55f),
-                ["Mat_Ch2_SnowSoft"] = MakePaperMat("Mat_Ch2_SnowSoft", new Color(0.81f, 0.84f, 0.93f), 0.16f, 0.36f, 0.32f, frostRim, 0.60f),
-                ["Mat_Ch2_IceCyan"] = MakePaperMat("Mat_Ch2_IceCyan", new Color(0.56f, 0.86f, 0.94f), 0.58f, 0.46f, 0.44f, frostRim, 0.70f),
+                // Opsi A 100% Solid Color URP/Lit Surfaces & Terrain Strata
+                ["Mat_Ch2_SnowWhite"] = MakeSolidSurfaceMat("Mat_Ch2_SnowWhite", new Color(0.93f, 0.95f, 0.97f), 0.22f),
+                ["Mat_Ch2_SnowSoft"] = MakeSolidSurfaceMat("Mat_Ch2_SnowSoft", new Color(0.81f, 0.85f, 0.94f), 0.20f),
+                ["Mat_Ch2_IceCyan"] = MakeSolidSurfaceMat("Mat_Ch2_IceCyan", new Color(0.56f, 0.86f, 0.94f), 0.36f),
 
-                ["Mat_Ch2_OliveMoss"] = MakePaperMat("Mat_Ch2_OliveMoss", new Color(0.45f, 0.46f, 0.27f), 0.14f, 0.34f, 0.38f, warmRim, 0.85f),
-                ["Mat_Ch2_ReedTan"] = MakePaperMat("Mat_Ch2_ReedTan", new Color(0.66f, 0.63f, 0.48f), 0.12f, 0.40f, 0.44f, warmRim, 0.90f),
+                ["Mat_Ch2_OliveMoss"] = MakeSolidSurfaceMat("Mat_Ch2_OliveMoss", new Color(0.56f, 0.60f, 0.40f), 0.16f),
+                ["Mat_Ch2_ReedTan"] = MakeSolidSurfaceMat("Mat_Ch2_ReedTan", new Color(0.66f, 0.63f, 0.48f), 0.14f),
 
-                ["Mat_Ch2_LavenderMist"] = MakePaperMat("Mat_Ch2_LavenderMist", new Color(0.50f, 0.47f, 0.66f), 0.14f, 0.22f, 0.30f, frostRim, 0.60f),
-                ["Mat_Ch2_IndigoCliff"] = MakePaperMat("Mat_Ch2_IndigoCliff", new Color(0.35f, 0.30f, 0.48f), 0.15f, 0.16f, 0.30f, frostRim, 0.58f),
-                ["Mat_Ch2_DeepIndigo"] = MakePaperMat("Mat_Ch2_DeepIndigo", new Color(0.24f, 0.20f, 0.36f), 0.14f, 0.12f, 0.25f, frostRim, 0.52f),
-                ["Mat_Ch2_SilhouetteBark"] = MakePaperMat("Mat_Ch2_SilhouetteBark", new Color(0.16f, 0.12f, 0.24f), 0.10f, 0.08f, 0.22f, frostRim, 0.80f),
-                ["Mat_Ch2_BirchBark"] = MakePaperMat("Mat_Ch2_BirchBark", new Color(0.84f, 0.85f, 0.92f), 0.15f, 0.30f, 0.34f, frostRim, 0.75f),
+                ["Mat_Ch2_LavenderMist"] = MakeSolidSurfaceMat("Mat_Ch2_LavenderMist", new Color(0.50f, 0.47f, 0.66f), 0.16f),
+                ["Mat_Ch2_IndigoCliff"] = MakeSolidSurfaceMat("Mat_Ch2_IndigoCliff", new Color(0.35f, 0.30f, 0.48f), 0.16f),
+                ["Mat_Ch2_DeepIndigo"] = MakeSolidSurfaceMat("Mat_Ch2_DeepIndigo", new Color(0.24f, 0.20f, 0.36f), 0.14f),
+                ["Mat_Ch2_SilhouetteBark"] = MakeSolidSurfaceMat("Mat_Ch2_SilhouetteBark", new Color(0.16f, 0.12f, 0.24f), 0.12f),
+                ["Mat_Ch2_BirchBark"] = MakeSolidSurfaceMat("Mat_Ch2_BirchBark", new Color(0.88f, 0.89f, 0.93f), 0.20f),
 
-                ["Mat_Ch2_PineNeedle"] = MakePaperMat("Mat_Ch2_PineNeedle", new Color(0.31f, 0.26f, 0.44f), 0.14f, 0.24f, 0.32f, frostRim, 0.75f),
-                ["Mat_Ch2_WinterWood"] = MakePaperMat("Mat_Ch2_WinterWood", new Color(0.38f, 0.21f, 0.15f), 0.16f, 0.18f, 0.34f, warmRim, 0.80f),
-                ["Mat_Ch2_DarkBranch"] = MakePaperMat("Mat_Ch2_DarkBranch", new Color(0.22f, 0.13f, 0.12f), 0.14f, 0.12f, 0.28f, warmRim, 0.85f),
-                ["Mat_Ch2_Rope"] = MakePaperMat("Mat_Ch2_Rope", new Color(0.82f, 0.70f, 0.50f), 0.12f, 0.28f, 0.34f, warmRim, 1.00f),
-                ["Mat_Ch2_CrimsonCloth"] = MakePaperMat("Mat_Ch2_CrimsonCloth", new Color(0.76f, 0.20f, 0.24f), 0.20f, 0.36f, 0.40f, warmRim, 0.75f),
-                ["Mat_Ch2_ChevronGold"] = MakePaperMat("Mat_Ch2_ChevronGold", new Color(0.95f, 0.75f, 0.22f), 0.28f, 0.40f, 0.46f, warmRim, 0.80f),
-                ["Mat_Ch2_PlumBanner"] = MakePaperMat("Mat_Ch2_PlumBanner", new Color(0.45f, 0.25f, 0.54f), 0.18f, 0.30f, 0.36f, frostRim, 0.75f),
+                ["Mat_Ch2_PineNeedle"] = MakeSolidSurfaceMat("Mat_Ch2_PineNeedle", new Color(0.34f, 0.56f, 0.55f), 0.18f),
+                ["Mat_Ch2_WinterWood"] = MakeSolidSurfaceMat("Mat_Ch2_WinterWood", new Color(0.56f, 0.39f, 0.25f), 0.18f),
+                ["Mat_Ch2_DarkBranch"] = MakeSolidSurfaceMat("Mat_Ch2_DarkBranch", new Color(0.36f, 0.24f, 0.16f), 0.16f),
+                ["Mat_Ch2_Rope"] = MakeSolidSurfaceMat("Mat_Ch2_Rope", new Color(0.82f, 0.73f, 0.60f), 0.16f),
+                ["Mat_Ch2_CrimsonCloth"] = MakeSolidSurfaceMat("Mat_Ch2_CrimsonCloth", new Color(0.84f, 0.25f, 0.24f), 0.22f),
+                ["Mat_Ch2_ChevronGold"] = MakeSolidSurfaceMat("Mat_Ch2_ChevronGold", new Color(0.95f, 0.75f, 0.24f), 0.26f),
+                ["Mat_Ch2_PlumBanner"] = MakeSolidSurfaceMat("Mat_Ch2_PlumBanner", new Color(0.45f, 0.25f, 0.54f), 0.20f),
 
-                ["Mat_Ch2_FrostSand"] = MakePaperMat("Mat_Ch2_FrostSand", new Color(0.66f, 0.68f, 0.80f), 0.15f, 0.22f, 0.32f, frostRim, 1.25f),
-                ["Mat_Ch2_DryRock"] = MakePaperMat("Mat_Ch2_DryRock", new Color(0.68f, 0.43f, 0.26f), 0.15f, 0.18f, 0.36f, warmRim, 1.25f),
-                ["Mat_Ch2_CanyonRock"] = MakePaperMat("Mat_Ch2_CanyonRock", new Color(0.55f, 0.27f, 0.18f), 0.16f, 0.16f, 0.34f, warmRim, 1.25f),
+                ["Mat_Ch2_FrostSand"] = MakeSolidSurfaceMat("Mat_Ch2_FrostSand", new Color(0.66f, 0.68f, 0.80f), 0.16f),
+                ["Mat_Ch2_DryRock"] = MakeSolidSurfaceMat("Mat_Ch2_DryRock", new Color(0.87f, 0.61f, 0.34f), 0.16f),
+                ["Mat_Ch2_CanyonRock"] = MakeSolidSurfaceMat("Mat_Ch2_CanyonRock", new Color(0.68f, 0.31f, 0.20f), 0.16f),
 
-                ["Mat_Ch2_ScrollCloud"] = MakePaperMat("Mat_Ch2_ScrollCloud", new Color(0.97f, 0.98f, 1.00f), 0.14f, 0.62f, 0.45f, frostRim, 0.85f),
-                ["Mat_Ch2_CloudCore"] = MakePaperMat("Mat_Ch2_CloudCore", new Color(0.48f, 0.46f, 0.68f), 0.14f, 0.28f, 0.32f, frostRim, 1.10f),
+                ["Mat_Ch2_ScrollCloud"] = MakeSolidSurfaceMat("Mat_Ch2_ScrollCloud", new Color(0.97f, 0.98f, 1.00f), 0.14f),
+                ["Mat_Ch2_CloudCore"] = MakeSolidSurfaceMat("Mat_Ch2_CloudCore", new Color(0.48f, 0.46f, 0.68f), 0.14f),
 
-                // Stylized Water & Emissive Beacons
                 ["Mat_Ch2_FrostWater"] = MakeWaterMat("Mat_Ch2_FrostWater"),
-                ["Mat_Ch2_WaterFoam"] = MakePaperMat("Mat_Ch2_WaterFoam", new Color(0.95f, 0.99f, 1.00f), 0.30f, 0.65f, 0.40f, frostRim, 1.50f),
+                ["Mat_Ch2_WaterFoam"] = MakeSolidSurfaceMat("Mat_Ch2_WaterFoam", new Color(0.95f, 0.99f, 1.00f), 0.24f),
                 ["Mat_Ch2_LanternAmber"] = MakeLitMat("Mat_Ch2_LanternAmber", new Color(1.0f, 0.72f, 0.20f), 0.45f, new Color(1.0f, 0.62f, 0.14f) * 2.4f),
                 ["Mat_Ch2_CoralCyan"] = MakeLitMat("Mat_Ch2_CoralCyan", new Color(0.16f, 0.90f, 0.98f), 0.55f, new Color(0.14f, 0.88f, 0.98f) * 1.45f),
                 ["Mat_Ch2_VioletGlow"] = MakeLitMat("Mat_Ch2_VioletGlow", new Color(0.78f, 0.44f, 1.0f), 0.50f, new Color(0.74f, 0.38f, 1.0f) * 1.65f),
                 ["Mat_Ch2_VioletWind"] = MakeLitMat("Mat_Ch2_VioletWind", new Color(0.74f, 0.48f, 0.98f, 0.64f), 0.35f, new Color(0.68f, 0.42f, 0.96f) * 0.95f, 0.64f),
                 ["Mat_Ch2_TrackRef"] = MakeLitMat("Mat_Ch2_TrackRef", new Color(0.22f, 0.82f, 0.98f, 0.56f), 0.48f, new Color(0.14f, 0.70f, 0.95f) * 0.55f, 0.56f),
 
-                // Solid-Color URP/Lit Materials for Blender-Redesigned Props (Kit_SnowPine_Tree & Kit_WovenLantern)
+                // Solid-Color URP/Lit Materials for Orthogonal World, Modular Blocks, & Living Snow Props
+                ["Mat_Ch2_Solid_SnowWhite"] = MakeLitMat("Mat_Ch2_Solid_SnowWhite", new Color(0.93f, 0.95f, 0.97f), 0.22f),
+                ["Mat_Ch2_Solid_SnowSoft"] = MakeLitMat("Mat_Ch2_Solid_SnowSoft", new Color(0.81f, 0.85f, 0.94f), 0.20f),
+                ["Mat_Ch2_Solid_IndigoCliff"] = MakeLitMat("Mat_Ch2_Solid_IndigoCliff", new Color(0.35f, 0.30f, 0.48f), 0.16f),
+                ["Mat_Ch2_Solid_PlumMid"] = MakeLitMat("Mat_Ch2_Solid_PlumMid", new Color(0.46f, 0.41f, 0.62f), 0.16f),
+                ["Mat_Ch2_Solid_DeepIndigo"] = MakeLitMat("Mat_Ch2_Solid_DeepIndigo", new Color(0.24f, 0.20f, 0.36f), 0.14f),
+                ["Mat_Ch2_Solid_GlacierFar"] = MakeLitMat("Mat_Ch2_Solid_GlacierFar", new Color(0.62f, 0.64f, 0.82f), 0.14f),
+                ["Mat_Ch2_Solid_SandstoneLight"] = MakeLitMat("Mat_Ch2_Solid_SandstoneLight", new Color(0.87f, 0.61f, 0.34f), 0.16f),
+                ["Mat_Ch2_Solid_Terracotta"] = MakeLitMat("Mat_Ch2_Solid_Terracotta", new Color(0.68f, 0.31f, 0.20f), 0.16f),
                 ["Mat_Ch2_Solid_PineTrunk"] = MakeLitMat("Mat_Ch2_Solid_PineTrunk", new Color(0.56f, 0.41f, 0.30f), 0.16f),
-                ["Mat_Ch2_Solid_PineTeal"] = MakeLitMat("Mat_Ch2_Solid_PineTeal", new Color(0.41f, 0.63f, 0.61f), 0.22f),
-                ["Mat_Ch2_Solid_SnowWhite"] = MakeLitMat("Mat_Ch2_Solid_SnowWhite", new Color(0.93f, 0.95f, 0.97f), 0.26f),
+                ["Mat_Ch2_Solid_PineTeal"] = MakeLitMat("Mat_Ch2_Solid_PineTeal", new Color(0.34f, 0.56f, 0.55f), 0.22f),
+                ["Mat_Ch2_Solid_BirchBark"] = MakeLitMat("Mat_Ch2_Solid_BirchBark", new Color(0.88f, 0.89f, 0.93f), 0.20f),
+                ["Mat_Ch2_Solid_GoldLeaf"] = MakeLitMat("Mat_Ch2_Solid_GoldLeaf", new Color(0.95f, 0.75f, 0.24f), 0.30f),
+                ["Mat_Ch2_Solid_CrimsonCloth"] = MakeLitMat("Mat_Ch2_Solid_CrimsonCloth", new Color(0.84f, 0.25f, 0.24f), 0.22f),
+                ["Mat_Ch2_Solid_ClothCream"] = MakeLitMat("Mat_Ch2_Solid_ClothCream", new Color(0.94f, 0.89f, 0.78f), 0.18f),
                 ["Mat_Ch2_Solid_StoneGrey"] = MakeLitMat("Mat_Ch2_Solid_StoneGrey", new Color(0.62f, 0.58f, 0.61f), 0.14f),
-                ["Mat_Ch2_Solid_OliveGrass"] = MakeLitMat("Mat_Ch2_Solid_OliveGrass", new Color(0.69f, 0.71f, 0.54f), 0.18f),
+                ["Mat_Ch2_Solid_OliveGrass"] = MakeLitMat("Mat_Ch2_Solid_OliveGrass", new Color(0.56f, 0.60f, 0.40f), 0.16f),
                 ["Mat_Ch2_Solid_LanternWood"] = MakeLitMat("Mat_Ch2_Solid_LanternWood", new Color(0.62f, 0.45f, 0.33f), 0.18f),
-                ["Mat_Ch2_Solid_LanternAmber"] = MakeLitMat("Mat_Ch2_Solid_LanternAmber", new Color(0.98f, 0.77f, 0.26f), 0.45f, new Color(0.95f, 0.64f, 0.14f) * 0.65f),
+                ["Mat_Ch2_Solid_LanternAmber"] = MakeLitMat("Mat_Ch2_Solid_LanternAmber", new Color(0.98f, 0.77f, 0.26f), 0.45f, new Color(0.95f, 0.64f, 0.14f) * 1.4f),
                 ["Mat_Ch2_Solid_RopeCream"] = MakeLitMat("Mat_Ch2_Solid_RopeCream", new Color(0.82f, 0.73f, 0.60f), 0.16f),
-                ["Mat_Ch2_Solid_StonePlum"] = MakeLitMat("Mat_Ch2_Solid_StonePlum", new Color(0.66f, 0.61f, 0.65f), 0.14f),
+                ["Mat_Ch2_Solid_StonePlum"] = MakeLitMat("Mat_Ch2_Solid_StonePlum", new Color(0.62f, 0.58f, 0.65f), 0.14f),
 
-                // Solid-Color URP/Lit Materials for Wooden Trestle Coasters (Ch2_Coaster_Fase1..3B)
+                // Solid-Color URP/Lit Materials for Wooden Trestle Coasters & Minecarts
                 ["Mat_Ch2_Solid_CoasterDeckLight"] = MakeLitMat("Mat_Ch2_Solid_CoasterDeckLight", new Color(0.85f, 0.66f, 0.29f), 0.16f),
                 ["Mat_Ch2_Solid_CoasterDeckDark"] = MakeLitMat("Mat_Ch2_Solid_CoasterDeckDark", new Color(0.73f, 0.54f, 0.22f), 0.16f),
                 ["Mat_Ch2_Solid_CoasterTimber"] = MakeLitMat("Mat_Ch2_Solid_CoasterTimber", new Color(0.56f, 0.39f, 0.25f), 0.15f),
-                ["Mat_Ch2_Solid_CoasterTimberDark"] = MakeLitMat("Mat_Ch2_Solid_CoasterTimberDark", new Color(0.40f, 0.27f, 0.17f), 0.14f),
+                ["Mat_Ch2_Solid_CoasterTimberDark"] = MakeLitMat("Mat_Ch2_Solid_CoasterTimberDark", new Color(0.36f, 0.24f, 0.16f), 0.14f),
                 ["Mat_Ch2_Solid_RailBlue"] = MakeLitMat("Mat_Ch2_Solid_RailBlue", new Color(0.24f, 0.50f, 0.80f), 0.32f),
                 ["Mat_Ch2_Solid_RailGreen"] = MakeLitMat("Mat_Ch2_Solid_RailGreen", new Color(0.32f, 0.70f, 0.36f), 0.32f),
                 ["Mat_Ch2_Solid_RailRed"] = MakeLitMat("Mat_Ch2_Solid_RailRed", new Color(0.85f, 0.29f, 0.24f), 0.32f),
@@ -208,6 +191,12 @@ namespace PolyAndOlly.EditorTools
                 ["Mat_Ch2_Solid_IceFacetLight"] = MakeLitMat("Mat_Ch2_Solid_IceFacetLight", new Color(0.64f, 0.89f, 0.96f), 0.22f),
                 ["Mat_Ch2_Solid_CartIron"] = MakeLitMat("Mat_Ch2_Solid_CartIron", new Color(0.27f, 0.28f, 0.33f), 0.42f),
                 ["Mat_Ch2_Solid_CartIronLight"] = MakeLitMat("Mat_Ch2_Solid_CartIronLight", new Color(0.40f, 0.41f, 0.46f), 0.38f),
+                ["Mat_Ch2_Solid_CharcoalBand"] = MakeLitMat("Mat_Ch2_Solid_CharcoalBand", new Color(0.22f, 0.23f, 0.30f), 0.35f),
+                ["Mat_Ch2_Solid_FlameOrange"] = MakeLitMat("Mat_Ch2_Solid_FlameOrange", new Color(0.96f, 0.42f, 0.14f), 0.45f, new Color(0.96f, 0.38f, 0.10f) * 2.1f),
+                ["Mat_Ch2_Solid_FlameYellow"] = MakeLitMat("Mat_Ch2_Solid_FlameYellow", new Color(1.00f, 0.88f, 0.34f), 0.45f, new Color(1.00f, 0.86f, 0.28f) * 2.5f),
+                ["Mat_Ch2_Solid_PlumStone"] = MakeLitMat("Mat_Ch2_Solid_PlumStone", new Color(0.48f, 0.43f, 0.58f), 0.16f),
+                ["Mat_Ch2_Solid_BirchGoldDark"] = MakeLitMat("Mat_Ch2_Solid_BirchGoldDark", new Color(0.80f, 0.60f, 0.20f), 0.26f),
+                ["Mat_Ch2_Solid_CanvasKraft"] = MakeLitMat("Mat_Ch2_Solid_CanvasKraft", new Color(0.82f, 0.72f, 0.58f), 0.18f),
             };
         }
 
@@ -428,10 +417,11 @@ namespace PolyAndOlly.EditorTools
 
             Vector3[] zoneCenters =
             {
-                new Vector3(0f, 14f, -68f),
-                new Vector3(6f, 16f, 95f),
-                new Vector3(36f, 16f, 740f),
-                new Vector3(68f, 18f, 1385f),
+                new Vector3(40f, 18f, 95f),
+                new Vector3(480f, 10f, 320f),
+                new Vector3(60f, 12f, 720f),
+                new Vector3(-30f, 28f, 880f),
+                new Vector3(96f, 16f, 1580f),
             };
 
             for (int i = 0; i < zoneCenters.Length; i++)

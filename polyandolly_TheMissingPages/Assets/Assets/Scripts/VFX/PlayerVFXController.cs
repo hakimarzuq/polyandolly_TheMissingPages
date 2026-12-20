@@ -236,7 +236,10 @@ namespace PolyAndOlly.VFX
                     surf += " " + hit.collider.sharedMaterial.name.ToLowerInvariant();
                 }
 
-                if (surf.Contains("water") || surf.Contains("pond") || surf.Contains("river") || surf.Contains("paint"))
+                if (surf.Contains("raft") || surf.Contains("dock"))
+                    return VFXId.FootstepWood;
+                bool allowWaterSurface = !surf.Contains("ch2_") && !surf.Contains("rivernorth") && !surf.Contains("riversouth") && !surf.Contains("snow") && !surf.Contains("frost") && !surf.Contains("pocket") && !surf.Contains("coop") && !surf.Contains("bridge");
+                if (allowWaterSurface && (surf.Contains("water") || surf.Contains("pond") || surf.Contains("river") || surf.Contains("paint")))
                     return VFXId.FootstepWater;
                 if (surf.Contains("wood") || surf.Contains("plank") || surf.Contains("log") || surf.Contains("bridge") || surf.Contains("fence"))
                     return VFXId.FootstepWood;

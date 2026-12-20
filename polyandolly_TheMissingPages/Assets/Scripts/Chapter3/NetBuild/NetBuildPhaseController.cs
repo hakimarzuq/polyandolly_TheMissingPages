@@ -89,7 +89,7 @@ namespace Chapter3.NetBuild
             {
                 bool alreadyCollected = paperFragmentReward != null &&
                                         PolyAndOlly.Core.SaveService.HasCollectedPaperFragment(paperFragmentReward.FragmentId);
-                if (alreadyCollected) portalGateToChapter4.ActivatePortalImmediate();
+                if (alreadyCollected || !portalGateToChapter4.StartDormant) portalGateToChapter4.ActivatePortalImmediate();
                 else portalGateToChapter4.SetDormantImmediate();
             }
             else if (portalToChapter4 != null)
@@ -645,6 +645,11 @@ namespace Chapter3.NetBuild
         {
             Debug.Log($"<color=green>[NetBuildPhaseController]</color> Struktur Fase {currentPhaseIndex + 1} SELESAI!");
 
+            if (checklistHUD != null)
+            {
+                checklistHUD.RefreshHUD();
+            }
+
             var activeBuilder = GetStructureBuilder(currentPhaseIndex);
             bool isCastlePhase = currentPhaseIndex == 2 || (castleBuilderPhase3 != null && castleBuilderPhase3.IsCompleted);
 
@@ -666,11 +671,20 @@ namespace Chapter3.NetBuild
 
         private void ActivateCastleDoorPortal()
         {
+            if (castleBuilderPhase3 != null)
+            {
+                var drawbridge = castleBuilderPhase3.GetComponentInChildren<CitadelDrawbridgeController>(true);
+                if (drawbridge != null)
+                {
+                    drawbridge.OpenDrawbridges();
+                }
+            }
+
             // Mode ekspansi 4.960m: buka gerbang belakang istana menuju Adv 3 (potongan kertas & portal berada di Altar Puncak)
             if (castleExitGateToAdv3 != null)
             {
                 castleExitGateToAdv3.SetActive(false);
-                Debug.Log("<color=green>[NetBuildPhaseController]</color> Gerbang belakang Istana menuju Adv 3 TELAH TERBUKA!");
+                Debug.Log("<color=green>[NetBuildPhaseController]</color> Pintu Jembatan Istana & jalur menuju Adv 3 TELAH TERBUKA!");
                 return;
             }
 

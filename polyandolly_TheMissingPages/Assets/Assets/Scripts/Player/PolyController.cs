@@ -198,8 +198,15 @@ namespace PolyAndOlly.Player
                 return;
             }
 
-            if (PolyAndOlly.UI.TutorialGuideUI.IsOpen ||
+            if (PlayerActionMapping.IsGameplayBlockedByDialogueOrStudyUI() ||
+                PolyAndOlly.UI.TutorialGuideUI.IsOpen ||
                 (Chapter1.StudyMonument.GeometryStudyGuideUI.Instance != null && Chapter1.StudyMonument.GeometryStudyGuideUI.Instance.IsOpen))
+            {
+                return;
+            }
+
+            if (Chapter3.NetBuild.NetBuildMinigame.Instance != null &&
+                Chapter3.NetBuild.NetBuildMinigame.Instance.IsPlayerInSession(this))
             {
                 return;
             }
@@ -210,8 +217,11 @@ namespace PolyAndOlly.Player
             // Mengecil dengan tombol X (Gamepad) / C (Keyboard Profile 1)
             if (PlayerActionMapping.IsSizeShrinkPressed(src, pad))
             {
-                // Jangan mengecil jika pemain menekan X tepat di depan NPC Tutorial untuk berbicara
-                if (IsFacingInteractiveTutorialNpc())
+                // Isolasi kontrol: saat di dekat Mr. Kalkulator, platform lipat jaring, atau kapsul katapel siap naik, tombol X dipakai khusus untuk interaksi
+                if (PolyAndOlly.UI.TutorialNpc.IsAnyNpcClaimingInteract(this) ||
+                    (Chapter3.NetBuild.NetBuildMinigame.Instance != null &&
+                     Chapter3.NetBuild.NetBuildMinigame.Instance.IsPlayerClaimingInteract(this)) ||
+                    Chapter4.Catapult.CatapultPhaseController.IsPlayerClaimingInteract(this))
                 {
                     return;
                 }
@@ -228,30 +238,6 @@ namespace PolyAndOlly.Player
                 r1TapTimer = 0f;
                 TriggerSizeShiftWithAnim(grow: true);
             }
-        }
-
-        private bool IsFacingInteractiveTutorialNpc()
-        {
-            var npcs = PolyAndOlly.Core.RuntimeEntityRegistry.GetTutorialNpcs();
-            for (int i = 0; i < npcs.Count; i++)
-            {
-                var npc = npcs[i];
-                if (npc == null || !npc.gameObject.activeInHierarchy) continue;
-                if (npc.UseProximityPopIn && !npc.IsManifested) continue;
-
-                Vector3 toNpc = npc.transform.position - transform.position;
-                toNpc.y = 0f;
-                float dSqr = toNpc.sqrMagnitude;
-                float maxDist = npc.InteractDistance;
-                if (dSqr <= maxDist * maxDist && dSqr > 0.001f)
-                {
-                    if (Vector3.Dot(transform.forward, toNpc.normalized) >= 0.20f)
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
         }
 
         private bool CanTriggerSizeShift(bool grow)

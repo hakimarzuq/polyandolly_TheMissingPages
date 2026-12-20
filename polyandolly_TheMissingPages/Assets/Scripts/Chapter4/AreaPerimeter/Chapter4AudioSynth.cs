@@ -20,6 +20,10 @@ namespace Chapter4.AreaPerimeter
         private static AudioClip _phaseCompleteClip;
         private static AudioClip _stonePlaceClip;
         private static AudioClip _backspaceClip;
+        private static AudioClip _airPumpClip;
+        private static AudioClip _steamExhaustClip;
+        private static AudioClip _catapultSnapClip;
+        private static AudioClip _cardboardBounceClip;
 
         public static AudioClip GetPencilSelectClip()
         {
@@ -166,6 +170,80 @@ namespace Chapter4.AreaPerimeter
                 });
             }
             return _backspaceClip;
+        }
+
+        public static AudioClip GetAirPumpClip()
+        {
+            if (_airPumpClip == null)
+            {
+                _airPumpClip = CreateClip("SFX_Ch4_AirPump", 0.22f, (t, dur) =>
+                {
+                    float p = t / dur;
+                    float freq = Mathf.Lerp(140f, 360f, p);
+                    float swoosh = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.55f;
+                    float puff = (Mathf.PerlinNoise(t * 260f, 0.5f) * 2f - 1f) * 0.35f;
+                    float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(p)) * Mathf.Exp(-t * 4.5f);
+                    return (swoosh + puff) * env * 0.50f;
+                });
+            }
+            return _airPumpClip;
+        }
+
+        public static AudioClip GetSteamExhaustClip()
+        {
+            if (_steamExhaustClip == null)
+            {
+                System.Random rng = new System.Random(4091);
+                float[] noise = new float[Mathf.RoundToInt(0.95f * SampleRate)];
+                float prev = 0f;
+                for (int i = 0; i < noise.Length; i++)
+                {
+                    float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                    prev = prev * 0.55f + white * 0.45f; // smoothed hissing band
+                    noise[i] = prev;
+                }
+
+                _steamExhaustClip = CreateClip("SFX_Ch4_SteamExhaust_PSSHHH", 0.95f, (t, dur) =>
+                {
+                    int idx = Mathf.Clamp(Mathf.FloorToInt(t * SampleRate), 0, noise.Length - 1);
+                    float env = Mathf.Min(1f, t * 42f) * Mathf.Exp(-t * 2.8f);
+                    float whistle = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(920f, 410f, t / dur) * t) * 0.14f;
+                    return (noise[idx] * 0.85f + whistle) * env * 0.62f;
+                });
+            }
+            return _steamExhaustClip;
+        }
+
+        public static AudioClip GetCatapultSnapLaunchClip()
+        {
+            if (_catapultSnapClip == null)
+            {
+                _catapultSnapClip = CreateClip("SFX_Ch4_CatapultSnapLaunch", 0.55f, (t, dur) =>
+                {
+                    float p = t / dur;
+                    float thwack = t < 0.08f ? Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(180f, 72f, t / 0.08f) * t) * Mathf.Exp(-t * 26f) : 0f;
+                    float whooshFreq = Mathf.Lerp(180f, 640f, p);
+                    float whoosh = Mathf.Sin(2f * Mathf.PI * whooshFreq * t) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(p)) * 0.55f;
+                    return (thwack * 0.9f + whoosh) * 0.58f;
+                });
+            }
+            return _catapultSnapClip;
+        }
+
+        public static AudioClip GetCardboardBounceClip()
+        {
+            if (_cardboardBounceClip == null)
+            {
+                _cardboardBounceClip = CreateClip("SFX_Ch4_CardboardBounce", 0.24f, (t, dur) =>
+                {
+                    float p = t / dur;
+                    float freq = Mathf.Lerp(165f, 78f, p);
+                    float env = Mathf.Exp(-t * 16f);
+                    float body = Mathf.Sin(2f * Mathf.PI * freq * t) + 0.3f * Mathf.Sin(2f * Mathf.PI * 245f * t);
+                    return body * env * 0.55f;
+                });
+            }
+            return _cardboardBounceClip;
         }
 
         private static AudioClip CreateClip(string clipName, float durationSeconds, Func<float, float, float> sampleFunc)

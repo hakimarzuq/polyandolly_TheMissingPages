@@ -232,6 +232,20 @@ namespace PolyAndOlly.EditorTools
             Sprite sp = AssetDatabase.LoadAssetAtPath<Sprite>(fullPath);
             if (sp == null)
             {
+                if (AssetImporter.GetAtPath(fullPath) is TextureImporter ti)
+                {
+                    if (ti.textureType != TextureImporterType.Sprite)
+                    {
+                        ti.textureType = TextureImporterType.Sprite;
+                        ti.spriteImportMode = SpriteImportMode.Single;
+                        ti.mipmapEnabled = false;
+                        ti.SaveAndReimport();
+                    }
+                    sp = AssetDatabase.LoadAssetAtPath<Sprite>(fullPath);
+                }
+            }
+            if (sp == null)
+            {
                 Debug.LogError($"[TearawayMateriUnityIntegrator] Missing Sprite at: {fullPath}");
                 missingSprites++;
             }
@@ -580,28 +594,44 @@ namespace PolyAndOlly.EditorTools
                 {
                     LoadSpread("Ch4/Ch4_01_Persegi.png", ref missing),
                     LoadSpread("Ch4/Ch4_02_PersegiPanjang.png", ref missing),
+                    LoadSpread("Ch4/Ch4_03_Lingkaran.png", ref missing),
                 };
-                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase1", "MATERI FASE 1: PERSEGI & PERSEGI PANJANG", list, true, true, 0);
+                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase1", "MATERI FASE 1: PERSEGI, PERSEGI PANJANG & LINGKARAN", list, true, true, 0);
                 return list.Count;
             }
             if (title.IndexOf("Sari", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Fase 2", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 var list = new List<Sprite>
                 {
-                    LoadSpread("Ch4/Ch4_03_Lingkaran.png", ref missing),
-                    LoadSpread("Ch4/Ch4_04_SelimutTabung.png", ref missing),
+                    LoadSpread("Ch5/Ch5_03_Volume_PrismaSegitiga.png", ref missing),
+                    LoadSpread("Ch5/Ch5_04_LuasPermukaan_PrismaSegitiga.png", ref missing),
                 };
-                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase2", "MATERI FASE 2: LINGKARAN & SELIMUT TABUNG", list, true, true, 1);
+                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase2", "MATERI FASE 2: VOLUME & LUAS PERMUKAAN PRISMA SEGITIGA", list, true, true, 1);
                 return list.Count;
             }
-            if (title.IndexOf("Eko", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Fase 3", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (title.IndexOf("Eko", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                title.IndexOf("Bima", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                title.IndexOf("Fase 3", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                npc.gameObject.name.IndexOf("Petani_3", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 var list = new List<Sprite>
                 {
-                    LoadSpread("Ch4/Ch4_05_LuasPermukaanBalok.png", ref missing),
-                    LoadSpread("Ch4/Ch4_06_SegitigaSikuSiku.png", ref missing),
+                    LoadSpread("Ch4/Ch4_07_Catapult_Kubus.png", ref missing),
+                    LoadSpread("Ch4/Ch4_08_Catapult_Balok.png", ref missing),
+                    LoadSpread("Ch4/Ch4_09_Catapult_Bola.png", ref missing),
                 };
-                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase3", "MATERI FASE 3: BALOK COR & SEGITIGA SIKU-SIKU", list, true, true, 2);
+                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase3", "MATERI FASE 3: KATAPEL KUBUS, BALOK & BOLA", list, true, true, 2);
+                return list.Count;
+            }
+            if (title.IndexOf("Surya", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("Fase 4", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var list = new List<Sprite>
+                {
+                    LoadSpread("Ch5/Ch5_05_LuasPermukaan_Tabung.png", ref missing),
+                    LoadSpread("Ch5/Ch5_06_Volume_Tabung.png", ref missing),
+                    LoadSpread("Ch5/Ch5_07_Luas_PersegiPanjang.png", ref missing),
+                };
+                AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase4", "MATERI FASE 4: TABUNG & PERSEGI PANJANG", list, true, true, 3);
                 return list.Count;
             }
 

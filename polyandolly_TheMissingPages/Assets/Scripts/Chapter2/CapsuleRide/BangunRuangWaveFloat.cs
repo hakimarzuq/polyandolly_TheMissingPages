@@ -33,8 +33,8 @@ namespace Chapter2.CapsuleRide
         [SerializeField] private float secondaryAmplitude = 0.04f;
 
         [Header("Yaw Spin (Horizontal Rotation)")]
-        [SerializeField] private float rotationSpeedYaw = 22.0f; // Derajat per detik
-        [SerializeField] private bool enableYawRotation = true;
+        [SerializeField] private float rotationSpeedYaw = 0.0f; // Dinonaktifkan agar bangun ruang gate tidak berputar
+        [SerializeField] private bool enableYawRotation = false;
 
         private Vector3 _baseLocalPosition;
         private Quaternion _baseLocalRotation;

@@ -116,3 +116,8 @@ all_meshfilters.txt
 # Local audio generation binaries & downloaded SoundFonts (tools scripts remain tracked)
 Tools/Audio/bin/
 Tools/Audio/soundfonts/
+
+# Python cache & local Graphify index
+**/__pycache__/
+*.pyc
+graphify-out/

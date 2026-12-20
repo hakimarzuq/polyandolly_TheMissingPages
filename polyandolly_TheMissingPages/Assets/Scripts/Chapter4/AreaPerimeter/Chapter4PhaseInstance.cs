@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using PolyAndOlly.Player;
 using PolyAndOlly.UI;
 
 namespace Chapter4.AreaPerimeter
@@ -86,6 +87,19 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private bool useFixedSeed = false;
         [SerializeField] private int randomSeed = 1041;
 
+        [Header("CircleWell Prebuilt & Pumping Mode (Digabung Fase 1)")]
+        [Tooltip("Jika true, dinding sumur sudah ada sejak awal dan pemain langsung mengerjakan tahap Luas Penutup Sumur.")]
+        [SerializeField] private bool skipWellWallStage = false;
+        [Tooltip("Jika true, PaperGrid & Chalkboard dipakai bersama dengan Kebun Fase 1 (Sumur tidak menimpa papan sebelum Kebun selesai).")]
+        [SerializeField] private bool shareBoardAndGridWithGarden = false;
+        [SerializeField] private Material wellCoverBlueprintMat;
+        [SerializeField] private bool requireWellPumping = false;
+        [SerializeField] private List<Chapter4.Catapult.CatapultPumpPad> wellPumpPads = new List<Chapter4.Catapult.CatapultPumpPad>();
+        [SerializeField] private int wellPumpsRequired = 4;
+        [SerializeField] private Transform wellWaterFlowTransform;
+        [SerializeField] private ParticleSystem wellSpoutVfx;
+        [SerializeField] private ParticleSystem wellSplashVfx;
+
         private struct PondPresetSpec
         {
             public bool isRightTriangle;
@@ -99,7 +113,7 @@ namespace Chapter4.AreaPerimeter
         private const string KeypadInputHintLine =
             "Masukkan angka dengan injak angka yang ada di bawah. Lalu tekan ENTER untuk mengoreksi jawaban dan HAPUS untuk menghapus";
         private const string WrongAnswerFeedbackLine = "Jawabanmu kurang tepat, coba hitung lagi!";
-        private const string StackedPiFraction = "<line-height=78%><u>22</u>\n7</line-height>";
+        private const string StackedPiFraction = "22/7";
 
         private static readonly PondPresetSpec[] s_PondPresets =
         {
@@ -122,6 +136,7 @@ namespace Chapter4.AreaPerimeter
         private int _pondOuterA = 16;
         private int _pondOuterT = 12;
         private int _expectedBrickCount = 72;
+        private int _wellPumpCount;
 
         public int PhaseIndex => phaseIndex;
         public string PhaseTitle => phaseTitle;
@@ -274,6 +289,17 @@ namespace Chapter4.AreaPerimeter
                 pondPlot.OnLockedPumpAttempted -= HandleLockedPondPumpAttempted;
                 pondPlot.OnLockedPumpAttempted += HandleLockedPondPumpAttempted;
             }
+
+            if (wellPumpPads != null)
+            {
+                for (int i = 0; i < wellPumpPads.Count; i++)
+                {
+                    var pad = wellPumpPads[i];
+                    if (pad == null) continue;
+                    pad.OnPumpStomped -= HandleWellPumpStomped;
+                    pad.OnPumpStomped += HandleWellPumpStomped;
+                }
+            }
         }
 
         private void UnbindListeners()
@@ -290,6 +316,13 @@ namespace Chapter4.AreaPerimeter
                 pondPlot.OnWaterProgressChanged -= HandlePondWaterProgressChanged;
                 pondPlot.OnWaterFilledComplete -= HandlePondWaterFullComplete;
                 pondPlot.OnLockedPumpAttempted -= HandleLockedPondPumpAttempted;
+            }
+            if (wellPumpPads != null)
+            {
+                for (int i = 0; i < wellPumpPads.Count; i++)
+                {
+                    if (wellPumpPads[i] != null) wellPumpPads[i].OnPumpStomped -= HandleWellPumpStomped;
+                }
             }
         }
 
@@ -385,13 +418,19 @@ namespace Chapter4.AreaPerimeter
             _savedBaseA = 0;
             _savedBaseB = 0;
             _typedInput = string.Empty;
+            _wellPumpCount = 0;
             _state = PhaseProgressState.LockedByNpc;
 
-            if (paperGrid != null) paperGrid.SetLocked(true, true);
+            SetWellPumpPadsActive(false);
+            UpdateWellWaterVisual(0f);
+
+            if (paperGrid != null && !(shapeType == PhaseShapeType.CircleWell && shareBoardAndGridWithGarden))
+                paperGrid.SetLocked(true, true);
 
             if (shapeType == PhaseShapeType.CircleWell)
             {
-                if (chalkboard != null) chalkboard.SetBlueprintLockedDisplay(phaseTitle, npcDisplayName);
+                if (chalkboard != null && !shareBoardAndGridWithGarden)
+                    chalkboard.SetBlueprintLockedDisplay(phaseTitle, npcDisplayName);
                 if (wellPlot != null) wellPlot.ResetToInitialState();
             }
             else if (shapeType == PhaseShapeType.TrianglePond)
@@ -465,6 +504,20 @@ namespace Chapter4.AreaPerimeter
 
             if (shapeType == PhaseShapeType.CircleWell)
             {
+                if (chalkboard != null && wellCoverBlueprintMat != null)
+                {
+                    chalkboard.SetBlueprintMaterials(wellCoverBlueprintMat, wellCoverBlueprintMat);
+                    chalkboard.SetBlueprintStage3Material(null);
+                }
+                if (paperGrid != null)
+                {
+                    paperGrid.SetLocked(false);
+                    paperGrid.ResetKeypadTrackers(true);
+                }
+                if (skipWellWallStage)
+                {
+                    _state = PhaseProgressState.AreaStep;
+                }
                 if (wellPlot != null) wellPlot.ApplyStageVisuals(_state);
                 RefreshLiveWellChalkboard();
                 OnPhaseStateChanged?.Invoke(this);
@@ -593,7 +646,7 @@ namespace Chapter4.AreaPerimeter
             else if (_state == PhaseProgressState.AreaStep)
             {
                 string header = "Hitung luas kebun!";
-                string formula = $"Persegi Panjang:\np = {areaNumA} m | l = {areaNumB} m\nL = p x l\nJawaban: <color=#0D3B7A>{typedDisplay}</color> m²";
+                string formula = $"Persegi Panjang:\np = {areaNumA} m\nl = {areaNumB} m\nL = p x l\nJawaban: <color=#0D3B7A>{typedDisplay}</color> m²";
                 if (chalkboard.HasBlueprintMode)
                     chalkboard.SetBlueprintPromptDisplay(1, header, _typedInput, hint, formula);
                 else
@@ -698,15 +751,30 @@ namespace Chapter4.AreaPerimeter
         {
             if (chalkboard == null) return;
 
+            if (_state == PhaseProgressState.PumpingWater)
+            {
+                int req = Mathf.Max(1, wellPumpsRequired);
+                int pct = Mathf.RoundToInt(((float)_wellPumpCount / req) * 100f);
+                string pumpFormula =
+                    $"Air Sumur: {_wellPumpCount} / {req}\n" +
+                    $"Aliran: {pct}%";
+                chalkboard.SetBlueprintPromptDisplay(
+                    1,
+                    "Pompa Air Sumur!",
+                    expectedAreaUnits.ToString(),
+                    customHint ?? "Lompat di Pompa Biru L & R sampai air mengalir!",
+                    pumpFormula);
+                return;
+            }
+
             int stageIdx = _state == PhaseProgressState.AreaStep ? 1 : 0;
             string header = stageIdx == 0
-                ? "Hitung luas selimut tabung!"
-                : "Hitung luas penutup sumur!";
+                ? "Luas Selimut Tabung"
+                : "Luas Lingkaran";
             string typedDisp = string.IsNullOrEmpty(_typedInput) ? "..." : $"<color=#0D3B7A><b>{_typedInput}</b></color>";
-            // Stage 1: jangan tampilkan nilai tinggi t di papan tulis agar pemain membaca patok & tiang ukur di sumur.
             string formulaLine = stageIdx == 0
-                ? $"r = {areaNumA} cm\nCek (t) di patok!\nπ = 3,14 atau\n{StackedPiFraction}\nJawaban: {typedDisp} cm²"
-                : $"r = {areaNumA} cm | d = {areaNumA * 2} cm\nπ = 3,14 atau\n{StackedPiFraction}\nJawaban: {typedDisp} cm²";
+                ? $"Tabung:\nr = {areaNumA} cm\nπ = 22/7\nJawaban: {typedDisp} cm²"
+                : $"Lingkaran:\nr = {areaNumA} cm\nd = {areaNumA * 2} cm\nπ = 22/7\nJawaban: {typedDisp} cm²";
 
             chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, customHint ?? KeypadInputHintLine, formulaLine);
         }
@@ -796,10 +864,94 @@ namespace Chapter4.AreaPerimeter
 
         private void HandleWellRoofComplete()
         {
+            if (requireWellPumping && wellPumpPads != null && wellPumpPads.Count > 0)
+            {
+                _state = PhaseProgressState.PumpingWater;
+                _wellPumpCount = 0;
+                SetWellPumpPadsActive(true);
+                UpdateWellWaterVisual(0f);
+                if (wellPlot != null) wellPlot.ApplyStageVisuals(_state);
+                RefreshLiveWellChalkboard();
+                OnPhaseStateChanged?.Invoke(this);
+                return;
+            }
+
             _state = PhaseProgressState.Completed;
             if (wellPlot != null) wellPlot.ApplyStageVisuals(_state);
             OnPhaseStateChanged?.Invoke(this);
             OnPhaseCompleted?.Invoke(this);
+        }
+
+        private void HandleWellPumpStomped(Chapter4.Catapult.CatapultPumpPad pad, BasePlayerController player)
+        {
+            if (shapeType != PhaseShapeType.CircleWell || _state != PhaseProgressState.PumpingWater)
+                return;
+
+            int req = Mathf.Max(1, wellPumpsRequired);
+            _wellPumpCount = Mathf.Clamp(_wellPumpCount + 1, 0, req);
+
+            if (wellSpoutVfx != null) wellSpoutVfx.Emit(24);
+            if (wellSplashVfx != null) wellSplashVfx.Emit(18);
+
+            float frac = (float)_wellPumpCount / req;
+            UpdateWellWaterVisual(frac);
+
+            if (_wellPumpCount >= req)
+            {
+                SetWellPumpPadsActive(false);
+                _state = PhaseProgressState.Completed;
+                if (wellPlot != null) wellPlot.ApplyStageVisuals(_state);
+                chalkboard?.ShowBlueprintCorrect(
+                    1,
+                    expectedAreaUnits.ToString(),
+                    areaSolvedPraise,
+                    "Air Mengalir 100%");
+                OnPhaseStateChanged?.Invoke(this);
+                OnPhaseCompleted?.Invoke(this);
+            }
+            else
+            {
+                RefreshLiveWellChalkboard();
+            }
+        }
+
+        public void SimulateWellPumpForTest(int count = 1)
+        {
+            for (int i = 0; i < count; i++)
+                HandleWellPumpStomped(null, null);
+        }
+
+        private void SetWellPumpPadsActive(bool active)
+        {
+            if (wellPumpPads == null) return;
+            for (int i = 0; i < wellPumpPads.Count; i++)
+            {
+                if (wellPumpPads[i] != null) wellPumpPads[i].SetPumpingActive(active);
+            }
+        }
+
+        private void UpdateWellWaterVisual(float progress01)
+        {
+            float p = Mathf.Clamp01(progress01);
+            if (wellWaterFlowTransform != null)
+            {
+                wellWaterFlowTransform.gameObject.SetActive(p > 0.01f);
+                Vector3 ls = wellWaterFlowTransform.localScale;
+                wellWaterFlowTransform.localScale = new Vector3(
+                    Mathf.Lerp(0.25f, 1.0f, p),
+                    Mathf.Lerp(0.25f, 1.0f, p),
+                    Mathf.Lerp(0.05f, 1.0f, p));
+            }
+            if (wellSpoutVfx != null)
+            {
+                if (p > 0.01f && !wellSpoutVfx.isPlaying) wellSpoutVfx.Play();
+                else if (p <= 0.01f) wellSpoutVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+            if (wellSplashVfx != null)
+            {
+                if (p > 0.01f && !wellSplashVfx.isPlaying) wellSplashVfx.Play();
+                else if (p <= 0.01f) wellSplashVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
         }
 
         private void RefreshLivePondChalkboard(string customHint = null)
@@ -830,12 +982,12 @@ namespace Chapter4.AreaPerimeter
                 "Cek p, l, t balok cor di patok!\n" +
                 "Lp = 2 × (p·l + p·t + l·t)";
             string perimVars = _pondIsRightTriangle
-                ? $"a<sub>1</sub> = {_pondSideA} m | b<sub>1</sub> = {_pondSideT} m\nc<sub>1</sub> = {_pondSideCOrS} m\nK = a<sub>1</sub> + b<sub>1</sub> + c<sub>1</sub>"
-                : $"a = {_pondSideA} m | s = {_pondSideCOrS} m\nt = {_pondSideT} m\nK = a + s + s";
+                ? $"a<sub>1</sub> = {_pondSideA} m\nb<sub>1</sub> = {_pondSideT} m\nc<sub>1</sub> = {_pondSideCOrS} m\nK = a<sub>1</sub> + b<sub>1</sub> + c<sub>1</sub>"
+                : $"a = {_pondSideA} m\ns = {_pondSideCOrS} m\nt = {_pondSideT} m\nK = a + s + s";
             int outerHyp = Mathf.RoundToInt(Mathf.Sqrt(_pondOuterA * _pondOuterA + _pondOuterT * _pondOuterT));
             string areaGuide =
-                $"Luar: a<sub>2</sub>={_pondOuterA}, b<sub>2</sub>={_pondOuterT}, c<sub>2</sub>={outerHyp} m\n" +
-                $"Dalam: a<sub>1</sub>={_pondSideA}, b<sub>1</sub>={_pondSideT}, c<sub>1</sub>={_pondSideCOrS} m\n" +
+                $"Luar:\na<sub>2</sub>={_pondOuterA}, b<sub>2</sub>={_pondOuterT}, c<sub>2</sub>={outerHyp} m\n" +
+                $"Dalam:\na<sub>1</sub>={_pondSideA}, b<sub>1</sub>={_pondSideT}, c<sub>1</sub>={_pondSideCOrS} m\n" +
                 "L = (½×a<sub>2</sub>×b<sub>2</sub>) - (½×a<sub>1</sub>×b<sub>1</sub>)";
             string formulaLine = stageIdx == 0
                 ? $"{blockLpVars}\nJawaban: {typedDisp} cm²"
@@ -1109,7 +1261,7 @@ namespace Chapter4.AreaPerimeter
                         : ((polyNum == 0 && ollyNum == 0) ? "<color=#FFD84D>?</color>" : $"{pStr}/{oStr}");
                     string l2Text = bothSame ? $"{polyNum * polyNum}" : "___";
                     string totalText = bothSame ? $"{zonaAArea + polyNum * polyNum} m²" : "___ m²";
-                    string formula = $"Zona A = {zonaAArea} m² | Zona B (s x s)\ns = {sStr} -> L2 = {l2Text} | Total = {totalText}";
+                    string formula = $"Zona A = {zonaAArea} m²\nZona B (s × s)\ns = {sStr}\nL2 = {l2Text}\nTotal = {totalText}";
                     string hint = bothSame
                         ? "Mengecek panjang sisi s Zona B..."
                         : "ZONA B (atas): berdua berdiri di nilai sisi s!";
@@ -1283,7 +1435,7 @@ namespace Chapter4.AreaPerimeter
 
                 if (polyNum != ollyNum)
                 {
-                    string eqDiff = $"Zona A = {zonaAArea} m² | Zona B (s x s)\nPoly={pStr} | Olly={oStr} -> Angka belum sama!";
+                    string eqDiff = $"Zona A = {zonaAArea} m²\nPoly = {pStr}, Olly = {oStr}\nAngka belum sama!";
                     chalkboard?.ShowWrong(eqDiff, "Berdua berdiri di nilai sisi (s) Zona B yang sama!");
                     paperGrid?.RequireChangeFromCurrentPair();
                     return;
@@ -1307,7 +1459,7 @@ namespace Chapter4.AreaPerimeter
                 }
                 else
                 {
-                    string eqWrongB = $"Zona A = {zonaAArea} m² | s = <color=#FF7777>{sVal}</color>\nL2 = <color=#FF7777>{l2Val} m²</color>";
+                    string eqWrongB = $"Zona A = {zonaAArea} m²\ns = <color=#FF7777>{sVal}</color>\nL2 = <color=#FF7777>{l2Val} m²</color>";
                     string hintB = l2Val < targetProductB
                         ? $"Kurang besar! Hitung sisi persegi Zona B (s = {targetSide})!"
                         : $"Kebanyakan! Hitung sisi persegi Zona B (s = {targetSide})!";

@@ -15,6 +15,7 @@ namespace Chapter3.AdventureObstacles
         public enum SlabState { Intact, Melting, Gone, Reforming }
 
         [Header("Melt & Reform Timing")]
+        [SerializeField] private float startMeltDelay = 0.75f;
         [SerializeField] private float meltDurationNormal = 1.20f;
         [SerializeField] private float releaseDelay = 0.45f;
         [SerializeField] private float respawnDelay = 2.60f;
@@ -49,6 +50,7 @@ namespace Chapter3.AdventureObstacles
         private Vector3 _restLocalScale = Vector3.one;
         private float _meltProgress; // 0 = solid intact, 1 = completely dissolved & gone
         private float _stateTimer;
+        private float _stepHoldTimer;
         private float _lastOccupiedTime = -10f;
         private float _currentWeightFactor;
         private bool _crumbleSfxPlayed;
@@ -147,10 +149,19 @@ namespace Chapter3.AdventureObstacles
                 case SlabState.Intact:
                     if (_currentWeightFactor > 0f)
                     {
-                        _state = SlabState.Melting;
-                        _lastOccupiedTime = Time.time;
-                        _crumbleSfxPlayed = false;
-                        _reformSfxPlayed = false;
+                        _stepHoldTimer += Time.fixedDeltaTime;
+                        if (_stepHoldTimer >= Mathf.Max(0f, startMeltDelay))
+                        {
+                            _stepHoldTimer = 0f;
+                            _state = SlabState.Melting;
+                            _lastOccupiedTime = Time.time;
+                            _crumbleSfxPlayed = false;
+                            _reformSfxPlayed = false;
+                        }
+                    }
+                    else
+                    {
+                        _stepHoldTimer = 0f;
                     }
                     break;
 
@@ -213,6 +224,7 @@ namespace Chapter3.AdventureObstacles
                     if (_meltProgress <= 0.001f)
                     {
                         _meltProgress = 0f;
+                        _stepHoldTimer = 0f;
                         _state = SlabState.Intact;
                         _crumbleSfxPlayed = false;
                         if (slabCollider != null) slabCollider.enabled = true;

@@ -8,6 +8,7 @@ using UnityEngine.Events;
 using TMPro;
 using Chapter1.AdventureObstacles;
 using Chapter1.Common;
+using Chapter2.Obstacles;
 using PolyAndOlly.Puzzle;
 using PolyAndOlly.VFX;
 
@@ -621,7 +622,7 @@ namespace PolyAndOlly.EditorTools
         // SNOW-NATIVE OBSTACLE INSTANTIATORS (BLENDER-FIRST FBX -> RUNTIME)
         // =========================================================================
 
-        private static BouncyPadObstacle InstantiateSnowIceGeyser(
+        public static BouncyPadObstacle InstantiateSnowIceGeyser(
             Transform parent, string name, Vector3 pos, Quaternion rot, float bounceVel, float fwdBoost, Vector3 scale, Dictionary<string, Material> palette)
         {
             var go = InstantiateSnowProp("Ch2_IceGeyser_Pad", parent, name, pos, rot, false, palette);
@@ -660,7 +661,7 @@ namespace PolyAndOlly.EditorTools
             return pad;
         }
 
-        private static void InstantiateGlacialPendulum(
+        public static void InstantiateGlacialPendulum(
             Transform parent, string name, Vector3 pos, Quaternion rot, float speed, float phase, Dictionary<string, Material> palette)
         {
             var go = InstantiateSnowProp("Ch2_GlacialPendulum", parent, name, pos, rot, false, palette);
@@ -707,10 +708,10 @@ namespace PolyAndOlly.EditorTools
             if (pivotT != null) sw.PivotArm = pivotT;
             sw.SwingSpeed = speed;
             sw.PhaseOffset = phase;
-            sw.MaxAngle = 44f;
+            sw.MaxAngle = 30f;
         }
 
-        private static void InstantiateCh1WeightSeesaw(
+        public static void InstantiateCh1WeightSeesaw(
             Transform parent, string name, Vector3 pos, Quaternion rot, Vector3 landingWorldPos, Dictionary<string, Material> palette)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ObstaclesPrefabDir}/Obstacle_WeightSeesaw.prefab");
@@ -729,7 +730,7 @@ namespace PolyAndOlly.EditorTools
             ReskinPrefabPart(go.transform, "SlamPadVisual", palette["Mat_Ch2_ChevronGold"]);
         }
 
-        private static void InstantiateFrostPineLog(
+        public static void InstantiateFrostPineLog(
             Transform parent, string name, Vector3 pos, Quaternion rot, float spinSpeed, Dictionary<string, Material> palette)
         {
             var go = new GameObject(name);
@@ -763,7 +764,7 @@ namespace PolyAndOlly.EditorTools
             }
         }
 
-        private static void InstantiateFrostArchBeam(
+        public static void InstantiateFrostArchBeam(
             Transform parent, string name, Vector3 pos, Quaternion rot, bool riverVariant, float clearanceY, float spanWidth, Dictionary<string, Material> palette)
         {
             string fbxName = riverVariant ? "Ch2_FrostArchBeam_River" : "Ch2_FrostArchBeam";
@@ -781,7 +782,7 @@ namespace PolyAndOlly.EditorTools
             beamCol.size = new Vector3(spanWidth + 0.6f, 1.7f, 2.1f);
         }
 
-        private static void InstantiateCh1WindZone(
+        public static void InstantiateCh1WindZone(
             Transform parent, string name, Vector3 pos, Quaternion rot, Vector3 localDir, float speed, Dictionary<string, Material> palette)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ObstaclesPrefabDir}/Obstacle_WindZone_Tearaway.prefab");
@@ -791,11 +792,11 @@ namespace PolyAndOlly.EditorTools
             go.transform.position = pos;
             go.transform.rotation = rot;
 
-            // Remove Chapter 1 tropical jungle palm fan towers from snow chapter
+            // Remove Chapter 1 tropical jungle palm fan towers & floor indicators from snow chapter
             var toStrip = new List<GameObject>();
             foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
             {
-                if (t != go.transform && (t.name.Contains("CanyonFan") || t.name.Contains("WindFan") || t.name.Contains("Leaf")))
+                if (t != go.transform && (t.name.Contains("CanyonFan") || t.name.Contains("WindFan") || t.name.Contains("Leaf") || t.name.Contains("WindFloorIndicator")))
                     toStrip.Add(t.gameObject);
             }
             for (int i = 0; i < toStrip.Count; i++)
@@ -818,7 +819,7 @@ namespace PolyAndOlly.EditorTools
             toStrip.Clear();
             foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
             {
-                if (t != go.transform && (t.name.Contains("CanyonFan") || t.name.Contains("WindFan") || t.name.Contains("Leaf")))
+                if (t != go.transform && (t.name.Contains("CanyonFan") || t.name.Contains("WindFan") || t.name.Contains("Leaf") || t.name.Contains("WindFloorIndicator")))
                     toStrip.Add(t.gameObject);
             }
             for (int i = 0; i < toStrip.Count; i++)
@@ -847,7 +848,6 @@ namespace PolyAndOlly.EditorTools
                 }
                 wz.RefreshStylizedWindVisuals(palette["Mat_Ch2_VioletWind"], palette["Mat_Ch2_SnowWhite"]);
             }
-            ReskinPrefabPart(go.transform, "WindFloorIndicator", palette["Mat_Ch2_VioletWind"]);
         }
 
         private static void BuildSlideStripVisual(Transform parent, string name, Vector3 startPos, Vector3 endPos, float width, Material mat)
@@ -865,7 +865,7 @@ namespace PolyAndOlly.EditorTools
             strip.GetComponent<Renderer>().sharedMaterial = mat;
         }
 
-        private static void BuildCryoDrawbridgePuzzle(
+        public static void BuildCryoDrawbridgePuzzle(
             Transform parent, string name,
             Vector3 orbPos, Vector3 socketPos,
             Vector3 hingeWorldPos, Vector3 closedEuler, Vector3 openEuler, Vector3 deckSize,
@@ -888,19 +888,17 @@ namespace PolyAndOlly.EditorTools
             snapPt.localPosition = new Vector3(0f, 0.85f, 0f);
             anchor.Configure(snapPt, 2.5f, true, true, true);
 
-            // Slide horizontally from docked cliff shoulder (resting visibly atop ledge, zero monolith/pit!)
-            var openRot = Quaternion.Euler(openEuler);
-            Vector3 backDir = openRot * Vector3.back;
-            Vector3 extendedCenter = hingeWorldPos + backDir * (deckSize.z * 0.5f) - (openRot * Vector3.up) * (deckSize.y * 0.5f);
-            Vector3 dockedCenter = hingeWorldPos - backDir * (deckSize.z * 0.45f) + (openRot * Vector3.up) * (deckSize.y * 0.52f);
+            // Hinge at cliff lip facing closedEuler (hanging vertically down cliff), swinging up to openEuler (flat bridge)
+            var pivot = new GameObject($"{name}_Pivot");
+            pivot.transform.SetParent(root.transform, false);
+            pivot.transform.position = hingeWorldPos;
+            pivot.transform.localRotation = Quaternion.Euler(closedEuler);
 
-            var deckGO = CreateDrawbridgeDeckMesh(root.transform, $"{name}_Deck", Vector3.zero, deckSize, palette);
-            deckGO.transform.position = dockedCenter;
-            deckGO.transform.rotation = openRot;
+            Vector3 deckLocalOffset = new Vector3(0f, -deckSize.y * 0.5f, deckSize.z * 0.5f);
+            CreateDrawbridgeDeckMesh(pivot.transform, $"{name}_Deck", deckLocalOffset, deckSize, palette);
 
-            Vector3 activeLocalPos = deckGO.transform.parent.InverseTransformPoint(extendedCenter);
-            var anim = deckGO.AddComponent<AnimatedBridgeOrLadder>();
-            anim.Configure(deckGO.transform, activeLocalPos, openEuler, delayCollider: false);
+            var anim = pivot.AddComponent<AnimatedBridgeOrLadder>();
+            anim.Configure(pivot.transform, pivot.transform.localPosition, openEuler, delayCollider: false);
             UnityEventTools.AddVoidPersistentListener(anchor.OnSnappedEvent, anim.Activate);
 
             if (signPos.HasValue && !string.IsNullOrEmpty(signText))
@@ -983,7 +981,7 @@ namespace PolyAndOlly.EditorTools
                 signRot: Quaternion.Euler(0f, 14f, 0f));
         }
 
-        private static void BuildPatternTilesFromCh1(
+        public static void BuildPatternTilesFromCh1(
             Transform parent, string name, Vector3 startPos, Vector3 stepDir, int rows, float spacing, Dictionary<string, Material> palette, bool useFloatingIceBlocks = false)
         {
             var root = new GameObject(name);
@@ -1077,7 +1075,7 @@ namespace PolyAndOlly.EditorTools
             var bc = holder.AddComponent<BoxCollider>();
             bc.size = deckSize;
 
-            var fbxGo = InstantiateSnowProp("Ch2_FrostDrawbridge_Deck", holder.transform, "DrawbridgeVisual",
+            var fbxGo = InstantiateSnowProp("Ch2_TimberIce_BridgeDeck", holder.transform, "DrawbridgeVisual",
                 Vector3.zero, Quaternion.identity, false, palette);
             if (fbxGo != null)
             {
@@ -1207,7 +1205,7 @@ namespace PolyAndOlly.EditorTools
                 new List<SimpleSymbolPlatePuzzle.PlateSlot> { slot }, 1.65f, enableColOnSolve: false);
         }
 
-        private static void BuildSinglePlateBridge(
+        public static void BuildSinglePlateBridge(
             Transform parent, string name, Vector3 platePos, string icon,
             Vector3 hingeWorldPos, Vector3 closedEuler, Vector3 openEuler,
             Vector3 deckSize, Vector3 deckOffset, Vector3 signPos, string signText,
@@ -1251,17 +1249,58 @@ namespace PolyAndOlly.EditorTools
 
             Transform pivot = new GameObject("BridgePivot").transform;
             pivot.SetParent(root.transform, false);
-            pivot.position = hingeWorldPos;
-            pivot.localRotation = Quaternion.Euler(closedEuler);
 
-            if (deckSize.sqrMagnitude > 0.01f)
+            var castleGatePrefab = (deckSize.y >= 2.5f && deckSize.z <= 2.0f && deckSize.sqrMagnitude > 0.01f)
+                ? AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Chapter2/PF_Ch2_CastleBarrierGate.prefab")
+                : null;
+
+            if (castleGatePrefab != null)
             {
-                CreateDrawbridgeDeckMesh(pivot, "BridgeDeck", deckOffset, deckSize, palette);
-            }
+                float floorY = Chapter2LaneSymmetry.SnapFloorY(hingeWorldPos.x, hingeWorldPos.z, hingeWorldPos.y - deckSize.y * 0.5f);
+                pivot.position = new Vector3(hingeWorldPos.x, floorY, hingeWorldPos.z);
+                pivot.localRotation = Quaternion.Euler(0f, closedEuler.y, 0f);
 
-            var puz = root.AddComponent<SimpleSymbolPlatePuzzle>();
-            puz.Configure(true, pivot, hingeWorldPos, openEuler, status,
-                new List<SimpleSymbolPlatePuzzle.PlateSlot> { slot }, 1.65f, enableColOnSolve: false);
+                var gateInst = (GameObject)PrefabUtility.InstantiatePrefab(castleGatePrefab, pivot);
+                gateInst.name = "Ch2_CastleBarrierGate";
+                gateInst.transform.localPosition = Vector3.zero;
+                gateInst.transform.localRotation = Quaternion.identity;
+                gateInst.transform.localScale = new Vector3(0.92f, 0.92f, 1.0f);
+
+                var shutter = gateInst.transform.Find("Ch2_CastleBarrierGate_Root/Gate_ShutterDoor")
+                    ?? gateInst.transform.Find("Gate_ShutterDoor");
+
+                var puz = root.AddComponent<SimpleSymbolPlatePuzzle>();
+                if (shutter != null)
+                {
+                    puz.Configure(true, shutter, shutter.localPosition, Vector3.zero, status,
+                        new List<SimpleSymbolPlatePuzzle.PlateSlot> { slot }, 1.65f, enableColOnSolve: false);
+                    var pso = new SerializedObject(puz);
+                    pso.FindProperty("useSolvedScale").boolValue = true;
+                    pso.FindProperty("solvedLocalScale").vector3Value = new Vector3(1f, 1f, 0.04f);
+                    pso.FindProperty("disableTargetColliderOnSolve").boolValue = true;
+                    pso.FindProperty("playHeavyDoorDropAudio").boolValue = true;
+                    pso.ApplyModifiedPropertiesWithoutUndo();
+                }
+                else
+                {
+                    puz.Configure(true, pivot, pivot.localPosition, openEuler, status,
+                        new List<SimpleSymbolPlatePuzzle.PlateSlot> { slot }, 1.65f, enableColOnSolve: false);
+                }
+            }
+            else
+            {
+                pivot.position = hingeWorldPos;
+                pivot.localRotation = Quaternion.Euler(closedEuler);
+
+                if (deckSize.sqrMagnitude > 0.01f)
+                {
+                    CreateDrawbridgeDeckMesh(pivot, "BridgeDeck", deckOffset, deckSize, palette);
+                }
+
+                var puz = root.AddComponent<SimpleSymbolPlatePuzzle>();
+                puz.Configure(true, pivot, hingeWorldPos, openEuler, status,
+                    new List<SimpleSymbolPlatePuzzle.PlateSlot> { slot }, 1.65f, enableColOnSolve: false);
+            }
         }
 
         private static float SnapFloorY(float x, float z, float fallbackY)
@@ -1270,7 +1309,7 @@ namespace PolyAndOlly.EditorTools
         private static float MaxFloorY(float x, float z, float radius, float fallbackY)
             => Chapter2LaneSymmetry.MaxFloorY(x, z, radius, fallbackY);
 
-        private static void BuildTwinSymbolRisingBridge(
+        public static void BuildTwinSymbolRisingBridge(
             Transform parent, string name,
             Vector3 plate1Pos, string icon1, Vector3 plate2Pos, string icon2,
             Vector3 closedWorldPos, Vector3 openWorldPos, Vector3 bridgeEuler, Vector3 bridgeSize,
@@ -1328,7 +1367,7 @@ namespace PolyAndOlly.EditorTools
                 new List<SimpleSymbolPlatePuzzle.PlateSlot> { s1, s2 }, 1.65f, enableColOnSolve: false);
         }
 
-        private static void BuildTwinSymbolDrawbridge(
+        public static void BuildTwinSymbolDrawbridge(
             Transform parent, string name,
             Vector3 plate1Pos, string icon1, Vector3 plate2Pos, string icon2,
             Vector3 hingeWorldPos, Vector3 bridgeEulerClosed, Vector3 bridgeEulerOpen,
@@ -1403,7 +1442,59 @@ namespace PolyAndOlly.EditorTools
                 new List<SimpleSymbolPlatePuzzle.PlateSlot> { s1, s2 }, 1.65f, enableColOnSolve: false);
         }
 
-        private static void BuildSequenceDrawbridge(
+        public static void BuildDualSlamCastleGate(
+            Transform parent, string name,
+            Vector3 btn1Pos, Vector3 btn2Pos,
+            Vector3 gatePos, Quaternion gateRot, Vector3 gateScale,
+            Vector3 signPos, string signText, Dictionary<string, Material> palette, Quaternion? signRot = null)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+
+            SlamButton SpawnDualButton(string btnName, string pfPath, Vector3 bPos, string fallbackLabel)
+            {
+                var pf = AssetDatabase.LoadAssetAtPath<GameObject>(pfPath);
+                if (pf != null)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(pf, root.transform);
+                    inst.name = btnName;
+                    inst.transform.position = bPos;
+                    var slam = inst.GetComponent<SlamButton>();
+                    if (slam != null)
+                    {
+                        slam.AllowStepActivation = false;
+                        slam.ConfigureBehavior(false, true, 1.15f);
+                        return slam;
+                    }
+                }
+                var fb = CreateSlamButtonActor(root.transform, btnName, bPos, false, palette);
+                fb.ConfigureBehavior(false, true, 1.15f);
+                return fb;
+            }
+
+            var btnL = SpawnDualButton("Adv4_VictoryBtn_L", "Assets/Prefabs/Chapter2/Plates/PF_Ch2_Plate_DualBtn_L.prefab", btn1Pos, "●");
+            var btnR = SpawnDualButton("Adv4_VictoryBtn_R", "Assets/Prefabs/Chapter2/Plates/PF_Ch2_Plate_DualBtn_R.prefab", btn2Pos, "■");
+
+            var status = CreateSimpleSign(root.transform, "PuzzleSign", signPos, signRot ?? Quaternion.identity, signText, palette);
+
+            var castlePf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Chapter2/PF_Ch2_CastleBarrierGate.prefab");
+            Transform shutter = null;
+            if (castlePf != null)
+            {
+                var gateGo = (GameObject)PrefabUtility.InstantiatePrefab(castlePf, root.transform);
+                gateGo.name = "Ch2_CastleBarrierGate";
+                gateGo.transform.position = gatePos;
+                gateGo.transform.rotation = gateRot;
+                gateGo.transform.localScale = gateScale;
+                shutter = gateGo.transform.Find("Ch2_CastleBarrierGate_Root/Gate_ShutterDoor");
+                if (shutter == null) shutter = gateGo.transform.Find("Gate_ShutterDoor");
+            }
+
+            var ctrl = root.AddComponent<DualSlamCastleGate>();
+            ctrl.Configure(btnL, btnR, shutter, status, 1.15f);
+        }
+
+        public static void BuildSequenceDrawbridge(
             Transform parent, string name,
             Vector3 p1, string i1, Vector3 p2, string i2, Vector3 p3, string i3,
             Vector3 hingeWorldPos, Vector3 closedEuler, Vector3 openEuler,
@@ -1428,7 +1519,7 @@ namespace PolyAndOlly.EditorTools
                 new List<SimpleSymbolPlatePuzzle.PlateSlot> { s1, s2, s3 }, 1.65f, enableColOnSolve: false);
         }
 
-        private static void BuildFoldingOrigamiBridge(Transform parent, string name, Vector3 startPos, Vector3 endPos, int tileCount, Dictionary<string, Material> palette)
+        public static void BuildFoldingOrigamiBridge(Transform parent, string name, Vector3 startPos, Vector3 endPos, int tileCount, Dictionary<string, Material> palette)
         {
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
@@ -1484,7 +1575,7 @@ namespace PolyAndOlly.EditorTools
             }
         }
 
-        private static void BuildSlidingMonolith(
+        public static void BuildSlidingMonolith(
             Transform parent, string name, Vector3 pos, Vector3 size, Quaternion rot, Vector3 slideOffset, float speed, float phase, Dictionary<string, Material> palette, bool useRedesignVisual = false)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1544,7 +1635,7 @@ namespace PolyAndOlly.EditorTools
             sb.Configure(slideOffset, speed, phase);
         }
 
-        private static BreakableOrigamiBarrier BuildBreakableIceWall(
+        public static BreakableOrigamiBarrier BuildBreakableIceWall(
             Transform parent, string name, Vector3 pos, Vector3 size, Quaternion rot, Dictionary<string, Material> palette)
         {
             var go = new GameObject(name);
@@ -1589,7 +1680,7 @@ namespace PolyAndOlly.EditorTools
             return go.AddComponent<BreakableOrigamiBarrier>();
         }
 
-        private static void CreateSkyRing(Transform parent, string name, Vector3 pos, Quaternion rot, Material glowMat)
+        public static void CreateSkyRing(Transform parent, string name, Vector3 pos, Quaternion rot, Material glowMat)
         {
             var ringRoot = new GameObject(name);
             ringRoot.transform.SetParent(parent, false);
@@ -1689,6 +1780,7 @@ namespace PolyAndOlly.EditorTools
             }
 
             coin.transform.localScale = new Vector3(0.65f, 0.10f, 0.65f);
+            coin.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
 
             // Tambahkan SphereCollider dulu sebelum menghapus CapsuleCollider agar [RequireComponent(typeof(Collider))] terpenuhi.
             var sc = GetOrAdd<SphereCollider>(coin);
@@ -1795,7 +1887,7 @@ namespace PolyAndOlly.EditorTools
             return null;
         }
 
-        private static TextMeshPro CreateSimpleSign(Transform parent, string name, Vector3 pos, Quaternion rot, string text, Dictionary<string, Material> palette)
+        public static TextMeshPro CreateSimpleSign(Transform parent, string name, Vector3 pos, Quaternion rot, string text, Dictionary<string, Material> palette)
         {
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
@@ -1837,7 +1929,7 @@ namespace PolyAndOlly.EditorTools
             return tmp;
         }
 
-        private static SlamButton CreateSlamButtonActor(Transform parent, string name, Vector3 pos, bool allowStep, Dictionary<string, Material> palette)
+        public static SlamButton CreateSlamButtonActor(Transform parent, string name, Vector3 pos, bool allowStep, Dictionary<string, Material> palette)
         {
             var go = InstantiateSnowProp("Ch2_SlamButton", parent, name, pos, Quaternion.identity, false, palette);
             go.tag = "SlamButton";
@@ -1851,7 +1943,7 @@ namespace PolyAndOlly.EditorTools
             return btn;
         }
 
-        private static SimpleCheckpoint CreateCheckpoint(
+        public static SimpleCheckpoint CreateCheckpoint(
             Transform parent, string name, int index, Vector3 worldPos, Vector3 p1Pos, Vector3 p2Pos, bool isInitial = false, bool isSubCheckpoint = false, Quaternion? rot = null)
         {
             var go = new GameObject(name);
@@ -1888,8 +1980,13 @@ namespace PolyAndOlly.EditorTools
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (asset == null)
             {
-                Debug.LogWarning($"[Chapter2SnowObstaclesTool] Missing Prop FBX: {path}");
-                return null;
+                string livingPath = $"Assets/TearawaySnowKit/Models/LivingProps/{fbxName}.fbx";
+                asset = AssetDatabase.LoadAssetAtPath<GameObject>(livingPath);
+                if (asset == null)
+                {
+                    Debug.LogWarning($"[Chapter2SnowObstaclesTool] Missing Prop FBX: {path}");
+                    return null;
+                }
             }
             var go = UnityEngine.Object.Instantiate(asset, parent);
             go.name = instanceName;
@@ -1899,12 +1996,13 @@ namespace PolyAndOlly.EditorTools
 
             if (addCollider)
             {
+                bool hasRb = go.GetComponentInParent<Rigidbody>() != null;
                 foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
                 {
                     if (mf.sharedMesh == null) continue;
                     var mc = GetOrAdd<MeshCollider>(mf.gameObject);
                     mc.sharedMesh = mf.sharedMesh;
-                    mc.convex = true;
+                    mc.convex = hasRb;
                 }
             }
             return go;
@@ -1955,7 +2053,7 @@ namespace PolyAndOlly.EditorTools
             }
         }
 
-        private static Transform FindChildByPrefix(Transform root, string prefix)
+        public static Transform FindChildByPrefix(Transform root, string prefix)
         {
             if (root == null) return null;
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
@@ -1966,7 +2064,7 @@ namespace PolyAndOlly.EditorTools
             return null;
         }
 
-        private static Transform ResetZoneRoot(string rootName)
+        public static Transform ResetZoneRoot(string rootName)
         {
             var old = GameObject.Find(rootName);
             if (old != null) UnityEngine.Object.DestroyImmediate(old);

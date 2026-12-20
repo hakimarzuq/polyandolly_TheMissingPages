@@ -23,7 +23,10 @@ namespace Chapter3.NetBuild
 
         public Vector3 WorldPosition => targetTransform != null ? targetTransform.position : localPosition;
         public Quaternion WorldRotation => targetTransform != null ? targetTransform.rotation : Quaternion.Euler(localEulerAngles);
-        public Vector3 WorldScale => targetTransform != null ? targetTransform.lossyScale : targetScale;
+        public Vector3 WorldScale =>
+            (targetScale.sqrMagnitude > 0.0001f && (targetScale - Vector3.one).sqrMagnitude > 0.0001f)
+                ? targetScale
+                : (targetTransform != null ? targetTransform.lossyScale : targetScale);
     }
 
     /// <summary>
@@ -144,8 +147,8 @@ namespace Chapter3.NetBuild
             slot.isReserved = false;
             slot.placedObject = solid;
 
-            // Pasang ke target posisi/rotasi/skala slot
-            solid.transform.SetParent(slot.targetTransform != null ? slot.targetTransform : transform, true);
+            // Pasang ke builder (skala 1,1,1) lalu atur posisi/rotasi/skala slot agar tidak double-scale oleh parent targetTransform
+            solid.transform.SetParent(transform, true);
             solid.transform.position = slot.WorldPosition;
             solid.transform.rotation = slot.WorldRotation;
             solid.transform.localScale = slot.WorldScale;

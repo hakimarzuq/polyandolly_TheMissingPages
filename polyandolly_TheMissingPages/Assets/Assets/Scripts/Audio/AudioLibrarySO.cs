@@ -153,6 +153,9 @@ namespace PolyAndOlly.Audio
         public SoundEventSO ch2BigDoorSlam;
         public AudioClip ch2MinecartRailLoop;
         public AudioClip ch2GliderSputterEngine;
+        public SoundEventSO ch2IceSkateGlide;
+        public SoundEventSO ch2SnowballRollLoop;
+        public SoundEventSO ch2SnowballShatter;
 
         [Header("Chapter 3 — Net Build & Portal")]
         public SoundEventSO ch3NetFoldCrease;

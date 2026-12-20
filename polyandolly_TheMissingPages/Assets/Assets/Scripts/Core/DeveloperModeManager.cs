@@ -484,10 +484,10 @@ namespace PolyAndOlly.Core
                 Chapter3.NetBuild.NetBuildPhaseController.Instance.NotifyPlayerEnteredPhaseIsland(targetPhase);
             }
 
-            // Khusus Chapter 4 Revisi (Keliling & Luas) sinkronkan fase aktif sesuai checkpoint agar bebas urutan
+            // Khusus Chapter 4 Revisi (Keliling, Luas & Menara Kincir Fase 4) sinkronkan fase aktif sesuai checkpoint agar bebas urutan
             if (Chapter4.AreaPerimeter.Chapter4PhaseController.Instance != null)
             {
-                int targetPhase = Mathf.Clamp(targetCp.CheckpointIndex, 0, 2);
+                int targetPhase = Mathf.Clamp(targetCp.CheckpointIndex, 0, 3);
                 Chapter4.AreaPerimeter.Chapter4PhaseController.Instance.NotifyEnteredPhase(targetPhase);
             }
 
@@ -537,8 +537,7 @@ namespace PolyAndOlly.Core
             "SC_Chapter1-Revisi",
             "SC_Chapter2-Revisi",
             "SC_Chapter3-Revisi",
-            "SC_Chapter4-Revisi",
-            "SC_Chapter5-Revisi"
+            "SC_Chapter4-Revisi"
         };
 
         /// <summary>

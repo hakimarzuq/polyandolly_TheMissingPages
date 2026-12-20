@@ -68,6 +68,8 @@ namespace PolyAndOlly.Audio
         private Coroutine _musicDuckRoutine;
         private float _musicDuckGain = 1.0f;
         private AudioListener _cachedListener;
+        private Camera _cachedOllyCam;
+        private float _nextCamSearchTime = -10f;
 
         private struct ComboState
         {
@@ -458,13 +460,15 @@ namespace PolyAndOlly.Audio
         {
             if (evt == null) return;
 
+            Vector3 effectiveWorldPos = worldPos.HasValue ? RemapToSplitScreenListener(worldPos.Value) : Vector3.zero;
+
             // Distance-cull localized obstacle SFX BEFORE checking/marking cooldown or allocating a VoicePool channel
             if (worldPos.HasValue && (evt.UseLocalizedCustomRolloff || evt.SpatialBlend >= 0.80f))
             {
                 if (TryGetActiveListenerPosition(out Vector3 listenerPos))
                 {
                     float cullDist = evt.MaxDistance + 2f;
-                    if ((worldPos.Value - listenerPos).sqrMagnitude > cullDist * cullDist)
+                    if ((effectiveWorldPos - listenerPos).sqrMagnitude > cullDist * cullDist)
                     {
                         return;
                     }
@@ -488,7 +492,7 @@ namespace PolyAndOlly.Audio
                 evt.PickVolume(volumeScale),
                 evt.PickPitch(pitchMultiplier),
                 worldPos.HasValue ? evt.SpatialBlend : 0f,
-                worldPos ?? Vector3.zero,
+                effectiveWorldPos,
                 evt.MinDistance,
                 evt.MaxDistance,
                 evt.IgnoreListenerPause,
@@ -510,17 +514,50 @@ namespace PolyAndOlly.Audio
             {
                 group = worldPos.HasValue ? _library.sfxWorldGroup : _library.sfxGroup;
             }
+            Vector3 effectiveWorldPos = worldPos.HasValue ? RemapToSplitScreenListener(worldPos.Value) : Vector3.zero;
             PlayClipInternal(
                 clip,
                 group,
                 Mathf.Clamp01(volume),
                 Mathf.Clamp(pitch, 0.25f, 3f),
                 worldPos.HasValue ? Mathf.Clamp(spatialBlend, 0f, 0.60f) : 0f,
-                worldPos ?? Vector3.zero,
+                effectiveWorldPos,
                 16f,
                 65f,
                 ignoreListenerPause
             );
+        }
+
+        public Vector3 RemapToSplitScreenListener(Vector3 worldPos)
+        {
+            if (!TryGetActiveListenerPosition(out Vector3 listenerPos) || _cachedListener == null)
+                return worldPos;
+
+            var poly = RuntimeEntityRegistry.GetPoly();
+            var olly = RuntimeEntityRegistry.GetOlly();
+            if (poly == null || olly == null || !poly.gameObject.activeInHierarchy || !olly.gameObject.activeInHierarchy)
+                return worldPos;
+
+            float dPolySqr = (worldPos - poly.transform.position).sqrMagnitude;
+            float dOllySqr = (worldPos - olly.transform.position).sqrMagnitude;
+            if (dPolySqr <= dOllySqr)
+                return worldPos;
+
+            if (_cachedOllyCam == null && Time.unscaledTime >= _nextCamSearchTime)
+            {
+                _nextCamSearchTime = Time.unscaledTime + 1.0f;
+                var go = GameObject.Find("Olly Camera");
+                if (go != null) _cachedOllyCam = go.GetComponent<Camera>();
+            }
+
+            Transform listenerTf = _cachedListener.transform;
+            if (_cachedOllyCam != null && _cachedOllyCam.isActiveAndEnabled)
+            {
+                Vector3 localToOllyCam = _cachedOllyCam.transform.InverseTransformPoint(worldPos);
+                return listenerTf.TransformPoint(localToOllyCam);
+            }
+
+            return poly.transform.position + (worldPos - olly.transform.position);
         }
 
         public void PlayFanfare(SoundEventSO evt, float volumeScale = 1f, bool quantizeToNextBeat = false)
@@ -721,7 +758,18 @@ namespace PolyAndOlly.Audio
             float spatialBlend = 1.0f)
         {
             if (host == null) return null;
-            var src = host.AddComponent<AudioSource>();
+
+            GameObject sourceHost = host;
+            if (spatialBlend > 0.01f)
+            {
+                var proxyGo = new GameObject($"SplitScreenAudio_{(clip != null ? clip.name : "Loop")}");
+                proxyGo.transform.SetParent(host.transform, false);
+                var relay = proxyGo.AddComponent<SplitScreen3DAudioRelay>();
+                relay.Configure(host.transform);
+                sourceHost = proxyGo;
+            }
+
+            var src = sourceHost.AddComponent<AudioSource>();
             src.playOnAwake = false;
             src.loop = true;
             src.clip = clip;
@@ -775,6 +823,47 @@ namespace PolyAndOlly.Audio
             {
                 src.outputAudioMixerGroup = Library.sfxWorldGroup;
             }
+        }
+    }
+
+    /// <summary>
+    /// Repositions a 3D looping AudioSource proxy every frame relative to whichever split-screen player (Poly or Olly)
+    /// is closer to the true world sound anchor, fixing single-AudioListener attenuation in 2-player split-screen.
+    /// </summary>
+    public class SplitScreen3DAudioRelay : MonoBehaviour
+    {
+        [SerializeField] private Transform anchorTransform;
+        [SerializeField] private bool useFixedWorldPosition = false;
+        [SerializeField] private Vector3 fixedWorldPosition;
+
+        public void Configure(Transform anchor)
+        {
+            anchorTransform = anchor;
+            useFixedWorldPosition = false;
+        }
+
+        public void ConfigureFixedPosition(Vector3 worldPos)
+        {
+            useFixedWorldPosition = true;
+            fixedWorldPosition = worldPos;
+        }
+
+        private void Awake()
+        {
+            if (anchorTransform == null && !useFixedWorldPosition)
+            {
+                useFixedWorldPosition = true;
+                fixedWorldPosition = transform.position;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (AudioManager.Instance == null) return;
+            Vector3 realPos = useFixedWorldPosition
+                ? fixedWorldPosition
+                : (anchorTransform != null ? anchorTransform.position : transform.position);
+            transform.position = AudioManager.Instance.RemapToSplitScreenListener(realPos);
         }
     }
 }

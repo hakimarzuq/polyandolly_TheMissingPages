@@ -136,7 +136,7 @@ namespace Chapter3.CapsuleRide
         public bool WaitForPartner { get => waitForPartner; set => waitForPartner = value; }
         public bool AllowManualDismount { get => allowManualDismount; set => allowManualDismount = value; }
         public CapsulePodVehicle PartnerVehicle { get => partnerVehicle; set => partnerVehicle = value; }
-        public bool IsMovementHold => isMounted && waitForPartner && partnerVehicle != null && !partnerVehicle.IsMounted;
+        public bool IsMovementHold => isMounted && waitForPartner && !_hasDeparted && partnerVehicle != null && !partnerVehicle.IsMounted;
         public int CurrentLane => currentLane;
         public float TrackProgress => trackProgress;
         public float Speed { get => speed; set => speed = Mathf.Max(0f, value); }
@@ -186,6 +186,7 @@ namespace Chapter3.CapsuleRide
         private Vector3 _startStationPosition;
         private Quaternion _startStationRotation;
         private bool _isCrashing = false;
+        private bool _hasDeparted = false;
         private bool _canSwitchLane = true;
         private float _mountCooldownUntil = 0f;
         private float _dismountCooldownUntil = 0f;
@@ -256,6 +257,7 @@ namespace Chapter3.CapsuleRide
         {
             isMounted = false;
             trackProgress = 0f;
+            _hasDeparted = false;
             currentLane = initialStartLane;
             _currentVisualLane = (float)initialStartLane;
 
@@ -334,17 +336,17 @@ namespace Chapter3.CapsuleRide
                 ExecuteTrackMovement(Time.deltaTime);
                 SnapRiderPosition();
 
-                // Segarkan HUD setiap frame di viewport pengendara
-                if (VehicleOperatingHUD.HasInstance && _riderPlayerController != null)
+                if (IsMovementHold)
                 {
-                    if (IsMovementHold)
-                    {
-                        VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, "<color=#FFCC00><b>MENUNGGU PARTNER NAIK KAPSUL...</b></color>");
-                    }
-                    else
-                    {
+                    StopEngineAudioLoop();
+                    if (VehicleOperatingHUD.HasInstance && _riderPlayerController != null)
+                        VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, "MENUNGGU REKAN NAIK KERETA...");
+                }
+                else
+                {
+                    EnsureEngineAudioPlaying();
+                    if (VehicleOperatingHUD.HasInstance && _riderPlayerController != null)
                         VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, null, allowManualDismount);
-                    }
                 }
             }
             else if (!isMounted)
@@ -355,7 +357,7 @@ namespace Chapter3.CapsuleRide
                 }
                 if (_interactUI != null)
                 {
-                    bool canMount = !isLocked && IsStudyMaterialCompleted;
+                    bool canMount = !isLocked && !IsArrived && IsStudyMaterialCompleted;
                     if (_interactUI.enabled != canMount)
                     {
                         _interactUI.enabled = canMount;
@@ -377,7 +379,7 @@ namespace Chapter3.CapsuleRide
 
         private void CheckNearbyPlayerMount()
         {
-            if (isLocked) return;
+            if (isLocked || IsArrived) return;
             if (!IsStudyMaterialCompleted) return;
             if (Time.time < _mountCooldownUntil) return;
             if (_cachedPlayers == null || _cachedPlayers.Length == 0) return;
@@ -557,6 +559,8 @@ namespace Chapter3.CapsuleRide
                 RefreshTrackLength();
             }
 
+            _hasDeparted = true;
+
             // Interpolasi jalur visual halus kontinu
             _currentVisualLane = Mathf.MoveTowards(_currentVisualLane, currentLane, deltaTime * laneSwitchSpeed);
 
@@ -611,6 +615,7 @@ namespace Chapter3.CapsuleRide
             GameObject resolvedPlayerObj = resolvedController != null ? resolvedController.gameObject : player;
 
             isMounted = true;
+            _hasDeparted = !waitForPartner || (partnerVehicle != null && partnerVehicle.IsMounted);
             _riderPlayer = resolvedPlayerObj;
             _riderPlayerController = resolvedController;
             _riderCc = resolvedPlayerObj.GetComponent<CharacterController>();
@@ -661,21 +666,18 @@ namespace Chapter3.CapsuleRide
             if (audioSource != null)
             {
                 if (mountSound != null) audioSource.PlayOneShot(mountSound);
-                if (engineHumSound != null)
+                if (!IsMovementHold)
                 {
-                    audioSource.clip = engineHumSound;
-                    audioSource.loop = true;
-                    audioSource.Play();
+                    EnsureEngineAudioPlaying();
                 }
             }
 
-            if (VehicleOperatingHUD.HasInstance && _riderPlayerController != null)
+            if (_riderPlayerController != null && VehicleOperatingHUD.Instance != null)
             {
-                VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, null, allowManualDismount);
-            }
-            else if (_riderPlayerController != null && VehicleOperatingHUD.Instance != null)
-            {
-                VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, null, allowManualDismount);
+                if (IsMovementHold)
+                    VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, "MENUNGGU REKAN NAIK KERETA...");
+                else
+                    VehicleOperatingHUD.Instance.ShowCapsuleHUD(_riderPlayerController, null, allowManualDismount);
             }
 
             Debug.Log($"[CapsulePod] Player '{resolvedPlayerObj.name}' menaiki kapsul dan meluncur di rel!");
@@ -725,18 +727,19 @@ namespace Chapter3.CapsuleRide
                     _riderPlayerController.IsMountedVehicle = false;
                     _riderPlayerController.IsMovementLocked = false;
                     _riderPlayerController.SetInputActive(true);
+                    if (VehicleOperatingHUD.HasInstance)
+                        VehicleOperatingHUD.Instance.HideCapsuleHUD(_riderPlayerController);
                     _riderPlayerController = null;
                 }
 
                 _riderPlayer = null;
             }
-
-            if (VehicleOperatingHUD.HasInstance)
+            else if (VehicleOperatingHUD.HasInstance)
             {
-                VehicleOperatingHUD.Instance.HideHUD();
+                VehicleOperatingHUD.Instance.HideCapsuleHUD(null);
             }
 
-            if (_interactUI != null) _interactUI.enabled = true;
+            if (_interactUI != null) _interactUI.enabled = !isLocked && !IsArrived && IsStudyMaterialCompleted;
             if (mountPromptVisual != null) mountPromptVisual.SetActive(false);
             OnUnmounted?.Invoke();
         }
@@ -748,9 +751,31 @@ namespace Chapter3.CapsuleRide
             {
                 PolyAndOlly.Audio.AudioManager.Library?.ch2CapsuleBrake?.PlayAt(transform.position, 0.85f);
             }
-            Vector3 dropPos = transform.position + arrivalDropOffset;
-            Unmount(dropPos);
+
+            float sideOffset = (_riderPlayerController != null && _riderPlayerController.Type == PlayerType.Olly) ? 1.4f : -1.4f;
+            Vector3 candidateDrop = transform.position
+                + transform.forward * 2.4f
+                + transform.right * sideOffset
+                + Vector3.up * 0.6f;
+
+            if (Physics.Raycast(candidateDrop + Vector3.up * 2.5f, Vector3.down, out RaycastHit floorHit, 8.0f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                candidateDrop.y = floorHit.point.y + 0.15f;
+            }
+
+            Unmount(candidateDrop);
             OnArrivedAtDestination?.Invoke();
+        }
+
+        private void EnsureEngineAudioPlaying()
+        {
+            if (audioSource == null || engineHumSound == null) return;
+            if (audioSource.clip != engineHumSound || !audioSource.isPlaying || !audioSource.loop)
+            {
+                audioSource.clip = engineHumSound;
+                audioSource.loop = true;
+                audioSource.Play();
+            }
         }
 
         public void Crash()
@@ -891,6 +916,7 @@ namespace Chapter3.CapsuleRide
             _riderPlayerController = null;
             _riderCc = null;
             _isCrashing = false;
+            _hasDeparted = false;
 
             if (_interactUI != null) _interactUI.enabled = !isLocked && IsStudyMaterialCompleted;
             if (mountPromptVisual != null) mountPromptVisual.SetActive(false);

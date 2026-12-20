@@ -57,6 +57,16 @@ namespace PolyAndOlly.UI
         [SerializeField] private Image pillBackground;
         [SerializeField] private Outline pillOutline;
 
+        private sealed class FigcraftCapsulePanel
+        {
+            public RectTransform root;
+            public Image outerKraft;
+            public TextMeshProUGUI actionText;
+        }
+
+        private FigcraftCapsulePanel _polyCapsulePanel;
+        private FigcraftCapsulePanel _ollyCapsulePanel;
+
         private void Awake()
         {
             if (_instance == null)
@@ -377,57 +387,149 @@ namespace PolyAndOlly.UI
         public void ShowCapsuleHUD(BasePlayerController driver, string statusOverride = null, bool showDismount = false)
         {
             EnsureUIHierarchy();
-            if (hudTmp == null || pillContainer == null) return;
+            if (hudCanvas == null) return;
 
-            UpdatePillPosition(driver);
+            bool isOlly = driver != null && ((driver is OllyController) || (driver.Type == PlayerType.Olly));
+            FigcraftCapsulePanel panel = isOlly ? EnsureCapsulePanel(true) : EnsureCapsulePanel(false);
+            if (panel == null || panel.root == null) return;
 
-            if (!string.IsNullOrEmpty(statusOverride))
+            // Hide legacy single pill when using Figcraft Capsule panel
+            if (pillContainer != null && pillContainer.gameObject.activeSelf)
+                pillContainer.gameObject.SetActive(false);
+
+            float anchorX = DetermineTargetAnchorX(driver);
+            panel.root.anchorMin = new Vector2(anchorX, 0f);
+            panel.root.anchorMax = new Vector2(anchorX, 0f);
+            panel.root.pivot = new Vector2(0.5f, 0f);
+            panel.root.anchoredPosition = new Vector2(0f, 34f);
+
+            bool isWaitState = !string.IsNullOrEmpty(statusOverride);
+            string display;
+            if (isWaitState)
             {
-                pillContainer.sizeDelta = new Vector2(440f, 44f);
-                hudTmp.text = statusOverride;
-
-                if (!pillContainer.gameObject.activeSelf)
+                display = "Menunggu Rekan";
+            }
+            else
+            {
+                bool isPad = IsGamepad(driver, isOlly ? 1 : 0);
+                bool isP2Kb = IsKeyboardProfile2(driver);
+                string baseHint = isPad
+                    ? "D-Pad Pindah Jalur"
+                    : (isP2Kb ? "[←] [→] Pindah Jalur" : "[A] [D] Pindah Jalur");
+                if (showDismount)
                 {
-                    pillContainer.gameObject.SetActive(true);
+                    string dismountKey = isPad ? "X" : (isP2Kb ? "DEL" : "X");
+                    display = $"{baseHint}  •  {dismountKey} Turun";
                 }
+                else
+                {
+                    display = baseHint;
+                }
+            }
+
+            if (panel.actionText != null)
+            {
+                panel.actionText.text = display;
+                panel.actionText.color = TearawayHudThemeHelper.InkSepia;
+                panel.actionText.alignment = TextAlignmentOptions.Center;
+                float preferredW = panel.actionText.GetPreferredValues(display).x;
+                panel.root.sizeDelta = new Vector2(Mathf.Clamp(preferredW + 44f, 200f, 380f), 46f);
+            }
+
+            if (!panel.root.gameObject.activeSelf)
+            {
+                panel.root.gameObject.SetActive(true);
+            }
+        }
+
+        public void HideCapsuleHUD(BasePlayerController driver = null)
+        {
+            if (driver == null)
+            {
+                if (_polyCapsulePanel?.root != null) _polyCapsulePanel.root.gameObject.SetActive(false);
+                if (_ollyCapsulePanel?.root != null) _ollyCapsulePanel.root.gameObject.SetActive(false);
                 return;
             }
+            bool isOlly = (driver is OllyController) || (driver.Type == PlayerType.Olly);
+            FigcraftCapsulePanel panel = isOlly ? _ollyCapsulePanel : _polyCapsulePanel;
+            if (panel?.root != null && panel.root.gameObject.activeSelf)
+                panel.root.gameObject.SetActive(false);
+        }
 
-            bool isPad = IsGamepad(driver, 0);
-            bool isP2Kb = IsKeyboardProfile2(driver);
+        private FigcraftCapsulePanel EnsureCapsulePanel(bool isOlly)
+        {
+            FigcraftCapsulePanel existing = isOlly ? _ollyCapsulePanel : _polyCapsulePanel;
+            if (existing != null && existing.root != null) return existing;
 
-            string laneAction;
-            string dismountKey = isPad ? "[X]" : (isP2Kb ? "[Del]" : "[X]");
-            string dismountAction = $"<color=#FFDF59><b>{dismountKey}</b></color> Turun";
+            string panelName = isOlly ? "HUD_FigcraftCapsule_Olly" : "HUD_FigcraftCapsule_Poly";
+            Transform old = transform.Find(panelName);
+            if (old != null) Destroy(old.gameObject);
 
-            if (isPad)
-            {
-                laneAction = "<color=#FFDF59><b>LS / D-Pad</b></color> Lajur";
-            }
-            else if (isP2Kb)
-            {
-                laneAction = "<color=#FFDF59><b>[←][→]</b></color> Lajur";
-            }
-            else
-            {
-                laneAction = "<color=#FFDF59><b>[A][D]</b></color> Lajur";
-            }
+            var panel = new FigcraftCapsulePanel();
+            var rootGo = new GameObject(panelName, typeof(RectTransform), typeof(Image), typeof(Outline));
+            rootGo.transform.SetParent(transform, false);
+            panel.root = rootGo.GetComponent<RectTransform>();
+            panel.root.sizeDelta = new Vector2(236f, 46f);
 
-            if (showDismount)
-            {
-                pillContainer.sizeDelta = new Vector2(isPad ? 340f : 350f, 44f);
-                hudTmp.text = $"{laneAction}  •  {dismountAction}";
-            }
-            else
-            {
-                pillContainer.sizeDelta = new Vector2(isPad ? 220f : 210f, 44f);
-                hudTmp.text = laneAction;
-            }
+            panel.outerKraft = rootGo.GetComponent<Image>();
+            TearawayHudThemeHelper.ApplySlicedSprite(panel.outerKraft, "InGameHUD/hud_action_tag_cream", TearawayHudThemeHelper.PaperCream);
+            panel.outerKraft.raycastTarget = false;
 
-            if (!pillContainer.gameObject.activeSelf)
+            var outLine = rootGo.GetComponent<Outline>();
+            outLine.effectColor = new Color(0.18f, 0.12f, 0.08f, 0.72f);
+            outLine.effectDistance = new Vector2(2f, -2f);
+
+            var actGo = new GameObject("ActionText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            actGo.transform.SetParent(panel.root, false);
+            var actRt = actGo.GetComponent<RectTransform>();
+            actRt.anchorMin = Vector2.zero;
+            actRt.anchorMax = Vector2.one;
+            actRt.offsetMin = new Vector2(14f, 4f);
+            actRt.offsetMax = new Vector2(-14f, -4f);
+            panel.actionText = actGo.GetComponent<TextMeshProUGUI>();
+            StyleHudTmp(panel.actionText, 15.5f, TearawayHudThemeHelper.InkSepia, TextAlignmentOptions.Center);
+            panel.actionText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            if (isOlly) _ollyCapsulePanel = panel;
+            else _polyCapsulePanel = panel;
+            return panel;
+        }
+
+        private static void ApplyKeyCapBadge(Image img, TextMeshProUGUI txt, PromptColorVariant variant, string label)
+        {
+            if (img != null)
             {
-                pillContainer.gameObject.SetActive(true);
+                TearawayHudThemeHelper.ApplySlicedSprite(
+                    img,
+                    TearawayHudThemeHelper.GetKeyCapResourcePath(variant),
+                    TearawayHudThemeHelper.GetVariantFallbackColor(variant));
             }
+            if (txt != null)
+            {
+                txt.text = label;
+                txt.color = TearawayHudThemeHelper.PaperCream;
+            }
+        }
+
+        private static void StretchFull(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        private static void StyleHudTmp(TextMeshProUGUI tmp, float size, Color col, TextAlignmentOptions align)
+        {
+            var fontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            if (fontAsset != null) tmp.font = fontAsset;
+            else if (TMP_Settings.defaultFontAsset != null) tmp.font = TMP_Settings.defaultFontAsset;
+            tmp.fontSize = size;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color = col;
+            tmp.alignment = align;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.raycastTarget = false;
         }
 
         /// <summary>
@@ -439,6 +541,7 @@ namespace PolyAndOlly.UI
             {
                 pillContainer.gameObject.SetActive(false);
             }
+            HideCapsuleHUD(null);
         }
 
         private bool IsGamepad(BasePlayerController player, int fallbackIndex = 0)

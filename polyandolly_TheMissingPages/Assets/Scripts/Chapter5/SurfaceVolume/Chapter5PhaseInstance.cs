@@ -41,6 +41,7 @@ namespace Chapter5.SurfaceVolume
         [SerializeField] private Chapter5FoldingBridge exitBridgeOrGate;
 
         [Header("Random Seed Config")]
+        [SerializeField] private bool singleFixedPreset = false;
         [SerializeField] private bool useFixedSeed = false;
         [SerializeField] private int randomSeed = 5051;
 
@@ -133,7 +134,7 @@ namespace Chapter5.SurfaceVolume
             "Injak angka 0-9 di kertas keypad, HAPUS untuk menghapus 1 digit, dan ENTER untuk memeriksa jawaban.";
         private const string WrongResetFeedbackLine =
             "Jawabanmu kurang tepat! Kotak jawaban di-reset kosong, ayo hitung ulang!";
-        private const string StackedPiFraction = "<line-height=78%><u>22</u>\n7</line-height>";
+        private const string StackedPiFraction = "22/7";
 
         private Chapter5PhaseState _state = Chapter5PhaseState.LockedByNpc;
         private bool _npcUnlocked;
@@ -256,6 +257,11 @@ namespace Chapter5.SurfaceVolume
 
         public void RollRandomPreset()
         {
+            if (singleFixedPreset)
+            {
+                ApplyPresetByIndex(0);
+                return;
+            }
             SolidPresetSpec[] table = GetPresetTable();
             int idx = GetOrCreateRng().Next(0, table.Length);
             ApplyPresetByIndex(idx);
@@ -266,6 +272,10 @@ namespace Chapter5.SurfaceVolume
         /// </summary>
         public void RollDifferentPreset()
         {
+            if (singleFixedPreset)
+            {
+                return;
+            }
             SolidPresetSpec[] table = GetPresetTable();
             if (table == null || table.Length <= 1)
             {
@@ -1018,21 +1028,21 @@ namespace Chapter5.SurfaceVolume
             {
                 case Chapter5SolidType.Cube:
                     return stageIdx == 0
-                        ? "Hitung luas permukaan rumah merpati!"
-                        : "Hitung volume rumah merpati!";
+                        ? "Luas Permukaan Kubus"
+                        : "Volume Kubus";
                 case Chapter5SolidType.Cuboid:
                     return stageIdx == 0
-                        ? "Hitung luas permukaan bak!"
-                        : "Hitung volume bak tepung!";
+                        ? "Luas Permukaan Balok"
+                        : "Volume Balok";
                 case Chapter5SolidType.TriangularPrism:
                     return stageIdx == 0
-                        ? "Hitung volume ruang tenda!"
-                        : "Hitung luas kain terpal tenda!";
+                        ? "Volume Prisma Segitiga"
+                        : "Luas Permukaan Prisma Segitiga";
                 case Chapter5SolidType.CylinderSilo:
                 default:
-                    if (stageIdx == 0) return "Hitung luas permukaan menara!";
-                    if (stageIdx == 1) return "Hitung volume menara kincir!";
-                    return "Hitung luas 1 bilah baling!";
+                    if (stageIdx == 0) return "Luas Permukaan Tabung";
+                    if (stageIdx == 1) return "Volume Tabung";
+                    return "Luas Persegi Panjang";
             }
         }
 
@@ -1060,26 +1070,26 @@ namespace Chapter5.SurfaceVolume
             {
                 case Chapter5SolidType.Cube:
                     return stageIdx == 0
-                        ? "Lp = 6 × s²\ns = rusuk\nJawaban: {0} m²"
-                        : "V = s³\n(s × s × s)\nJawaban: {0} m³";
+                        ? "Kubus:\nLp = 6 × s²\nJawaban: {0} m²"
+                        : "Kubus:\nV = s³\nJawaban: {0} m³";
 
                 case Chapter5SolidType.Cuboid:
                     return stageIdx == 0
-                        ? "Lp = 2 × (p×l + p×t + l×t)\nJawaban: {0} m²"
-                        : "V = p × l × t\nJawaban: {0} m³";
+                        ? "Balok:\nLp = 2 × (p·l + p·t + l·t)\nJawaban: {0} m²"
+                        : "Balok:\nV = p × l × t\nJawaban: {0} m³";
 
                 case Chapter5SolidType.TriangularPrism:
                     return stageIdx == 0
-                        ? "V = (½ × a × ta) × tp\nKerangka & Isi Tenda\nJawaban: {0} m³"
-                        : "Lp = (2 × L alas) + (K alas × tp)\nL alas = ½×a×ta | K alas = a+s+s\nJawaban: {0} m²";
+                        ? "Prisma Segitiga:\nV = (½ × a × t1) × t2\nJawaban: {0} m³"
+                        : "Prisma Segitiga:\nLp = (2 × La) + (Ka × t2)\nLa = ½ × a × t1\nKa = a + b + b\nJawaban: {0} m²";
 
                 case Chapter5SolidType.CylinderSilo:
                 default:
                     if (stageIdx == 0)
-                        return $"Lp = 2 × π × r × (r + t)\nπ = {StackedPiFraction}\nJawaban: {{0}} m²";
+                        return "Tabung:\nLp = 2 × π × r × (r + t)\nπ = 22/7\nJawaban: {0} m²";
                     if (stageIdx == 1)
-                        return $"V = π × r² × t\nπ = {StackedPiFraction}\nJawaban: {{0}} m³";
-                    return "1 Bilah Persegi Panjang:\np = {1} m  |  l = {2} m\nL = p × l\nJawaban: {0} m²";
+                        return "Tabung:\nV = π × r² × t\nπ = 22/7\nJawaban: {0} m³";
+                    return "Persegi Panjang:\np = {1} m\nl = {2} m\nL = p × l\nJawaban: {0} m²";
             }
         }
 

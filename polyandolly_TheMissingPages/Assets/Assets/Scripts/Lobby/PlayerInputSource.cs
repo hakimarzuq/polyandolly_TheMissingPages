@@ -1082,6 +1082,24 @@ namespace PolyAndOlly.Lobby
             }
         }
 
+        public static bool IsInteractHeld(InputSourceType type, Gamepad pad = null)
+        {
+            Keyboard kb = Keyboard.current;
+            switch (type)
+            {
+                case InputSourceType.KeyboardProfile1:
+                    return (kb != null && kb.eKey.isPressed);
+                case InputSourceType.KeyboardProfile2:
+                    return (kb != null && kb.slashKey.isPressed);
+                case InputSourceType.GamepadDevice:
+                    return pad != null && pad.buttonWest.isPressed;
+                default:
+                    bool kbAny = (kb != null && (kb.eKey.isPressed || kb.slashKey.isPressed));
+                    bool padAny = (pad != null && pad.buttonWest.isPressed);
+                    return kbAny || padAny;
+            }
+        }
+
         public static bool IsSlamPressed(InputSourceType type, Gamepad pad = null)
         {
             if (IsGameplayBlockedByDialogueOrStudyUI()) return false;

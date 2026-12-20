@@ -614,9 +614,9 @@ namespace Chapter5.SurfaceVolume
         public void ApplyPrismStakeLabels(int a, int tTri, int s, int tp)
         {
             SetLabelGroup(stakeSlot0Labels, $"Alas (a)\n<size=142%>{a} m</size>");
-            SetLabelGroup(stakeSlot1Labels, $"Tinggi (ta)\n<size=142%>{tTri} m</size>");
+            SetLabelGroup(stakeSlot1Labels, $"Tinggi Alas (t1)\n<size=142%>{tTri} m</size>");
             SetLabelGroup(stakeSlot2Labels, $"Sisi Miring (b)\n<size=142%>{s} m</size>");
-            SetLabelGroup(stakeSlot3Labels, $"Panjang (t)\n<size=142%>{tp} m</size>");
+            SetLabelGroup(stakeSlot3Labels, $"Panjang (t2)\n<size=142%>{tp} m</size>");
         }
 
         public void ApplyCylinderStakeLabels(int r, int t)

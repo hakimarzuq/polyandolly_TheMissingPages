@@ -13,7 +13,7 @@ namespace Chapter1.AdventureObstacles
         [Tooltip("Transform lengan ayun yang berotasi dari titik poros atas.")]
         [SerializeField] private Transform pivotArm;
         [Tooltip("Sudut maksimal ayunan (derajat).")]
-        [SerializeField] private float maxAngle = 52f;
+        [SerializeField] private float maxAngle = 30f;
         [Tooltip("Kecepatan sudut ayunan (rad/s).")]
         [SerializeField] private float swingSpeed = 2.15f;
         [Tooltip("Offset fase (radian) agar beberapa pendulum dapat berayun selang-seling.")]

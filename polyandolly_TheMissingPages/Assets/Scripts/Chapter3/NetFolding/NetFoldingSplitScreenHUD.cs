@@ -94,27 +94,18 @@ namespace Chapter3.NetFolding
                 view.rootContainer.SetActive(true);
             }
 
-            if (view.titleText != null)
-            {
-                string pName = (player == PlayerType.Poly) ? "POLY" : "OLLY";
-                string colorHex = (player == PlayerType.Poly) ? "#1AE0FF" : "#FF40D8";
-                view.titleText.text = $"<color={colorHex}><b>[{pName}]</b></color> {shapeTitle.ToUpper()}";
-            }
+            if (view.titleText != null) view.titleText.gameObject.SetActive(false);
+            if (view.stepProgressText != null) view.stepProgressText.gameObject.SetActive(false);
+            if (view.feedbackText != null) view.feedbackText.gameObject.SetActive(false);
 
-            SetStepProgress(player, currentStep, totalSteps);
             UpdateZoneSizes(view, greenTolerance, orangeTolerance, view.currentTargetCenterNorm);
 
             if (view.promptHintText != null)
             {
                 string keyLabel = !string.IsNullOrEmpty(interactKeyOverride)
-                    ? interactKeyOverride
-                    : (ActiveInputDeviceTracker.IsGamepadActive() ? "X" : (player == PlayerType.Olly ? "F" : "E"));
-                view.promptHintText.text = $"<color=#FFDF59><b>[{keyLabel}]</b></color> Hijau: Cepat (3x) • Kuning: Sedang • Merah: Dikit";
-            }
-
-            if (view.feedbackText != null)
-            {
-                view.feedbackText.text = "";
+                    ? interactKeyOverride.Replace("[", "").Replace("]", "")
+                    : (ActiveInputDeviceTracker.IsGamepadActive() ? "X" : (player == PlayerType.Olly ? "/" : "E"));
+                view.promptHintText.text = $"<color=#FFDF59><b>[{keyLabel}]</b></color> Lipat di Zona Hijau";
             }
 
             view.isLockedPenalty = false;
@@ -389,8 +380,8 @@ namespace Chapter3.NetFolding
             panelRt.anchorMin = new Vector2(viewportX, 0.5f);
             panelRt.anchorMax = new Vector2(viewportX, 0.5f);
             panelRt.pivot = new Vector2(0.5f, 0.5f);
-            panelRt.anchoredPosition = new Vector2(0f, -140f);
-            panelRt.sizeDelta = new Vector2(420f, 160f);
+            panelRt.anchoredPosition = new Vector2(0f, -150f);
+            panelRt.sizeDelta = new Vector2(360f, 102f);
 
             Image panelBg = root.AddComponent<Image>();
             Sprite foldPaper = PolyAndOlly.UI.TearawayHudThemeHelper.LoadSprite(
@@ -413,30 +404,32 @@ namespace Chapter3.NetFolding
             titleRt.anchoredPosition = new Vector2(0f, 52f);
             titleRt.sizeDelta = new Vector2(390f, 32f);
             TMP_Text titleTmp = titleGo.AddComponent<TextMeshProUGUI>();
-            titleTmp.fontSize = 17;
+            titleTmp.fontSize = 15;
             titleTmp.fontStyle = FontStyles.Bold;
             titleTmp.alignment = TextAlignmentOptions.Center;
             titleTmp.color = Color.white;
             titleTmp.raycastTarget = false;
+            titleGo.SetActive(false);
 
-            // Step Progress
+            // Step Progress (hidden in simplified HUD)
             GameObject stepGo = new GameObject("StepText");
             stepGo.transform.SetParent(root.transform, false);
             RectTransform stepRt = stepGo.AddComponent<RectTransform>();
             stepRt.anchoredPosition = new Vector2(0f, 26f);
-            stepRt.sizeDelta = new Vector2(390f, 24f);
+            stepRt.sizeDelta = new Vector2(320f, 24f);
             TMP_Text stepTmp = stepGo.AddComponent<TextMeshProUGUI>();
             stepTmp.fontSize = 13;
             stepTmp.alignment = TextAlignmentOptions.Center;
             stepTmp.color = Color.yellow;
             stepTmp.raycastTarget = false;
+            stepGo.SetActive(false);
 
             // Gauge Bar Root (bingkai gelap halus)
             GameObject gaugeRoot = new GameObject("GaugeBar");
             gaugeRoot.transform.SetParent(root.transform, false);
             RectTransform gaugeRt = gaugeRoot.AddComponent<RectTransform>();
-            gaugeRt.anchoredPosition = new Vector2(0f, -4f);
-            gaugeRt.sizeDelta = new Vector2(360f, 26f);
+            gaugeRt.anchoredPosition = new Vector2(0f, 16f);
+            gaugeRt.sizeDelta = new Vector2(320f, 26f);
 
             Image gaugeFrameImg = gaugeRoot.AddComponent<Image>();
             gaugeFrameImg.color = new Color(0.03f, 0.04f, 0.07f, 0.95f);
@@ -504,17 +497,19 @@ namespace Chapter3.NetFolding
             fbTmp.fontStyle = FontStyles.Bold;
             fbTmp.alignment = TextAlignmentOptions.Center;
             fbTmp.raycastTarget = false;
+            feedbackGo.SetActive(false);
 
-            // Prompt Hint Text
+            // Prompt Hint Text (dinamis tombol kontrol tepat di bawah bar)
             GameObject hintGo = new GameObject("HintText");
             hintGo.transform.SetParent(root.transform, false);
             RectTransform hintRt = hintGo.AddComponent<RectTransform>();
-            hintRt.anchoredPosition = new Vector2(0f, -58f);
-            hintRt.sizeDelta = new Vector2(390f, 22f);
+            hintRt.anchoredPosition = new Vector2(0f, -22f);
+            hintRt.sizeDelta = new Vector2(330f, 26f);
             TMP_Text hintTmp = hintGo.AddComponent<TextMeshProUGUI>();
-            hintTmp.fontSize = 11;
+            hintTmp.fontSize = 15;
+            hintTmp.fontStyle = FontStyles.Bold;
             hintTmp.alignment = TextAlignmentOptions.Center;
-            hintTmp.color = new Color(0.85f, 0.85f, 0.85f, 0.9f);
+            hintTmp.color = Color.white;
             hintTmp.raycastTarget = false;
 
             PlayerHUDView targetView = (player == PlayerType.Poly) ? polyView : ollyView;
@@ -529,7 +524,7 @@ namespace Chapter3.NetFolding
             targetView.needleRect = needleRt;
             targetView.panelBackground = panelBg;
             targetView.gradientGaugeImage = gradientImg;
-            targetView.gaugeWidth = 360f;
+            targetView.gaugeWidth = 320f;
 
             return root;
         }

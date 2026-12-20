@@ -17,30 +17,25 @@ from mathutils import Vector
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BLEND_PATH = os.path.join(SCRIPT_DIR, "Ch2_Coaster_WoodenTrestle.blend")
 
-DZ_FASE1 = 210.0
-DZ_FASE2 = 340.0
-DZ_FASE3 = 480.0
+RENDER_DIR = r"C:\Users\kurai\.gemini\antigravity\brain\2faaa39e-0e3b-4a90-bae8-031a5d1f84ed"
 
-# Exact waypoints matching Chapter2SnowPuzzleStageBuilder.cs (converted to Blender X, Y=UnityZ, Z=UnityY)
+# Exact straight 90-degree Orthogonal Grid waypoints matching ALL_PLAZAS lip-to-lip (4m overlap onto each station deck = ZERO gaps!)
 FASE1_WAYPOINTS = [
-    (18.0, 280.0 + DZ_FASE1, 0.4), (18.0, 300.0 + DZ_FASE1, 0.4),
-    (48.0, 355.0 + DZ_FASE1, 10.5), (-10.0, 420.0 + DZ_FASE1, 1.8), (40.0, 490.0 + DZ_FASE1, 16.5),
-    (4.0, 560.0 + DZ_FASE1, 2.8), (32.0, 622.0 + DZ_FASE1, 11.0),
-    (20.0, 672.0 + DZ_FASE1, 0.4), (20.0, 690.0 + DZ_FASE1, 0.4),
+    (172.0, 190.0, 4.4), (192.0, 190.0, 4.4),
+    (255.0, 190.0, 4.4), (325.0, 190.0, 10.2), (400.0, 190.0, 3.4),
+    (485.0, 190.0, 12.2), (558.0, 190.0, 4.4), (580.0, 190.0, 4.4),
 ]
 
 FASE2_WAYPOINTS = [
-    (58.0, 1010.0 + DZ_FASE2, 0.4), (58.0, 1030.0 + DZ_FASE2, 0.4),
-    (90.0, 1085.0 + DZ_FASE2, 17.5), (24.0, 1150.0 + DZ_FASE2, -0.6), (84.0, 1218.0 + DZ_FASE2, 14.0),
-    (32.0, 1290.0 + DZ_FASE2, 2.5), (76.0, 1358.0 + DZ_FASE2, 12.0),
-    (60.0, 1410.0 + DZ_FASE2, 0.4), (60.0, 1430.0 + DZ_FASE2, 0.4),
+    (366.0, 502.0, 2.4), (344.0, 502.0, 2.4),
+    (278.0, 502.0, 11.2), (200.0, 502.0, 5.2), (118.0, 502.0, 15.8),
+    (38.0, 502.0, 8.6), (-18.0, 502.0, 12.4), (-42.0, 502.0, 12.4),
 ]
 
 FASE3_CENTER_WAYPOINTS = [
-    (92.0, 1760.0 + DZ_FASE3, 0.4), (92.0, 1780.0 + DZ_FASE3, 0.4),
-    (56.0, 1848.0 + DZ_FASE3, 12.5), (124.0, 1922.0 + DZ_FASE3, 2.5), (62.0, 2000.0 + DZ_FASE3, 21.5),
-    (118.0, 2080.0 + DZ_FASE3, 4.0), (72.0, 2162.0 + DZ_FASE3, 16.0), (112.0, 2238.0 + DZ_FASE3, 5.5),
-    (92.0, 2308.0 + DZ_FASE3, 1.4), (92.0, 2330.0 + DZ_FASE3, 1.4),
+    (96.0, 956.0, 24.4), (96.0, 980.0, 24.4),
+    (96.0, 1048.0, 32.0), (96.0, 1135.0, 22.0), (96.0, 1225.0, 31.2),
+    (96.0, 1320.0, 20.5), (96.0, 1400.0, 18.4), (96.0, 1424.0, 18.4),
 ]
 
 
@@ -390,7 +385,7 @@ def build_wooden_trestle_coaster(name, waypoints, half_w, bridge_mats, pylon_mat
     pylon_step_m = 25.0
     pylon_start_m = 16.0
     pylon_end_m = total_len - 16.0
-    bottom_z = -44.0
+    bottom_z = -68.0
     bay_h = 6.2
     leg_x = half_w - 0.65
     up_w = Vector((0.0, 0.0, 1.0))
@@ -421,8 +416,8 @@ def build_wooden_trestle_coaster(name, waypoints, half_w, bridge_mats, pylon_mat
                     brace_b = Vector((pos.x + right.x * (sgn * leg_x * 0.52), pos.y + right.y * (sgn * leg_x * 0.52), top_z - 0.22))
                     add_strut_between(bm_py, brace_a, brace_b, 0.22, 0)
 
-            # Framed bays with horizontal cross-beams & X-bracing down into deep chasms (-38m)
-            visible_floor = max(bottom_z, -38.0)
+            # Framed bays with horizontal cross-beams & X-bracing down into gorge (-68m)
+            visible_floor = -68.0
             bay_step = 7.2
             z_hi = top_z - 0.35
             while z_hi - 2.6 > visible_floor:
@@ -487,37 +482,34 @@ def setup_preview_lighting_and_cameras(col_env):
     sun_obj.rotation_euler = (math.radians(44), math.radians(-22), math.radians(32))
     col_env.objects.link(sun_obj)
 
-    # Cam 1: Close-up uphill shot on Ch2_Coaster_Fase2 showing wooden planks, 3 colored rails, railings, lanterns & trestle pylons!
     c1_d = bpy.data.cameras.new("Cam_Fase2_CoasterPreview")
     c1_d.clip_start = 0.2
     c1_d.clip_end = 3000.0
     c1_d.lens = 28.0
     c1 = bpy.data.objects.new("Cam_Fase2_CoasterPreview", c1_d)
-    c1.location = (70.0, 1368.0, 5.2)
-    t1 = Vector((82.0, 1412.0, 12.5))
+    c1.location = (295.0, 488.0, 18.0)
+    t1 = Vector((175.0, 502.0, 12.0))
     c1.rotation_euler = (t1 - c1.location).to_track_quat("-Z", "Y").to_euler()
     col_env.objects.link(c1)
     bpy.context.scene.camera = c1
 
-    # Cam 2: Side angle on Fase 2 showing X-braced timber pylons & deck curvature
     c2_d = bpy.data.cameras.new("Cam_Fase2_TrestleSide")
     c2_d.clip_start = 0.2
     c2_d.clip_end = 3000.0
     c2_d.lens = 28.0
     c2 = bpy.data.objects.new("Cam_Fase2_TrestleSide", c2_d)
-    c2.location = (40.0, 1385.0, 6.0)
-    t2 = Vector((78.0, 1425.0, 7.0))
+    c2.location = (130.0, 425.0, 22.0)
+    t2 = Vector((130.0, 502.0, 4.0))
     c2.rotation_euler = (t2 - c2.location).to_track_quat("-Z", "Y").to_euler()
     col_env.objects.link(c2)
 
-    # Cam 3: Dual-track Fase 3 separation check
     c3_d = bpy.data.cameras.new("Cam_Fase3_DualPreview")
     c3_d.clip_start = 0.2
     c3_d.clip_end = 3000.0
     c3_d.lens = 28.0
     c3 = bpy.data.objects.new("Cam_Fase3_DualPreview", c3_d)
-    c3.location = (82.0, 2265.0, 8.0)
-    t3 = Vector((74.0, 2325.0, 8.0))
+    c3.location = (96.0, 995.0, 34.0)
+    t3 = Vector((96.0, 1140.0, 26.0))
     c3.rotation_euler = (t3 - c3.location).to_track_quat("-Z", "Y").to_euler()
     col_env.objects.link(c3)
 
@@ -544,20 +536,32 @@ def main():
     ]
     pylon_mats = [mat_timber, mat_timber_dark]
 
-    fase3_a_pts = [(x - 5.5, y, z) for (x, y, z) in FASE3_CENTER_WAYPOINTS]
-    fase3_b_pts = [(x + 5.5, y, z) for (x, y, z) in FASE3_CENTER_WAYPOINTS]
+    fase3_a_pts = [(x - 8.0, y, z) for (x, y, z) in FASE3_CENTER_WAYPOINTS]
+    fase3_b_pts = [(x + 8.0, y, z) for (x, y, z) in FASE3_CENTER_WAYPOINTS]
 
     built = []
     for cname, wps, hw, dside in [
-        ("Ch2_Coaster_Fase1", FASE1_WAYPOINTS, 4.6, "both"),
-        ("Ch2_Coaster_Fase2", FASE2_WAYPOINTS, 4.6, "both"),
-        ("Ch2_Coaster_Fase3_A", fase3_a_pts, 4.1, "left_only"),
-        ("Ch2_Coaster_Fase3_B", fase3_b_pts, 4.1, "right_only"),
+        ("Ch2_Coaster_Fase1", FASE1_WAYPOINTS, 4.9, "both"),
+        ("Ch2_Coaster_Fase2", FASE2_WAYPOINTS, 4.9, "both"),
+        ("Ch2_Coaster_Fase3_A", fase3_a_pts, 4.2, "left_only"),
+        ("Ch2_Coaster_Fase3_B", fase3_b_pts, 4.2, "right_only"),
     ]:
         ob, op = build_wooden_trestle_coaster(cname, wps, hw, bridge_mats, pylon_mats, col_main, dual_side=dside)
         built.append((ob.name, len(ob.data.polygons), op.name, len(op.data.polygons)))
 
     setup_preview_lighting_and_cameras(col_env)
+    sc = bpy.context.scene
+    try:
+        sc.render.engine = "BLENDER_EEVEE_NEXT"
+    except TypeError:
+        sc.render.engine = "BLENDER_EEVEE"
+    sc.render.resolution_x = 1280
+    sc.render.resolution_y = 720
+    sc.render.filepath = os.path.join(RENDER_DIR, "ch2_coaster2_trestle_preview.png")
+    bpy.ops.render.render(write_still=True)
+    sc.camera = bpy.data.objects.get("Cam_Fase2_TrestleSide")
+    sc.render.filepath = os.path.join(RENDER_DIR, "ch2_coaster2_trestle_side_preview.png")
+    bpy.ops.render.render(write_still=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
     print(f"[CH2 COASTER TRESTLE] Saved -> {BLEND_PATH} | summary={built}")
 

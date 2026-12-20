@@ -49,6 +49,7 @@ namespace PolyAndOlly.ChapterFlow
 
         public ChapterPortalState State => _state;
         public ChapterPortalBiome Biome => biome;
+        public bool StartDormant => startDormant;
         public SceneTransitionTrigger TransitionTrigger => transitionTrigger;
 
         public void ConfigureReferences(

@@ -14,7 +14,7 @@ from mathutils import Euler, Matrix, Vector
 OUT_BLEND = os.path.abspath("Tools/Blender/Ch1_Ch2_Portal_Biomes.blend")
 PREVIEW_IMG = (
     r"C:\Users\kurai\.gemini\antigravity\brain\2faaa39e-0e3b-4a90-bae8-031a5d1f84ed"
-    r"\ch1_ch2_portals_blender_preview.png"
+    r"\ch1_ch2_ch3_portals_blender_preview.png"
 )
 
 
@@ -717,6 +717,135 @@ def build_ch2_snow_portal(col, origin):
         build_ice_crystal(f"Ch2_IceCrystal_{idx}", col, snow_root, cpos, crot, ch, crad, mat_ice, seed=cseed)
 
 
+def build_ch3_arid_canyon_portal(col, origin):
+    root = create_empty_root("Ch3_Portal_AridCanyon", col, origin)
+    arch_root = create_empty_root("Ch3_PortalStone_Organic", col, (0.0, 0.0, 0.0))
+    arch_root.parent = root
+    canyon_root = create_empty_root("Ch3_Portal_DesertDecor", col, (0.0, 0.0, 0.0))
+    canyon_root.parent = root
+
+    mat_stone_a = make_solid_mat("Mat_Ch3_PortalSandstoneLight", (0.87, 0.61, 0.34, 1.0), roughness=0.84)
+    mat_stone_b = make_solid_mat("Mat_Ch3_PortalTerracotta", (0.68, 0.31, 0.20, 1.0), roughness=0.86)
+    mat_mortar = make_solid_mat("Mat_Ch3_PortalMortar", (0.35, 0.23, 0.28, 1.0), roughness=0.90)
+    mat_void = make_solid_mat("Mat_Ch3_PortalVoid", (0.11, 0.06, 0.05, 1.0), roughness=0.95)
+    mat_vortex = make_solid_mat(
+        "Mat_Ch3_PortalVortexPreview",
+        (0.14, 0.84, 0.80, 1.0),
+        roughness=0.22,
+        emission=(0.14, 0.84, 0.80, 1.0),
+        emission_strength=1.45,
+    )
+    mat_sand_flap = make_solid_mat("Mat_Ch3_PortalSandFlap", (0.93, 0.72, 0.44, 1.0), roughness=0.80)
+    mat_gold = make_solid_mat("Mat_Ch3_PortalChevronGold", (0.98, 0.75, 0.22, 1.0), roughness=0.45)
+    mat_dry_wood = make_solid_mat("Mat_Ch3_PortalDryWood", (0.48, 0.26, 0.16, 1.0), roughness=0.86)
+    mat_cactus = make_solid_mat("Mat_Ch3_PortalCactusGreen", (0.30, 0.56, 0.24, 1.0), roughness=0.74)
+    mat_cactus_dark = make_solid_mat("Mat_Ch3_PortalCactusDark", (0.22, 0.43, 0.19, 1.0), roughness=0.78)
+    mat_amber = make_solid_mat(
+        "Mat_Ch3_PortalAmberCrystal",
+        (1.00, 0.68, 0.18, 1.0),
+        roughness=0.25,
+        emission=(1.00, 0.60, 0.14, 1.0),
+        emission_strength=1.35,
+    )
+
+    build_arch_doorway_meshes("Ch3_Door", col, arch_root, mat_void, mat_vortex, mat_mortar)
+    build_organic_stone_frame("Ch3_Stone", col, arch_root, mat_stone_a, mat_stone_b, seed_base=901)
+
+    # Golden sun diamond medallion on keystone & sculpted desert sandstone caps hugging shoulders & bases
+    build_cracked_stone_block(
+        "Ch3_Keystone_SunGem", col, canyon_root,
+        (0.0, -0.34, 2.94), (0.0, math.radians(45), 0.0), (0.34, 0.34, 0.12),
+        mat_gold, seed=910, tilt_jitter=0.0, notch_crack=False, edge_wear=0.015,
+    )
+    build_cracked_stone_block(
+        "Ch3_Keystone_CyanCore", col, canyon_root,
+        (0.0, -0.39, 2.94), (0.0, math.radians(45), 0.0), (0.17, 0.17, 0.08),
+        mat_vortex, seed=911, tilt_jitter=0.0, notch_crack=False, edge_wear=0.01,
+    )
+
+    # Warm sandy wind-drifted dunes & sandstone rocks flanking portal bases (matching Ch2 snow drift weight!)
+    build_snow_mound("Ch3_SandDrift_BaseL1", col, canyon_root, (-1.65, -0.18, 0.02), (0.68, 0.56, 0.30), mat_sand_flap, seed=921)
+    build_snow_mound("Ch3_SandDrift_BaseL2", col, canyon_root, (-2.04, 0.08, 0.0), (0.44, 0.42, 0.20), mat_stone_a, seed=922)
+    build_snow_mound("Ch3_SandDrift_BaseR1", col, canyon_root, (1.65, -0.18, 0.02), (0.68, 0.56, 0.30), mat_sand_flap, seed=923)
+    build_snow_mound("Ch3_SandDrift_BaseR2", col, canyon_root, (2.04, 0.08, 0.0), (0.44, 0.42, 0.20), mat_stone_a, seed=924)
+    build_snow_mound("Ch3_SandLedge_L", col, canyon_root, (-1.42, -0.10, 1.54), (0.35, 0.26, 0.11), mat_sand_flap, seed=925)
+    build_snow_mound("Ch3_SandLedge_R", col, canyon_root, (1.42, -0.10, 1.54), (0.35, 0.26, 0.11), mat_sand_flap, seed=926)
+
+    # Weathered desert canyon roots / vines winding organically up left & right stonework
+    build_tapered_tube(
+        "Ch3_DryVine_Left",
+        col,
+        canyon_root,
+        [
+            (-2.06, -0.34, 0.0),
+            (-1.72, -0.32, 0.32),
+            (-1.54, -0.32, 0.92),
+            (-1.38, -0.30, 1.52),
+            (-1.28, -0.28, 2.08),
+            (-0.84, -0.28, 2.62),
+        ],
+        [0.14, 0.12, 0.10, 0.08, 0.065, 0.04],
+        mat_dry_wood,
+        seed=931,
+    )
+    build_tapered_tube(
+        "Ch3_DryVine_Right",
+        col,
+        canyon_root,
+        [
+            (2.04, 0.20, 0.0),
+            (1.74, -0.02, 0.30),
+            (1.58, -0.30, 0.88),
+            (1.42, -0.32, 1.50),
+            (1.26, -0.28, 2.12),
+            (0.82, -0.28, 2.64),
+        ],
+        [0.14, 0.12, 0.10, 0.08, 0.065, 0.04],
+        mat_dry_wood,
+        seed=932,
+    )
+
+    # Stylized Origami Saguaro Cacti flanking left & right bases
+    build_tapered_tube(
+        "Ch3_Saguaro_LeftTrunk", col, canyon_root,
+        [(-1.92, -0.44, 0.05), (-1.92, -0.44, 0.55), (-1.90, -0.44, 1.15), (-1.90, -0.44, 1.48)],
+        [0.14, 0.15, 0.135, 0.09], mat_cactus, segments=6, seed=941,
+    )
+    build_tapered_tube(
+        "Ch3_Saguaro_LeftArm", col, canyon_root,
+        [(-1.92, -0.44, 0.72), (-2.24, -0.44, 0.74), (-2.30, -0.44, 1.06), (-2.30, -0.44, 1.24)],
+        [0.09, 0.095, 0.09, 0.06], mat_cactus_dark, segments=6, seed=942,
+    )
+    build_tapered_tube(
+        "Ch3_Saguaro_RightTrunk", col, canyon_root,
+        [(1.94, -0.42, 0.05), (1.94, -0.42, 0.48), (1.92, -0.42, 1.02), (1.92, -0.42, 1.32)],
+        [0.135, 0.145, 0.13, 0.085], mat_cactus, segments=6, seed=943,
+    )
+    build_tapered_tube(
+        "Ch3_Saguaro_RightArm", col, canyon_root,
+        [(1.94, -0.42, 0.64), (2.22, -0.42, 0.66), (2.28, -0.42, 0.96), (2.28, -0.42, 1.12)],
+        [0.085, 0.09, 0.085, 0.055], mat_cactus_dark, segments=6, seed=944,
+    )
+
+    # Desert Agave / Succulent tufts + Glowing Amber Desert Crystals at base & crown
+    agave_spots = [
+        ((-1.62, -0.48, 0.18), (0.15, 0.25, 0.5), 0.34, mat_cactus, 951),
+        ((1.62, -0.48, 0.18), (0.15, -0.25, -0.5), 0.34, mat_cactus_dark, 952),
+        ((-0.26, -0.32, 3.16), (-0.1, 0.2, 0.3), 0.30, mat_cactus, 953),
+    ]
+    for idx, (pos, rot, sc, mat_a, aseed) in enumerate(agave_spots):
+        build_leaf_tuft(f"Ch3_AgaveTuft_{idx}", col, canyon_root, pos, rot, sc, mat_a, seed=aseed)
+
+    crystals = [
+        ((-1.72, -0.48, 0.14), (0.18, -0.25, 0.2), 0.44, 0.11, mat_amber, 961),
+        ((1.72, -0.46, 0.14), (0.16, 0.28, -0.2), 0.46, 0.11, mat_amber, 962),
+        ((-1.34, -0.36, 1.56), (0.2, -0.3, 0.2), 0.28, 0.075, mat_amber, 963),
+        ((1.34, -0.36, 1.56), (0.2, 0.3, -0.2), 0.28, 0.075, mat_amber, 964),
+    ]
+    for idx, (cpos, crot, ch, crad, cmat, cseed) in enumerate(crystals):
+        build_ice_crystal(f"Ch3_DesertCrystal_{idx}", col, canyon_root, cpos, crot, ch, crad, cmat, seed=cseed)
+
+
 def setup_lighting_and_camera():
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items] else "BLENDER_EEVEE"
@@ -745,7 +874,7 @@ def setup_lighting_and_camera():
     cam_data = bpy.data.cameras.new("PreviewCamera")
     cam_data.lens = 36
     cam_obj = bpy.data.objects.new("PreviewCamera", cam_data)
-    cam_obj.location = (0.0, -11.4, 2.55)
+    cam_obj.location = (0.0, -15.6, 2.85)
     direction = Vector((0.0, 0.0, 1.55)) - cam_obj.location
     cam_obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(cam_obj)
@@ -774,9 +903,11 @@ def main():
     clear_scene()
     col_ch1 = ensure_collection("01_Portal_Ch1_TropicalRoots")
     col_ch2 = ensure_collection("02_Portal_Ch2_Snow")
+    col_ch3 = ensure_collection("03_Portal_Ch3_AridCanyon")
 
-    build_ch1_jungle_portal(col_ch1, (-2.65, 0.0, 0.0))
-    build_ch2_snow_portal(col_ch2, (2.65, 0.0, 0.0))
+    build_ch1_jungle_portal(col_ch1, (-5.2, 0.0, 0.0))
+    build_ch2_snow_portal(col_ch2, (0.0, 0.0, 0.0))
+    build_ch3_arid_canyon_portal(col_ch3, (5.2, 0.0, 0.0))
 
     setup_lighting_and_camera()
 

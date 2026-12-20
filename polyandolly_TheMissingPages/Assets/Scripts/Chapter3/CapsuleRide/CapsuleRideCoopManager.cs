@@ -15,6 +15,13 @@ namespace Chapter3.CapsuleRide
     }
 
     [System.Serializable]
+    public struct ShapeVisualCatalogEntry
+    {
+        public BangunRuangType shapeType;
+        public GameObject prefab;
+    }
+
+    [System.Serializable]
     public class GateRowData
     {
         public string rowName = "Row 1";
@@ -88,11 +95,12 @@ namespace Chapter3.CapsuleRide
 
         [Header("6-Gate Randomized Architecture (Chapter 2 Revisi)")]
         [SerializeField] private bool useRandomizedGateRows = true;
-        [Tooltip("Jika true, semua 3 lajur tiap baris hanya menampilkan bangun ruang dari allowedButtonShapes (tanpa distractor dari fase lain) dan setiap tombol membuka seluruh gerbang bentuknya.")]
-        [SerializeField] private bool restrictAllLanesToAllowedShapes = true;
+        [Tooltip("Jika true, semua 3 lajur tiap baris menampilkan allowedButtonShapes; jika false, 1 lajur sesuai tombol + 2 lajur bangun ruang pengecoh.")]
+        [SerializeField] private bool restrictAllLanesToAllowedShapes = false;
         [SerializeField] private List<GateRowData> gateRows = new List<GateRowData>();
         [SerializeField] private List<BangunRuangType> allowedButtonShapes = new List<BangunRuangType>();
         [SerializeField] private List<BangunRuangType> distractorShapes = new List<BangunRuangType>();
+        [SerializeField] private List<ShapeVisualCatalogEntry> shapeVisualCatalog = new List<ShapeVisualCatalogEntry>();
 
         [Header("Alur Perjalanan Aktif")]
         [SerializeField] private CapsuleTripPhase currentPhase = CapsuleTripPhase.Trip1_Player1;
@@ -258,29 +266,78 @@ namespace Chapter3.CapsuleRide
             Debug.Log("<color=cyan>[CapsuleCoopManager]</color> Fase 1 Dimulai: Seluruh gerbang TERTUTUP. Player 1 menaiki Kapsul 1, Player 2 menekan tombol Posisi A!");
         }
 
+        public GameObject ResolveShapeVisualPrefab(BangunRuangType type)
+        {
+            if (shapeVisualCatalog != null)
+            {
+                for (int i = 0; i < shapeVisualCatalog.Count; i++)
+                {
+                    if (shapeVisualCatalog[i].shapeType == type && shapeVisualCatalog[i].prefab != null)
+                        return shapeVisualCatalog[i].prefab;
+                }
+            }
+            return null;
+        }
+
+        private static List<BangunRuangType> BuildBalancedNoConsecutiveOrder(List<BangunRuangType> pool, int count)
+        {
+            var order = new List<BangunRuangType>(count);
+            for (int i = 0; i < count; i++)
+                order.Add(pool[i % pool.Count]);
+
+            for (int attempt = 0; attempt < 48; attempt++)
+            {
+                for (int i = 0; i < order.Count; i++)
+                {
+                    int rnd = UnityEngine.Random.Range(i, order.Count);
+                    (order[i], order[rnd]) = (order[rnd], order[i]);
+                }
+
+                bool hasConsecutiveRepeat = false;
+                for (int i = 1; i < order.Count; i++)
+                {
+                    if (order[i] == order[i - 1])
+                    {
+                        hasConsecutiveRepeat = true;
+                        break;
+                    }
+                }
+                if (!hasConsecutiveRepeat) return order;
+            }
+
+            // Deterministic repair swap jika shuffle acak masih menyisakan duplikat bersebelahan
+            for (int i = 1; i < order.Count; i++)
+            {
+                if (order[i] == order[i - 1])
+                {
+                    for (int j = 0; j < order.Count; j++)
+                    {
+                        if (order[j] != order[i - 1] &&
+                            (i + 1 >= order.Count || order[j] != order[i + 1]) &&
+                            (j == 0 || order[i] != order[j - 1]) &&
+                            (j + 1 >= order.Count || order[i] != order[j + 1]))
+                        {
+                            (order[i], order[j]) = (order[j], order[i]);
+                            break;
+                        }
+                    }
+                }
+            }
+            return order;
+        }
+
         /// <summary>
-        /// Mengacak ulang seluruh 6 deret gerbang (target shape, target lane, dan rintangan distractor).
-        /// Re-bind tombol stasiun sehingga bentuk yang sesuai selalu membuka gerbang yang benar.
+        /// Mengacak ulang seluruh 6 deret gerbang:
+        /// - Tiap baris berisi TEPAAT 1 bangun ruang dari tombol stasiun + 2 bangun ruang pengecoh (non-tombol).
+        /// - Bangun ruang target antar-baris berurutan DIJAMIN tidak sama berturut-turut.
+        /// - Re-bind tombol stasiun sehingga tombol selalu membuka gerbang target yang sesuai.
         /// </summary>
         public void RandomizeAllGateRows()
         {
             if (!useRandomizedGateRows || gateRows == null || gateRows.Count == 0) return;
-            if (allowedButtonShapes == null || allowedButtonShapes.Count < 3) return;
+            if (allowedButtonShapes == null || allowedButtonShapes.Count < 2) return;
 
-            // Buat target shape untuk setiap baris (misal 6 baris: 2 Kubus, 2 Balok, 2 Tabung)
-            List<BangunRuangType> targetPerShape = new List<BangunRuangType>();
-            for (int i = 0; i < gateRows.Count; i++)
-            {
-                targetPerShape.Add(allowedButtonShapes[i % allowedButtonShapes.Count]);
-            }
-            // Shuffle penugasan target shape ke deretan gate
-            for (int i = 0; i < targetPerShape.Count; i++)
-            {
-                int rnd = UnityEngine.Random.Range(i, targetPerShape.Count);
-                var temp = targetPerShape[i];
-                targetPerShape[i] = targetPerShape[rnd];
-                targetPerShape[rnd] = temp;
-            }
+            List<BangunRuangType> targetPerShape = BuildBalancedNoConsecutiveOrder(allowedButtonShapes, gateRows.Count);
 
             // Mapping dari bentuk tombol ke daftar gerbang target yang dapat dibuka
             Dictionary<BangunRuangType, List<RotatingBarrierGate>> shapeToGates = new Dictionary<BangunRuangType, List<RotatingBarrierGate>>();
@@ -289,95 +346,69 @@ namespace Chapter3.CapsuleRide
                 shapeToGates[s] = new List<RotatingBarrierGate>();
             }
 
-            if (restrictAllLanesToAllowedShapes || distractorShapes == null || distractorShapes.Count == 0)
+            // Pool distractor: seluruh bangun ruang di luar tombol aktif (wajib menolak Torus)
+            List<BangunRuangType> validDistractors = new List<BangunRuangType>();
+            if (distractorShapes != null)
             {
-                for (int r = 0; r < gateRows.Count; r++)
-                {
-                    var row = gateRows[r];
-                    if (row == null) continue;
-
-                    List<BangunRuangType> rowShapes = new List<BangunRuangType>
-                    {
-                        allowedButtonShapes[0],
-                        allowedButtonShapes[1],
-                        allowedButtonShapes[2]
-                    };
-                    for (int i = 0; i < rowShapes.Count; i++)
-                    {
-                        int rnd = UnityEngine.Random.Range(i, rowShapes.Count);
-                        var tmp = rowShapes[i];
-                        rowShapes[i] = rowShapes[rnd];
-                        rowShapes[rnd] = tmp;
-                    }
-
-                    for (int lane = 0; lane < 3; lane++)
-                    {
-                        var gate = row.GetGateForLane(lane);
-                        if (gate == null) continue;
-
-                        BangunRuangType laneShape = rowShapes[lane];
-                        gate.ConfigureRuntimeShape(laneShape, lane, isStaticLocked: false);
-                        gate.SetOpen(false);
-                        shapeToGates[laneShape].Add(gate);
-                    }
-                }
-            }
-            else
-            {
-                // Pool distractor (wajib menolak Torus dan tidak termasuk bentuk tombol aktif)
-                List<BangunRuangType> validDistractors = new List<BangunRuangType>();
                 foreach (var d in distractorShapes)
                 {
-                    if (d != BangunRuangType.Torus && !allowedButtonShapes.Contains(d))
+                    if (d != BangunRuangType.Torus && !allowedButtonShapes.Contains(d) && !validDistractors.Contains(d))
                         validDistractors.Add(d);
                 }
-                if (validDistractors.Count == 0)
+            }
+            if (validDistractors.Count < 2)
+            {
+                foreach (BangunRuangType t in Enum.GetValues(typeof(BangunRuangType)))
                 {
-                    foreach (BangunRuangType t in Enum.GetValues(typeof(BangunRuangType)))
-                    {
-                        if (t != BangunRuangType.Torus && !allowedButtonShapes.Contains(t))
-                            validDistractors.Add(t);
-                    }
+                    if (t != BangunRuangType.Torus && !allowedButtonShapes.Contains(t) && !validDistractors.Contains(t))
+                        validDistractors.Add(t);
                 }
+            }
 
-                for (int r = 0; r < gateRows.Count; r++)
+            int lastTargetLane = -1;
+            int sameLaneStreak = 0;
+
+            for (int r = 0; r < gateRows.Count; r++)
+            {
+                var row = gateRows[r];
+                if (row == null) continue;
+
+                BangunRuangType targetShape = targetPerShape[r];
+                int targetLane = UnityEngine.Random.Range(0, 3); // 0 = Kiri, 1 = Tengah, 2 = Kanan
+                if (targetLane == lastTargetLane && sameLaneStreak >= 1)
                 {
-                    var row = gateRows[r];
-                    if (row == null) continue;
+                    targetLane = (targetLane + UnityEngine.Random.Range(1, 3)) % 3;
+                }
+                sameLaneStreak = (targetLane == lastTargetLane) ? sameLaneStreak + 1 : 0;
+                lastTargetLane = targetLane;
 
-                    BangunRuangType targetShape = targetPerShape[r];
-                    int targetLane = UnityEngine.Random.Range(0, 3); // 0 = Kiri, 1 = Tengah, 2 = Kanan
+                List<BangunRuangType> dPool = new List<BangunRuangType>(validDistractors);
+                for (int i = 0; i < dPool.Count; i++)
+                {
+                    int rnd = UnityEngine.Random.Range(i, dPool.Count);
+                    (dPool[i], dPool[rnd]) = (dPool[rnd], dPool[i]);
+                }
+                BangunRuangType distractor0 = dPool.Count > 0 ? dPool[0] : BangunRuangType.Prisma;
+                BangunRuangType distractor1 = dPool.Count > 1 ? dPool[1] : distractor0;
 
-                    List<BangunRuangType> dPool = new List<BangunRuangType>(validDistractors);
-                    for (int i = 0; i < dPool.Count; i++)
+                int distIdx = 0;
+                for (int lane = 0; lane < 3; lane++)
+                {
+                    var gate = row.GetGateForLane(lane);
+                    if (gate == null) continue;
+
+                    if (lane == targetLane)
                     {
-                        int rnd = UnityEngine.Random.Range(i, dPool.Count);
-                        var tmp = dPool[i];
-                        dPool[i] = dPool[rnd];
-                        dPool[rnd] = tmp;
+                        gate.ConfigureRuntimeShape(targetShape, lane, isStaticLocked: false, ResolveShapeVisualPrefab(targetShape));
+                        gate.SetOpen(false);
+                        shapeToGates[targetShape].Add(gate);
                     }
-                    BangunRuangType distractor0 = dPool.Count > 0 ? dPool[0] : BangunRuangType.Bola;
-                    BangunRuangType distractor1 = dPool.Count > 1 ? dPool[1] : BangunRuangType.Prisma;
-
-                    int distIdx = 0;
-                    for (int lane = 0; lane < 3; lane++)
+                    else
                     {
-                        var gate = row.GetGateForLane(lane);
-                        if (gate == null) continue;
-
-                        if (lane == targetLane)
-                        {
-                            gate.ConfigureRuntimeShape(targetShape, lane, isStaticLocked: false);
-                            gate.SetOpen(false);
-                            shapeToGates[targetShape].Add(gate);
-                        }
-                        else
-                        {
-                            BangunRuangType dShape = (distIdx == 0) ? distractor0 : distractor1;
-                            distIdx++;
-                            gate.ConfigureRuntimeShape(dShape, lane, isStaticLocked: true);
-                            gate.SetOpen(false);
-                        }
+                        BangunRuangType dShape = (distIdx == 0) ? distractor0 : distractor1;
+                        distIdx++;
+                        gate.ConfigureRuntimeShape(dShape, lane, isStaticLocked: true, ResolveShapeVisualPrefab(dShape));
+                        gate.SetOpen(false);
                     }
                 }
             }
@@ -387,7 +418,7 @@ namespace Chapter3.CapsuleRide
             WireButtonsToShapeGates(trip2Buttons, shapeToGates);
 
             RefreshAllButtonLabels();
-            Debug.Log($"<color=cyan>[CapsuleRideCoopManager]</color> RandomizeAllGateRows: 6 baris gate pada {gameObject.name} berhasil diacak ulang!");
+            Debug.Log($"<color=cyan>[CapsuleRideCoopManager]</color> RandomizeAllGateRows: {gateRows.Count} baris gate pada {gameObject.name} diacak ulang (1 target + 2 pengecoh/baris, tanpa bentuk berurutan sama)!");
         }
 
         private void WireButtonsToShapeGates(List<ShapePressureButton> buttons, Dictionary<BangunRuangType, List<RotatingBarrierGate>> shapeToGates)

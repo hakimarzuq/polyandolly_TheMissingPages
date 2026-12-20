@@ -201,6 +201,12 @@ namespace PolyAndOlly.VFX
             Play(VFXId.OrigamiShatter, pos, normal, scale, baseColor);
         }
 
+        public static void PlaySnowStepPuff(Vector3 pos, float scale = 1f)
+            => Play(VFXId.SkidPuff, pos, Vector3.up, scale, new Color(0.76f, 0.94f, 1.0f));
+
+        public static void PlaySnowImpactBurst(Vector3 pos, float scale = 1f)
+            => Play(VFXId.SlamImpact, pos, Vector3.up, scale, new Color(0.93f, 0.96f, 1.0f));
+
         // ------------------------------------------------------------------
         // Internal Pooling
         // ------------------------------------------------------------------

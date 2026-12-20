@@ -652,6 +652,12 @@ namespace PolyAndOlly.EditorTools
                 LoadClips("SFX/Chapter2/SFX_Ch2_BigDoor_GroundSlam"));
             lib.ch2MinecartRailLoop = LoadClip("SFX/Chapter2/SFX_Ch2_Minecart_RailLoop");
             lib.ch2GliderSputterEngine = LoadClip("SFX/Chapter2/SFX_Ch2_Glider_SputterEngine");
+            lib.ch2IceSkateGlide = CreateOrUpdateEvent("Chapter2/SE_Ch2_IceSkate_Glide", mx.sfxPlayer, 0.72f, 0.94f, 1.08f, 0.78f, 0.22f, false,
+                LoadClips("SFX/Chapter2/SFX_Ch2_IceSkate_Glide"), 4f, 22f, true, true);
+            lib.ch2SnowballRollLoop = CreateOrUpdateEvent("Chapter2/SE_Ch2_Snowball_Roll", mx.sfxWorld, 0.78f, 0.93f, 1.07f, 0.85f, 0.20f, false,
+                LoadClips("SFX/Chapter2/SFX_Ch2_Snowball_Roll"), 5f, 38f, true, true);
+            lib.ch2SnowballShatter = CreateOrUpdateEvent("Chapter2/SE_Ch2_Snowball_Shatter", mx.sfxWorld, 0.92f, 0.95f, 1.05f, 0.80f, 0.10f, false,
+                LoadClips("SFX/Chapter2/SFX_Ch2_Snowball_Shatter"), 5f, 36f, true, true);
 
             // Chapter 3 — Net Build & Portal
             lib.ch3NetFoldCrease = CreateOrUpdateEvent("Chapter3/SE_Ch3_Net_FoldCrease", mx.sfxWorld, 0.84f, 0.94f, 1.08f, 0.60f, 0.05f, false,
@@ -701,7 +707,7 @@ namespace PolyAndOlly.EditorTools
             {
                 new SceneMusicEntry { sceneKey = "MainMenu", baseStem = LoadClip("BGM/BGM_MainMenu_Base"), actionStem = LoadClip("BGM/BGM_MainMenu_Action"), bpm = 106f, beatsPerBar = 4, ambienceLoop = null, ambienceVolume = 0f },
                 new SceneMusicEntry { sceneKey = "Chapter1", baseStem = LoadClip("BGM/BGM_Ch1_Base"), actionStem = LoadClip("BGM/BGM_Ch1_Action"), bpm = 116f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch1_Jungle"), ambienceVolume = 0.42f },
-                new SceneMusicEntry { sceneKey = "Chapter2", baseStem = LoadClip("BGM/BGM_Ch2_Base"), actionStem = LoadClip("BGM/BGM_Ch2_Action"), bpm = 108f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch2_Farmland"), ambienceVolume = 0.42f },
+                new SceneMusicEntry { sceneKey = "Chapter2", baseStem = LoadClip("BGM/BGM_Ch2_AlpineSnow_Base"), actionStem = LoadClip("BGM/BGM_Ch2_AlpineSnow_Action"), bpm = 108f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch2_SnowValley"), ambienceVolume = 0.07f },
                 new SceneMusicEntry { sceneKey = "Chapter3", baseStem = LoadClip("BGM/BGM_Ch3_Cowboy_Base"), actionStem = LoadClip("BGM/BGM_Ch3_Cowboy_Action"), bpm = 108f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch3_DesertCanyon"), ambienceVolume = 0.16f },
                 new SceneMusicEntry { sceneKey = "Chapter4", baseStem = LoadClip("BGM/BGM_Ch4_Base"), actionStem = LoadClip("BGM/BGM_Ch4_Action"), bpm = 118f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch4_UfoMothership"), ambienceVolume = 0.38f },
                 new SceneMusicEntry { sceneKey = "Chapter5", baseStem = LoadClip("BGM/BGM_Ch5_Base"), actionStem = LoadClip("BGM/BGM_Ch5_Action"), bpm = 132f, beatsPerBar = 4, ambienceLoop = LoadClip("Ambience/AMB_Ch5_WindmillSpace"), ambienceVolume = 0.44f },

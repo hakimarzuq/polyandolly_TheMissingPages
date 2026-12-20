@@ -1244,6 +1244,7 @@ namespace PolyAndOlly.Player
 
             if (isMovementLocked || isMountedVehicle)
             {
+                if (rb == null || rb.isKinematic) return;
                 Vector3 lockedVel = GetLinearVelocity();
                 SetLinearVelocity(new Vector3(0f, lockedVel.y, 0f));
                 return;
