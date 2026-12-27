@@ -30,6 +30,8 @@ namespace Chapter5.Ending
         [SerializeField] private bool requireExplicitInteract = false;
         [SerializeField] private float interactRadius = 4.6f;
         [SerializeField] private string interactLabel = "Ambil Kertas Ajaib";
+        [Tooltip("Jika true (Chapter 4 Sky-Castle), mengambil kertas membuka Gerbang Emas Kastil agar pemain berjalan masuk ke Altar Penyatuan dulu.")]
+        [SerializeField] private bool deferVictoryToCastleAltar = false;
 
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
@@ -256,10 +258,17 @@ namespace Chapter5.Ending
             AudioManager.Library?.vfxConfettiPopper?.PlayAt(transform.position, 0.92f);
             GameFeelManager.TriggerRumble(null, 0.35f, 0.55f, 0.22f);
 
-            var endingMgr = FindAnyObjectByType<VictoryEndingManager>();
-            if (endingMgr != null)
+            if (!deferVictoryToCastleAltar)
             {
-                endingMgr.TriggerVictory();
+                var endingMgr = FindAnyObjectByType<VictoryEndingManager>();
+                if (endingMgr != null)
+                {
+                    endingMgr.TriggerVictory();
+                }
+            }
+            else
+            {
+                Debug.Log("[TheMissingPages] Kertas Ajaib terkumpul! Membuka Gerbang Emas Istana Langit menuju Altar Penyatuan...");
             }
 
             OnPagesCollected?.Invoke();

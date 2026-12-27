@@ -101,6 +101,7 @@ namespace Chapter5.SurfaceVolume
             {
                 if (gateBarrierTransform != null)
                 {
+                    gateBarrierTransform.gameObject.SetActive(true);
                     gateBarrierTransform.localPosition = _gateClosedLocalPos;
                     SetCollidersEnabled(gateBarrierTransform, true);
                 }
@@ -136,6 +137,7 @@ namespace Chapter5.SurfaceVolume
                 {
                     gateBarrierTransform.localPosition = _gateClosedLocalPos + Vector3.up * gateLiftHeight;
                     SetCollidersEnabled(gateBarrierTransform, false);
+                    if (gateLiftHeight < 0f) gateBarrierTransform.gameObject.SetActive(false);
                 }
             }
             else
@@ -240,6 +242,7 @@ namespace Chapter5.SurfaceVolume
                 if (gateBarrierTransform != null)
                 {
                     gateBarrierTransform.localPosition = endPos;
+                    if (gateLiftHeight < 0f) gateBarrierTransform.gameObject.SetActive(false);
                 }
             }
             else

@@ -323,8 +323,8 @@ namespace Chapter4.AreaPerimeter
             if (barrier == null) yield break;
             foreach (var col in barrier.GetComponentsInChildren<Collider>(true))
                 if (col != null) col.enabled = false;
-            Vector3 target = closedPos + Vector3.up * 2.8f;
-            float dur = 0.8f;
+            Vector3 target = closedPos + Vector3.down * 3.2f;
+            float dur = 0.9f;
             float elapsed = 0f;
             while (elapsed < dur)
             {
@@ -334,6 +334,7 @@ namespace Chapter4.AreaPerimeter
                 yield return null;
             }
             barrier.transform.localPosition = target;
+            barrier.SetActive(false);
         }
 
         private void HandlePhase4StateChanged(Chapter5PhaseInstance phase)
