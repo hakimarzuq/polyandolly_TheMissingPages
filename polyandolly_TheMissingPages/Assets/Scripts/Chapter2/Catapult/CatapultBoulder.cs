@@ -111,7 +111,8 @@ namespace Chapter2.Catapult
             _prompt3DObj.transform.localPosition = promptOffset;
 
             _promptTmp = _prompt3DObj.AddComponent<TMPro.TextMeshPro>();
-            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/Fredoka SDF")
+                ?? Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
             if (fontAsset != null) _promptTmp.font = fontAsset;
 
             _promptTmp.text = "OLLY: [F] / [RB]\nANGKAT BATU";

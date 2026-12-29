@@ -184,8 +184,12 @@ namespace Chapter1.AdventureObstacles
                 var psr = fxGo.GetComponent<ParticleSystemRenderer>();
                 Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Universal Render Pipeline/Unlit");
                 Material pMat = new Material(pSh);
+                Texture2D starTex = GetOrCreateSparkleTexture();
+                if (pMat.HasProperty("_BaseMap")) pMat.SetTexture("_BaseMap", starTex);
+                pMat.mainTexture = starTex;
                 pMat.SetColor("_BaseColor", new Color(2.8f, 2.2f, 0.95f, 1f));
                 if (pMat.HasProperty("_Surface")) pMat.SetFloat("_Surface", 1f);
+                if (pMat.HasProperty("_Blend")) pMat.SetFloat("_Blend", 2f);
                 pMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 pMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
                 pMat.SetInt("_DstBlend", (int)BlendMode.One);
@@ -195,6 +199,36 @@ namespace Chapter1.AdventureObstacles
                 psr.shadowCastingMode = ShadowCastingMode.Off;
                 psr.receiveShadows = false;
             }
+        }
+
+        private static Texture2D _cachedSparkleTex;
+        private static Texture2D GetOrCreateSparkleTexture()
+        {
+            if (_cachedSparkleTex != null) return _cachedSparkleTex;
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            Color32[] pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float dy = (y - (size - 1) * 0.5f) / ((size - 1) * 0.5f);
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - (size - 1) * 0.5f) / ((size - 1) * 0.5f);
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float glow = Mathf.Pow(Mathf.Clamp01(1f - dist), 2.1f);
+                    float cross = Mathf.Clamp01(1f - Mathf.Min(Mathf.Abs(dx) * 4.2f, 1f) * Mathf.Min(Mathf.Abs(dy) * 4.2f, 1f));
+                    float alpha = Mathf.Clamp01(glow * 0.85f + cross * glow * 0.7f);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            _cachedSparkleTex = tex;
+            return _cachedSparkleTex;
         }
 
         private static Mesh GetOrCreateRingMesh()

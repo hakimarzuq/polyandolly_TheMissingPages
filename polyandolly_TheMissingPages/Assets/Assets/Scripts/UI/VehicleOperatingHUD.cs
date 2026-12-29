@@ -238,7 +238,8 @@ namespace PolyAndOlly.UI
                 }
             }
 
-            var fontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            var fontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/Fredoka SDF")
+                ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
             if (fontAsset != null)
             {
                 hudTmp.font = fontAsset;
@@ -521,7 +522,8 @@ namespace PolyAndOlly.UI
 
         private static void StyleHudTmp(TextMeshProUGUI tmp, float size, Color col, TextAlignmentOptions align)
         {
-            var fontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            var fontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/Fredoka SDF")
+                ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
             if (fontAsset != null) tmp.font = fontAsset;
             else if (TMP_Settings.defaultFontAsset != null) tmp.font = TMP_Settings.defaultFontAsset;
             tmp.fontSize = size;

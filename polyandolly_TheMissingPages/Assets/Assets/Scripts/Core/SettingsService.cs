@@ -76,7 +76,7 @@ namespace PolyAndOlly.Core
             FullScreenMode.Windowed
         };
 
-        public static readonly string[] AntiAliasingNames = { "NONAKTIF", "FXAA (CEPAT)", "SMAA (TINGGI)", "TAA (HALUS)" };
+        public static readonly string[] AntiAliasingNames = { "NONAKTIF", "FXAA", "SMAA", "TAA" };
         public static readonly AntialiasingMode[] AntiAliasingModes = {
             AntialiasingMode.None,
             AntialiasingMode.FastApproximateAntialiasing,
@@ -84,13 +84,13 @@ namespace PolyAndOlly.Core
             AntialiasingMode.TemporalAntiAliasing
         };
 
-        public static readonly string[] MsaaNames = { "NONAKTIF (1x)", "2x MSAA", "4x MSAA", "8x MSAA" };
+        public static readonly string[] MsaaNames = { "NONAKTIF", "2x MSAA", "4x MSAA", "8x MSAA" };
         public static readonly int[] MsaaSampleCounts = { 1, 2, 4, 8 };
 
-        public static readonly string[] RenderScaleNames = { "80% (PERFORMA)", "100% (STANDAR)", "120% (SUPER)", "140% (ULTRA)" };
+        public static readonly string[] RenderScaleNames = { "80%", "100%", "120%", "140%" };
         public static readonly float[] RenderScaleValues = { 0.80f, 1.00f, 1.20f, 1.40f };
 
-        public static readonly string[] ShadowQualityNames = { "RENDAH (25m)", "SEDANG (50m)", "TINGGI (80m)", "ULTRA (120m)" };
+        public static readonly string[] ShadowQualityNames = { "RENDAH", "SEDANG", "TINGGI", "ULTRA" };
         public static readonly float[] ShadowDistances = { 25f, 50f, 80f, 120f };
         public static readonly int[] ShadowCascades = { 1, 2, 4, 4 };
 
@@ -238,11 +238,11 @@ namespace PolyAndOlly.Core
             // Populate standard 16:9 & common resolutions
             var standard = new (int w, int h, string name)[]
             {
-                (1280, 720, "1280 x 720 (HD)"),
+                (1280, 720, "1280 x 720"),
                 (1600, 900, "1600 x 900"),
-                (1920, 1080, "1920 x 1080 (FHD)"),
-                (2560, 1440, "2560 x 1440 (2K)"),
-                (3840, 2160, "3840 x 2160 (4K)")
+                (1920, 1080, "1920 x 1080"),
+                (2560, 1440, "2560 x 1440"),
+                (3840, 2160, "3840 x 2160")
             };
 
             foreach (var s in standard)
@@ -255,7 +255,7 @@ namespace PolyAndOlly.Core
             int curH = Screen.currentResolution.height;
             if (curW > 0 && curH > 0 && !AvailableResolutions.Exists(r => r.width == curW && r.height == curH))
             {
-                AvailableResolutions.Add(new ResolutionItem(curW, curH, $"{curW} x {curH} (ASLI)"));
+                AvailableResolutions.Add(new ResolutionItem(curW, curH, $"{curW} x {curH}"));
                 AvailableResolutions.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
             }
         }

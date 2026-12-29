@@ -1056,7 +1056,7 @@ namespace PolyAndOlly.EditorTools
 
                 Check(hint != null, "footerHintText wired in PauseMenuController");
 
-                Check(hint != null && hint.text.Contains("☰"), "footerHintText contains hamburger icon ☰");
+                Check(hint != null && hint.text.Contains("Start"), "footerHintText contains Start/Esc hint");
 
             });
 
@@ -1070,7 +1070,7 @@ namespace PolyAndOlly.EditorTools
 
                 Check(PlayerActionMapping.GetPauseKeyHint(InputSourceType.KeyboardProfile2) == "[Esc]", "KB2 pause hint is [Esc]");
 
-                Check(PlayerActionMapping.GetPauseKeyHint(InputSourceType.GamepadDevice).Contains("☰"), "Gamepad pause hint contains ☰ hamburger icon");
+                Check(PlayerActionMapping.GetPauseKeyHint(InputSourceType.GamepadDevice).Contains("Start"), "Gamepad pause hint contains Start label");
 
                 bool pressed = PlayerActionMapping.IsAnyPausePressed();
 

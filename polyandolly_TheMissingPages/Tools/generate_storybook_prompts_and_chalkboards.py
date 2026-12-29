@@ -275,6 +275,67 @@ def make_board_right_note_card():
     canvas.save(os.path.join(CH4_BOARD_DIR, "Tex_Board_RightNoteCard.png"))
 
 
+def make_ch4_right_note_card():
+    """768x1024 Cream right-side card for Chapter 4: Header + DIKETAHUI section + bottom JAWABAN KAMU box."""
+    W, H = 768, 1024
+    canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    canvas = draw_rounded_shadow(canvas, (30, 38, W - 30, H - 30), radius=34, blur=14, offset=(6, 12), shadow_col=(36, 22, 12, 115))
+
+    card = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(card).rounded_rectangle((28, 36, W - 28, H - 28), radius=34, fill=(250, 245, 234, 255))
+    card = add_paper_facets(card, seed=214, intensity=6, cell_step=90)
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((28, 36, W - 28, H - 28), radius=34, fill=255)
+    card_clipped = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    card_clipped.paste(card, (0, 0), mask)
+    canvas = Image.alpha_composite(canvas, card_clipped)
+
+    d = ImageDraw.Draw(canvas)
+    d.rounded_rectangle((28, 36, W - 28, H - 28), radius=34, outline=(206, 188, 158, 255), width=4)
+
+    # Top header ribbon band (Warm Amber / Ochre bookmark)
+    d.rounded_rectangle((56, 74, W - 56, 224), radius=24, fill=(246, 228, 182, 255), outline=(218, 186, 116, 255), width=3)
+
+    # Upper-Middle Section: DIKETAHUI dashed card
+    draw_dashed_rounded_rect(d, (50, 258, W - 50, 578), radius=22, color=(188, 166, 136, 165), width=3, dash=14, gap=10)
+    d.polygon([(66, 238), (272, 238), (294, 263), (272, 288), (66, 288)],
+              fill=(218, 114, 24, 255), outline=(170, 80, 10, 255))
+    f_tag = load_font(26, bold=True)
+    bb_d = d.textbbox((0, 0), "DIKETAHUI", font=f_tag)
+    d.text((88, 263 - (bb_d[3] - bb_d[1]) // 2 - bb_d[1]), "DIKETAHUI", font=f_tag, fill=(255, 252, 245, 255))
+
+    # Lower Section: JAWABAN KAMU (moved from under Blueprint to Right Panel!)
+    ax0, ay0, ax1, ay1 = 50, 616, W - 50, 964
+    d.rounded_rectangle((ax0 + 4, ay0 + 6, ax1 + 4, ay1 + 6), radius=24, fill=(36, 22, 12, 50))
+    d.rounded_rectangle((ax0, ay0, ax1, ay1), radius=24, fill=(235, 244, 254, 255), outline=(140, 182, 224, 255), width=4)
+
+    # Cobalt JAWABAN KAMU bookmark header
+    d.polygon([(ax0 + 22, ay0 - 24), (ax0 + 344, ay0 - 24), (ax0 + 368, ay0 + 3), (ax0 + 344, ay0 + 30), (ax0 + 22, ay0 + 30)],
+              fill=(24, 96, 174, 255), outline=(14, 62, 122, 255))
+    f_ans_lbl = load_font(28, bold=True)
+    bb_a = d.textbbox((0, 0), "JAWABAN KAMU", font=f_ans_lbl)
+    d.text((ax0 + 40, ay0 + 3 - (bb_a[3] - bb_a[1]) // 2 - bb_a[1]), "JAWABAN KAMU", font=f_ans_lbl, fill=(255, 252, 245, 255))
+
+    # White centered input box (digits go at center (282, 762) in 768x1024; unit goes beside at (596, 762))
+    bx0, by0, bx1, by1 = 76, 694, 488, 830
+    d.rounded_rectangle((bx0, by0, bx1, by1), radius=18, fill=(255, 255, 255, 255), outline=(42, 118, 200, 255), width=5)
+
+    f_sub = load_font(24, bold=False)
+    hint_s = "Isi lewat Keypad lantai"
+    bb_h = d.textbbox((0, 0), hint_s, font=f_sub)
+    d.text(((ax0 + ax1) // 2 - (bb_h[2] - bb_h[0]) // 2 - bb_h[0], 878), hint_s, font=f_sub, fill=(68, 92, 126, 255))
+
+    # Dog-ear fold effect at bottom-right
+    d.polygon([(W - 88, H - 28), (W - 28, H - 88), (W - 28, H - 28)], fill=(214, 198, 172, 255))
+    d.polygon([(W - 88, H - 28), (W - 88, H - 88), (W - 28, H - 88)], fill=(230, 218, 194, 255))
+
+    # Top masking tape strips
+    draw_masking_tape(canvas, 132, 46, length=128, width=34, angle_deg=-26)
+    draw_masking_tape(canvas, W - 132, 46, length=128, width=34, angle_deg=26)
+
+    canvas.save(os.path.join(CH4_BOARD_DIR, "Tex_Ch4_RightNoteCard.png"))
+
+
 # =====================================================================
 # 3. SIMPLIFIED MATERI BLUEPRINT GENERATOR (2048x2048 -> 1024x1024)
 # =====================================================================
@@ -380,65 +441,64 @@ def create_materi_blueprint_base(title_text, diagram_fn, formula_tag, formula_te
     d.text((S // 2 - tw // 2 - tb[0], (ty0 + ty1) // 2 - th // 2 - tb[1]), title_text, font=f_title, fill=(36, 25, 18, 255))
     draw_masking_tape(canvas, S // 2, 54, length=170, width=46, angle_deg=-4)
 
-    # Bottom Section: Formula Card (+ Answer Box at exact Quad UV (0.228, -0.281) -> (1491, 1599) for Ch4)
-    f_tag = load_font(38, bold=True)
-    f_formula = load_font(64, bold=True)
+    # Bottom Section: Formula Card (+ Answer Box or Full-Width Enlarged Formula for Ch4 Redesign)
+    f_tag = load_font(44, bold=True)
+    f_formula = load_font(92, bold=True)
     f_ans_lbl = load_font(40, bold=True)
     f_unit = load_font(46, bold=True)
 
     if has_answer_box:
-        # Left Formula Card: x 96..1185, y 1490..1950
-        fx0, fy0, fx1, fy1 = 96, 1498, 1185, 1950
+        # Ch4 Redesigned Full-Width Enlarged Formula Card (Answer Box moved to Right Panel!)
+        fx0, fy0, fx1, fy1 = 96, 1492, S - 96, 1952
         d.rounded_rectangle((fx0 + 6, fy0 + 8, fx1 + 6, fy1 + 8), radius=28, fill=(40, 26, 14, 55))
         d.rounded_rectangle((fx0, fy0, fx1, fy1), radius=28, fill=(250, 238, 200, 255), outline=(224, 198, 140, 255), width=5)
 
-        # Orange/Cobalt bookmark tag on top-left of formula card
-        d.polygon([(fx0 + 28, fy0 - 24), (fx0 + 460, fy0 - 24), (fx0 + 492, fy0 + 20), (fx0 + 460, fy0 + 64), (fx0 + 28, fy0 + 64)],
-                  fill=(218, 114, 24, 255), outline=(170, 80, 10, 255))
         tb_tag = d.textbbox((0, 0), formula_tag, font=f_tag)
-        d.text((fx0 + 56, fy0 + 20 - (tb_tag[3] - tb_tag[1]) // 2 - tb_tag[1]), formula_tag, font=f_tag, fill=(255, 252, 245, 255))
+        tag_right = max(fx0 + 480, fx0 + (tb_tag[2] - tb_tag[0]) + 130)
+        d.polygon([(fx0 + 28, fy0 - 24), (tag_right, fy0 - 24), (tag_right + 34, fy0 + 22), (tag_right, fy0 + 68), (fx0 + 28, fy0 + 68)],
+                  fill=(218, 114, 24, 255), outline=(170, 80, 10, 255))
+        d.text((fx0 + 58, fy0 + 22 - (tb_tag[3] - tb_tag[1]) // 2 - tb_tag[1]), formula_tag, font=f_tag, fill=(255, 252, 245, 255))
 
-        # Formula white inset box
-        d.rounded_rectangle((fx0 + 36, fy0 + 96, fx1 - 36, fy1 - 44), radius=20, fill=(255, 253, 248, 255), outline=(228, 214, 180, 255), width=4)
-        # Auto-shrink formula font if very long
-        f_used = f_formula
-        for sz in (64, 56, 48, 42):
-            f_test = load_font(sz, bold=True)
-            bb = d.textbbox((0, 0), formula_text, font=f_test)
-            if (bb[2] - bb[0]) <= (fx1 - fx0 - 110):
-                f_used = f_test
-                break
-        bb = d.textbbox((0, 0), formula_text, font=f_used)
-        d.text(((fx0 + fx1) // 2 - (bb[2] - bb[0]) // 2 - bb[0], (fy0 + 96 + fy1 - 44) // 2 - (bb[3] - bb[1]) // 2 - bb[1]),
-               formula_text, font=f_used, fill=(22, 48, 96, 255))
+        ix0, iy0, ix1, iy1 = fx0 + 36, fy0 + 94, fx1 - 36, fy1 - 40
+        d.rounded_rectangle((ix0, iy0, ix1, iy1), radius=22, fill=(255, 253, 248, 255), outline=(228, 214, 180, 255), width=5)
 
-        # Right Answer Slot centered vertically around (1491, 1632) so BlueprintAnswerText aligns 1:1!
-        ax0, ay0, ax1, ay1 = 1230, 1510, S - 96, 1950
-        d.rounded_rectangle((ax0 + 6, ay0 + 8, ax1 + 6, ay1 + 8), radius=28, fill=(40, 26, 14, 55))
-        d.rounded_rectangle((ax0, ay0, ax1, ay1), radius=28, fill=(235, 244, 254, 255), outline=(140, 182, 224, 255), width=5)
-
-        # Answer Header Banner cleanly above the white input slot (y 1474..1548)
-        d.polygon([(ax0 + 24, ay0 - 36), (ax0 + 340, ay0 - 36), (ax0 + 366, ay0 + 1), (ax0 + 340, ay0 + 38), (ax0 + 24, ay0 + 38)],
-                  fill=(24, 96, 174, 255), outline=(14, 62, 122, 255))
-        ans_lbl = "JAWABAN KAMU"
-        bb_a = d.textbbox((0, 0), ans_lbl, font=f_ans_lbl)
-        d.text((ax0 + 42, ay0 + 1 - (bb_a[3] - bb_a[1]) // 2 - bb_a[1]), ans_lbl, font=f_ans_lbl, fill=(255, 252, 245, 255))
-
-        # Answer Input Box centered at (1491, 1632) -> Quad local offset (0.228, -0.297)
-        bx0, by0, bx1, by1 = 1280, 1562, 1702, 1702
-        d.rounded_rectangle((bx0, by0, bx1, by1), radius=22, fill=(255, 255, 255, 255), outline=(42, 118, 200, 255), width=6)
-
-        # Unit badge right of answer box
-        bb_u = d.textbbox((0, 0), unit_label, font=f_unit)
-        ux = bx1 + 26
-        uy = (by0 + by1) // 2 - (bb_u[3] - bb_u[1]) // 2 - bb_u[1]
-        d.text((ux, uy), unit_label, font=f_unit, fill=(14, 52, 108, 255))
-
-        # Subtle helper line below answer slot
-        f_sub = load_font(32, bold=False)
-        hint_s = "Isi lewat Keypad lantai"
-        bb_h = d.textbbox((0, 0), hint_s, font=f_sub)
-        d.text(((ax0 + ax1) // 2 - (bb_h[2] - bb_h[0]) // 2 - bb_h[0], 1784), hint_s, font=f_sub, fill=(68, 92, 126, 255))
+        lines = [ln.strip() for ln in formula_text.split("\n") if ln.strip()]
+        if len(lines) == 1:
+            line = lines[0]
+            f_used = f_formula
+            for sz in (92, 82, 72, 62, 54):
+                f_test = load_font(sz, bold=True)
+                bb = d.textbbox((0, 0), line, font=f_test)
+                if (bb[2] - bb[0]) <= (ix1 - ix0 - 80):
+                    f_used = f_test
+                    break
+            bb = d.textbbox((0, 0), line, font=f_used)
+            d.text(((ix0 + ix1) // 2 - (bb[2] - bb[0]) // 2 - bb[0], (iy0 + iy1) // 2 - (bb[3] - bb[1]) // 2 - bb[1]),
+                   line, font=f_used, fill=(18, 44, 92, 255))
+        else:
+            f_main = load_font(68, bold=True)
+            for sz in (68, 60, 52):
+                f_test = load_font(sz, bold=True)
+                bb = d.textbbox((0, 0), lines[0], font=f_test)
+                if (bb[2] - bb[0]) <= (ix1 - ix0 - 80):
+                    f_main = f_test
+                    break
+            f_sub_f = load_font(48, bold=True)
+            for sz in (48, 42, 38):
+                f_test = load_font(sz, bold=True)
+                bb = d.textbbox((0, 0), lines[1], font=f_test)
+                if (bb[2] - bb[0]) <= (ix1 - ix0 - 80):
+                    f_sub_f = f_test
+                    break
+            bb1 = d.textbbox((0, 0), lines[0], font=f_main)
+            bb2 = d.textbbox((0, 0), lines[1], font=f_sub_f)
+            h1, h2 = bb1[3] - bb1[1], bb2[3] - bb2[1]
+            gap = 28
+            top_y = (iy0 + iy1) // 2 - (h1 + gap + h2) // 2
+            d.text(((ix0 + ix1) // 2 - (bb1[2] - bb1[0]) // 2 - bb1[0], top_y - bb1[1]),
+                   lines[0], font=f_main, fill=(18, 44, 92, 255))
+            d.text(((ix0 + ix1) // 2 - (bb2[2] - bb2[0]) // 2 - bb2[0], top_y + h1 + gap - bb2[1]),
+                   lines[1], font=f_sub_f, fill=(52, 76, 118, 255))
     else:
         # Ch 5 Mode: Wide Formula Card (left 62%) + Side Symbol Chip Card (right 35%)
         fx0, fy0, fx1, fy1 = 96, 1498, 1290, 1950
@@ -917,7 +977,7 @@ def diag_prisma_v(bp, d, w, h):
     draw_label_pill(d, (f_br[0] + b_br[0]) // 2 + 195, (f_br[1] + b_br[1]) // 2 + 10, "Tinggi Prisma (tp)", f)
 
 
-def diag_prisma_lp(bp, d, w, h):
+def diag_prisma_lp(bp, d, w, h, use_t1_t2=False):
     cx, cy = w // 2, h // 2
     rw, rh = 310, 420
     # 3 unfolded side rectangles
@@ -938,10 +998,45 @@ def diag_prisma_lp(bp, d, w, h):
     draw_dashed_line(d, (mcx, y0 - t_h), (mcx, y0), (245, 206, 70, 255), width=8)
 
     f = load_font(38, bold=True)
-    draw_label_pill(d, mcx + 150, y0 - t_h // 2 - 36, "Tinggi Alas (ta)", f)
-    draw_label_pill(d, mcx - 210, y0 - 20, "Alas (a)", f)
-    draw_label_pill(d, x0 + rw // 2, y0 + rh + 66, "Kaki (s)", f)
-    draw_label_pill(d, x0 + 3 * rw + 165, cy + 20, "Tinggi Prisma (tp)", f)
+    if use_t1_t2:
+        draw_label_pill(d, mcx + 150, y0 - t_h // 2 - 36, "Tinggi Alas (t1)", f)
+        draw_label_pill(d, mcx - 210, y0 - 20, "Alas (a)", f)
+        draw_label_pill(d, x0 + rw // 2, y0 + rh + 66, "Kaki (b)", f)
+        draw_label_pill(d, x0 + 3 * rw + 145, cy + 20, "Panjang (t2)", f)
+    else:
+        draw_label_pill(d, mcx + 150, y0 - t_h // 2 - 36, "Tinggi Alas (ta)", f)
+        draw_label_pill(d, mcx - 210, y0 - 20, "Alas (a)", f)
+        draw_label_pill(d, x0 + rw // 2, y0 + rh + 66, "Kaki (s)", f)
+        draw_label_pill(d, x0 + 3 * rw + 165, cy + 20, "Tinggi Prisma (tp)", f)
+
+
+def diag_ch4_prisma_v(bp, d, w, h):
+    cx, cy = w // 2 - 40, h // 2 + 40
+    f_bl = (cx - 320, cy + 240)
+    f_br = (cx + 120, cy + 240)
+    f_top = (cx - 100, cy - 220)
+    f_mid = ((f_bl[0] + f_br[0]) // 2, f_bl[1])
+    dx, dy = 260, -170
+    b_bl = (f_bl[0] + dx, f_bl[1] + dy)
+    b_br = (f_br[0] + dx, f_br[1] + dy)
+    b_top = (f_top[0] + dx, f_top[1] + dy)
+
+    draw_dashed_line(d, f_bl, b_bl, (255, 255, 255, 175), width=7)
+    draw_dashed_line(d, b_bl, b_br, (255, 255, 255, 175), width=7)
+    draw_dashed_line(d, b_bl, b_top, (255, 255, 255, 175), width=7)
+
+    d.polygon([f_top, b_top, b_br, f_br], fill=(238, 132, 42, 235), outline=(255, 255, 255, 255))
+    d.polygon([f_top, f_bl, f_br], fill=(248, 168, 64, 245), outline=(255, 255, 255, 255))
+    d.line([f_top, f_bl, f_br, f_top], fill=(255, 255, 255, 255), width=12, joint="curve")
+    d.line([f_top, b_top, b_br, f_br], fill=(255, 255, 255, 255), width=12, joint="curve")
+
+    draw_dashed_line(d, f_top, f_mid, (252, 230, 120, 255), width=10, dash=22, gap=14)
+    draw_right_angle_mark(d, f_mid, 1, -1, size=48)
+
+    f = load_font(38, bold=True)
+    draw_label_pill(d, f_mid[0] - 20, f_bl[1] + 68, "Alas (a)", f)
+    draw_label_pill(d, f_bl[0] - 115, cy - 20, "Tinggi Alas (t1)", f)
+    draw_label_pill(d, (f_br[0] + b_br[0]) // 2 + 195, (f_br[1] + b_br[1]) // 2 + 10, "Panjang Prisma (t2)", f)
 
 
 def diag_tabung_lp(bp, d, w, h):
@@ -1084,11 +1179,12 @@ def main():
     make_craft_push_button("hud_craft_btn_amber.png", (236, 142, 32), (176, 94, 12), seed=33)
     make_craft_push_button("hud_craft_btn_crimson.png", (216, 53, 76), (150, 26, 44), seed=34)
 
-    print("Generating Chalkboard Kraft Backing & Right Note Card...")
+    print("Generating Chalkboard Kraft Backing & Right Note Cards...")
     make_board_kraft_backing()
     make_board_right_note_card()
+    make_ch4_right_note_card()
 
-    print("Generating Chapter 4 Simplified Materi Blueprints (1024x1024)...")
+    print("Generating Chapter 4 Simplified Materi Blueprints (1024x1024, Enlarged Rumus)...")
     ch4_specs = [
         ("Tex_Ch4_Mat_Persegi_K.png", "PERSEGI", diag_persegi_k, "RUMUS KELILING", "K = 4 × s", True, "m", 401),
         ("Tex_Ch4_Mat_PersegiPanjang_L.png", "PERSEGI PANJANG", diag_persegi_panjang_l, "RUMUS LUAS", "L = p × l", True, "m²", 402),
@@ -1101,6 +1197,12 @@ def main():
         ("Tex_Ch4_Mat_SegitigaSiku_L.png", "LANTAI KAYU KOLAM", diag_segitiga_siku_deck, "RUMUS LUAS LANTAI", "L = (½×a₂×b₂) − (½×a₁×b₁)", True, "m²", 406),
         ("Tex_Ch4_Mat_SegitigaKaki_K.png", "SEGITIGA SAMA KAKI", lambda bp, d, w, h: diag_segitiga_kaki(bp, d, w, h, False), "RUMUS KELILING", "K = a + s + s", True, "m", 407),
         ("Tex_Ch4_Mat_SegitigaKaki_L.png", "SEGITIGA SAMA KAKI", lambda bp, d, w, h: diag_segitiga_kaki(bp, d, w, h, True), "RUMUS LUAS", "L = ½ × a × t", True, "m²", 408),
+        # Dedicated Chapter 4 Fase 2 (Prisma t1/t2) & Fase 4 (Tabung + Baling) redesigned blueprints:
+        ("Tex_Ch4_Bp_Prism_1.png", "PRISMA SEGITIGA", diag_ch4_prisma_v, "RUMUS VOLUME", "V = (½ × a × t1) × t2", True, "m³", 421),
+        ("Tex_Ch4_Bp_Prism_2.png", "PRISMA SEGITIGA (JARING)", lambda bp, d, w, h: diag_prisma_lp(bp, d, w, h, True), "RUMUS LUAS PERMUKAAN", "Lp = (2 × La) + (Ka × t2)\nLa = ½ × a × t1   •   Ka = a + b + b", True, "m²", 422),
+        ("Tex_Ch4_Bp_Cylinder_1.png", "TABUNG (JARING-JARING)", diag_tabung_lp, "RUMUS LUAS PERMUKAAN", "Lp = 2 × π × r × (r + t)", True, "m²", 423),
+        ("Tex_Ch4_Bp_Cylinder_2.png", "TABUNG (BANGUN 3D)", diag_tabung_v, "RUMUS VOLUME", "V = π × r² × t", True, "m³", 424),
+        ("Tex_Ch4_Bp_Cylinder_3.png", "BALING KINCIR (1 BILAH)", diag_baling_kincir, "RUMUS LUAS", "L = p × l", True, "m²", 425),
     ]
     for fname, title, diag, rtag, rtxt, has_ans, unit, seed in ch4_specs:
         im = create_materi_blueprint_base(title, diag, rtag, rtxt, has_answer_box=has_ans, unit_label=unit, seed=seed)

@@ -1,3 +1,4 @@
+using PolyAndOlly.Core;
 using PolyAndOlly.Player;
 using UnityEngine;
 
@@ -58,8 +59,8 @@ namespace Chapter4.SkyAdventure
             _rb.MovePosition(targetPos);
 
             // Carry riders smoothly without vertical clipping or drift
-            var players = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
+            var players = RuntimeEntityRegistry.GetPlayers();
+            for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
                 if (p == null || !p.gameObject.activeInHierarchy) continue;

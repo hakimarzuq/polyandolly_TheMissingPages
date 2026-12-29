@@ -103,7 +103,7 @@ Shader "PolyAndOlly/VFX/TelekinesisBeam"
                 edgeMask = pow(edgeMask, 1.35h);
 
                 half coreMask = pow(edgeMask, (half)_CoreWidth);
-                half endFade = smoothstep(0.0, 0.08, input.uv.x) * smoothstep(1.0, 0.92, input.uv.x);
+                half endFade = smoothstep(0.0, 0.025, input.uv.x) * smoothstep(1.0, 0.975, input.uv.x);
                 half pulse = 0.85h + 0.15h * sin(_Time.y * _PulseFreq - input.uv.x * 8.0);
 
                 half3 col = lerp(_EdgeColor.rgb, _CoreColor.rgb, coreMask) * (0.65h + flow * 0.75h) * pulse * input.color.rgb;

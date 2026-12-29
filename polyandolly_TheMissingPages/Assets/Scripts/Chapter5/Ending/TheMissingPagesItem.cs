@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using PolyAndOlly.Lobby;
 using PolyAndOlly.Audio;
+using PolyAndOlly.Core;
 using PolyAndOlly.Player;
 using PolyAndOlly.UI;
 using PolyAndOlly.VFX;
@@ -52,6 +54,37 @@ namespace Chapter5.Ending
         public bool IsInteractableReady => _isInteractableReady;
         public bool RequireExplicitInteract => requireExplicitInteract;
         public event Action OnPagesCollected;
+
+        private static readonly List<TheMissingPagesItem> _activeItems = new List<TheMissingPagesItem>();
+        private static readonly Dictionary<BasePlayerController, float> _recentInteractBlockUntil = new Dictionary<BasePlayerController, float>();
+
+        public static bool IsAnyItemClaimingInteract(BasePlayerController player)
+        {
+            if (player == null || !player.gameObject.activeInHierarchy || player.IsMountedVehicle) return false;
+            if (_recentInteractBlockUntil.TryGetValue(player, out float until) && Time.unscaledTime <= until)
+                return true;
+            for (int i = 0; i < _activeItems.Count; i++)
+            {
+                var item = _activeItems[i];
+                if (item == null || !item.isActiveAndEnabled || item._isCollected || item._isDrifting) continue;
+                if (!item.requireExplicitInteract || !item._isInteractableReady || Time.time < item._readyAtTime) continue;
+                Vector3 delta = player.transform.position - item.transform.position;
+                float flatDist = new Vector2(delta.x, delta.z).magnitude;
+                if (flatDist <= item.interactRadius + 0.55f && Mathf.Abs(delta.y) <= 3.5f)
+                    return true;
+            }
+            return false;
+        }
+
+        private void OnEnable()
+        {
+            if (!_activeItems.Contains(this)) _activeItems.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            _activeItems.Remove(this);
+        }
 
         public void ConfigureVisualReferences(Transform mesh, Light glowLight = null, ParticleSystem sparkles = null)
         {
@@ -149,8 +182,8 @@ namespace Chapter5.Ending
 
         private void CheckPlayerInteractInput()
         {
-            var players = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
+            var players = RuntimeEntityRegistry.GetPlayers();
+            for (int i = 0; i < players.Count; i++)
             {
                 BasePlayerController p = players[i];
                 if (p == null || !p.gameObject.activeInHierarchy || p.IsMountedVehicle) continue;
@@ -185,6 +218,7 @@ namespace Chapter5.Ending
 
                 if (pressed)
                 {
+                    _recentInteractBlockUntil[p] = Time.unscaledTime + 0.30f;
                     CollectPages();
                     return;
                 }

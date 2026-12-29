@@ -1,0 +1,119 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="gambaran-umum-sistem" name="Gambaran Umum Sistem">
+    <mxGraphModel dx="1100" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1060" pageHeight="620" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Outer Frame -->
+        <mxCell id="frame" value="Gambaran Umum Sistem" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=32;horizontalStack=1;html=1;fontSize=14;fontStyle=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="60" y="60" width="920" height="440" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 1: User -->
+        <mxCell id="lane-user" value="User" style="swimlane;startSize=28;html=1;fontSize=13;fontStyle=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;" vertex="1" parent="frame">
+          <mxGeometry x="0" y="32" width="230" height="408" as="geometry" />
+        </mxCell>
+
+        <!-- Two Co-op Stick Figures (Player 1 & Player 2) -->
+        <mxCell id="actor-p1" value="Player 1&lt;br&gt;(Poly)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;strokeColor=#000000;strokeWidth=1.5;fillColor=#FFFFFF;fontSize=11;fontColor=#000000;" vertex="1" parent="lane-user">
+          <mxGeometry x="60" y="155" width="38" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="actor-p2" value="Player 2&lt;br&gt;(Olly)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;strokeColor=#000000;strokeWidth=1.5;fillColor=#FFFFFF;fontSize=11;fontColor=#000000;" vertex="1" parent="lane-user">
+          <mxGeometry x="132" y="155" width="38" height="72" as="geometry" />
+        </mxCell>
+        <!-- Invisible anchor group for clean arrow entry/exit -->
+        <mxCell id="user-anchor" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;" vertex="1" parent="lane-user">
+          <mxGeometry x="45" y="140" width="140" height="125" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 2: I/O Device -->
+        <mxCell id="lane-io" value="I/O Device" style="swimlane;startSize=28;html=1;fontSize=13;fontStyle=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;" vertex="1" parent="frame">
+          <mxGeometry x="230" y="32" width="230" height="408" as="geometry" />
+        </mxCell>
+        <mxCell id="io-display" value="Display / Monitor" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontSize=12;fontColor=#000000;" vertex="1" parent="lane-io">
+          <mxGeometry x="40" y="65" width="150" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="io-speaker" value="Speaker / Headset" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontSize=12;fontColor=#000000;" vertex="1" parent="lane-io">
+          <mxGeometry x="40" y="175" width="150" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="io-input" value="Keyboard, Mouse &amp;amp;&lt;br&gt;Gamepad" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontSize=12;fontColor=#000000;" vertex="1" parent="lane-io">
+          <mxGeometry x="40" y="285" width="150" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 3: Engine -->
+        <mxCell id="lane-engine" value="Engine" style="swimlane;startSize=28;html=1;fontSize=13;fontStyle=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;" vertex="1" parent="frame">
+          <mxGeometry x="460" y="32" width="230" height="408" as="geometry" />
+        </mxCell>
+        <mxCell id="eng-gfx" value="Graphic Engine&lt;br&gt;(URP &amp;amp; Split-Screen)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontSize=12;fontColor=#000000;" vertex="1" parent="lane-engine">
+          <mxGeometry x="35" y="65" width="160" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="eng-snd" value="Sound Engine&lt;br&gt;(AudioManager)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontSize=12;fontColor=#000000;" vertex="1" parent="lane-engine">
+          <mxGeometry x="35" y="175" width="160" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="eng-ctrl" value="Control Engine&lt;br&gt;(Input System)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontSize=12;fontColor=#000000;" vertex="1" parent="lane-engine">
+          <mxGeometry x="35" y="285" width="160" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 4: Main Loop -->
+        <mxCell id="lane-loop" value="Main Loop" style="swimlane;startSize=28;html=1;fontSize=13;fontStyle=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;" vertex="1" parent="frame">
+          <mxGeometry x="690" y="32" width="230" height="408" as="geometry" />
+        </mxCell>
+        <mxCell id="game-box" value="Game&lt;br&gt;Poly &amp;amp; Olly:&lt;br&gt;The Missing Pages" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontSize=12;fontStyle=1;fontColor=#000000;" vertex="1" parent="lane-loop">
+          <mxGeometry x="35" y="170" width="160" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- Orthogonal Arrows matching reference layout -->
+        <!-- Graphic Engine -> Display -->
+        <mxCell id="a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;" edge="1" parent="1" source="eng-gfx" target="io-display">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Display -> User (top) -->
+        <mxCell id="a2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="io-display" target="user-anchor">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Sound Engine -> Speaker -->
+        <mxCell id="a3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;" edge="1" parent="1" source="eng-snd" target="io-speaker">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Speaker -> User (left) -->
+        <mxCell id="a4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.52;entryDx=0;entryDy=0;" edge="1" parent="1" source="io-speaker" target="user-anchor">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- User (bottom) -> Keyboard, Mouse & Gamepad -->
+        <mxCell id="a5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="user-anchor" target="io-input">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Keyboard, Mouse & Gamepad -> Control Engine -->
+        <mxCell id="a6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;" edge="1" parent="1" source="io-input" target="eng-ctrl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Control Engine -> Game (bottom) -->
+        <mxCell id="a7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="eng-ctrl" target="game-box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Game (left) -> Sound Engine -->
+        <mxCell id="a8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;" edge="1" parent="1" source="game-box" target="eng-snd">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Game (top) -> Graphic Engine -->
+        <mxCell id="a9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="game-box" target="eng-gfx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Caption -->
+        <mxCell id="cap" value="Gambar 3.x Gambaran Umum Sistem" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=14;fontColor=#000000;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="60" y="518" width="920" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

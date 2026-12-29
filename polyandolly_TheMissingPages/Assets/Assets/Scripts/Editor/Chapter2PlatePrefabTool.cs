@@ -46,7 +46,8 @@ namespace PolyAndOlly.EditorTools
             Material grassMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/TearawayJungleKit/Materials/Mat_J_Grass_Mid.mat");
             Material barkMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/TearawayJungleKit/Materials/Mat_J_Kraft_Bark.mat");
             Material defaultCapMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Chapter1/Expansion/Mat_Origami_CyanGlow.mat");
-            TMP_FontAsset fontAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+            TMP_FontAsset fontAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/Fredoka SDF.asset")
+                ?? AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
             AudioClip pressureClip = FindAudioClip("SFX_PressureButton_Press");
             AudioClip slamPressClip = FindAudioClip("SFX_SlamButton_Press_01");
             AudioClip slamResetClip = FindAudioClip("SFX_SlamButton_Reset");

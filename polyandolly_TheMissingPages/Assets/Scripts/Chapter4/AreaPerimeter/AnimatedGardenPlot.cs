@@ -63,6 +63,7 @@ namespace Chapter4.AreaPerimeter
 
         [Header("Dynamic Rectangular Grid Pool (Fase 1 Acak)")]
         [SerializeField] private bool isDynamicRectangularPlot = false;
+        [SerializeField] private bool hidePlantsBeforeAreaSolved = true;
         [SerializeField] private float dynamicCellSize = 2.55f;
         [SerializeField] private int activeWidth = 5;
         [SerializeField] private int activeHeight = 5;
@@ -71,6 +72,7 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private AudioSource audioSource;
 
         private bool _fencesBuilt;
+        private bool _budsRevealed;
         private bool _cropsGrown;
         private Coroutine _activeRoutine;
         private PhaseProgressState _focusState = PhaseProgressState.LockedByNpc;
@@ -184,10 +186,11 @@ namespace Chapter4.AreaPerimeter
                     {
                         if (c.soilRenderer != null && drySoilMat != null) c.soilRenderer.sharedMaterial = drySoilMat;
                         ApplyNormalBorderMaterial(c);
+                        bool showDry = !hidePlantsBeforeAreaSolved || _budsRevealed;
                         if (c.drySprout != null)
                         {
-                            c.drySprout.gameObject.SetActive(true);
-                            c.drySprout.localScale = Vector3.one;
+                            c.drySprout.gameObject.SetActive(showDry);
+                            c.drySprout.localScale = showDry ? Vector3.one : Vector3.zero;
                         }
                         if (c.grownCrop != null)
                         {
@@ -290,6 +293,7 @@ namespace Chapter4.AreaPerimeter
             }
 
             _fencesBuilt = false;
+            _budsRevealed = false;
             _cropsGrown = false;
 
             if (orderedFenceSegments != null)
@@ -331,10 +335,11 @@ namespace Chapter4.AreaPerimeter
 
                     if (c.soilRenderer != null && drySoilMat != null) c.soilRenderer.sharedMaterial = drySoilMat;
                     ApplyNormalBorderMaterial(c);
+                    bool showDryInit = !hidePlantsBeforeAreaSolved || _budsRevealed;
                     if (c.drySprout != null)
                     {
-                        c.drySprout.gameObject.SetActive(true);
-                        c.drySprout.localScale = Vector3.one;
+                        c.drySprout.gameObject.SetActive(showDryInit);
+                        c.drySprout.localScale = showDryInit ? Vector3.one : Vector3.zero;
                     }
                     if (c.grownCrop != null)
                     {
@@ -447,6 +452,31 @@ namespace Chapter4.AreaPerimeter
         {
             if (_activeRoutine != null) StopCoroutine(_activeRoutine);
             _activeRoutine = StartCoroutine(FenceBuildRoutine(onCompleted));
+        }
+
+        public void PlayBudSproutSequence(Action onCompleted)
+        {
+            _budsRevealed = true;
+            if (_activeRoutine != null) StopCoroutine(_activeRoutine);
+            _activeRoutine = StartCoroutine(BudSproutRoutine(onCompleted));
+        }
+
+        private IEnumerator BudSproutRoutine(Action onCompleted)
+        {
+            if (cells != null)
+            {
+                float step = cells.Count > 0 ? Mathf.Min(0.03f, 1.2f / cells.Count) : 0.02f;
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    var cell = cells[i];
+                    if (!IsCellInActiveBounds(cell) || cell.drySprout == null) continue;
+                    cell.drySprout.gameObject.SetActive(true);
+                    cell.drySprout.localScale = Vector3.one;
+                    if (i % 4 == 0) yield return new WaitForSeconds(step);
+                }
+            }
+            _activeRoutine = null;
+            onCompleted?.Invoke();
         }
 
         public void PlayWaterAndGrowSequence(Action onCompleted)

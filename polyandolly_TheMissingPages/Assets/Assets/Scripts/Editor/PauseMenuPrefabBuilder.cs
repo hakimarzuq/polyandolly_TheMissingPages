@@ -25,8 +25,8 @@ namespace PolyAndOlly.EditorTools
         private const string ResourcesPrefabPath = "Assets/Resources/Prefabs/PauseMenuCanvas.prefab";
         private const string JoinManagerPrefabPath = "Assets/Assets/Prefabs/UI/JoinManagerPanel.prefab";
         private const string SettingsPanelPrefabPath = "Assets/Assets/Prefabs/UI/SettingsPanel.prefab";
-        private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
-        private const string BoldFontPath = "Assets/TextMesh Pro/Examples & Extras/Resources/Fonts & Materials/Roboto-Bold SDF.asset";
+        private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/Fredoka SDF.asset";
+        private const string BoldFontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/Fredoka-Bold SDF.asset";
 
         private const string PauseScrollPath = "Assets/Resources/UI/TearawayUI/PauseMenu/pause_scroll_panel.png";
         private const string PauseHintRibbonPath = "Assets/Resources/UI/TearawayUI/PauseMenu/pause_hint_ribbon.png";
@@ -43,7 +43,7 @@ namespace PolyAndOlly.EditorTools
         {
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(BoldFontPath)
                 ?? AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath)
-                ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+                ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/Fredoka SDF");
             TMP_FontAsset regularFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath) ?? font;
 
             Sprite spScroll = AssetDatabase.LoadAssetAtPath<Sprite>(PauseScrollPath);

@@ -338,7 +338,7 @@ namespace PolyAndOlly.Lobby
             {
                 if (!string.IsNullOrEmpty(nextSceneName))
                 {
-                    SceneManager.LoadScene(nextSceneName);
+                    PolyAndOlly.UI.LoadingScreenController.LoadScene(nextSceneName);
                 }
                 else
                 {

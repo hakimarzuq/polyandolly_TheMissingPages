@@ -88,6 +88,12 @@ namespace PolyAndOlly.UI
         private InputSourceType? _lastInteractingSource;
         private Gamepad _lastInteractingGamepad;
         private BasePlayerController _activeSessionPlayer;
+        private System.Func<int> _dynamicInitialPageResolver;
+
+        public void SetDynamicInitialPageResolver(System.Func<int> resolver)
+        {
+            _dynamicInitialPageResolver = resolver;
+        }
 
         /// <summary>
         /// Returns true if any manifested TutorialNpc is currently within Interact range of the given player,
@@ -108,7 +114,7 @@ namespace PolyAndOlly.UI
 
                 Vector3 toNpc = npc.transform.position - pPos;
                 toNpc.y = 0f;
-                float isolationRadius = npc.interactDistance + 0.55f;
+                float isolationRadius = npc.interactDistance + 0.15f;
                 if (toNpc.sqrMagnitude <= isolationRadius * isolationRadius && Mathf.Abs(player.transform.position.y - npc.transform.position.y) <= 3.5f)
                 {
                     return true;
@@ -392,13 +398,15 @@ namespace PolyAndOlly.UI
 
             if (studyUI != null && studyMaterial != null && studyMaterial.HasMaterial)
             {
+                int initialPage = _dynamicInitialPageResolver != null ? _dynamicInitialPageResolver.Invoke() : 0;
                 studyUI.OpenWithConfig(
                     studyMaterial,
                     studyPhaseIndex,
                     HandleDialogClosed,
                     _lastInteractingSource,
                     _lastInteractingGamepad,
-                    allowBackToDialog ? ReopenDialogFromMateri : (System.Action)null);
+                    allowBackToDialog ? ReopenDialogFromMateri : (System.Action)null,
+                    initialPage);
             }
             else
             {

@@ -132,12 +132,14 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   answerText: {fileID: 4467759380142540987}
   panelRenderer: {fileID: 2613931384906058657}
-  initialSolidAlpha: 0.85
-  transparentHologramAlpha: 0.12
+  iceFracture: {fileID: 0}
+  intactBarrierVisual: {fileID: 0}
+  barrierTriggerCollider: {fileID: 0}
   vanishMode: 0
   approachDistance: 18
   vanishLeadTime: 2.4
   transitionDuration: 0.5
+  impactTriggerDistance: 2.6
   targetPod: {fileID: 1330005879929623822}
   audioSource: {fileID: 8925258476247153764}
   openSound: {fileID: 8300000, guid: 5e9df8aa142335a47bfd77521c8a5f70, type: 3}
@@ -535,12 +537,14 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   answerText: {fileID: 4318799010644181720}
   panelRenderer: {fileID: 5570217134573193907}
-  initialSolidAlpha: 0.85
-  transparentHologramAlpha: 0.12
+  iceFracture: {fileID: 0}
+  intactBarrierVisual: {fileID: 0}
+  barrierTriggerCollider: {fileID: 0}
   vanishMode: 0
   approachDistance: 18
   vanishLeadTime: 2.4
   transitionDuration: 0.5
+  impactTriggerDistance: 2.6
   targetPod: {fileID: 1742427592391052904}
   audioSource: {fileID: 6449643880780774441}
   openSound: {fileID: 8300000, guid: 5e9df8aa142335a47bfd77521c8a5f70, type: 3}
@@ -713,6 +717,9 @@ MonoBehaviour:
   onLane: 1
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 3120710973603979722}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -1589,6 +1596,9 @@ MonoBehaviour:
   onLane: 0
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 7591158288403981715}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -1875,6 +1885,9 @@ MonoBehaviour:
   onLane: 1
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 8190089667898275958}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -2433,12 +2446,14 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   answerText: {fileID: 2582866426521621894}
   panelRenderer: {fileID: 2629948349420365694}
-  initialSolidAlpha: 0.85
-  transparentHologramAlpha: 0.12
+  iceFracture: {fileID: 0}
+  intactBarrierVisual: {fileID: 0}
+  barrierTriggerCollider: {fileID: 0}
   vanishMode: 0
   approachDistance: 18
   vanishLeadTime: 2.4
   transitionDuration: 0.5
+  impactTriggerDistance: 2.6
   targetPod: {fileID: 1330005879929623822}
   audioSource: {fileID: 391746027629788282}
   openSound: {fileID: 8300000, guid: 5e9df8aa142335a47bfd77521c8a5f70, type: 3}
@@ -2664,6 +2679,9 @@ MonoBehaviour:
   onLane: 0
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 6894409322831655471}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -3046,7 +3064,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3092,8 +3110,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>BALOK</b>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -3330,8 +3348,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>F</b> <size=75%>Naik Kapsul</size>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -3768,6 +3786,9 @@ MonoBehaviour:
   onLane: 2
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 1523947820776944717}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -5300,13 +5321,18 @@ MonoBehaviour:
   isLocked: 0
   lockReason: 
   trackProgress: 0
+  trackFollowOffset: {x: 0, y: 0, z: 0}
   mountPromptVisual: {fileID: 0}
   seatPoint: {fileID: 6748869022547221046}
+  hideRiderVisuals: 0
   promptBadgeOffset: {x: 0, y: 0.35, z: 0}
   audioSource: {fileID: 8305144698061771647}
   mountSound: {fileID: 8300000, guid: 5f7c697b1204aca40af907024743f25d, type: 3}
   crashSound: {fileID: 8300000, guid: b8638d09858a7b24badf5d4b99f0ade9, type: 3}
   engineHumSound: {fileID: 8300000, guid: 3e01b2420ac739a4dab1ccfbae81e6cf, type: 3}
+  playGateCrashVfx: 1
+  gateCrashVfxPrefab: {fileID: 0}
+  gateCrashVfxScale: 1.6
   OnMounted:
     m_PersistentCalls:
       m_Calls: []
@@ -6244,8 +6270,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>F</b> <size=75%>Naik Kapsul</size>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -6376,7 +6402,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6422,8 +6448,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>BOLA</b>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -6859,6 +6885,9 @@ MonoBehaviour:
   onLane: 2
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 5059576300404878152}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -7053,6 +7082,9 @@ MonoBehaviour:
   onLane: 2
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 112979379460356276}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -7135,6 +7167,9 @@ MonoBehaviour:
   onLane: 0
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 3781454371835150566}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -7251,6 +7286,9 @@ MonoBehaviour:
   onLane: 1
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 800434297848629195}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -7737,7 +7775,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -7783,8 +7821,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "<b>\u2605 CHAPTER 2 COMPLETE! \u2605</b>"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -7956,13 +7994,18 @@ MonoBehaviour:
   isLocked: 0
   lockReason: 
   trackProgress: 0
+  trackFollowOffset: {x: 0, y: 0, z: 0}
   mountPromptVisual: {fileID: 0}
   seatPoint: {fileID: 8952278219010165084}
+  hideRiderVisuals: 0
   promptBadgeOffset: {x: 0, y: 0.35, z: 0}
   audioSource: {fileID: 6663363381539950486}
   mountSound: {fileID: 8300000, guid: 5f7c697b1204aca40af907024743f25d, type: 3}
   crashSound: {fileID: 8300000, guid: b8638d09858a7b24badf5d4b99f0ade9, type: 3}
   engineHumSound: {fileID: 8300000, guid: 3e01b2420ac739a4dab1ccfbae81e6cf, type: 3}
+  playGateCrashVfx: 1
+  gateCrashVfxPrefab: {fileID: 0}
+  gateCrashVfxScale: 1.6
   OnMounted:
     m_PersistentCalls:
       m_Calls: []
@@ -8217,7 +8260,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -8263,8 +8306,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>BALOK</b>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -8398,7 +8441,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -8444,8 +8487,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>KERUCUT</b>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -8683,12 +8726,14 @@ MonoBehaviour:
   barrierArm: {fileID: 0}
   answerText: {fileID: 6776265265670619158}
   panelRenderer: {fileID: 211782806830510271}
-  initialSolidAlpha: 0.85
-  transparentHologramAlpha: 0.12
+  iceFracture: {fileID: 0}
+  intactBarrierVisual: {fileID: 0}
+  barrierTriggerCollider: {fileID: 0}
   vanishMode: 0
   approachDistance: 18
   vanishLeadTime: 2.4
   transitionDuration: 0.5
+  impactTriggerDistance: 2.6
   targetPod: {fileID: 1742427592391052904}
   audioSource: {fileID: 1673508199029394669}
   openSound: {fileID: 8300000, guid: 5e9df8aa142335a47bfd77521c8a5f70, type: 3}
@@ -8893,6 +8938,9 @@ MonoBehaviour:
   onLane: 1
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 2899337819660134734}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -9393,6 +9441,9 @@ MonoBehaviour:
   onLane: 0
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 3529793775535253762}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}
@@ -10262,6 +10313,9 @@ MonoBehaviour:
   onLane: 2
   barrierArm: {fileID: 0}
   modelHolder: {fileID: 6705519937267493059}
+  useTopHingeDoor: 1
+  doorOpenAngle: 90
+  doorRotateSpeed: 8.5
   successParticles: {fileID: 0}
   successSound: {fileID: 8300000, guid: 8850901f688a8f140bb529b7b60a2d5b, type: 3}
   wrongCrashSound: {fileID: 8300000, guid: 4af0992f40722dc41affd75cba34e686, type: 3}

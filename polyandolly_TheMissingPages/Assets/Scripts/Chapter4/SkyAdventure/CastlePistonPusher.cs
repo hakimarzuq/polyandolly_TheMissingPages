@@ -1,3 +1,4 @@
+using PolyAndOlly.Core;
 using PolyAndOlly.Player;
 using UnityEngine;
 
@@ -69,15 +70,15 @@ namespace Chapter4.SkyAdventure
             }
             else if (_timer < tExt)
             {
+                // Clean 0 resting before punch (no pre-punch jitter)
                 telegraph = true;
-                jitter = Mathf.Sin(Time.time * 48f) * 0.14f;
-                _currentExtend = 0.25f + jitter;
+                _currentExtend = 0f;
             }
             else if (_timer < tHold)
             {
                 _isStriking = true;
                 float u = (_timer - tExt) / Mathf.Max(0.05f, extendDuration);
-                _currentExtend = Mathf.Lerp(0.25f, strokeDistance, 1f - (1f - u) * (1f - u));
+                _currentExtend = Mathf.Lerp(0f, strokeDistance, 1f - (1f - u) * (1f - u));
             }
             else if (_timer < tRet)
             {
@@ -103,8 +104,8 @@ namespace Chapter4.SkyAdventure
 
         private void CheckPlayerStrike()
         {
-            var players = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
+            var players = RuntimeEntityRegistry.GetPlayers();
+            for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
                 if (p == null || !p.gameObject.activeInHierarchy) continue;

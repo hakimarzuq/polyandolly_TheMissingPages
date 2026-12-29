@@ -62,7 +62,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -110,8 +110,8 @@ MonoBehaviour:
 
     Poly Besar (1.5x) Jadi Perisai bagi Olly!</color>'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -264,6 +264,11 @@ MonoBehaviour:
   windParticles: {fileID: 476639357998546263}
   windStripeRenderer: {fileID: 1176828683935898491}
   statusText: {fileID: 3568813175547844362}
+  useWindSpellSheet: 0
+  customWindSpellMaterial: {fileID: 0}
+  sideFanRotors: []
+  sideRotorActiveSpinSpeed: 540
+  sideRotorCalmSpinSpeed: 75
 --- !u!1 &2824806113363550332
 GameObject:
   m_ObjectHideFlags: 0

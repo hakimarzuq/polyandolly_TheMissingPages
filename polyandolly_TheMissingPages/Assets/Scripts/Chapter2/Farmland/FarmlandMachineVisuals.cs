@@ -258,7 +258,8 @@ namespace Chapter2.Farmland
             textObj.transform.localPosition = new Vector3(0f, 0f, -0.065f);
 
             _monitorText = textObj.AddComponent<TextMeshPro>();
-            var fontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            var fontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/Fredoka SDF")
+                ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
             if (fontAsset != null)
             {
                 _monitorText.font = fontAsset;
@@ -334,7 +335,8 @@ namespace Chapter2.Farmland
                     badgeObj.transform.localPosition = new Vector3(0f, 0.7f, 0f);
 
                     badgeTmp = badgeObj.AddComponent<TextMeshPro>();
-                    var fontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+                    var fontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/Fredoka SDF")
+                        ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
                     if (fontAsset != null) badgeTmp.font = fontAsset;
 
                     badgeTmp.fontSize = 2.4f;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using PolyAndOlly.Core;
 using PolyAndOlly.Player;
 using PolyAndOlly.Lobby;
 using PolyAndOlly.UI;
@@ -157,10 +158,11 @@ namespace Chapter2.PigRide
 
             Vector3 pigPos = pigController != null ? pigController.transform.position : transform.position;
 
-            // 1. Cek pemain terdekat via BasePlayerController
-            var bpcList = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-            foreach (var bpc in bpcList)
+            // 1. Cek pemain terdekat via RuntimeEntityRegistry (zero allocation)
+            var bpcList = RuntimeEntityRegistry.GetPlayers();
+            for (int i = 0; i < bpcList.Count; i++)
             {
+                var bpc = bpcList[i];
                 if (bpc != null && bpc.gameObject.activeInHierarchy)
                 {
                     if (Vector3.Distance(pigPos, bpc.transform.position) <= interactionRadius)
@@ -170,20 +172,7 @@ namespace Chapter2.PigRide
                 }
             }
 
-            // 2. Cek tag "Player"
-            var players = GameObject.FindGameObjectsWithTag(playerTag);
-            foreach (var p in players)
-            {
-                if (p != null && p.activeInHierarchy)
-                {
-                    if (Vector3.Distance(pigPos, p.transform.position) <= interactionRadius)
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            // 3. Cek trigger collider list
+            // 2. Cek trigger collider list
             if (_nearbyPlayers.Count > 0)
             {
                 for (int i = _nearbyPlayers.Count - 1; i >= 0; i--)

@@ -19,7 +19,7 @@ namespace PolyAndOlly.EditorTools
     {
         private const string PrefabDir = "Assets/Assets/Prefabs/UI";
         private const string PrefabPath = "Assets/Assets/Prefabs/UI/JoinManagerPanel.prefab";
-        private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+        private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/Fredoka SDF.asset";
 
         private const string StageBgPath = "Assets/Resources/UI/TearawayUI/CoopJoin/coop_full_stage_bg.png";
         private const string BadgeReadyPath = "Assets/Resources/UI/TearawayUI/CoopJoin/coop_badge_green.png";

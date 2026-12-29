@@ -326,7 +326,7 @@ namespace PolyAndOlly.UI
 
             if (!string.IsNullOrEmpty(gameplaySceneName))
             {
-                SceneManager.LoadScene(gameplaySceneName);
+                LoadingScreenController.LoadScene(gameplaySceneName);
             }
             else
             {

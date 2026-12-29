@@ -268,9 +268,9 @@ ParticleSystem:
         m_NumAlphaKeys: 2
     startSize:
       serializedVersion: 3
-      minMaxState: 0
-      scalar: 0.14
-      minScalar: 1
+      minMaxState: 3
+      scalar: 0.42
+      minScalar: 0.22
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -634,7 +634,7 @@ ParticleSystem:
         m_RotationOrder: 4
     separateAxes: 0
   RotationModule:
-    enabled: 0
+    enabled: 1
     x:
       serializedVersion: 3
       minMaxState: 0
@@ -671,9 +671,9 @@ ParticleSystem:
         m_RotationOrder: 4
     curve:
       serializedVersion: 3
-      minMaxState: 0
-      scalar: 0.7853982
-      minScalar: 0.7853982
+      minMaxState: 3
+      scalar: 2.5
+      minScalar: -2.5
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -2334,7 +2334,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 2100000, guid: 4cf54de4f796dc641a5b8c1ad7b41ae9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

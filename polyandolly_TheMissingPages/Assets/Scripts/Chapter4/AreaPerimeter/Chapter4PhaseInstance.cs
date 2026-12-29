@@ -142,6 +142,7 @@ namespace Chapter4.AreaPerimeter
         public string PhaseTitle => phaseTitle;
         public PhaseShapeType ShapeType => shapeType;
         public PhaseProgressState CurrentState => _state;
+        public TutorialNpc PhaseNpc => phaseNpc;
         public bool IsNpcUnlocked => _npcUnlocked;
         public int AreaSubStep => _areaSubStep;
         public string TypedKeypadInput => _typedInput;
@@ -628,29 +629,42 @@ namespace Chapter4.AreaPerimeter
             else RefreshLiveSquareRectChalkboard(customHint);
         }
 
+        private string BuildSquareRectDiketahuiText(int stageIdx)
+        {
+            return stageIdx == 0
+                ? $"Bentuk: Persegi\ns = {perimeterNumA} m\nDitanya: Keliling (K)"
+                : $"Bentuk: Persegi Panjang\np = {areaNumA} m\nl = {areaNumB} m\nDitanya: Luas (L)";
+        }
+
+        private string BuildWellDiketahuiText(int stageIdx)
+        {
+            return stageIdx == 0
+                ? $"Tabung:\nr = {areaNumA} cm\nπ = 22/7\nDitanya: Luas Selimut"
+                : $"Lingkaran:\nr = {areaNumA} cm\nd = {areaNumA * 2} cm\nπ = 22/7\nDitanya: Luas (L)";
+        }
+
         private void RefreshLiveSquareRectChalkboard(string customHint = null)
         {
             if (chalkboard == null) return;
 
-            string typedDisplay = string.IsNullOrEmpty(_typedInput) ? "..." : $"<b>{_typedInput}</b>";
             string hint = customHint ?? KeypadInputHintLine;
             if (_state == PhaseProgressState.PerimeterStep)
             {
-                string header = "Hitung keliling kebun!";
-                string formula = $"Persegi: s = {perimeterNumA} m\nK = 4 x s\nJawaban: <color=#0D3B7A>{typedDisplay}</color> m";
+                string header = "Keliling Kebun (Persegi)";
+                string diketahui = BuildSquareRectDiketahuiText(0);
                 if (chalkboard.HasBlueprintMode)
-                    chalkboard.SetBlueprintPromptDisplay(0, header, _typedInput, hint, formula);
+                    chalkboard.SetBlueprintPromptDisplay(0, header, _typedInput, hint, diketahui, "m");
                 else
-                    chalkboard.SetPromptDisplay(header, formula, hint);
+                    chalkboard.SetPromptDisplay(header, diketahui, hint);
             }
             else if (_state == PhaseProgressState.AreaStep)
             {
-                string header = "Hitung luas kebun!";
-                string formula = $"Persegi Panjang:\np = {areaNumA} m\nl = {areaNumB} m\nL = p x l\nJawaban: <color=#0D3B7A>{typedDisplay}</color> m²";
+                string header = "Luas Kebun (Persegi Panjang)";
+                string diketahui = BuildSquareRectDiketahuiText(1);
                 if (chalkboard.HasBlueprintMode)
-                    chalkboard.SetBlueprintPromptDisplay(1, header, _typedInput, hint, formula);
+                    chalkboard.SetBlueprintPromptDisplay(1, header, _typedInput, hint, diketahui, "m²");
                 else
-                    chalkboard.SetPromptDisplay(header, formula, hint);
+                    chalkboard.SetPromptDisplay(header, diketahui, hint);
             }
         }
 
@@ -670,16 +684,17 @@ namespace Chapter4.AreaPerimeter
 
             if (_state == PhaseProgressState.PerimeterStep)
             {
+                string diketahui = BuildSquareRectDiketahuiText(0);
                 if (typedVal == expectedPerimeterMeters)
                 {
                     _state = PhaseProgressState.AnimatingFence;
                     if (paperGrid != null) paperGrid.SetLocked(true);
 
-                    string okFormula = $"K = 4 x s = <color=#126B2C><b>{typedVal} m</b></color>";
+                    string okStatus = $"{diketahui}\nStatus: <color=#126B2C><b>Benar!</b></color>";
                     if (chalkboard != null && chalkboard.HasBlueprintMode)
-                        chalkboard.ShowBlueprintCorrect(0, _typedInput, "Benar! Pagar kebun akan segera dipasang!", okFormula);
+                        chalkboard.ShowBlueprintCorrect(0, _typedInput, "Benar! Pagar kebun akan segera dipasang!", okStatus, "m");
                     else
-                        chalkboard?.ShowCorrect(okFormula, "Benar! Pagar kebun akan segera dipasang!");
+                        chalkboard?.ShowCorrect(okStatus, "Benar! Pagar kebun akan segera dipasang!");
                     OnPhaseStateChanged?.Invoke(this);
 
                     if (gardenPlot != null) gardenPlot.PlayFenceBuildSequence(HandleSquareFenceComplete);
@@ -687,38 +702,56 @@ namespace Chapter4.AreaPerimeter
                 }
                 else
                 {
-                    string wrongFormula = $"Jawabanmu: <color=#B81D24><b>{typedVal} m</b></color>";
+                    string wrongStatus = $"{diketahui}\nStatus: <color=#B81D24><b>Belum tepat</b></color>";
                     if (chalkboard != null && chalkboard.HasBlueprintMode)
-                        chalkboard.ShowBlueprintWrong(0, _typedInput, WrongAnswerFeedbackLine, wrongFormula);
+                        chalkboard.ShowBlueprintWrong(0, _typedInput, WrongAnswerFeedbackLine, wrongStatus, "m");
                     else
-                        chalkboard?.ShowWrong(wrongFormula, WrongAnswerFeedbackLine);
+                        chalkboard?.ShowWrong(wrongStatus, WrongAnswerFeedbackLine);
                     gardenPlot?.PulsePerimeterError();
                 }
             }
             else if (_state == PhaseProgressState.AreaStep)
             {
+                string diketahui = BuildSquareRectDiketahuiText(1);
                 if (typedVal == expectedAreaUnits)
                 {
                     _state = PhaseProgressState.AnimatingWater;
                     if (paperGrid != null) paperGrid.SetLocked(true);
 
-                    string okFormula = $"L = p x l = <color=#126B2C><b>{typedVal} m²</b></color>";
+                    string okStatus = $"{diketahui}\nStatus: <color=#126B2C><b>Benar!</b></color>";
                     if (chalkboard != null && chalkboard.HasBlueprintMode)
-                        chalkboard.ShowBlueprintCorrect(1, _typedInput, areaSolvedPraise, okFormula);
+                        chalkboard.ShowBlueprintCorrect(1, _typedInput, areaSolvedPraise, okStatus, "m²");
                     else
-                        chalkboard?.ShowCorrect(okFormula, areaSolvedPraise);
+                        chalkboard?.ShowCorrect(okStatus, areaSolvedPraise);
                     OnPhaseStateChanged?.Invoke(this);
 
-                    if (gardenPlot != null) gardenPlot.PlayWaterAndGrowSequence(HandleWaterAnimationComplete);
+                    if (gardenPlot != null)
+                    {
+                        bool waitWellPump = false;
+                        if (shapeType == PhaseShapeType.RandomSquareThenRectangle || shapeType == PhaseShapeType.Square || shapeType == PhaseShapeType.Rectangle)
+                        {
+                            var allPhases = FindObjectsByType<Chapter4PhaseInstance>(FindObjectsInactive.Exclude);
+                            for (int i = 0; i < allPhases.Length; i++)
+                            {
+                                if (allPhases[i] != null && allPhases[i].shapeType == PhaseShapeType.CircleWell && allPhases[i].requireWellPumping)
+                                {
+                                    waitWellPump = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (waitWellPump) gardenPlot.PlayBudSproutSequence(HandleWaterAnimationComplete);
+                        else gardenPlot.PlayWaterAndGrowSequence(HandleWaterAnimationComplete);
+                    }
                     else HandleWaterAnimationComplete();
                 }
                 else
                 {
-                    string wrongFormula = $"Jawabanmu: <color=#B81D24><b>{typedVal} m²</b></color>";
+                    string wrongStatus = $"{diketahui}\nStatus: <color=#B81D24><b>Belum tepat</b></color>";
                     if (chalkboard != null && chalkboard.HasBlueprintMode)
-                        chalkboard.ShowBlueprintWrong(1, _typedInput, WrongAnswerFeedbackLine, wrongFormula);
+                        chalkboard.ShowBlueprintWrong(1, _typedInput, WrongAnswerFeedbackLine, wrongStatus, "m²");
                     else
-                        chalkboard?.ShowWrong(wrongFormula, WrongAnswerFeedbackLine);
+                        chalkboard?.ShowWrong(wrongStatus, WrongAnswerFeedbackLine);
                     gardenPlot?.PulsePerimeterError();
                 }
             }
@@ -756,6 +789,7 @@ namespace Chapter4.AreaPerimeter
                 int req = Mathf.Max(1, wellPumpsRequired);
                 int pct = Mathf.RoundToInt(((float)_wellPumpCount / req) * 100f);
                 string pumpFormula =
+                    $"Lingkaran (r = {areaNumA} cm)\n" +
                     $"Air Sumur: {_wellPumpCount} / {req}\n" +
                     $"Aliran: {pct}%";
                 chalkboard.SetBlueprintPromptDisplay(
@@ -763,7 +797,8 @@ namespace Chapter4.AreaPerimeter
                     "Pompa Air Sumur!",
                     expectedAreaUnits.ToString(),
                     customHint ?? "Lompat di Pompa Biru L & R sampai air mengalir!",
-                    pumpFormula);
+                    pumpFormula,
+                    "cm²");
                 return;
             }
 
@@ -771,12 +806,9 @@ namespace Chapter4.AreaPerimeter
             string header = stageIdx == 0
                 ? "Luas Selimut Tabung"
                 : "Luas Lingkaran";
-            string typedDisp = string.IsNullOrEmpty(_typedInput) ? "..." : $"<color=#0D3B7A><b>{_typedInput}</b></color>";
-            string formulaLine = stageIdx == 0
-                ? $"Tabung:\nr = {areaNumA} cm\nπ = 22/7\nJawaban: {typedDisp} cm²"
-                : $"Lingkaran:\nr = {areaNumA} cm\nd = {areaNumA * 2} cm\nπ = 22/7\nJawaban: {typedDisp} cm²";
+            string diketahui = BuildWellDiketahuiText(stageIdx);
 
-            chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, customHint ?? KeypadInputHintLine, formulaLine);
+            chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, customHint ?? KeypadInputHintLine, diketahui, "cm²");
         }
 
         private void SubmitWellKeypadAnswer()
@@ -795,6 +827,7 @@ namespace Chapter4.AreaPerimeter
 
             if (_state == PhaseProgressState.PerimeterStep)
             {
+                string diketahui = BuildWellDiketahuiText(0);
                 // Stage 1 CircleWell memakai slot expectedPerimeterMeters untuk target Luas Selimut Tabung (cm²).
                 if (typedVal == expectedPerimeterMeters)
                 {
@@ -806,7 +839,8 @@ namespace Chapter4.AreaPerimeter
                         0,
                         _typedInput,
                         "Benar! Selimut dinding sumur segera dibangun!",
-                        $"Benar!\n<b>{_typedInput} cm²</b>");
+                        $"{diketahui}\nStatus: <color=#126B2C><b>Benar!</b></color>",
+                        "cm²");
                     OnPhaseStateChanged?.Invoke(this);
 
                     if (wellPlot != null) wellPlot.PlayWallBuildSequence(HandleWellWallComplete);
@@ -814,12 +848,13 @@ namespace Chapter4.AreaPerimeter
                 }
                 else
                 {
-                    chalkboard?.ShowBlueprintWrong(0, _typedInput, WrongAnswerFeedbackLine, $"Coba lagi!\n<b>{_typedInput} cm²</b>");
+                    chalkboard?.ShowBlueprintWrong(0, _typedInput, WrongAnswerFeedbackLine, $"{diketahui}\nStatus: <color=#B81D24><b>Coba lagi!</b></color>", "cm²");
                     wellPlot?.PulseWellError();
                 }
             }
             else if (_state == PhaseProgressState.AreaStep)
             {
+                string diketahui = BuildWellDiketahuiText(1);
                 if (typedVal == expectedAreaUnits)
                 {
                     _state = PhaseProgressState.AnimatingWater;
@@ -830,7 +865,8 @@ namespace Chapter4.AreaPerimeter
                         1,
                         _typedInput,
                         areaSolvedPraise,
-                        $"Benar!\n<b>{_typedInput} cm²</b>");
+                        $"{diketahui}\nStatus: <color=#126B2C><b>Benar!</b></color>",
+                        "cm²");
                     OnPhaseStateChanged?.Invoke(this);
 
                     if (wellPlot != null) wellPlot.PlayRoofBuildSequence(HandleWellRoofComplete);
@@ -838,7 +874,7 @@ namespace Chapter4.AreaPerimeter
                 }
                 else
                 {
-                    chalkboard?.ShowBlueprintWrong(1, _typedInput, WrongAnswerFeedbackLine, $"Coba lagi!\n<b>{_typedInput} cm²</b>");
+                    chalkboard?.ShowBlueprintWrong(1, _typedInput, WrongAnswerFeedbackLine, $"{diketahui}\nStatus: <color=#B81D24><b>Coba lagi!</b></color>", "cm²");
                     wellPlot?.PulseWellError();
                 }
             }
@@ -901,11 +937,14 @@ namespace Chapter4.AreaPerimeter
                 SetWellPumpPadsActive(false);
                 _state = PhaseProgressState.Completed;
                 if (wellPlot != null) wellPlot.ApplyStageVisuals(_state);
+                var phase1Garden = GameObject.Find("GardenPlot_Phase1")?.GetComponent<AnimatedGardenPlot>();
+                if (phase1Garden != null) phase1Garden.PlayWaterAndGrowSequence(null);
                 chalkboard?.ShowBlueprintCorrect(
                     1,
                     expectedAreaUnits.ToString(),
                     areaSolvedPraise,
-                    "Air Mengalir 100%");
+                    $"Lingkaran (r = {areaNumA} cm)\nAir Mengalir 100%",
+                    "cm²");
                 OnPhaseStateChanged?.Invoke(this);
                 OnPhaseCompleted?.Invoke(this);
             }

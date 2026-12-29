@@ -343,7 +343,8 @@ namespace Chapter2.Farmland
             _worldPromptObj.transform.localPosition = new Vector3(0f, 1.8f, 0f);
 
             _worldPromptText = _worldPromptObj.AddComponent<TMPro.TextMeshPro>();
-            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/Fredoka SDF")
+                ?? Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
             if (fontAsset != null) _worldPromptText.font = fontAsset;
 
             _worldPromptText.text = "<b>[F]</b> PASANG\n<size=65%><color=#FFAA44>[RB] Gamepad</color></size>";

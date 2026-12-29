@@ -56,10 +56,10 @@ def make_clean_template():
     for gy in range(130, 655, 76):
         draw.line([(92, gy), (932, gy)], fill=grid_color, width=2)
 
-    # 3. Clear orange ribbon text + bottom-left formula box + bottom-right unit label
-    draw.rectangle([66, 742, 260, 774], fill=(224, 114, 14, 255))
-    draw.rounded_rectangle([72, 795, 574, 936], radius=10, fill=(252, 250, 245, 255))
-    draw.rectangle([856, 800, 945, 848], fill=(235, 243, 252, 255))
+    # 3. Clear entire bottom formula + old answer card region and rebuild full-width enlarged RUMUS card
+    d = ImageDraw.Draw(im)
+    # Match outer cream paper fill (#FAF6EE)
+    d.rectangle([42, 718, 982, 986], fill=(250, 246, 238, 255))
     return im
 
 
@@ -68,15 +68,34 @@ def build_card(out_name, title_txt, ribbon_txt, formula_txt, unit_txt, diagram_f
     draw = ImageDraw.Draw(im)
 
     f_title = load_font(26, True)
-    f_ribbon = load_font(20, True)
-    f_formula = load_font(34, True)
-    f_unit = load_font(28, True)
+    f_ribbon = load_font(22, True)
+    f_formula = load_font(48, True)
     f_label = load_font(24, True)
 
     draw_centered_text(draw, (512, 56), title_txt, f_title, (40, 32, 24, 255))
-    draw.text((82, 747), ribbon_txt, font=f_ribbon, fill=(255, 255, 255, 255))
-    draw_centered_text(draw, (323, 865), formula_txt, f_formula, (22, 42, 78, 255))
-    draw_centered_text(draw, (894, 822), unit_txt, f_unit, (22, 42, 78, 255))
+
+    # Full-width Enlarged Formula Card (no answer box on blueprint)
+    fx0, fy0, fx1, fy1 = 48, 746, 976, 976
+    draw.rounded_rectangle([fx0 + 3, fy0 + 4, fx1 + 3, fy1 + 4], radius=14, fill=(40, 26, 14, 55))
+    draw.rounded_rectangle([fx0, fy0, fx1, fy1], radius=14, fill=(250, 238, 200, 255), outline=(224, 198, 140, 255), width=3)
+
+    rb_bb = draw.textbbox((0, 0), ribbon_txt, font=f_ribbon)
+    tag_right = max(fx0 + 240, fx0 + (rb_bb[2] - rb_bb[0]) + 64)
+    draw.polygon([(fx0 + 14, fy0 - 12), (tag_right, fy0 - 12), (tag_right + 16, fy0 + 11), (tag_right, fy0 + 34), (fx0 + 14, fy0 + 34)],
+                 fill=(218, 114, 24, 255), outline=(170, 80, 10, 255))
+    draw.text((fx0 + 28, fy0 + 11 - (rb_bb[3] - rb_bb[1]) // 2 - rb_bb[1]), ribbon_txt, font=f_ribbon, fill=(255, 252, 245, 255))
+
+    ix0, iy0, ix1, iy1 = fx0 + 18, fy0 + 46, fx1 - 18, fy1 - 20
+    draw.rounded_rectangle([ix0, iy0, ix1, iy1], radius=11, fill=(255, 253, 248, 255), outline=(228, 214, 180, 255), width=3)
+
+    f_used = f_formula
+    for sz in (48, 42, 36, 32):
+        f_test = load_font(sz, True)
+        bb = draw.textbbox((0, 0), formula_txt, font=f_test)
+        if (bb[2] - bb[0]) <= (ix1 - ix0 - 40):
+            f_used = f_test
+            break
+    draw_centered_text(draw, ((ix0 + ix1) // 2, (iy0 + iy1) // 2), formula_txt, f_used, (18, 44, 92, 255))
 
     diagram_fn(draw, f_label)
     out_path = os.path.join(OUT_DIR, out_name)
@@ -163,14 +182,14 @@ def main():
         "Tex_Ch4_Catapult_Cube.png",
         "KOTAK PEMBERAT (KUBUS)",
         "RUMUS VOLUME",
-        "V = s × s × s",
+        "V = s × s × s   (s³)",
         "dm³",
         draw_cube_diagram,
     )
     build_card(
         "Tex_Ch4_Catapult_Balok.png",
         "LENGAN PELONTAR (BALOK)",
-        "RUMUS LUAS",
+        "RUMUS LUAS PERMUKAAN",
         "Lp = 2 × (p·l + p·t + l·t)",
         "cm²",
         draw_balok_diagram,
@@ -178,7 +197,7 @@ def main():
     build_card(
         "Tex_Ch4_Catapult_Ball.png",
         "KAPSUL BOLA PELINDUNG",
-        "RUMUS LUAS",
+        "RUMUS LUAS PERMUKAAN",
         "Lp = 4 × π × r²",
         "dm²",
         draw_ball_diagram,

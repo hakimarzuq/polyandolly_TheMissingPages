@@ -14,6 +14,7 @@ namespace Chapter1.Common
     public class PlayerRespawnSystem : MonoBehaviour
     {
         public static SimpleCheckpoint ActiveCheckpoint { get; private set; }
+        public static SimpleCheckpoint HighestReachedCheckpoint { get; private set; }
 
         public static event System.Action<SimpleCheckpoint> OnActiveCheckpointChanged;
         public static event System.Action<GameObject> OnPlayerRespawned;
@@ -22,6 +23,7 @@ namespace Chapter1.Common
         private static void ResetStaticState()
         {
             ActiveCheckpoint = null;
+            HighestReachedCheckpoint = null;
             OnActiveCheckpointChanged = null;
             OnPlayerRespawned = null;
         }
@@ -29,11 +31,26 @@ namespace Chapter1.Common
         public static void SetActiveCheckpoint(SimpleCheckpoint cp)
         {
             if (cp == null) return;
+            SetHighestReachedCheckpoint(cp);
             // Gunakan reference equality murni untuk menghindari perbandingan Unity operator== yang terjebak pada referensi destroyed
             if (ActiveCheckpoint != null && (object)ActiveCheckpoint == (object)cp) return;
 
             ActiveCheckpoint = cp;
             OnActiveCheckpointChanged?.Invoke(ActiveCheckpoint);
+        }
+
+        public static void SetHighestReachedCheckpoint(SimpleCheckpoint cp)
+        {
+            if (cp == null) return;
+            if (HighestReachedCheckpoint == null)
+            {
+                HighestReachedCheckpoint = cp;
+                return;
+            }
+            if (cp.CheckpointIndex >= HighestReachedCheckpoint.CheckpointIndex)
+            {
+                HighestReachedCheckpoint = cp;
+            }
         }
 
         /// <summary>
@@ -59,7 +76,9 @@ namespace Chapter1.Common
                 return;
             }
 
-            SimpleCheckpoint targetCheckpoint = (overrideCheckpoint != null) ? overrideCheckpoint : ActiveCheckpoint;
+            SimpleCheckpoint targetCheckpoint = (overrideCheckpoint != null)
+                ? overrideCheckpoint
+                : (HighestReachedCheckpoint != null ? HighestReachedCheckpoint : ActiveCheckpoint);
 
             // Safe fallback: jika checkpoint aktif null atau referensi rusak, cari otomatis di scene
             if (targetCheckpoint == null)

@@ -1,6 +1,7 @@
 using System.Collections;
 using Chapter4.AreaPerimeter;
 using Chapter5.Ending;
+using PolyAndOlly.Core;
 using PolyAndOlly.Player;
 using UnityEngine;
 
@@ -146,8 +147,8 @@ namespace Chapter4.SkyAdventure
         private void Update()
         {
             if (!_doorsUnlocked || _victoryTriggered || altarCenter == null) return;
-            var players = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
+            var players = RuntimeEntityRegistry.GetPlayers();
+            for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
                 if (p == null || !p.gameObject.activeInHierarchy) continue;

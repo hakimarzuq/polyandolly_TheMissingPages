@@ -1563,7 +1563,7 @@ namespace Chapter3.Editor
             hintRect.offsetMin = Vector2.zero;
             hintRect.offsetMax = Vector2.zero;
             TextMeshProUGUI hintTMP = hintGO.GetComponent<TextMeshProUGUI>();
-            hintTMP.text = "[A / D / Panah]: Geser Halaman   |   [Esc]: Tutup Materi";
+            hintTMP.text = "[A / D / Panah]: Geser Halaman   |   [Q]: Tutup Materi";
             hintTMP.fontSize = 14;
             hintTMP.alignment = TextAlignmentOptions.Center;
             hintTMP.color = new Color(0.7f, 0.8f, 0.95f);
@@ -1586,7 +1586,7 @@ namespace Chapter3.Editor
             clRect.offsetMin = Vector2.zero;
             clRect.offsetMax = Vector2.zero;
             TextMeshProUGUI clTMP = closeLabelGO.GetComponent<TextMeshProUGUI>();
-            clTMP.text = "<b>[ESC] TUTUP MATERI</b>";
+            clTMP.text = "<b>[Q] TUTUP MATERI</b>";
             clTMP.fontSize = 18;
             clTMP.alignment = TextAlignmentOptions.Center;
             clTMP.color = Color.white;

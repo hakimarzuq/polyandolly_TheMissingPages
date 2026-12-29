@@ -689,19 +689,19 @@ namespace PolyAndOlly.Player
             if (beamLineRenderer == null)
             {
                 beamLineRenderer = gameObject.AddComponent<LineRenderer>();
-                beamLineRenderer.useWorldSpace = true;
-                beamLineRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                beamLineRenderer.receiveShadows = false;
-                beamLineRenderer.numCapVertices = 4;
-                beamLineRenderer.numCornerVertices = 4;
-                beamLineRenderer.textureMode = LineTextureMode.Tile;
                 AnimationCurve widthCurve = new AnimationCurve(
-                    new Keyframe(0f, 0.14f),
+                    new Keyframe(0f, 0.16f),
                     new Keyframe(0.5f, 0.22f),
-                    new Keyframe(1f, 0.10f)
+                    new Keyframe(1f, 0.15f)
                 );
                 beamLineRenderer.widthCurve = widthCurve;
             }
+            beamLineRenderer.useWorldSpace = true;
+            beamLineRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            beamLineRenderer.receiveShadows = false;
+            beamLineRenderer.numCapVertices = 4;
+            beamLineRenderer.numCornerVertices = 4;
+            beamLineRenderer.textureMode = LineTextureMode.Stretch;
             var vfxLib = VFXManager.Library;
             if (vfxLib != null && vfxLib.telekinesisBeamMaterial != null &&
                 (beamLineRenderer.sharedMaterial == null || beamLineRenderer.sharedMaterial.shader.name.Contains("Default")))
@@ -722,11 +722,13 @@ namespace PolyAndOlly.Player
                 beamLineRenderer.enabled = isHolding;
                 if (isHolding && targetedRb != null)
                 {
-                    Vector3 p0 = transform.position + transform.forward * 0.45f + Vector3.up * 1.15f;
-                    Vector3 p2 = targetedRb.worldCenterOfMass;
+                    Vector3 p0 = transform.position + transform.forward * 0.25f + Vector3.up * 1.05f;
+                    Vector3 p2 = (_heldColliders != null && _heldColliders.Length > 0 && TryComputeHeldWorldBounds(_heldColliders, out Bounds heldBounds))
+                        ? heldBounds.center
+                        : targetedRb.worldCenterOfMass;
                     Vector3 mid = (p0 + p2) * 0.5f;
-                    float sway = Mathf.Sin(Time.time * 4.5f) * 0.18f;
-                    Vector3 p1 = mid + Vector3.up * (0.45f + sway) + transform.right * (Mathf.Cos(Time.time * 3.2f) * 0.15f);
+                    float sway = Mathf.Sin(Time.time * 4.5f) * 0.14f;
+                    Vector3 p1 = mid + Vector3.up * (0.38f + sway) + transform.right * (Mathf.Cos(Time.time * 3.2f) * 0.12f);
 
                     for (int i = 0; i < BeamSegments; i++)
                     {

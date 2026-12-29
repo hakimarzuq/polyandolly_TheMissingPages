@@ -163,6 +163,7 @@ namespace Chapter4.Catapult
 
         public static CatapultPhaseController Instance { get; private set; }
         public CatapultPhaseState CurrentState => _state;
+        public TutorialNpc PhaseNpc => phaseNpc;
         public bool IsCompleted => _state == CatapultPhaseState.Completed;
         public int ExpectedCubeVolume => cubeSideDm * cubeSideDm * cubeSideDm;
         public int ExpectedBalokSurfaceArea => 2 * (
@@ -371,15 +372,27 @@ namespace Chapter4.Catapult
                 var m = _confettiVfx.main;
                 m.playOnAwake = false;
                 m.loop = false;
-                m.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
-                m.startSpeed = new ParticleSystem.MinMaxCurve(3.5f, 7.5f);
+                m.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
+                m.startSpeed = new ParticleSystem.MinMaxCurve(3.8f, 7.8f);
                 m.startSize = new ParticleSystem.MinMaxCurve(0.18f, 0.34f);
-                m.gravityModifier = 0.8f;
-                m.startColor = new Color(1.0f, 0.82f, 0.25f, 1f);
+                m.gravityModifier = 0.75f;
+                m.startRotation3D = true;
+                m.startRotationX = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                m.startRotationY = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                m.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                m.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(1.0f, 0.84f, 0.25f, 1f),
+                    new Color(0.28f, 0.88f, 1.0f, 1f));
                 m.simulationSpace = ParticleSystemSimulationSpace.World;
+                var rot = _confettiVfx.rotationOverLifetime;
+                rot.enabled = true;
+                rot.separateAxes = true;
+                rot.x = new ParticleSystem.MinMaxCurve(-6f, 6f);
+                rot.y = new ParticleSystem.MinMaxCurve(-6f, 6f);
+                rot.z = new ParticleSystem.MinMaxCurve(-6f, 6f);
                 var em = _confettiVfx.emission;
                 em.enabled = false;
-                ApplyParticleMat(cGo, psShader, new Color(1.0f, 0.84f, 0.28f, 1f));
+                ApplyOrigamiConfettiRenderer(cGo);
             }
 
             if (_flightTrailVfx == null && ballCapsuleRoot != null)
@@ -426,14 +439,96 @@ namespace Chapter4.Catapult
             }
         }
 
+        private static Texture2D _cachedSoftPuffTex;
+        private static Mesh _cachedOrigamiConfettiMesh;
+
+        private static Texture2D GetOrCreateSoftPuffTexture()
+        {
+            if (_cachedSoftPuffTex != null) return _cachedSoftPuffTex;
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            Color32[] pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float dy = (y - (size - 1) * 0.5f) / ((size - 1) * 0.5f);
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - (size - 1) * 0.5f) / ((size - 1) * 0.5f);
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(1f - d);
+                    a = a * a * (3f - 2f * a);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            _cachedSoftPuffTex = tex;
+            return _cachedSoftPuffTex;
+        }
+
+        private static Mesh GetOrCreateOrigamiConfettiMesh()
+        {
+            if (_cachedOrigamiConfettiMesh != null) return _cachedOrigamiConfettiMesh;
+            Mesh m = new Mesh { name = "OrigamiTriangleConfetti" };
+            m.vertices = new[]
+            {
+                new Vector3(0f, 0.5f, 0f),
+                new Vector3(0.38f, -0.35f, 0.06f),
+                new Vector3(-0.38f, -0.35f, -0.06f),
+                new Vector3(0f, 0.5f, 0f),
+                new Vector3(-0.38f, -0.35f, -0.06f),
+                new Vector3(0.38f, -0.35f, 0.06f)
+            };
+            m.triangles = new[] { 0, 1, 2, 3, 4, 5 };
+            m.RecalculateNormals();
+            _cachedOrigamiConfettiMesh = m;
+            return _cachedOrigamiConfettiMesh;
+        }
+
+        private static void ApplyOrigamiConfettiRenderer(GameObject go)
+        {
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            if (r == null) return;
+            r.renderMode = ParticleSystemRenderMode.Mesh;
+            r.mesh = GetOrCreateOrigamiConfettiMesh();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            if (sh != null)
+            {
+                var mat = new Material(sh);
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+                mat.color = Color.white;
+                if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+                r.sharedMaterial = mat;
+            }
+        }
+
         private static void ApplyParticleMat(GameObject go, Shader s, Color c)
         {
             var r = go.GetComponent<ParticleSystemRenderer>();
             if (r != null && s != null)
             {
                 var mat = new Material(s);
+                Texture2D softTex = GetOrCreateSoftPuffTexture();
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", softTex);
+                mat.mainTexture = softTex;
+                if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+                if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
+                if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
+                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
                 mat.color = c;
                 r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
             }
         }
 
@@ -603,22 +698,33 @@ namespace Chapter4.Catapult
             }
         }
 
+        private string BuildDiketahuiText(int stageIdx)
+        {
+            if (stageIdx == 0)
+                return $"Kubus:\ns = {cubeSideDm} dm\nDitanya: Volume (V)";
+            if (stageIdx == 1)
+                return $"Balok:\np = {balokLengthCm} cm\nl = {balokWidthCm} cm\nt = {balokHeightCm} cm\nDitanya: Luas Permukaan";
+            return $"Bola:\nr = {ballRadiusDm} dm\nπ = 22/7\nDitanya: Luas Permukaan";
+        }
+
+        private string GetStageUnit(int stageIdx)
+        {
+            if (stageIdx == 0) return "dm³";
+            if (stageIdx == 1) return "cm²";
+            return "dm²";
+        }
+
         private void RefreshChalkboard(string customHint = null)
         {
             if (chalkboard == null) return;
 
-            string typedDisp = string.IsNullOrEmpty(_typedInput) ? "..." : $"<color=#0D3B7A><b>{_typedInput}</b></color>";
             int stageIdx = _state == CatapultPhaseState.Step1_CubeVolume ? 0 : (_state == CatapultPhaseState.Step2_BalokArea ? 1 : 2);
             string header = stageIdx == 0
                 ? "1/3: Volume Kubus"
                 : (stageIdx == 1 ? "2/3: Luas Permukaan Balok" : "3/3: Luas Permukaan Bola");
-            string formula = stageIdx == 0
-                ? $"Kubus:\ns = {cubeSideDm} dm\nV = s³\nJawaban: {typedDisp} dm³"
-                : (stageIdx == 1
-                    ? $"Balok:\np = {balokLengthCm} cm\nl = {balokWidthCm} cm\nt = {balokHeightCm} cm\nLp = 2×(p·l + p·t + l·t)\nJawaban: {typedDisp} cm²"
-                    : $"Bola:\nr = {ballRadiusDm} dm\nπ = 22/7\nLp = 4 × π × r²\nJawaban: {typedDisp} dm²");
+            string diketahui = BuildDiketahuiText(stageIdx);
 
-            chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, customHint ?? KeypadHint, formula);
+            chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, customHint ?? KeypadHint, diketahui, GetStageUnit(stageIdx));
         }
 
         private void EvaluateAnswer()
@@ -633,49 +739,52 @@ namespace Chapter4.Catapult
 
             if (_state == CatapultPhaseState.Step1_CubeVolume)
             {
+                string diketahui = BuildDiketahuiText(0);
                 if (val == ExpectedCubeVolume)
                 {
                     _state = CatapultPhaseState.AnimatingCube;
                     if (paperGrid != null) paperGrid.SetLocked(true);
-                    chalkboard?.ShowBlueprintCorrect(0, _typedInput, "Mantap! Kotak pemberat kubus + karung dipasang!", $"Benar!\n<b>{val} dm³</b>");
+                    chalkboard?.ShowBlueprintCorrect(0, _typedInput, "Mantap! Kotak pemberat kubus + karung dipasang!", $"{diketahui}\nStatus: <color=#126B2C><b>Benar!</b></color>", "dm³");
                     OnPhaseStateChanged?.Invoke(this);
                     StartCoroutine(AssembleCubeRoutine());
                 }
                 else
                 {
-                    chalkboard?.ShowBlueprintWrong(0, _typedInput, WrongHint, $"Coba lagi!\n<b>{val} dm³</b>");
+                    chalkboard?.ShowBlueprintWrong(0, _typedInput, WrongHint, $"{diketahui}\nStatus: <color=#B81D24><b>Coba lagi!</b></color>", "dm³");
                     PulseWireframeError();
                 }
             }
             else if (_state == CatapultPhaseState.Step2_BalokArea)
             {
+                string diketahui = BuildDiketahuiText(1);
                 if (val == ExpectedBalokSurfaceArea)
                 {
                     _state = CatapultPhaseState.AnimatingBalok;
                     if (paperGrid != null) paperGrid.SetLocked(true);
-                    chalkboard?.ShowBlueprintCorrect(1, _typedInput, "Tepat! Lengan pelontar balok diperkuat!", $"Benar!\n<b>{val} cm²</b>");
+                    chalkboard?.ShowBlueprintCorrect(1, _typedInput, "Tepat! Lengan pelontar balok diperkuat!", $"{diketahui}\nStatus: <color=#126B2C><b>Benar!</b></color>", "cm²");
                     OnPhaseStateChanged?.Invoke(this);
                     StartCoroutine(AssembleBalokRoutine());
                 }
                 else
                 {
-                    chalkboard?.ShowBlueprintWrong(1, _typedInput, WrongHint, $"Coba lagi!\n<b>{val} cm²</b>");
+                    chalkboard?.ShowBlueprintWrong(1, _typedInput, WrongHint, $"{diketahui}\nStatus: <color=#B81D24><b>Coba lagi!</b></color>", "cm²");
                     PulseWireframeError();
                 }
             }
             else if (_state == CatapultPhaseState.Step3_BallArea)
             {
+                string diketahui = BuildDiketahuiText(2);
                 if (val == ExpectedBallSurfaceArea)
                 {
                     _state = CatapultPhaseState.AnimatingBall;
                     if (paperGrid != null) paperGrid.SetLocked(true);
-                    chalkboard?.ShowBlueprintCorrect(2, _typedInput, "Hebat! Kapsul Bola terpasang! Sekarang kokang pompa biru!", $"Benar!\n<b>{val} dm²</b>");
+                    chalkboard?.ShowBlueprintCorrect(2, _typedInput, "Hebat! Kapsul Bola terpasang! Sekarang kokang pompa biru!", $"{diketahui}\nStatus: <color=#126B2C><b>Benar!</b></color>", "dm²");
                     OnPhaseStateChanged?.Invoke(this);
                     StartCoroutine(AssembleBallRoutine());
                 }
                 else
                 {
-                    chalkboard?.ShowBlueprintWrong(2, _typedInput, WrongHint, $"Coba lagi!\n<b>{val} dm²</b>");
+                    chalkboard?.ShowBlueprintWrong(2, _typedInput, WrongHint, $"{diketahui}\nStatus: <color=#B81D24><b>Coba lagi!</b></color>", "dm²");
                     PulseWireframeError();
                 }
             }

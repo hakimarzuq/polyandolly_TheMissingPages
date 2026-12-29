@@ -319,7 +319,8 @@ namespace Chapter2.Farmland
             _prompt3DObj.transform.localPosition = new Vector3(0f, 1.4f, 0f);
 
             _promptTmp = _prompt3DObj.AddComponent<TMPro.TextMeshPro>();
-            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/Fredoka SDF")
+                ?? Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
             if (fontAsset != null) _promptTmp.font = fontAsset;
 
             _promptTmp.text = "<color=#FFEE44><b>[F] / [RB]</b></color>\n<size=80%>ANGKAT PAGAR</size>";

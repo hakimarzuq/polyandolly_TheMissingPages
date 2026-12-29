@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using PolyAndOlly.Core;
 using PolyAndOlly.Player;
 
 namespace Chapter2.Obstacles
@@ -44,7 +45,7 @@ namespace Chapter2.Obstacles
                 return;
             }
 
-            var players = FindObjectsByType<BasePlayerController>(FindObjectsSortMode.None);
+            var players = RuntimeEntityRegistry.GetPlayers();
             FallingIcicleHazard chosen = null;
             float bestDist = float.MaxValue;
 
@@ -52,7 +53,7 @@ namespace Chapter2.Obstacles
             {
                 var ic = icicles[i];
                 if (ic == null) continue;
-                for (int j = 0; j < players.Length; j++)
+                for (int j = 0; j < players.Count; j++)
                 {
                     var pl = players[j];
                     if (pl == null || pl.IsMountedVehicle) continue;

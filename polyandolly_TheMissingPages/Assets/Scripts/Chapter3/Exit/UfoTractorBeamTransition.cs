@@ -282,11 +282,11 @@ namespace Chapter3.Exit
 
         private void CheckPlayerOutsideField()
         {
-            var players = GameObject.FindGameObjectsWithTag("Player");
-            for (int i = 0; i < players.Length; i++)
+            var players = RuntimeEntityRegistry.GetPlayers();
+            for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
-                if (p == null || !p.activeInHierarchy) continue;
+                if (p == null || !p.gameObject.activeInHierarchy) continue;
 
                 Vector3 pos = p.transform.position;
                 if (pos.z >= triggerMinZ && pos.z <= triggerMaxZ && Mathf.Abs(pos.x) <= triggerMaxAbsX)
@@ -299,13 +299,13 @@ namespace Chapter3.Exit
 
         private void CheckPlayerInBeamRadius()
         {
-            var players = GameObject.FindGameObjectsWithTag("Player");
+            var players = RuntimeEntityRegistry.GetPlayers();
             Vector3 beamCenter = transform.position;
 
-            for (int i = 0; i < players.Length; i++)
+            for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
-                if (p == null || !p.activeInHierarchy) continue;
+                if (p == null || !p.gameObject.activeInHierarchy) continue;
 
                 Vector3 diff = p.transform.position - beamCenter;
                 float horizDist = Mathf.Sqrt(diff.x * diff.x + diff.z * diff.z);
@@ -504,12 +504,14 @@ namespace Chapter3.Exit
 
             if (Application.CanStreamedLevelBeLoaded(targetSceneName))
             {
-                SceneManager.LoadScene(resolvedScene);
+                PolyAndOlly.UI.LoadingScreenController.LoadScene(resolvedScene, onlyChapters1To4: true, startOpaque: true);
+                _fadeAlpha = 0f;
             }
             else
             {
                 Debug.LogWarning($"<color=yellow>[UFO]</color> Scene '{targetSceneName}' belum dapat dimuat via nama, mencoba build index 4.");
-                SceneManager.LoadScene(4);
+                PolyAndOlly.UI.LoadingScreenController.LoadScene(4, startOpaque: true);
+                _fadeAlpha = 0f;
             }
         }
 

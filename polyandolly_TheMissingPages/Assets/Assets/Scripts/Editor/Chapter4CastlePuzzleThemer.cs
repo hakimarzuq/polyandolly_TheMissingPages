@@ -520,7 +520,7 @@ namespace PolyAndOlly.EditorTools
             CreateDecorSlab(root.transform, "P1_EntryPath_Stone", new Vector3(42f, 8.015f, -7.2f), new Vector3(6.8f, 0.04f, 7.6f), tm["plaza_stone"]);
             CreateDecorSlab(root.transform, "P1_ExitPath_Stone",  new Vector3(42f, 8.015f, 27.0f), new Vector3(7.6f, 0.04f, 15.0f), tm["plaza_stone"]);
             CreateDecorSlab(root.transform, "P1_ExitPath_Carpet", new Vector3(42f, 8.038f, 27.0f), new Vector3(3.2f, 0.02f, 14.4f), tm["carpet_blue"]);
-            CreateDecorSlab(root.transform, "P1_WellPath_Stone",  new Vector3(58.5f, 8.015f, 14.5f), new Vector3(20.0f, 0.04f, 4.6f), tm["plaza_stone"]);
+            CreateDecorSlab(root.transform, "P1_WellPath_Stone",  new Vector3(57.8f, 8.015f, 10.875f), new Vector3(11.4f, 0.04f, 4.6f), tm["plaza_stone"]);
             PlaceOrnament(root.transform, "Ch4V2_RoyalStone_FlowerUrn", new Vector3(36.2f, 8.0f, -8.8f), kitMats, 0.95f);
             PlaceOrnament(root.transform, "Ch4V2_RoyalStone_FlowerUrn", new Vector3(47.8f, 8.0f, -8.8f), kitMats, 0.95f);
             PlaceOrnament(root.transform, "Ch4V2_RoyalStone_FlowerUrn", new Vector3(35.8f, 8.0f, 31.8f), kitMats, 1.05f);

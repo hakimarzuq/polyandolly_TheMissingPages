@@ -19,6 +19,15 @@ namespace PolyAndOlly.UI
         [SerializeField] private Animator polyAnimator;
         [SerializeField] private Animator ollyAnimator;
 
+        [Header("Storybook Sky & Lighting")]
+        [SerializeField] private Material skyboxMaterial;
+        [SerializeField] private Light directionalSunLight;
+        [SerializeField] private Color ambientSkyColor = new Color(0.48f, 0.60f, 0.84f);
+        [SerializeField] private Color ambientEquatorColor = new Color(0.90f, 0.76f, 0.62f);
+        [SerializeField] private Color ambientGroundColor = new Color(0.28f, 0.31f, 0.42f);
+        [SerializeField] private Color fogColor = new Color(0.84f, 0.85f, 0.92f);
+        [SerializeField] private float fogDensity = 0.0012f;
+
         [Header("Storybook Camera Framing")]
         [SerializeField] private Camera backdropCamera;
         [SerializeField] private Vector3 titleCameraOffset = new Vector3(0.0f, 0.0f, 0.0f);
@@ -36,6 +45,20 @@ namespace PolyAndOlly.UI
 
         private void Awake()
         {
+            if (skyboxMaterial != null)
+            {
+                RenderSettings.skybox = skyboxMaterial;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = ambientSkyColor;
+                RenderSettings.ambientEquatorColor = ambientEquatorColor;
+                RenderSettings.ambientGroundColor = ambientGroundColor;
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogColor = fogColor;
+                RenderSettings.fogDensity = fogDensity;
+                if (directionalSunLight != null) RenderSettings.sun = directionalSunLight;
+                DynamicGI.UpdateEnvironment();
+            }
             if (backdropCamera == null)
             {
                 backdropCamera = GetComponentInChildren<Camera>();

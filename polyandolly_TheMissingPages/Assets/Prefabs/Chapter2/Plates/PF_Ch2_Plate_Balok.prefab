@@ -12,6 +12,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: PF_Ch2_Plate_Balok
       objectReference: {fileID: 0}
+    - target: {fileID: 1772278315206723116, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
     - target: {fileID: 2883780542064435956, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -56,6 +60,14 @@ PrefabInstance:
       propertyPath: m_text
       value: <b>BALOK</b>
       objectReference: {fileID: 0}
+    - target: {fileID: 6476665256125843445, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+    - target: {fileID: 6476665256125843445, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
     - target: {fileID: 6754114233919345214, guid: ddd972af92af1d942b55e83dd1b722f0, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 

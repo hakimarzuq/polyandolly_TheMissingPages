@@ -286,7 +286,7 @@ namespace Chapter4.Floor2
             SaveService.SaveCheckpoint(targetScene, 0);
 
             // 4. Muat Scene Chapter 5
-            SceneManager.LoadScene(targetScene);
+            PolyAndOlly.UI.LoadingScreenController.LoadScene(targetScene, onlyChapters1To4: true, startOpaque: true);
         }
 
         /// <summary>

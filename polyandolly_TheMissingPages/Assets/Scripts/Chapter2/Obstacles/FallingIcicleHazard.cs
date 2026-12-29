@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using Chapter1.Common;
 using PolyAndOlly.Audio;
+using PolyAndOlly.Core;
 using PolyAndOlly.Player;
 using PolyAndOlly.VFX;
 
@@ -185,8 +186,8 @@ namespace Chapter2.Obstacles
         private void CheckFatalPlayerStrike(Vector3 hazardWorldPos, float radius, float allowHeightWindow)
         {
             if (PolyAndOlly.Core.DeveloperModeManager.IsGodMode) return;
-            var players = FindObjectsByType<BasePlayerController>(FindObjectsSortMode.None);
-            for (int i = 0; i < players.Length; i++)
+            var players = RuntimeEntityRegistry.GetPlayers();
+            for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
                 if (p == null || !p.gameObject.activeInHierarchy || p.IsMountedVehicle || _hitThisDrop.Contains(p)) continue;

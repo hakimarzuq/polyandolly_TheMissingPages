@@ -134,6 +134,11 @@ namespace Chapter5.VacuumFinale
         private int _suckedLeafCount = 0;
         private readonly List<BasePlayerController> _touchingBuffer = new List<BasePlayerController>(4);
         private readonly Collider[] _knobOverlapBuffer = new Collider[16];
+        private bool _suctionTubeBuilt = false;
+        private Mesh _suctionOuterTubeMesh;
+        private Mesh _suctionInnerTubeMesh;
+        private Material _suctionOuterMat;
+        private Material _suctionInnerMat;
 
         public VacuumClimaxState State => _state;
         public float PitchNormalized => _currentPitchNorm;
@@ -385,6 +390,7 @@ namespace Chapter5.VacuumFinale
             // Cache rest-pose bone transforms and world-aligned local pitch/yaw axes
             CalibrateRigAxes();
             EnsureSliderContactSetup();
+            EnsureSuctionTubeVisuals();
             CreateStationPromptAnchors();
             CreateP2CameraAnchors();
 
@@ -502,12 +508,14 @@ namespace Chapter5.VacuumFinale
                 if (p1SliderContact == null)
                     p1SliderContact = p1SliderKnob.gameObject.AddComponent<Chapter5VacuumSliderContact>();
             }
-            if (p1SliderKnob.GetComponent<Collider>() == null)
+            BoxCollider solidCol = p1SliderKnob.GetComponent<BoxCollider>();
+            if (solidCol == null)
             {
-                BoxCollider solidCol = p1SliderKnob.gameObject.AddComponent<BoxCollider>();
-                solidCol.center = new Vector3(0f, -0.05f, 0f);
-                solidCol.size = new Vector3(0.62f, 0.62f, 0.62f);
+                solidCol = p1SliderKnob.gameObject.AddComponent<BoxCollider>();
             }
+            // Match P1_Knob_Body visual bounds tightly so players must physically touch P1_Knob_Body to push it
+            solidCol.center = new Vector3(0f, -0.06f, 0f);
+            solidCol.size = new Vector3(0.48f, 0.34f, 0.46f);
             if (p1SliderKnob.GetComponent<Rigidbody>() == null)
             {
                 Rigidbody rb = p1SliderKnob.gameObject.AddComponent<Rigidbody>();
@@ -520,10 +528,163 @@ namespace Chapter5.VacuumFinale
                 GameObject trigGo = new GameObject("P1_Slider_ContactTrigger");
                 trigGo.transform.SetParent(p1SliderKnob, false);
                 trigGo.transform.localPosition = Vector3.zero;
-                BoxCollider tc = trigGo.AddComponent<BoxCollider>();
-                tc.isTrigger = true;
-                tc.center = new Vector3(0f, -0.22f, 0.10f);
-                tc.size = new Vector3(1.10f, 1.35f, 1.35f);
+                trig = trigGo.transform;
+            }
+            BoxCollider tc = trig.GetComponent<BoxCollider>();
+            if (tc == null) tc = trig.gameObject.AddComponent<BoxCollider>();
+            tc.isTrigger = true;
+            tc.center = new Vector3(0f, -0.06f, 0.02f);
+            tc.size = new Vector3(0.56f, 0.42f, 0.54f);
+        }
+
+        private static Mesh BuildOpenTubeMesh(string meshName, float rNear, float rFar, float length, int radialSegs = 28, int axialSegs = 8)
+        {
+            Mesh m = new Mesh { name = meshName };
+            int ringVerts = radialSegs + 1;
+            int vertCount = (axialSegs + 1) * ringVerts;
+            Vector3[] verts = new Vector3[vertCount];
+            Vector2[] uvs = new Vector2[vertCount];
+            Color[] colors = new Color[vertCount];
+            int[] tris = new int[axialSegs * radialSegs * 6];
+
+            int vi = 0;
+            for (int iz = 0; iz <= axialSegs; iz++)
+            {
+                float vz = iz / (float)axialSegs;
+                float z = vz * length;
+                float r = Mathf.Lerp(rNear, rFar, vz);
+                // Smooth soft fade at both open tube ends (z=0 and z=length) so no hard pipe seam
+                float endAlpha = Mathf.Sin(vz * Mathf.PI);
+                endAlpha = Mathf.Clamp01(Mathf.Pow(endAlpha, 0.65f));
+                Color vc = new Color(1f, 1f, 1f, endAlpha);
+
+                for (int ir = 0; ir <= radialSegs; ir++)
+                {
+                    float u = ir / (float)radialSegs;
+                    float ang = u * Mathf.PI * 2f;
+                    verts[vi] = new Vector3(Mathf.Cos(ang) * r, Mathf.Sin(ang) * r, z);
+                    uvs[vi] = new Vector2(u * 2f, vz);
+                    colors[vi] = vc;
+                    vi++;
+                }
+            }
+
+            int ti = 0;
+            for (int iz = 0; iz < axialSegs; iz++)
+            {
+                for (int ir = 0; ir < radialSegs; ir++)
+                {
+                    int a = iz * ringVerts + ir;
+                    int b = a + 1;
+                    int c = a + ringVerts;
+                    int d = c + 1;
+                    tris[ti++] = a; tris[ti++] = c; tris[ti++] = b;
+                    tris[ti++] = b; tris[ti++] = c; tris[ti++] = d;
+                }
+            }
+
+            m.vertices = verts;
+            m.uv = uvs;
+            m.colors = colors;
+            m.triangles = tris;
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        private void EnsureSuctionTubeVisuals()
+        {
+            if (suctionWindCone == null || _suctionTubeBuilt) return;
+            _suctionTubeBuilt = true;
+
+            Material templateMat = null;
+            for (int i = suctionWindCone.childCount - 1; i >= 0; i--)
+            {
+                Transform ch = suctionWindCone.GetChild(i);
+                if (ch == null) continue;
+                if (templateMat == null && (ch.name.StartsWith("SuctionRing_") || ch.name.StartsWith("SuctionTube_")))
+                {
+                    var mr = ch.GetComponent<MeshRenderer>();
+                    if (mr != null && mr.sharedMaterial != null) templateMat = mr.sharedMaterial;
+                }
+                if (ch.name.StartsWith("SuctionRing_"))
+                {
+                    Destroy(ch.gameObject);
+                }
+            }
+
+            Shader psShader = templateMat != null && templateMat.shader != null
+                ? templateMat.shader
+                : (Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default"));
+
+            if (_suctionOuterMat == null && psShader != null)
+            {
+                _suctionOuterMat = templateMat != null ? new Material(templateMat) : new Material(psShader);
+                _suctionOuterMat.name = "Mat_VFX_SuctionTubeOuter_Inst";
+                if (_suctionOuterMat.HasProperty("_BaseColor")) _suctionOuterMat.SetColor("_BaseColor", new Color(0.68f, 0.95f, 1.0f, 0.24f));
+                if (_suctionOuterMat.HasProperty("_Cull")) _suctionOuterMat.SetFloat("_Cull", 0f);
+                _suctionOuterMat.color = new Color(0.68f, 0.95f, 1.0f, 0.24f);
+            }
+            if (_suctionInnerMat == null && psShader != null)
+            {
+                _suctionInnerMat = templateMat != null ? new Material(templateMat) : new Material(psShader);
+                _suctionInnerMat.name = "Mat_VFX_SuctionTubeInner_Inst";
+                if (_suctionInnerMat.HasProperty("_BaseColor")) _suctionInnerMat.SetColor("_BaseColor", new Color(0.84f, 0.98f, 1.0f, 0.34f));
+                if (_suctionInnerMat.HasProperty("_Cull")) _suctionInnerMat.SetFloat("_Cull", 0f);
+                _suctionInnerMat.color = new Color(0.84f, 0.98f, 1.0f, 0.34f);
+            }
+
+            if (_suctionOuterTubeMesh == null)
+                _suctionOuterTubeMesh = BuildOpenTubeMesh("VFX_Mesh_SuctionOuterTube", 0.36f, 2.05f, 14.5f, 28, 10);
+            if (_suctionInnerTubeMesh == null)
+                _suctionInnerTubeMesh = BuildOpenTubeMesh("VFX_Mesh_SuctionInnerTube", 0.72f, 1.0f, 1.0f, 24, 6);
+
+            Transform outerTf = suctionWindCone.Find("SuctionTube_Outer");
+            if (outerTf == null)
+            {
+                var go = new GameObject("SuctionTube_Outer");
+                go.transform.SetParent(suctionWindCone, false);
+                outerTf = go.transform;
+                outerTf.localPosition = new Vector3(0f, 0f, 0.05f);
+                outerTf.localRotation = Quaternion.identity;
+                var mf = go.AddComponent<MeshFilter>();
+                mf.sharedMesh = _suctionOuterTubeMesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = _suctionOuterMat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            else
+            {
+                var mf = outerTf.GetComponent<MeshFilter>();
+                if (mf != null) mf.sharedMesh = _suctionOuterTubeMesh;
+                var mr = outerTf.GetComponent<MeshRenderer>();
+                if (mr != null && _suctionOuterMat != null) mr.sharedMaterial = _suctionOuterMat;
+            }
+
+            for (int tIdx = 0; tIdx < 4; tIdx++)
+            {
+                string tName = $"SuctionTube_{tIdx}";
+                Transform tTf = suctionWindCone.Find(tName);
+                if (tTf == null)
+                {
+                    var go = new GameObject(tName);
+                    go.transform.SetParent(suctionWindCone, false);
+                    tTf = go.transform;
+                    var mf = go.AddComponent<MeshFilter>();
+                    mf.sharedMesh = _suctionInnerTubeMesh;
+                    var mr = go.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = _suctionInnerMat;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
+                else
+                {
+                    var mf = tTf.GetComponent<MeshFilter>();
+                    if (mf != null) mf.sharedMesh = _suctionInnerTubeMesh;
+                    var mr = tTf.GetComponent<MeshRenderer>();
+                    if (mr != null && _suctionInnerMat != null) mr.sharedMaterial = _suctionInnerMat;
+                }
             }
         }
 
@@ -838,14 +999,49 @@ namespace Chapter5.VacuumFinale
             Vector3 nozzlePos = nozzleSuctionOrigin.position;
             Vector3 aimDir = GetNozzleAimForward();
 
-            // 1. Align translucent Suction Wind Cone along live nozzle direction
+            // 1. Align & animate cylindrical suction wind tubes along live nozzle direction (pulling inward into nozzle)
             if (suctionWindCone != null)
             {
+                EnsureSuctionTubeVisuals();
                 if (!suctionWindCone.gameObject.activeSelf) suctionWindCone.gameObject.SetActive(true);
                 suctionWindCone.position = nozzlePos;
                 suctionWindCone.rotation = Quaternion.LookRotation(aimDir, Vector3.up);
-                float pulse = 0.94f + 0.08f * Mathf.Sin(Time.time * 18f);
+                float pulse = 0.96f + 0.05f * Mathf.Sin(Time.time * 14f);
                 suctionWindCone.localScale = new Vector3(pulse, pulse, 1f);
+
+                if (_suctionOuterMat != null && _suctionOuterMat.HasProperty("_BaseMap"))
+                {
+                    _suctionOuterMat.SetTextureOffset("_BaseMap", new Vector2(Mathf.Repeat(Time.time * 1.45f, 1f), 0f));
+                }
+                if (_suctionInnerMat != null && _suctionInnerMat.HasProperty("_BaseMap"))
+                {
+                    _suctionInnerMat.SetTextureOffset("_BaseMap", new Vector2(Mathf.Repeat(Time.time * 2.15f, 1f), 0f));
+                }
+
+                int tubeIdx = 0;
+                for (int i = 0; i < suctionWindCone.childCount; i++)
+                {
+                    Transform ch = suctionWindCone.GetChild(i);
+                    if (ch == null) continue;
+                    if (ch.name == "SuctionTube_Outer")
+                    {
+                        ch.localPosition = new Vector3(0f, 0f, 0.05f);
+                        ch.localRotation = Quaternion.Euler(0f, 0f, (Time.time * 65f) % 360f);
+                        ch.localScale = Vector3.one;
+                        continue;
+                    }
+                    if (!ch.name.StartsWith("SuctionTube_")) continue;
+                    // Hollow cylindrical wind tubes flow inward from +11.8m right into the nozzle mouth (+0.1m)
+                    float phase = Mathf.Repeat(Time.time * 1.05f + tubeIdx * 0.25f, 1f);
+                    float distZ = Mathf.Lerp(11.8f, 0.1f, phase);
+                    float radius = Mathf.Lerp(1.65f, 0.36f, phase * 0.85f);
+                    float tubeLen = Mathf.Lerp(2.8f, 1.5f, phase);
+                    ch.localPosition = new Vector3(0f, 0f, distZ);
+                    float spin = (Time.time * (190f + tubeIdx * 45f)) % 360f;
+                    ch.localRotation = Quaternion.Euler(0f, 0f, spin);
+                    ch.localScale = new Vector3(radius, radius, tubeLen);
+                    tubeIdx++;
+                }
             }
 
             // 2. Position Glowing Target Reticle Ring where the suction ray hits the canopy plane
@@ -1179,14 +1375,16 @@ namespace Chapter5.VacuumFinale
                 }
             }
 
-            // Tambahan overlap box rapat tepat di sekitar Vacuum_P1_SliderKnob agar kontak fisik selalu responsif dari depan/samping
+            // Overlap box ketat mengikuti mesh P1_Knob_Body agar player harus menyentuh fisik knob sebelum menggeser
+            Vector3 knobCenter = p1SliderKnob.TransformPoint(new Vector3(0f, -0.06f, 0f));
+            Vector3 knobHalfExtents = Vector3.Scale(new Vector3(0.27f, 0.20f, 0.26f), p1SliderKnob.lossyScale);
             int hitCount = Physics.OverlapBoxNonAlloc(
-                p1SliderKnob.position,
-                new Vector3(0.95f, 1.15f, 1.15f),
+                knobCenter,
+                knobHalfExtents,
                 _knobOverlapBuffer,
-                transform.rotation,
+                p1SliderKnob.rotation,
                 ~0,
-                QueryTriggerInteraction.Collide);
+                QueryTriggerInteraction.Ignore);
             for (int i = 0; i < hitCount; i++)
             {
                 Collider hit = _knobOverlapBuffer[i];

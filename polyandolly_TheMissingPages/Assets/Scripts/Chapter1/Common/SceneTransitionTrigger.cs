@@ -240,9 +240,7 @@ namespace Chapter1.Common
                 yield return new WaitForSeconds(delayBeforeLoad);
             }
 
-            _bannerText = GetBannerTextForScene(destScene);
-
-            // Animasi Fade Out ke Hitam secara mulus
+            // Animasi Fade Out ke Hitam secara mulus (tanpa teks banner chapter)
             float elapsed = 0f;
             while (elapsed < fadeDuration)
             {
@@ -258,17 +256,14 @@ namespace Chapter1.Common
             SaveService.SaveCheckpoint(destScene, 0);
             PolyAndOlly.ChapterFlow.ChapterPortalArrivalIntro.MarkPendingPortalArrival(destScene);
 
-            SceneManager.LoadScene(destScene);
+            PolyAndOlly.UI.LoadingScreenController.LoadScene(destScene, onlyChapters1To4: true, startOpaque: true);
+            _fadeAlpha = 0f;
+            _bannerText = "";
         }
 
         public static string GetBannerTextForScene(string destScene)
         {
-            if (destScene.Contains("Chapter2")) return "CHAPTER 1 SELESAI!\nMENUJU CHAPTER 2...";
-            if (destScene.Contains("Chapter3")) return "CHAPTER 2 SELESAI!\nMENUJU CHAPTER 3...";
-            if (destScene.Contains("Chapter4")) return "CHAPTER 3 SELESAI!\nMENUJU CHAPTER 4...";
-            if (destScene.Contains("Chapter5")) return "CHAPTER 4 SELESAI!\nMENUJU CHAPTER 5...";
-            if (destScene.Contains("MainMenu")) return "PETUALANGAN SELESAI!\nKEMBALI KE MENU UTAMA...";
-            return "BABAK SELESAI!\nMENUJU CHAPTER BERIKUTNYA...";
+            return "";
         }
 
         private void OnDestroy()
@@ -296,21 +291,6 @@ namespace Chapter1.Common
                 col.a = Mathf.Clamp01(_fadeAlpha);
                 GUI.color = col;
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _fadeTexture);
-
-                if (_fadeAlpha > 0.25f && !string.IsNullOrEmpty(_bannerText))
-                {
-                    if (_bannerLabelStyle == null)
-                    {
-                        _bannerLabelStyle = new GUIStyle(GUI.skin.label)
-                        {
-                            alignment = TextAnchor.MiddleCenter,
-                            fontStyle = FontStyle.Bold
-                        };
-                    }
-                    _bannerLabelStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.045f), 22, 42);
-                    _bannerLabelStyle.normal.textColor = new Color(0.2f, 1f, 0.85f, Mathf.Clamp01((_fadeAlpha - 0.25f) / 0.75f));
-                    GUI.Label(new Rect(0, 0, Screen.width, Screen.height), _bannerText, _bannerLabelStyle);
-                }
             }
         }
     }

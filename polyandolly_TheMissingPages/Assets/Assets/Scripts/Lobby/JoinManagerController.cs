@@ -252,7 +252,7 @@ namespace PolyAndOlly.Lobby
 
                     if (Application.CanStreamedLevelBeLoaded(sceneToLoad))
                     {
-                        SceneManager.LoadScene(sceneToLoad);
+                        PolyAndOlly.UI.LoadingScreenController.LoadScene(sceneToLoad);
                     }
                     else
                     {
@@ -264,11 +264,11 @@ namespace PolyAndOlly.Lobby
                         }
                         if (!Application.CanStreamedLevelBeLoaded(fallback) && SceneManager.sceneCountInBuildSettings > 1)
                         {
-                            SceneManager.LoadScene(1);
+                            PolyAndOlly.UI.LoadingScreenController.LoadScene(1);
                         }
                         else if (Application.CanStreamedLevelBeLoaded(fallback))
                         {
-                            SceneManager.LoadScene(fallback);
+                            PolyAndOlly.UI.LoadingScreenController.LoadScene(fallback);
                         }
                         else
                         {

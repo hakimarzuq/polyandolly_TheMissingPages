@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using PolyAndOlly.Audio;
 using PolyAndOlly.Core;
 using PolyAndOlly.Lobby;
@@ -60,6 +61,37 @@ namespace PolyAndOlly.ChapterFlow
         private bool _isCollected = false;
         private float _readyAtTime = -1f;
         private BasePlayerController[] _cachedPlayers;
+
+        private static readonly List<ChapterPaperFragmentPickup> _activeFragments = new List<ChapterPaperFragmentPickup>();
+        private static readonly Dictionary<BasePlayerController, float> _recentInteractBlockUntil = new Dictionary<BasePlayerController, float>();
+
+        public static bool IsAnyFragmentClaimingInteract(BasePlayerController player)
+        {
+            if (player == null || !player.gameObject.activeInHierarchy || player.IsMountedVehicle) return false;
+            if (_recentInteractBlockUntil.TryGetValue(player, out float until) && Time.unscaledTime <= until)
+                return true;
+            for (int i = 0; i < _activeFragments.Count; i++)
+            {
+                var frag = _activeFragments[i];
+                if (frag == null || !frag.isActiveAndEnabled || frag._isCollected || !frag._isRevealed || frag._isDrifting) continue;
+                if (!frag.requireExplicitInteract || Time.time < frag._readyAtTime) continue;
+                Vector3 delta = player.transform.position - frag.transform.position;
+                float flatDist = new Vector2(delta.x, delta.z).magnitude;
+                if (flatDist <= frag.interactRadius + 0.55f && Mathf.Abs(delta.y) <= 3.5f)
+                    return true;
+            }
+            return false;
+        }
+
+        private void OnEnable()
+        {
+            if (!_activeFragments.Contains(this)) _activeFragments.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            _activeFragments.Remove(this);
+        }
 
         public string FragmentId => fragmentId;
         public ChapterPortalBiome Biome => biome;
@@ -286,6 +318,7 @@ namespace PolyAndOlly.ChapterFlow
 
                 if (pressed)
                 {
+                    _recentInteractBlockUntil[p] = Time.unscaledTime + 0.30f;
                     Collect();
                     return;
                 }

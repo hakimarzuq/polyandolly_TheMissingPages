@@ -18,7 +18,7 @@ namespace PolyAndOlly.EditorTools
     public static class SettingsPanelPrefabBuilder
     {
         public const string PrefabPath = "Assets/Assets/Prefabs/UI/SettingsPanel.prefab";
-        private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+        private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/Fredoka SDF.asset";
 
         private const string NotebookShellPath = "Assets/Resources/UI/TearawayUI/Settings/settings_notebook_shell.png";
         private const string TabActivePath = "Assets/Resources/UI/TearawayUI/Settings/settings_tab_active.png";
@@ -40,7 +40,7 @@ namespace PolyAndOlly.EditorTools
         public static GameObject BuildPrefab()
         {
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-            if (font == null) font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            if (font == null) font = Resources.Load<TMP_FontAsset>("Fonts & Materials/Fredoka SDF");
 
             Sprite shellSprite = AssetDatabase.LoadAssetAtPath<Sprite>(NotebookShellPath);
             Sprite tabActiveSprite = AssetDatabase.LoadAssetAtPath<Sprite>(TabActivePath);
@@ -137,7 +137,7 @@ namespace PolyAndOlly.EditorTools
             TMP_Text readOnlyNote = CreateText("ReadOnlyNote", kontrolMainView.transform, font, 15.5f, FontStyles.Italic,
                 new Color(0.98f, 0.94f, 0.84f, 0.92f), TextAlignmentOptions.Center);
             SetCenterRect(readOnlyNote.GetComponent<RectTransform>(), 300f, -222f, 560f, 32f);
-            readOnlyNote.text = "Tata letak tombol bersifat tetap (hanya untuk melihat fungsi tombol).";
+            readOnlyNote.text = "Tata letak tombol bersifat tetap.";
 
             // Bottom Action Buttons for Kontrol Tab (Left column bottom)
             Button btnResetKontrol = CreateCraftActionButton("Row6_ResetKontrol", kontrolMainView.transform, font,
@@ -193,12 +193,12 @@ namespace PolyAndOlly.EditorTools
                 out Slider sMaster, out TMP_Text txtMaster, out Button bPrevMaster, out Button bNextMaster);
             generalRowBgs.Add(sr0);
 
-            var sr1 = CreateWideAudioSliderRow("Row1_MusicVol", generalBox.transform, font, "2. Volume Musik (BGM)",
+            var sr1 = CreateWideAudioSliderRow("Row1_MusicVol", generalBox.transform, font, "2. Volume Musik",
                 0f, 72f, 1080f, 102f, rowNavySprite,
                 out Slider sMusic, out TMP_Text txtMusic, out Button bPrevMusic, out Button bNextMusic);
             generalRowBgs.Add(sr1);
 
-            var sr2 = CreateWideAudioSliderRow("Row2_SfxVol", generalBox.transform, font, "3. Volume Efek Suara (SFX)",
+            var sr2 = CreateWideAudioSliderRow("Row2_SfxVol", generalBox.transform, font, "3. Volume Efek Suara",
                 0f, -51f, 1080f, 102f, rowNavySprite,
                 out Slider sSfx, out TMP_Text txtSfx, out Button bPrevSfx, out Button bNextSfx);
             generalRowBgs.Add(sr2);
@@ -232,7 +232,7 @@ namespace PolyAndOlly.EditorTools
                 leftX, rowYs[4], 574f, 84f, rowNavySprite, pillCobaltSprite, out TMP_Text txtMsaa, out Button bPrevMsaa, out Button bNextMsaa));
 
             // Right Column (6..10)
-            advancedRowBgs.Add(CreateCompactChoiceRow("Row5_RenderScale", advancedBox.transform, font, "6. Skala Render (URP)",
+            advancedRowBgs.Add(CreateCompactChoiceRow("Row5_RenderScale", advancedBox.transform, font, "6. Skala Render",
                 rightX, rowYs[0], 574f, 84f, rowNavySprite, pillCobaltSprite, out TMP_Text txtScale, out Button bPrevScale, out Button bNextScale));
             advancedRowBgs.Add(CreateCompactChoiceRow("Row6_ShadowQuality", advancedBox.transform, font, "7. Kualitas Bayangan",
                 rightX, rowYs[1], 574f, 84f, rowNavySprite, pillCobaltSprite, out TMP_Text txtShadow, out Button bPrevShadow, out Button bNextShadow));

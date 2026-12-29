@@ -114,6 +114,17 @@ namespace Chapter4.Catapult
                 if (s != null)
                 {
                     var m = new Material(s);
+                    Texture2D softTex = GetOrCreateSoftCircleTexture();
+                    if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", softTex);
+                    m.mainTexture = softTex;
+                    if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
+                    if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f);
+                    if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.72f, 0.95f, 1.0f, 0.85f));
+                    m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                    m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
                     m.color = new Color(0.72f, 0.95f, 1.0f, 0.85f);
                     psRenderer.sharedMaterial = m;
                 }
@@ -233,6 +244,36 @@ namespace Chapter4.Catapult
             if (pumpCapTransform != null) pumpCapTransform.localPosition = _capRestLocalPos;
             if (connectedHoseTransform != null) connectedHoseTransform.localScale = _hoseRestLocalScale;
             _bounceRoutine = null;
+        }
+
+        private static Texture2D _cachedSoftCircleTex;
+        private static Texture2D GetOrCreateSoftCircleTexture()
+        {
+            if (_cachedSoftCircleTex != null) return _cachedSoftCircleTex;
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "RuntimeSoftCircleParticleTex",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            Color32[] pixels = new Color32[size * size];
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float d = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
+                    float a = Mathf.Pow(1f - d, 1.85f);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            _cachedSoftCircleTex = tex;
+            return _cachedSoftCircleTex;
         }
     }
 }

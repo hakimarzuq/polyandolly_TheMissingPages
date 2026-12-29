@@ -229,6 +229,52 @@ namespace Chapter4.AreaPerimeter
                 phase4Windmill.OnPhaseCompleted -= HandlePhase4Completed;
                 phase4Windmill.OnPhaseCompleted += HandlePhase4Completed;
             }
+
+            BindDynamicNpcStudyPages();
+        }
+
+        private void BindDynamicNpcStudyPages()
+        {
+            Chapter4PhaseInstance p1 = (phases != null && phases.Count > 0) ? phases[0] : null;
+            if (p1 != null && p1.PhaseNpc != null)
+            {
+                p1.PhaseNpc.SetDynamicInitialPageResolver(() =>
+                {
+                    if (p1.CurrentState == PhaseProgressState.Completed && phase1Well != null) return 2; // Lingkaran (Sumur)
+                    if (p1.CurrentState == PhaseProgressState.AreaStep ||
+                        p1.CurrentState == PhaseProgressState.AnimatingWater) return 1; // Persegi Panjang
+                    return 0; // Persegi
+                });
+            }
+
+            if (phase2Bridge != null && phase2Bridge.PhaseNpc != null)
+            {
+                phase2Bridge.PhaseNpc.SetDynamicInitialPageResolver(() =>
+                    (phase2Bridge.CurrentState == Chapter5PhaseState.SurfaceAreaStep ||
+                     phase2Bridge.CurrentState == Chapter5PhaseState.AnimatingShell) ? 1 : 0);
+            }
+
+            if (phase3Catapult != null && phase3Catapult.PhaseNpc != null)
+            {
+                phase3Catapult.PhaseNpc.SetDynamicInitialPageResolver(() =>
+                {
+                    var st = phase3Catapult.CurrentState;
+                    if (st == CatapultPhaseState.Step2_BalokArea || st == CatapultPhaseState.AnimatingBalok) return 1;
+                    if (st >= CatapultPhaseState.Step3_BallArea) return 2;
+                    return 0;
+                });
+            }
+
+            if (phase4Windmill != null && phase4Windmill.PhaseNpc != null)
+            {
+                phase4Windmill.PhaseNpc.SetDynamicInitialPageResolver(() =>
+                {
+                    var st = phase4Windmill.CurrentState;
+                    if (st == Chapter5PhaseState.VolumeStep || st == Chapter5PhaseState.AnimatingFill) return 1;
+                    if (st >= Chapter5PhaseState.BladeAreaStep) return 2;
+                    return 0;
+                });
+            }
         }
 
         private void UnbindListeners()

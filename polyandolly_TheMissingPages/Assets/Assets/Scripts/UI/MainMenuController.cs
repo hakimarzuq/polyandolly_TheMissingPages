@@ -142,7 +142,7 @@ namespace PolyAndOlly.UI
             }
             else
             {
-                Chapter1.StudyMonument.StudyJournalManager.ClearJournal();
+                SaveService.DeleteSave();
                 OpenJoinManager(JoinManagerMode.NewGame, targetScene);
             }
         }

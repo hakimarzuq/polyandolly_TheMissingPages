@@ -20,7 +20,7 @@ namespace PolyAndOlly.EditorTools
     public static class LobbySceneBuilder
     {
         private const string ScenePath = "Assets/Scenes/LocalLobbyPrototype.unity";
-        private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+        private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/Fredoka SDF.asset";
 
         static LobbySceneBuilder()
         {
@@ -48,7 +48,7 @@ namespace PolyAndOlly.EditorTools
             TMP_FontAsset defaultFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
             if (defaultFont == null)
             {
-                defaultFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+                defaultFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/Fredoka SDF");
             }
 
             // 3. Create Camera

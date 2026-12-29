@@ -139,9 +139,9 @@ namespace PolyAndOlly.UI
             // Hindari input instan pada frame pembukaan
             if (Time.unscaledTime - _openTime < 0.25f) return;
 
-            // 1. Input Tutup (Esc di Keyboard atau B/Circle di Gamepad mana saja)
+            // 1. Input Tutup (Q di Keyboard atau B/Circle di Gamepad mana saja)
             Keyboard kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            if (kb != null && kb.qKey.wasPressedThisFrame)
             {
                 InputSourceType kbSrc = (_activeSource == InputSourceType.KeyboardProfile2)
                     ? InputSourceType.KeyboardProfile2
@@ -491,7 +491,7 @@ namespace PolyAndOlly.UI
                 }
             }
 
-            // Tombol Tutup dengan keycap dinamis ([B] atau [Esc])
+            // Tombol Tutup dengan keycap dinamis ([B] atau [Q])
             if (_closeHintPillRect != null)
             {
                 _closeHintKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
@@ -720,7 +720,7 @@ namespace PolyAndOlly.UI
                 _pageIndicatorText.color = TearawayHudThemeHelper.PaperCream;
                 _pageIndicatorText.text = "1 / 1";
 
-                // 7b. Dynamic Close Hint Pill ([B] Tutup / [Esc] Tutup) next to page indicator (no hardware text label)
+                // 7b. Dynamic Close Hint Pill ([B] Tutup / [Q] Tutup) next to page indicator (no hardware text label)
                 var closeHintGO = new GameObject("Close_Footer_Pill");
                 closeHintGO.transform.SetParent(card.transform, false);
                 var rtCloseHint = closeHintGO.AddComponent<RectTransform>();
@@ -733,7 +733,7 @@ namespace PolyAndOlly.UI
 
                 _closeHintKeyCapRefs = TearawayHudThemeHelper.EnsureKeyCapTagVisual(
                     rtCloseHint,
-                    "Esc",
+                    "Q",
                     "Tutup",
                     PromptColorVariant.Crimson,
                     48f,

@@ -119,6 +119,11 @@ namespace PolyAndOlly.Core
             {
                 toastTimer -= Time.unscaledDeltaTime;
             }
+
+            if (useGUILayout != IsDeveloperModeActive)
+            {
+                useGUILayout = IsDeveloperModeActive;
+            }
         }
 
         #region Cheat Code Detection (X, X, Y, Y, B, B, A, A / F1)
@@ -590,7 +595,7 @@ namespace PolyAndOlly.Core
         {
             ShowToast($"⏭️ Berpindah ke {sceneName}...", 3.0f);
             Debug.Log($"<color=cyan>[DeveloperMode]</color> Loading Chapter: {sceneName}");
-            SceneManager.LoadScene(sceneName);
+            PolyAndOlly.UI.LoadingScreenController.LoadScene(sceneName);
         }
 
         /// <summary>
@@ -943,8 +948,6 @@ namespace PolyAndOlly.Core
 
         private void OnGUI()
         {
-            useGUILayout = IsDeveloperModeActive;
-
             // 1. Toast Notification Banner (Muncul di tengah atas layar)
             if (toastTimer > 0f && !string.IsNullOrEmpty(toastMessage))
             {

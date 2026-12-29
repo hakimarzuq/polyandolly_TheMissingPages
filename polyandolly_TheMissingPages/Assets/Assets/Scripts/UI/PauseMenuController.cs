@@ -204,7 +204,7 @@ namespace PolyAndOlly.UI
             _lastPausePromptMode = mode;
 
             footerHintText.text = mode == InputPromptMode.GamepadOnly
-                ? "<color=#FFE066>[☰ Start]</color> Lanjut   |   <color=#FFE066>[D-Pad / L-Stick]</color> Navigasi   |   <color=#FFE066>[A]</color> Pilih"
+                ? "<color=#FFE066>[Start]</color> Lanjut   |   <color=#FFE066>[D-Pad / L-Stick]</color> Navigasi   |   <color=#FFE066>[A]</color> Pilih"
                 : "<color=#FFE066>[Esc]</color> Lanjut   |   <color=#FFE066>[W / S / Panah]</color> Navigasi   |   <color=#FFE066>[Enter / Space]</color> Pilih";
         }
 

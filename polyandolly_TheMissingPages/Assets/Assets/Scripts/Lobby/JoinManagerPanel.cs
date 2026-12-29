@@ -132,7 +132,7 @@ namespace PolyAndOlly.Lobby
                         titleText.text = "CONTINUE - PILIH KARAKTER & KONTROL";
                         break;
                     case JoinManagerMode.Reassign:
-                        titleText.text = "PENGATURAN KONTROL (PAUSE)";
+                        titleText.text = "PENGATURAN KONTROL";
                         break;
                 }
             }
@@ -451,7 +451,7 @@ namespace PolyAndOlly.Lobby
                 }
                 else
                 {
-                    bottomStatusText.text = "<color=#FAF4E6>Geser perangkat ke kiri (Poly) atau kanan (Olly) — kedua karakter wajib terisi</color>";
+                    bottomStatusText.text = "<color=#FAF4E6>Geser perangkat ke kiri untuk Poly atau kanan untuk Olly</color>";
                 }
             }
         }

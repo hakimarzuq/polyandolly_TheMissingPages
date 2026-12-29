@@ -461,11 +461,16 @@ namespace Chapter5.SurfaceVolume
                     _state = Chapter5PhaseState.AnimatingShell;
                     if (paperGrid != null) paperGrid.SetLocked(true);
 
+                    string unit = GetAreaUnit();
+                    string okStatus = chalkboard != null && chalkboard.HasBlueprintAnswerBox
+                        ? $"{BuildFormulaStatusLine(lpStageIdx, acceptedDigits)}\nStatus: <color=#126B2C><b>Benar!</b></color>"
+                        : $"Benar!\n<b>{acceptedDigits} {unit}</b>";
                     chalkboard?.ShowBlueprintCorrect(
                         lpStageIdx,
                         acceptedDigits,
                         GetSurfaceAreaSolvedPraise(),
-                        $"Benar!\n<b>{acceptedDigits} {GetAreaUnit()}</b>");
+                        okStatus,
+                        unit);
                     OnPhaseStateChanged?.Invoke(this);
 
                     if (solidPlot != null) solidPlot.PlayShellBuildSequence(HandleShellBuildComplete);
@@ -484,11 +489,16 @@ namespace Chapter5.SurfaceVolume
                     _state = Chapter5PhaseState.AnimatingFill;
                     if (paperGrid != null) paperGrid.SetLocked(true);
 
+                    string unit = GetVolumeUnit();
+                    string okStatus = chalkboard != null && chalkboard.HasBlueprintAnswerBox
+                        ? $"{BuildFormulaStatusLine(vStageIdx, acceptedDigits)}\nStatus: <color=#126B2C><b>Benar!</b></color>"
+                        : $"Benar!\n<b>{acceptedDigits} {unit}</b>";
                     chalkboard?.ShowBlueprintCorrect(
                         vStageIdx,
                         acceptedDigits,
                         GetVolumeSolvedPraise(),
-                        $"Benar!\n<b>{acceptedDigits} {GetVolumeUnit()}</b>");
+                        okStatus,
+                        unit);
                     OnPhaseStateChanged?.Invoke(this);
 
                     if (solidPlot != null) solidPlot.PlayVolumeFillSequence(HandleVolumeFillComplete);
@@ -507,11 +517,16 @@ namespace Chapter5.SurfaceVolume
                     _state = Chapter5PhaseState.AnimatingBlades;
                     if (paperGrid != null) paperGrid.SetLocked(true);
 
+                    string unit = GetAreaUnit();
+                    string okStatus = chalkboard != null && chalkboard.HasBlueprintAnswerBox
+                        ? $"{BuildFormulaStatusLine(2, acceptedDigits)}\nStatus: <color=#126B2C><b>Benar!</b></color>"
+                        : $"Benar!\n<b>{acceptedDigits} {unit}</b>";
                     chalkboard?.ShowBlueprintCorrect(
                         2,
                         acceptedDigits,
                         GetBladeSolvedPraise(),
-                        $"Benar!\n<b>{acceptedDigits} {GetAreaUnit()}</b>");
+                        okStatus,
+                        unit);
                     OnPhaseStateChanged?.Invoke(this);
 
                     if (solidPlot != null) solidPlot.PlayWindmillBladesMountSequence(HandleBladeMountComplete);
@@ -529,11 +544,15 @@ namespace Chapter5.SurfaceVolume
             // Reset input, pindah ke preset lain, lalu perbarui patok dan papan tulis agar pemain menghitung preset baru.
             _typedInput = string.Empty;
             RollDifferentPreset();
+            string wrongStatus = chalkboard != null && chalkboard.HasBlueprintAnswerBox
+                ? $"{BuildFormulaStatusLine(stageIdx)}\nStatus: <color=#B81D24><b>Coba lagi!</b></color>"
+                : BuildFormulaStatusLine(stageIdx);
             chalkboard?.ShowBlueprintWrong(
                 stageIdx,
                 "...",
                 GetWrongFeedbackText(),
-                BuildFormulaStatusLine(stageIdx));
+                wrongStatus,
+                GetStageUnit(stageIdx));
             solidPlot?.PulsePlotError();
             OnPhaseStateChanged?.Invoke(this);
         }
@@ -652,7 +671,7 @@ namespace Chapter5.SurfaceVolume
             string formulaLine = BuildFormulaStatusLine(stageIdx);
             string hint = customHint ?? GetKeypadHintText();
 
-            chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, hint, formulaLine);
+            chalkboard.SetBlueprintPromptDisplay(stageIdx, header, _typedInput, hint, formulaLine, GetStageUnit(stageIdx));
         }
 
         /// <summary>
@@ -931,7 +950,8 @@ namespace Chapter5.SurfaceVolume
                         BuildFormulaStatusLine(0, string.Empty),
                         GetKeypadHintText(),
                         showCheckmark: false,
-                        showCrossmark: false);
+                        showCrossmark: false,
+                        unitText: GetStageUnit(0));
                     break;
 
                 case 2: // Tahap 2 Aktif
@@ -942,22 +962,27 @@ namespace Chapter5.SurfaceVolume
                         BuildFormulaStatusLine(1, string.Empty),
                         GetKeypadHintText(),
                         showCheckmark: false,
-                        showCrossmark: false);
+                        showCrossmark: false,
+                        unitText: GetStageUnit(1));
                     break;
 
                 case 3: // Jawaban Benar (✓) — tampilkan jawaban Tahap 1
                 {
                     int answerVal = IsVolumeFirstOrder ? expectedVolume : expectedSurfaceArea;
-                    string unit = IsVolumeFirstOrder ? GetVolumeUnit() : GetAreaUnit();
+                    string unit = GetStageUnit(0);
                     string praise = IsVolumeFirstOrder ? GetVolumeSolvedPraise() : GetSurfaceAreaSolvedPraise();
+                    string okTxt = chalkboard.HasBlueprintAnswerBox
+                        ? $"{BuildFormulaStatusLine(0, answerVal.ToString())}\nStatus: <color=#126B2C><b>Benar!</b></color>"
+                        : $"Benar!\n<b>{answerVal} {unit}</b>";
                     chalkboard.PreviewBlueprintMarkImmediate(
                         0,
                         BuildHeaderLine(0),
                         answerVal.ToString(),
-                        $"Benar!\n<b>{answerVal} {unit}</b>",
+                        okTxt,
                         praise,
                         showCheckmark: true,
-                        showCrossmark: false);
+                        showCrossmark: false,
+                        unitText: unit);
                     break;
                 }
 
@@ -969,7 +994,8 @@ namespace Chapter5.SurfaceVolume
                         BuildFormulaStatusLine(0, string.Empty),
                         GetWrongFeedbackText(),
                         showCheckmark: false,
-                        showCrossmark: true);
+                        showCrossmark: true,
+                        unitText: GetStageUnit(0));
                     break;
 
                 case 5: // Tahap 3 Aktif (khusus Fase 3 Kincir; Fase 1-2 fallback ke Tahap 2)
@@ -982,7 +1008,8 @@ namespace Chapter5.SurfaceVolume
                         BuildFormulaStatusLine(targetStage, string.Empty),
                         GetKeypadHintText(),
                         showCheckmark: false,
-                        showCrossmark: false);
+                        showCrossmark: false,
+                        unitText: GetStageUnit(targetStage));
                     break;
                 }
             }
@@ -1046,6 +1073,17 @@ namespace Chapter5.SurfaceVolume
             }
         }
 
+        private string GetStageUnit(int stageIdx)
+        {
+            if (IsVolumeFirstOrder)
+                return stageIdx == 0 ? GetVolumeUnit() : GetAreaUnit();
+            if (stageIdx == 1 && !HasBladeStep)
+                return GetVolumeUnit();
+            if (stageIdx == 1 && HasBladeStep)
+                return GetVolumeUnit();
+            return GetAreaUnit();
+        }
+
         private string BuildFormulaStatusLine(int stageIdx, string overrideInput = null)
         {
             string activeTyped = overrideInput != null ? overrideInput : _typedInput;
@@ -1059,6 +1097,12 @@ namespace Chapter5.SurfaceVolume
                 : BuildDefaultFormulaTemplate(stageIdx);
 
             return template
+                .Replace("{a}", dimA.ToString())
+                .Replace("{t1}", dimB.ToString())
+                .Replace("{b}", dimC.ToString())
+                .Replace("{t2}", dimH.ToString())
+                .Replace("{r}", dimA.ToString())
+                .Replace("{t}", dimH.ToString())
                 .Replace("{1}", bladeP.ToString())
                 .Replace("{2}", bladeL.ToString())
                 .Replace("{0}", typedDisp);
@@ -1066,25 +1110,46 @@ namespace Chapter5.SurfaceVolume
 
         private string BuildDefaultFormulaTemplate(int stageIdx)
         {
+            bool diketahuiOnly = chalkboard != null && chalkboard.HasBlueprintAnswerBox;
             switch (solidType)
             {
                 case Chapter5SolidType.Cube:
+                    if (diketahuiOnly)
+                        return stageIdx == 0
+                            ? $"Kubus:\ns = {dimA} m\nDitanya: Luas Permukaan"
+                            : $"Kubus:\ns = {dimA} m\nDitanya: Volume (V)";
                     return stageIdx == 0
                         ? "Kubus:\nLp = 6 × s²\nJawaban: {0} m²"
                         : "Kubus:\nV = s³\nJawaban: {0} m³";
 
                 case Chapter5SolidType.Cuboid:
+                    if (diketahuiOnly)
+                        return stageIdx == 0
+                            ? $"Balok:\np = {dimA} m\nl = {dimB} m\nt = {dimH} m\nDitanya: Luas Permukaan"
+                            : $"Balok:\np = {dimA} m\nl = {dimB} m\nt = {dimH} m\nDitanya: Volume (V)";
                     return stageIdx == 0
                         ? "Balok:\nLp = 2 × (p·l + p·t + l·t)\nJawaban: {0} m²"
                         : "Balok:\nV = p × l × t\nJawaban: {0} m³";
 
                 case Chapter5SolidType.TriangularPrism:
+                    if (diketahuiOnly)
+                        return stageIdx == 0
+                            ? $"Prisma Segitiga:\na = {dimA} m\nt1 = {dimB} m\nt2 = {dimH} m\nDitanya: Volume (V)"
+                            : $"Prisma Segitiga:\na = {dimA} m,  b = {dimC} m\nt1 = {dimB} m,  t2 = {dimH} m\nDitanya: Luas Permukaan";
                     return stageIdx == 0
                         ? "Prisma Segitiga:\nV = (½ × a × t1) × t2\nJawaban: {0} m³"
                         : "Prisma Segitiga:\nLp = (2 × La) + (Ka × t2)\nLa = ½ × a × t1\nKa = a + b + b\nJawaban: {0} m²";
 
                 case Chapter5SolidType.CylinderSilo:
                 default:
+                    if (diketahuiOnly)
+                    {
+                        if (stageIdx == 0)
+                            return $"Tabung:\nr = {dimA} m\nt = {dimH} m\nπ = 22/7\nDitanya: Luas Permukaan";
+                        if (stageIdx == 1)
+                            return $"Tabung:\nr = {dimA} m\nt = {dimH} m\nπ = 22/7\nDitanya: Volume (V)";
+                        return "Persegi Panjang:\np = {1} m\nl = {2} m\nDitanya: Luas (L)";
+                    }
                     if (stageIdx == 0)
                         return "Tabung:\nLp = 2 × π × r × (r + t)\nπ = 22/7\nJawaban: {0} m²";
                     if (stageIdx == 1)

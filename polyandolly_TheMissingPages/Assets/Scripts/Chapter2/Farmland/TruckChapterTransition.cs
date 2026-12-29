@@ -314,7 +314,8 @@ namespace Chapter2.Farmland
             _promptBadgeObj.transform.localPosition = new Vector3(0f, 2.2f, 0f);
 
             _promptBadgeText = _promptBadgeObj.AddComponent<TMPro.TextMeshPro>();
-            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/Fredoka SDF")
+                ?? Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
             if (fontAsset != null) _promptBadgeText.font = fontAsset;
 
             _promptBadgeText.text = "<color=#55FF88><b>NAIK KE BAK TRUK</b></color>\n<size=70%><color=#FFDD44>Menuju Chapter 3</color></size>";
@@ -423,13 +424,15 @@ namespace Chapter2.Farmland
 
             if (Application.CanStreamedLevelBeLoaded(targetScene))
             {
-                SceneManager.LoadScene(targetScene);
+                PolyAndOlly.UI.LoadingScreenController.LoadScene(targetScene, onlyChapters1To4: true, startOpaque: true);
+                _fadeAlpha = 0f;
             }
             else
             {
                 Debug.LogWarning($"[TruckTransition] Scene '{targetScene}' belum terdaftar di Build Settings!");
                 // Coba muat berdasarkan index jika nama gagal
-                SceneManager.LoadScene(3);
+                PolyAndOlly.UI.LoadingScreenController.LoadScene(3, startOpaque: true);
+                _fadeAlpha = 0f;
             }
         }
 

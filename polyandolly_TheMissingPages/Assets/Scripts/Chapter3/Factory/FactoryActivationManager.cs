@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using TMPro;
 using Chapter1.Common;
+using PolyAndOlly.Core;
 using PolyAndOlly.Player;
 
 namespace Chapter3.Factory
@@ -234,8 +235,8 @@ namespace Chapter3.Factory
             else if (allowSoloAutoAssist && (player1OnButton || player2OnButton))
             {
                 // Cek jika hanya 1 controller/pemain di scene
-                BasePlayerController[] players = Object.FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-                if (players.Length <= 1)
+                var players = RuntimeEntityRegistry.GetPlayers();
+                if (players.Count <= 1)
                 {
                     ActivateFactory();
                 }

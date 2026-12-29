@@ -85,7 +85,8 @@ namespace Chapter2.Catapult
             _worldPromptObj.transform.localPosition = promptOffset;
 
             var tmp = _worldPromptObj.AddComponent<TMPro.TextMeshPro>();
-            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            var fontAsset = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/Fredoka SDF")
+                ?? Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
             if (fontAsset != null) tmp.font = fontAsset;
 
             tmp.text = "OLLY: [F] / [RB]\nPASANG PELURU";

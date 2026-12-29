@@ -128,7 +128,7 @@ namespace Chapter1.Common
                 return;
             }
 
-            // Co-op Mode: catat kedatangan pemain secara asinkron (independen) tanpa UI
+            // Co-op Mode: catat kedatangan pemain & sinkronkan titik respawn tim ke checkpoint terdepan jika satu pemain sudah sampai
             if (isPoly && !_hasPolyReached)
             {
                 _hasPolyReached = true;
@@ -144,6 +144,8 @@ namespace Chapter1.Common
                 if (!_hasPolyReached) _hasPolyReached = true;
                 else _hasOllyReached = true;
             }
+
+            PlayerRespawnSystem.SetHighestReachedCheckpoint(this);
 
             if (_hasPolyReached && _hasOllyReached)
             {
@@ -189,23 +191,7 @@ namespace Chapter1.Common
         /// </summary>
         public void HandlePlayerRespawned(GameObject playerObj)
         {
-            if (IsActive || playerObj == null) return;
-
-            var bpc = playerObj.GetComponent<BasePlayerController>() ?? playerObj.GetComponentInParent<BasePlayerController>();
-            string pName = bpc != null ? bpc.gameObject.name : playerObj.name;
-            bool isPoly = (bpc != null && bpc.Type == PlayerType.Poly) || pName.Contains("Poly");
-            bool isOlly = (bpc != null && bpc.Type == PlayerType.Olly) || pName.Contains("Olly");
-
-            if (isPoly && _hasPolyReached && !_hasOllyReached)
-            {
-                _hasPolyReached = false;
-                Debug.Log($"[SimpleCheckpoint] Poly respawn di checkpoint lama sebelum Checkpoint #{checkpointIndex} sah. Status Poly di-reset (0/2).");
-            }
-            else if (isOlly && _hasOllyReached && !_hasPolyReached)
-            {
-                _hasOllyReached = false;
-                Debug.Log($"[SimpleCheckpoint] Olly respawn di checkpoint lama sebelum Checkpoint #{checkpointIndex} sah. Status Olly di-reset (0/2).");
-            }
+            // Keep ahead checkpoint active for lagging teammate so they catch up cleanly on respawn.
         }
 
         /// <summary>

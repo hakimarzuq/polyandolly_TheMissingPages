@@ -1,3 +1,4 @@
+using PolyAndOlly.Core;
 using PolyAndOlly.Player;
 using UnityEngine;
 
@@ -99,9 +100,6 @@ namespace Chapter4.SkyAdventure
 
         private void FixedUpdate()
         {
-            if (_players == null || _players.Length == 0)
-                _players = FindObjectsByType<BasePlayerController>(FindObjectsInactive.Exclude);
-
             _entryPressed = IsAnyPlayerOnPad(padEntry);
             _exitPressed = IsAnyPlayerOnPad(padExit);
             bool anyPressed = _entryPressed || _exitPressed;
@@ -149,12 +147,13 @@ namespace Chapter4.SkyAdventure
 
         private bool IsAnyPlayerOnPad(Transform pad)
         {
-            if (pad == null || _players == null) return false;
+            if (pad == null) return false;
+            var players = RuntimeEntityRegistry.GetPlayers();
             Vector3 padPos = pad.position;
             float rSq = padDetectRadius * padDetectRadius;
-            for (int i = 0; i < _players.Length; i++)
+            for (int i = 0; i < players.Count; i++)
             {
-                var p = _players[i];
+                var p = players[i];
                 if (p == null || !p.gameObject.activeInHierarchy) continue;
                 Vector3 pos = p.transform.position;
                 float dx = pos.x - padPos.x;

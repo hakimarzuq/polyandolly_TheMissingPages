@@ -147,6 +147,15 @@ namespace Chapter1.StudyMonument
         public static void ClearJournal()
         {
             _unlockedIds.Clear();
+            if (SaveService.HasSave())
+            {
+                var save = SaveService.Load();
+                if (save != null)
+                {
+                    save.unlockedJournalIds = new List<string>();
+                    SaveService.SaveCurrentSaveData(save);
+                }
+            }
             Debug.Log("<color=yellow>[StudyJournalManager]</color> Seluruh materi jurnal telah di-reset (New Game).");
             OnJournalUpdated?.Invoke();
         }

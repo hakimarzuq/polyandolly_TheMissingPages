@@ -309,6 +309,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 7933405873251889256}
   hazardTrigger: {fileID: 3145478839206657643}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -958,6 +959,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 306910669509570653}
   hazardTrigger: {fileID: 937207794341879640}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -1186,8 +1188,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>F</b> <size=75%>Naik Kapsul</size>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1594,6 +1596,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 7643368435021845791}
   hazardTrigger: {fileID: 281587355311613694}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -2697,6 +2700,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 8793184684635057516}
   hazardTrigger: {fileID: 4929698693634751581}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -3079,6 +3083,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 1174496246522352647}
   hazardTrigger: {fileID: 7556957449063029897}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -3656,6 +3661,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 2679675668654554802}
   hazardTrigger: {fileID: 1020830841014149031}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -4290,6 +4296,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 6493522523519260817}
   hazardTrigger: {fileID: 5539465916419732515}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -4593,7 +4600,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4639,8 +4646,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>KERUCUT</b>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -5040,6 +5047,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 2689040792543226517}
   hazardTrigger: {fileID: 8261783259693873447}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -5282,7 +5290,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5328,8 +5336,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>KUBUS</b>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -6505,6 +6513,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 734851974341690036}
   hazardTrigger: {fileID: 5219105761813338402}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -7118,7 +7127,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -7164,8 +7173,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>TABUNG</b>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -7299,7 +7308,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -7345,8 +7354,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>BALOK</b>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -7595,7 +7604,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -7643,8 +7652,8 @@ MonoBehaviour:
 
     SEGITIGA</b>'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -7825,6 +7834,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 2781982405237562986}
   hazardTrigger: {fileID: 6360521490927794717}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -9797,6 +9807,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 3061799235027803234}
   hazardTrigger: {fileID: 7670344301125411756}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -10957,6 +10968,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 4135325086811524334}
   hazardTrigger: {fileID: 8420877899157817800}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -11171,6 +11183,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 6737339305078028828}
   hazardTrigger: {fileID: 35870397279194853}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -11789,6 +11802,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 6606820396140133496}
   hazardTrigger: {fileID: 4542503254886576188}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -11983,8 +11997,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>F</b> <size=75%>Naik Kapsul</size>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -12854,6 +12868,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 1729479546120610552}
   hazardTrigger: {fileID: 8154688471723070767}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -13255,6 +13270,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 3437085261837704468}
   hazardTrigger: {fileID: 7051936762391023754}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -13752,6 +13768,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 7312221249484945518}
   hazardTrigger: {fileID: 3111941463326442352}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -14223,6 +14240,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 5427503720574561337}
   hazardTrigger: {fileID: 1808252569656766750}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -14539,6 +14557,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 4100090456819885197}
   hazardTrigger: {fileID: 1989861195830245172}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -14768,6 +14787,7 @@ MonoBehaviour:
   gateRows: []
   allowedButtonShapes: 
   distractorShapes: 
+  shapeVisualCatalog: []
   currentPhase: 0
 --- !u!1 &7247135316075658267
 GameObject:
@@ -15066,6 +15086,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 7303642573508494661}
   hazardTrigger: {fileID: 6612752033622182284}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -16110,7 +16131,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -16156,8 +16177,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>BOLA</b>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -17203,6 +17224,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 9135158634899841432}
   hazardTrigger: {fileID: 2747417210157658932}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -17418,6 +17440,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 6667482604510572691}
   hazardTrigger: {fileID: 8173962391118428342}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -18086,6 +18109,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 5241062533319941029}
   hazardTrigger: {fileID: 6466547268567845984}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}
@@ -18290,6 +18314,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 5389333557730651737}
   hazardTrigger: {fileID: 7803233276099680780}
   gatePanel: {fileID: 0}
+  useTopHingeDoor: 0
   openAngle: 90
   rotateSpeed: 6
   barrierRenderer: {fileID: 0}

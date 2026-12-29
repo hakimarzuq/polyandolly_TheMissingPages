@@ -407,34 +407,31 @@ namespace PolyAndOlly.Cameras
             // 3. Target Pivot Point (head/chest level or elevated vehicle pivot)
             Vector3 pivotPos = target.position + (Vector3.up * targetLookHeight);
 
-            // 4. Obstacle Avoidance (SphereCast anti-clip)
+            // 4. Obstacle Avoidance (SphereCastAll anti-clip + center raycast)
             float targetDist = targetBaseDistance;
             if (enableObstacleAvoidance)
             {
                 Vector3 rayDir = orbitRotation * -Vector3.forward;
-                if (Physics.SphereCast(pivotPos, collisionRadius, rayDir, out RaycastHit hit, targetBaseDistance, obstacleLayers, QueryTriggerInteraction.Ignore))
-                {
-                    bool isSelf = hit.transform == target || hit.transform.IsChildOf(target);
-                    // Abaikan benturan dengan bodi kendaraan yang sedang dinaiki agar kamera tidak terdorong maju
-                    bool isVehicle = isMounted && (hit.collider.GetComponentInParent<Chapter2.Catapult.CatapultController>() != null 
-                        || hit.collider.GetComponentInParent<Chapter2.PigRide.PigMountController>() != null
-                        || (target.parent != null && (hit.transform == target.parent || hit.transform.IsChildOf(target.root))));
-
-                    if (!isSelf && !isVehicle)
-                    {
-                        targetDist = Mathf.Clamp(hit.distance - 0.15f, minCameraDistance, targetBaseDistance);
-                    }
-                }
+                targetDist = ResolveSafeCameraDistance(pivotPos, rayDir, targetBaseDistance, isMounted);
             }
 
-            // Transisi jarak kamera mulus (smooth zoom out ke 12m saat naik, zoom in ke 6.5m saat turun)
-            float zoomLerpSpeed = isMounted ? vehicleZoomSpeed : 8.0f;
+            // Transisi jarak kamera mulus — pull in cepat saat terhalang dinding agar kamera tidak nembus objek
+            float zoomLerpSpeed = targetDist < currentDistance
+                ? 24.0f
+                : (isMounted ? vehicleZoomSpeed : 8.0f);
             currentDistance = Mathf.Lerp(currentDistance, targetDist, Time.deltaTime * zoomLerpSpeed);
 
             // 5. Calculate Desired Camera Position & Smoothly Follow
             Vector3 desiredPosition = pivotPos - (orbitRotation * Vector3.forward * currentDistance);
+            if (enableObstacleAvoidance && targetDist < targetBaseDistance)
+            {
+                float maxAllowedDist = targetDist + 0.05f;
+                Vector3 offsetFromPivot = desiredPosition - pivotPos;
+                if (offsetFromPivot.magnitude > maxAllowedDist)
+                    desiredPosition = pivotPos + offsetFromPivot.normalized * maxAllowedDist;
+            }
 
-            transform.position = Vector3.Lerp(transform.position, desiredPosition, Time.deltaTime * smoothSpeed);
+            transform.position = Vector3.Lerp(transform.position, desiredPosition, Time.deltaTime * (targetDist < currentDistance ? 24.0f : smoothSpeed));
             transform.rotation = Quaternion.Slerp(transform.rotation, orbitRotation, Time.deltaTime * rotationSmoothSpeed);
         }
 
@@ -536,6 +533,18 @@ namespace PolyAndOlly.Cameras
                 desiredPosition = target.position + staticOffset;
             }
 
+            if (enableObstacleAvoidance)
+            {
+                Vector3 pivotPos = target.position + (Vector3.up * lookAtHeightOffset);
+                Vector3 toCam = desiredPosition - pivotPos;
+                float fullDist = toCam.magnitude;
+                if (fullDist > 0.1f)
+                {
+                    float safeDist = ResolveSafeCameraDistance(pivotPos, toCam / fullDist, fullDist, false);
+                    desiredPosition = pivotPos + (toCam / fullDist) * safeDist;
+                }
+            }
+
             transform.position = Vector3.Lerp(transform.position, desiredPosition, Time.deltaTime * smoothSpeed);
 
             Vector3 lookTarget = target.position + (Vector3.up * lookAtHeightOffset);
@@ -548,6 +557,49 @@ namespace PolyAndOlly.Cameras
                 Quaternion targetRotation = Quaternion.LookRotation(directionToTarget, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * smoothSpeed);
             }
+        }
+
+        private float ResolveSafeCameraDistance(Vector3 pivotPos, Vector3 rayDir, float maxDistance, bool isMounted)
+        {
+            float safeDist = maxDistance;
+            float radius = Mathf.Max(0.28f, collisionRadius);
+            int mask = obstacleLayers.value & ~(1 << 2);
+
+            RaycastHit[] hits = Physics.SphereCastAll(pivotPos, radius, rayDir, maxDistance, mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (IsIgnoredCameraCollider(hits[i].collider, isMounted)) continue;
+                if (hits[i].distance < safeDist)
+                    safeDist = hits[i].distance;
+            }
+
+            if (Physics.Raycast(pivotPos, rayDir, out RaycastHit centerHit, maxDistance, mask, QueryTriggerInteraction.Ignore)
+                && !IsIgnoredCameraCollider(centerHit.collider, isMounted))
+            {
+                if (centerHit.distance < safeDist)
+                    safeDist = Mathf.Min(safeDist, centerHit.distance);
+            }
+
+            if (safeDist < maxDistance)
+            {
+                return Mathf.Clamp(safeDist - 0.25f, Mathf.Min(minCameraDistance, safeDist * 0.85f), maxDistance);
+            }
+            return maxDistance;
+        }
+
+        private bool IsIgnoredCameraCollider(Collider col, bool isMounted)
+        {
+            if (col == null) return true;
+            if (target != null && (col.transform == target || col.transform.IsChildOf(target))) return true;
+            if (col.GetComponentInParent<BasePlayerController>() != null) return true;
+            if (isMounted)
+            {
+                if (col.GetComponentInParent<Chapter2.Catapult.CatapultController>() != null) return true;
+                if (col.GetComponentInParent<Chapter2.PigRide.PigMountController>() != null) return true;
+                if (col.GetComponentInParent<Chapter4.Catapult.CatapultPhaseController>() != null) return true;
+                if (target != null && target.parent != null && (col.transform == target.parent || col.transform.IsChildOf(target.root))) return true;
+            }
+            return false;
         }
 
         /// <summary>

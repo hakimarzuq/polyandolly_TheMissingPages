@@ -217,8 +217,10 @@ namespace PolyAndOlly.Player
             // Mengecil dengan tombol X (Gamepad) / C (Keyboard Profile 1)
             if (PlayerActionMapping.IsSizeShrinkPressed(src, pad))
             {
-                // Isolasi kontrol: saat di dekat Mr. Kalkulator, platform lipat jaring, atau kapsul katapel siap naik, tombol X dipakai khusus untuk interaksi
+                // Isolasi kontrol: saat di dekat Mr. Kalkulator, potongan kertas portal / ajaib, platform lipat jaring, atau kapsul katapel siap naik, tombol X dipakai khusus untuk interaksi
                 if (PolyAndOlly.UI.TutorialNpc.IsAnyNpcClaimingInteract(this) ||
+                    PolyAndOlly.ChapterFlow.ChapterPaperFragmentPickup.IsAnyFragmentClaimingInteract(this) ||
+                    Chapter5.Ending.TheMissingPagesItem.IsAnyItemClaimingInteract(this) ||
                     (Chapter3.NetBuild.NetBuildMinigame.Instance != null &&
                      Chapter3.NetBuild.NetBuildMinigame.Instance.IsPlayerClaimingInteract(this)) ||
                     Chapter4.Catapult.CatapultPhaseController.IsPlayerClaimingInteract(this))

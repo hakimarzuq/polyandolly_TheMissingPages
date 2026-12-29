@@ -270,6 +270,8 @@ MonoBehaviour:
   windParticles: {fileID: 7593254039550164347}
   windStripeRenderer: {fileID: 5051068182118750145}
   statusText: {fileID: 0}
+  useWindSpellSheet: 0
+  customWindSpellMaterial: {fileID: 0}
   sideFanRotors:
   - {fileID: 922113149083979739}
   - {fileID: 3722619060315644647}
@@ -2519,7 +2521,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 2100000, guid: 95944e294269c40438a6a09a51e24a6b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

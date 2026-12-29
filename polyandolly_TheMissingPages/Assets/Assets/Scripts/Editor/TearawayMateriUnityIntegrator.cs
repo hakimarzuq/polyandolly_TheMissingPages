@@ -186,7 +186,8 @@ namespace PolyAndOlly.EditorTools
                     ? mpGo.transform
                     : (root.transform.childCount > 0 ? root.transform.GetChild(0) : root.transform);
 
-                var font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+                var font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/Fredoka SDF.asset")
+                    ?? AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
 
                 if (so.FindProperty("prevShapeButton").objectReferenceValue == null)
                 {
@@ -603,8 +604,8 @@ namespace PolyAndOlly.EditorTools
             {
                 var list = new List<Sprite>
                 {
-                    LoadSpread("Ch5/Ch5_03_Volume_PrismaSegitiga.png", ref missing),
-                    LoadSpread("Ch5/Ch5_04_LuasPermukaan_PrismaSegitiga.png", ref missing),
+                    LoadSpread("Ch4/Ch4_10_Volume_PrismaSegitiga.png", ref missing),
+                    LoadSpread("Ch4/Ch4_11_LuasPermukaan_PrismaSegitiga.png", ref missing),
                 };
                 AssignStudyMaterialSerialized(npc, "studyMaterial", "Ch4_Materi_Fase2", "MATERI FASE 2: VOLUME & LUAS PERMUKAAN PRISMA SEGITIGA", list, true, true, 1);
                 return list.Count;

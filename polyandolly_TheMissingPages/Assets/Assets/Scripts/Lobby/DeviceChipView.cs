@@ -268,7 +268,7 @@ namespace PolyAndOlly.Lobby
             {
                 if (!inCharacterSlot)
                 {
-                    statusBadgeText.text = "<color=#6D4E35>GESER KIRI (POLY) / KANAN (OLLY)</color>";
+                    statusBadgeText.text = "<color=#6D4E35>GESER KIRI KE POLY / KANAN KE OLLY</color>";
                 }
                 else if (isReady)
                 {
@@ -276,8 +276,7 @@ namespace PolyAndOlly.Lobby
                 }
                 else
                 {
-                    string prompt = GetDynamicReadyPrompt(ChipData);
-                    statusBadgeText.text = $"<color=#6B3800><b>{prompt}</b></color>";
+                    statusBadgeText.text = string.Empty;
                 }
             }
 
@@ -349,11 +348,11 @@ namespace PolyAndOlly.Lobby
                     switch (chip.SourceType)
                     {
                         case InputSourceType.GamepadDevice:
-                            return "<color=#241912><b>[A]</b> Siap  |  <color=#A62424><b>[B]</b></color> Batal / Geser</color>";
+                            return "<color=#241912><b>[A]</b> Siap  |  <color=#A62424><b>[B]</b></color> Geser</color>";
                         case InputSourceType.KeyboardProfile1:
-                            return "<color=#241912><b>[Space]</b> Siap  |  <color=#A62424><b>[Q]</b></color> Batal / Geser</color>";
+                            return "<color=#241912><b>[Space]</b> Siap  |  <color=#A62424><b>[Q]</b></color> Geser</color>";
                         case InputSourceType.KeyboardProfile2:
-                            return "<color=#241912><b>[Enter]</b> Siap  |  <color=#A62424><b>[Backspace]</b></color> Batal / Geser</color>";
+                            return "<color=#241912><b>[Enter]</b> Siap  |  <color=#A62424><b>[Backspace]</b></color> Geser</color>";
                     }
                 }
             }

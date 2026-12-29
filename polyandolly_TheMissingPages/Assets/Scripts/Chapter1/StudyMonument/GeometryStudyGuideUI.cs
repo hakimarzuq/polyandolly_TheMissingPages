@@ -197,7 +197,7 @@ namespace Chapter1.StudyMonument
                 UpdateControlHints();
             }
 
-            // 2. Input Tutup UI (cek semua gamepad B/Circle + Escape keyboard)
+            // 2. Input Tutup UI (cek semua gamepad B/Circle + Q keyboard)
             if (Time.unscaledTime - _openTimestamp >= 0.35f)
             {
                 bool closeFromGamepad = false;
@@ -211,7 +211,7 @@ namespace Chapter1.StudyMonument
                         break;
                     }
                 }
-                bool closeFromKeyboard = kb != null && kb.escapeKey.wasPressedThisFrame;
+                bool closeFromKeyboard = kb != null && kb.qKey.wasPressedThisFrame;
                 if (closeFromKeyboard)
                 {
                     PolyAndOlly.UI.ActiveInputDeviceTracker.ReportInputSource(
@@ -324,7 +324,8 @@ namespace Chapter1.StudyMonument
             System.Action onClosedCallback,
             PolyAndOlly.Lobby.InputSourceType? initialSource = null,
             Gamepad initialPad = null,
-            System.Action onBackToDialog = null)
+            System.Action onBackToDialog = null,
+            int initialPageIndex = 0)
         {
             if (initialSource.HasValue)
             {
@@ -334,7 +335,9 @@ namespace Chapter1.StudyMonument
             _onClosedCallback = onClosedCallback;
             _onBackToDialogCallback = onBackToDialog;
             _phaseForcedTab = Mathf.Clamp(phaseIndex, 0, 3);
-            _currentPageIndex = 0;
+            _currentPageIndex = (config != null && config.jumlahHalaman > 0)
+                ? Mathf.Clamp(initialPageIndex, 0, config.jumlahHalaman - 1)
+                : 0;
             _openTimestamp = Time.unscaledTime;
             PolyAndOlly.Lobby.PlayerActionMapping.NotifyUIInteractionConsumed(0.20f);
 
@@ -978,7 +981,7 @@ namespace Chapter1.StudyMonument
                 {
                     _footerActions.Add(new TearawayBookChromeHelper.BookFooterActionSpec(nextKey, "Kanan", PolyAndOlly.UI.PromptColorVariant.Cobalt, NextPage));
                 }
-                _footerActions.Add(new TearawayBookChromeHelper.BookFooterActionSpec(isGamepadActive ? "B" : "Esc", "Tutup", PolyAndOlly.UI.PromptColorVariant.Crimson, Close));
+                _footerActions.Add(new TearawayBookChromeHelper.BookFooterActionSpec(isGamepadActive ? "B" : "Q", "Tutup", PolyAndOlly.UI.PromptColorVariant.Crimson, Close));
 
                 TearawayBookChromeHelper.EnsureBookKeyCapFooter(
                     mainPanel.transform,
@@ -998,18 +1001,18 @@ namespace Chapter1.StudyMonument
                     }
                     else if (_activeSource == PolyAndOlly.Lobby.InputSourceType.KeyboardProfile2)
                     {
-                        footerHintText.text = "[Panah Kiri / Kanan]: Ganti Bentuk   |   [Q / E]: Ganti Kategori   |   (Esc) Tutup";
+                        footerHintText.text = "[Panah Kiri / Kanan]: Ganti Bentuk   |   [Q]: Tutup";
                     }
                     else
                     {
-                        footerHintText.text = "[A / D]: Ganti Bentuk   |   [Q / E]: Ganti Kategori   |   (Esc) Tutup";
+                        footerHintText.text = "[A / D]: Ganti Bentuk   |   [Q]: Tutup";
                     }
                 }
             }
 
             if (closeButtonLabel != null && closeButtonLabel.gameObject.activeSelf)
             {
-                closeButtonLabel.text = isGamepadActive ? "<b>(B) Tutup</b>" : "<b>(Esc) Tutup</b>";
+                closeButtonLabel.text = isGamepadActive ? "<b>[B] Tutup</b>" : "<b>[Q] Tutup</b>";
             }
         }
     }

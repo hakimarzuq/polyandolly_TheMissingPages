@@ -26,6 +26,7 @@ namespace Chapter4.AreaPerimeter
         [SerializeField] private Material blueprintStage2Material;
         [SerializeField] private Material blueprintStage3Material;
         [SerializeField] private TextMeshPro blueprintAnswerText;
+        [SerializeField] private TextMeshPro blueprintAnswerUnitText;
 
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
@@ -36,6 +37,7 @@ namespace Chapter4.AreaPerimeter
         private static readonly Color InkWrongColor = new Color(0.72f, 0.11f, 0.14f, 1f);
 
         public bool HasBlueprintMode => blueprintQuadRenderer != null;
+        public bool HasBlueprintAnswerBox => blueprintAnswerText != null;
         public string CurrentHeaderText => headerText != null ? headerText.text : string.Empty;
         public string CurrentFormulaText => formulaText != null ? formulaText.text : string.Empty;
         public string CurrentFeedbackText => feedbackText != null ? feedbackText.text : string.Empty;
@@ -69,6 +71,11 @@ namespace Chapter4.AreaPerimeter
             blueprintStage2Material = stage2Mat;
             if (stage3Mat != null) blueprintStage3Material = stage3Mat;
             blueprintAnswerText = answerText;
+        }
+
+        public void ConfigureBlueprintUnitText(TextMeshPro unitText)
+        {
+            blueprintAnswerUnitText = unitText;
         }
 
         public void SetBlueprintMaterials(Material stage1Mat, Material stage2Mat)
@@ -119,6 +126,7 @@ namespace Chapter4.AreaPerimeter
                 feedbackText.alignment = TextAlignmentOptions.TopLeft;
             }
             if (blueprintAnswerText != null) blueprintAnswerText.sortingOrder = 10;
+            if (blueprintAnswerUnitText != null) blueprintAnswerUnitText.sortingOrder = 10;
         }
 
         public void SetLockedDisplay(string phaseTitle, string npcName)
@@ -128,6 +136,18 @@ namespace Chapter4.AreaPerimeter
             if (headerText != null) headerText.text = phaseTitle;
             if (formulaText != null) formulaText.text = "TERKUNCI";
             if (feedbackText != null) feedbackText.text = "Bicara dengan paman terlebih dulu!";
+        }
+
+        private void UpdateAnswerUnitDisplay(string unitText, Color color, bool visible)
+        {
+            if (blueprintAnswerUnitText == null) return;
+            bool show = visible && !string.IsNullOrEmpty(unitText);
+            blueprintAnswerUnitText.gameObject.SetActive(show);
+            if (show)
+            {
+                blueprintAnswerUnitText.text = unitText;
+                blueprintAnswerUnitText.color = color;
+            }
         }
 
         public void SetBlueprintLockedDisplay(string phaseTitle, string npcName)
@@ -141,6 +161,7 @@ namespace Chapter4.AreaPerimeter
                 blueprintAnswerText.text = "?";
                 blueprintAnswerText.color = InkNavyColor;
             }
+            UpdateAnswerUnitDisplay(null, InkNavyColor, false);
             if (feedbackText != null) feedbackText.text = "Bicara dengan paman terlebih dulu!";
         }
 
@@ -150,10 +171,11 @@ namespace Chapter4.AreaPerimeter
             SetBlueprintActive(false, 0);
             if (headerText != null) headerText.text = headerTitle;
             if (formulaText != null) formulaText.text = "Terkunci";
+            UpdateAnswerUnitDisplay(null, InkNavyColor, false);
             if (feedbackText != null) feedbackText.text = feedbackMessage;
         }
 
-        public void SetBlueprintPromptDisplay(int stageIndex, string headerTitle, string typedDigits, string hintLine, string statusFormula = null)
+        public void SetBlueprintPromptDisplay(int stageIndex, string headerTitle, string typedDigits, string hintLine, string statusFormula = null, string unitText = null)
         {
             HideMarks();
             SetBlueprintActive(true, stageIndex);
@@ -164,10 +186,11 @@ namespace Chapter4.AreaPerimeter
                 blueprintAnswerText.text = string.IsNullOrEmpty(typedDigits) ? "..." : typedDigits;
                 blueprintAnswerText.color = InkNavyColor;
             }
+            UpdateAnswerUnitDisplay(unitText, InkNavyColor, true);
             if (feedbackText != null) feedbackText.text = hintLine;
         }
 
-        public void ShowBlueprintCorrect(int stageIndex, string finalDigits, string praiseLine, string statusFormula = null)
+        public void ShowBlueprintCorrect(int stageIndex, string finalDigits, string praiseLine, string statusFormula = null, string unitText = null)
         {
             SetBlueprintActive(true, stageIndex);
             if (blueprintAnswerText != null)
@@ -175,10 +198,11 @@ namespace Chapter4.AreaPerimeter
                 blueprintAnswerText.text = finalDigits;
                 blueprintAnswerText.color = InkCorrectColor;
             }
+            UpdateAnswerUnitDisplay(unitText, InkCorrectColor, true);
             ShowCorrect(statusFormula ?? string.Empty, praiseLine);
         }
 
-        public void ShowBlueprintWrong(int stageIndex, string attemptedDigits, string correctionHint, string statusFormula = null)
+        public void ShowBlueprintWrong(int stageIndex, string attemptedDigits, string correctionHint, string statusFormula = null, string unitText = null)
         {
             SetBlueprintActive(true, stageIndex);
             if (blueprintAnswerText != null)
@@ -186,6 +210,7 @@ namespace Chapter4.AreaPerimeter
                 blueprintAnswerText.text = string.IsNullOrEmpty(attemptedDigits) ? "?" : attemptedDigits;
                 blueprintAnswerText.color = InkWrongColor;
             }
+            UpdateAnswerUnitDisplay(unitText, InkWrongColor, true);
             ShowWrong(statusFormula ?? string.Empty, correctionHint);
         }
 
@@ -211,6 +236,10 @@ namespace Chapter4.AreaPerimeter
             {
                 blueprintAnswerText.gameObject.SetActive(active);
             }
+            if (blueprintAnswerUnitText != null && !active)
+            {
+                blueprintAnswerUnitText.gameObject.SetActive(false);
+            }
         }
 
         public void SetPromptDisplay(string phaseTitle, string formulaLine, string hintLine)
@@ -228,20 +257,23 @@ namespace Chapter4.AreaPerimeter
             string statusFormula,
             string feedbackLine,
             bool showCheckmark,
-            bool showCrossmark)
+            bool showCrossmark,
+            string unitText = null)
         {
             HideMarks();
             SetBlueprintActive(true, stageIndex);
             if (headerText != null) headerText.text = headerTitle ?? string.Empty;
             if (formulaText != null) formulaText.text = statusFormula ?? string.Empty;
             if (feedbackText != null) feedbackText.text = feedbackLine ?? string.Empty;
+            Color inkCol = showCheckmark
+                ? InkCorrectColor
+                : (showCrossmark ? InkWrongColor : InkNavyColor);
             if (blueprintAnswerText != null)
             {
                 blueprintAnswerText.text = string.IsNullOrEmpty(digits) ? "..." : digits;
-                blueprintAnswerText.color = showCheckmark
-                    ? InkCorrectColor
-                    : (showCrossmark ? InkWrongColor : InkNavyColor);
+                blueprintAnswerText.color = inkCol;
             }
+            UpdateAnswerUnitDisplay(unitText, inkCol, true);
             if (checkMarkRoot != null)
             {
                 checkMarkRoot.localScale = Vector3.one;

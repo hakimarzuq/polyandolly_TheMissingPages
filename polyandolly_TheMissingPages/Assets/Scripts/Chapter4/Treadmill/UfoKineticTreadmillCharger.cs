@@ -187,7 +187,7 @@ namespace Chapter4.Treadmill
 
             if (Application.CanStreamedLevelBeLoaded(targetSceneName))
             {
-                SceneManager.LoadScene(resolvedScene);
+                PolyAndOlly.UI.LoadingScreenController.LoadScene(resolvedScene);
             }
             else
             {

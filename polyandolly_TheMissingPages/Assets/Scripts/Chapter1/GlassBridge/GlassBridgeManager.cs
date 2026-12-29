@@ -208,7 +208,8 @@ namespace Chapter1.GlassBridge
                     {
                         victoryPortal.SetActive(true);
                         var gate = victoryPortal.GetComponent<PolyAndOlly.ChapterFlow.ChapterPortalGate>();
-                        if (gate != null) gate.ActivatePortal();
+                        bool hasPaperFragment = FindFirstObjectByType<PolyAndOlly.ChapterFlow.ChapterPaperFragmentPickup>(FindObjectsInactive.Include) != null;
+                        if (gate != null && !hasPaperFragment) gate.ActivatePortal();
                     }
                 });
             }
@@ -222,7 +223,8 @@ namespace Chapter1.GlassBridge
                 {
                     victoryPortal.SetActive(true);
                     var gate = victoryPortal.GetComponent<PolyAndOlly.ChapterFlow.ChapterPortalGate>();
-                    if (gate != null) gate.ActivatePortal();
+                    bool hasPaperFragment = FindFirstObjectByType<PolyAndOlly.ChapterFlow.ChapterPaperFragmentPickup>(FindObjectsInactive.Include) != null;
+                    if (gate != null && !hasPaperFragment) gate.ActivatePortal();
                 }
             }
         }

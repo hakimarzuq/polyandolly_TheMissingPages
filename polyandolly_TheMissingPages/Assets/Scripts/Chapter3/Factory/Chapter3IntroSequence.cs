@@ -110,6 +110,7 @@ namespace Chapter3.Factory
         private BasePlayerController _olly;
         private Coroutine _cutsceneCoroutine;
         private Vector3 _doorInitialLocalPos;
+        private GameObject _cachedSeparatorLine;
 
         private void Awake()
         {
@@ -179,14 +180,15 @@ namespace Chapter3.Factory
                 if (splitScreenUI != null && splitScreenUI.activeSelf) splitScreenUI.SetActive(false);
                 if (cutsceneCamera != null && !cutsceneCamera.gameObject.activeSelf) cutsceneCamera.gameObject.SetActive(true);
 
-                // Garansi absolut: Jangan biarkan ada SeparatorLine yang aktif selama intro berlangsung
-                var allImgs = Object.FindObjectsByType<UnityEngine.UI.Image>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-                foreach (var img in allImgs)
+                // Garansi absolut: Jangan biarkan ada SeparatorLine yang aktif selama intro berlangsung (cached check)
+                if (_cachedSeparatorLine == null && Time.frameCount % 15 == 1)
                 {
-                    if (img != null && img.name == "SeparatorLine" && img.gameObject.activeSelf)
-                    {
-                        img.gameObject.SetActive(false);
-                    }
+                    var sepObj = GameObject.Find("SeparatorLine");
+                    if (sepObj != null) _cachedSeparatorLine = sepObj;
+                }
+                if (_cachedSeparatorLine != null && _cachedSeparatorLine.activeSelf)
+                {
+                    _cachedSeparatorLine.SetActive(false);
                 }
             }
 

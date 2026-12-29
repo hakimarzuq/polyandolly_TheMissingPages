@@ -470,12 +470,12 @@ namespace PolyAndOlly.Lobby
                 case InputSourceType.KeyboardProfile2:
                     prevKey = "<";
                     nextKey = ">";
-                    closeKey = "Esc";
+                    closeKey = "Q";
                     break;
                 default:
                     prevKey = "A";
                     nextKey = "D";
-                    closeKey = "Esc";
+                    closeKey = "Q";
                     break;
             }
         }
@@ -1839,11 +1839,11 @@ namespace PolyAndOlly.Lobby
 
                 case InputSourceType.GamepadDevice:
 
-                    return "[☰ Start]";
+                    return "[Start]";
 
                 default:
 
-                    return "[Esc] / [☰]";
+                    return "[Esc] / [Start]";
 
             }
 

@@ -83,7 +83,7 @@ namespace Chapter1.AdventureObstacles
                         col = mc;
                     }
                 }
-                if (col != null && t.GetComponent<LogChildCollisionRelay>() == null)
+                if (Application.isPlaying && col != null && t.GetComponent<LogChildCollisionRelay>() == null)
                 {
                     var relay = t.gameObject.AddComponent<LogChildCollisionRelay>();
                     relay.Owner = this;

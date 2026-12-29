@@ -61,8 +61,8 @@ namespace PolyAndOlly.EditorTools
 
             // Load Blueprint Materials
             Material bpWellLidMat = EnsureBlueprintMat("Mat_Ch4_Blueprint_WellCover", $"{ChalkTexDir}/Tex_Ch4_Mat_Lingkaran_L.png");
-            Material bpPrism1Mat = EnsureBlueprintMat("Mat_Ch4_Blueprint_BridgePrism1", $"{Ch5TexDir}/Tex_Ch5_Bp_Prism_1.png");
-            Material bpPrism2Mat = EnsureBlueprintMat("Mat_Ch4_Blueprint_BridgePrism2", $"{Ch5TexDir}/Tex_Ch5_Bp_Prism_2.png");
+            Material bpPrism1Mat = EnsureBlueprintMat("Mat_Ch4_Blueprint_BridgePrism1", $"{ChalkTexDir}/Tex_Ch4_Bp_Prism_1.png");
+            Material bpPrism2Mat = EnsureBlueprintMat("Mat_Ch4_Blueprint_BridgePrism2", $"{ChalkTexDir}/Tex_Ch4_Bp_Prism_2.png");
             Material bpCatCubeMat = EnsureBlueprintMat("Mat_Ch4_Blueprint_CatapultCube", $"{ChalkTexDir}/Tex_Ch4_Catapult_Cube.png");
             Material bpCatBalokMat = EnsureBlueprintMat("Mat_Ch4_Blueprint_CatapultBalok", $"{ChalkTexDir}/Tex_Ch4_Catapult_Balok.png");
             Material bpCatBallMat = EnsureBlueprintMat("Mat_Ch4_Blueprint_CatapultBall", $"{ChalkTexDir}/Tex_Ch4_Catapult_Ball.png");
@@ -152,9 +152,9 @@ namespace PolyAndOlly.EditorTools
                 soP4.FindProperty("customStage1Header").stringValue = "Luas Permukaan Tabung";
                 soP4.FindProperty("customStage2Header").stringValue = "Volume Tabung";
                 soP4.FindProperty("customStage3Header").stringValue = "Luas Persegi Panjang";
-                soP4.FindProperty("customStage1Formula").stringValue = "Tabung:\nLp = 2 × π × r × (r + t)\nπ = 22/7\nJawaban: {0} m²";
-                soP4.FindProperty("customStage2Formula").stringValue = "Tabung:\nV = π × r² × t\nπ = 22/7\nJawaban: {0} m³";
-                soP4.FindProperty("customStage3Formula").stringValue = "Persegi Panjang:\np = {1} m\nl = {2} m\nL = p × l\nJawaban: {0} m²";
+                soP4.FindProperty("customStage1Formula").stringValue = "Tabung:\nr = {r} m\nt = {t} m\nπ = 22/7\nDitanya: Luas Permukaan";
+                soP4.FindProperty("customStage2Formula").stringValue = "Tabung:\nr = {r} m\nt = {t} m\nπ = 22/7\nDitanya: Volume (V)";
+                soP4.FindProperty("customStage3Formula").stringValue = "Persegi Panjang:\np = {1} m\nl = {2} m\nDitanya: Luas (L)";
                 soP4.ApplyModifiedPropertiesWithoutUndo();
                 p4Inst.ApplyEditModeChalkboardPreview(1, 0, false);
                 EditorUtility.SetDirty(p4Inst);
@@ -520,8 +520,8 @@ namespace PolyAndOlly.EditorTools
             soP2.FindProperty("singleFixedPreset").boolValue = true;
             soP2.FindProperty("customStage1Header").stringValue = "Volume Prisma Segitiga";
             soP2.FindProperty("customStage2Header").stringValue = "Luas Permukaan Prisma Segitiga";
-            soP2.FindProperty("customStage1Formula").stringValue = "Prisma Segitiga:\nV = (½ × a × t1) × t2\nJawaban: {0} m³";
-            soP2.FindProperty("customStage2Formula").stringValue = "Prisma Segitiga:\nLp = (2 × La) + (Ka × t2)\nLa = ½ × a × t1\nKa = a + b + b\nJawaban: {0} m²";
+            soP2.FindProperty("customStage1Formula").stringValue = "Prisma Segitiga:\na = {a} m\nt1 = {t1} m\nt2 = {t2} m\nDitanya: Volume (V)";
+            soP2.FindProperty("customStage2Formula").stringValue = "Prisma Segitiga:\na = {a} m,  b = {b} m\nt1 = {t1} m,  t2 = {t2} m\nDitanya: Luas Permukaan";
             soP2.FindProperty("customVolumePraise").stringValue = "Benar! Lantai cobblestone & rangka kayu jembatan dibangun!";
             soP2.FindProperty("customSurfaceAreaPraise").stringValue = "Luar biasa! Atap kardus jembatan terpasang — silakan menyeberang ke Pulau 3!";
             soP2.ApplyModifiedPropertiesWithoutUndo();

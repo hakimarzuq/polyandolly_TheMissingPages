@@ -389,8 +389,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <color=#FFD54F>R-Upper</color>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
+  m_sharedMaterial: {fileID: 1759982397526257375, guid: f118389cba3e8be46bae4cf7ff49eda9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2226,6 +2226,10 @@ MonoBehaviour:
     m_Bits: 0
   telekinesisHoldPoint: {fileID: 1375610423}
   objectFollowSmoothSpeed: 10
+  telekinesisWalkSpeedMultiplier: 0.75
+  isTelekinesisBoolParam: IsTelekinesisActive
+  telekinesisTriggerParam: Telekinesis
+  walkSpeedMultiplierParam: WalkSpeedMultiplier
 --- !u!114 &548742867
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2382,6 +2386,10 @@ MonoBehaviour:
   slamDescentSpeed: 25
   slamRecoveryTime: 0.4
   landStunDuration: 0.3
+  syncAnimationToImpact: 0
+  slamStateName: Slam_Action
+  airHoldNormalizedTime: 0.19
+  impactNormalizedTime: 0.235
   impactRadius: 1.2
   buttonLayer:
     serializedVersion: 2
@@ -2672,6 +2680,13 @@ MonoBehaviour:
   largeScaleMultiplier: 1.6
   sizeTransitionSpeed: 10
   currentSizeState: 1
+  doubleTapThreshold: 0.28
+  sizeShiftPreDelay: 1.15
+  sizeShiftPostLockDuration: 0.12
+  walkJumpTriggerParam: WalkJump
+  sprintJumpTriggerParam: SprintJump
+  sprintDoubleJumpTriggerParam: SprintDoubleJump
+  sizeShiftTriggerParam: SizeShift
 --- !u!114 &644795815
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2795,6 +2810,10 @@ MonoBehaviour:
   slamDescentSpeed: 25
   slamRecoveryTime: 0.4
   landStunDuration: 0.3
+  syncAnimationToImpact: 0
+  slamStateName: Slam_Action
+  airHoldNormalizedTime: 0.19
+  impactNormalizedTime: 0.235
   impactRadius: 1.2
   buttonLayer:
     serializedVersion: 2
